@@ -197,7 +197,7 @@ function tapBowl() {
   if (b.serv > 0) {
     const i = trayTarget(p => !p); if (i < 0) { wiggle('bowl'); P.trays.forEach((_, k) => stS('tray' + k).kick(-3)); return; }
     const kind = b.kind, pl = L.trays[i];
-    P.trays[i] = kind === 'cookie' ? { k: 'dough' } : { k: 'batter', fill: 2 }; P.sel = -1;
+    P.trays[i] = kind === 'cookie' ? { k: 'dough' } : { k: 'batter', fill: 2 }; P.sel = i;
     b.serv--; if (b.serv === 0) { b.add = {}; b.whisk = 0; b.kind = null; }
     stS('bowl').kick(-4); stS('tray' + i).kick(4); sfx.plop(); buzz(6);
     if (kind === 'cookie') P.flyers.push({ kind: 'item', draw: (x, y) => drawDough(x, y, 0.5), x0: L.bowl.x, y0: L.bowl.y - 20, x1: pl.x, y1: pl.y - 8, t: 0, dur: 0.28 });
@@ -275,7 +275,7 @@ function tapFrost(f) {
   const i = trayTarget(p => p && p.k === 'cup' && !p.arriving && p.tiers < 3 && (FREE() || !p.frost || p.frost === f));
   if (i < 0) { wiggle('disp' + f); return; }
   const p = P.trays[i], L = CL(), d = L.disp[f], pl = L.trays[i];
-  const was = p.tiers; p.frost = p.frost || f; p.tiers = Math.min(3, p.tiers + frostStep());
+  const was = p.tiers; P.sel = i; p.frost = p.frost || f; p.tiers = Math.min(3, p.tiers + frostStep());
   if (FREE() || p.tf) { p.tf = p.tf || []; for (let k = was; k < p.tiers; k++) p.tf[k] = f; } // Free Kitchen: each swirl can be a different flavour stS('disp' + f).kick(-5); stS('tray' + i).kick(3); sfx.squish(); buzz(8);
   const top = cupTop(pl, L, p.tiers);
   burst(pl.x, top, 8, { color: FROST[f].c, speed: 180, g: 500, size: 9, life: 0.45 });
@@ -290,7 +290,7 @@ function tapTopping(kind) {
   if (i < 0) i = P.trays.findIndex(p => cupOK(p) && !p[kind]);
   if (i < 0) { wiggle(kind); return; }
   const L = CL(), pl = L.trays[i];
-  P.trays[i][kind] = true; stS(kind).kick(-5); stS('tray' + i).kick(3); buzz(8);
+  P.trays[i][kind] = true; P.sel = i; stS(kind).kick(-5); stS('tray' + i).kick(3); buzz(8);
   if (kind === 'spr') { sfx.sprinkle(); burst(pl.x, cupTop(pl, L, 2), 12, { shape: 'confetti', colors: SPR_COLS, speed: 160, g: 600, size: 7, life: 0.5 }); }
   else { sfx.pop(1.2); burst(pl.x, cupTop(pl, L, 3) - 26, 6, { color: '#ff5a7a', speed: 150, g: 300, size: 8, life: 0.4 }); }
 }

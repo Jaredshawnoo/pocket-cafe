@@ -124,16 +124,16 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.26', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.27', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
+  ['Clearer toppings', 'In real jars, boards and bowls', (x, y) => { ctx.save(); ctx.translate(x, y + 2); ctx.scale(0.4, 0.4); PILE.pickle(); ctx.restore(); }],
+  ['Easy-to-spot plate', 'A glow shows where food goes', (x, y) => { selMark(x, y - 8, 0.42); }],
   ['Snack Time', 'For little ones in Kids mode', (x, y) => { drawCritter({ kind: 'bear', col: '#c98a5a', acc: 'none', mood: 'wow', blink: 0, arr: 3 }, x - 4, y - 2, 18); drawCookie(x + 14, y + 14, 0.26); }],
   ['Biscuit the puppy', 'Tap Biscuit for tricks', (x, y) => drawPuppy(x - 4, y - 2, 17, {})],
   ['Online Clash', 'Parents can switch it on', (x, y) => { [-1, 1].forEach(sg => { rr(x + sg * 13 - 8, y - 16, 16, 30, 4); fs('#2f2a3a', 2.5, '#5a4a5a'); }); heartIcon(x, y + 18, 7, true); }],
-  ['Best of 3', 'In Kitchen Clash', (x, y) => { [-1, 0, 1].forEach(i => { starPath(x + i * 16, y + (i ? 4 : -4), 9, 5, 0.5); fs(i < 1 ? '#ffd23d' : '#f3e3d8', 2, '#9a6a0a'); }); }],
-  ['New surprises', 'Bubbles and lights out', (x, y) => { circ(x - 6, y + 2, 14, 'rgba(214,236,255,.9)', 2.5, '#78aae6'); circ(x + 10, y - 8, 9, 'rgba(214,236,255,.9)', 2.5, '#78aae6'); }],
   ['Seasonal music', 'Spooky, sweet, birdsong, beach', (x, y) => { ctx.save(); ctx.translate(x - 4, y); circ(-6, 12, 6, INK, 0); circ(10, 8, 6, INK, 0); line(0, 12, 0, -14, 3, INK); line(16, 8, 16, -18, 3, INK); line(0, -14, 16, -18, 4, INK); ctx.restore(); }],
 ];
 function drawWhatsNew() {

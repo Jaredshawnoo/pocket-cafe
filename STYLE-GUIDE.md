@@ -66,6 +66,9 @@ Read this before you change art, layout or game rules. It records how the game i
   - Christmas (`xmas()`): snow, Santa hats, garland, candy-cane sprinkles, gingerbread cookies.
   - Other seasons: `drawSeasonFx()` (falling leaves, rising hearts, petals, bubbles), a hat for visitors (`seasonAccOf()`: witch hat, heart headband, flower crown, sun hat), a garland and two things outside the shop (`drawSeasonFront()`), and two small things on the kitchen window sill (`drawSeasonSill()`). Each season has a sticker (`seasonSticker()`).
 
+- **Ingredients:** each topping sits in a real-life container (`PILE` in `p_items.js`, pieces in `IT`). New toppings need both a container and a matching piece in `topBit`.
+- **Working plate:** `P.sel` is set whenever something is added to a plate; `selMark()` draws the gold glow and arrow.
+
 ## 4. Layout (stage coordinates)
 - **Stage:** 1000×625 (`SW`, `SH`), scaled to fit (`SC`, `OX`, `OY`). Visible bounds are `VX0..VX1`, `VY0..VY1`.
   - Wide phones show more on the sides.

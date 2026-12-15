@@ -399,7 +399,7 @@ screens.play = {
     dim(has('juice'), () => { ctx.save(); ctx.translate(L.juicer.x, L.juicer.y); const jk = 0.75 * L.KS * stS('juicer').v; ctx.scale(jk, jk); drawJuicer(0, 0, P.drag && P.drag.src === 'juicer' ? { ...P.juicer, fill: 0 } : P.juicer); ctx.restore(); }); if (!has('juice')) lockIcon(L.juicer.x, L.juicer.y - 14, 0.8);
     P.trays.forEach((p, i) => {
       const pl = L.trays[i], k = stS('tray' + i).v, dragging = P.drag && P.drag.i === i;
-      blit(trayGlowSprite(P.sel === i), pl.x, pl.y, 140, 70, k * L.KS * L.TK);
+      if (P.sel === i) selMark(pl.x, pl.y, k * L.KS * L.TK); blit(trayGlowSprite(P.sel === i), pl.x, pl.y, 140, 70, k * L.KS * L.TK);
       if (p && !p.arriving && !dragging) drawTrayFood(p, pl.x, pl.y + TRAY_BASE, 0.72 * L.KS * L.TK * k);
       const nx = P.hintT > 0 ? trayNext(p) : null; if (nx && !dragging) drawNextBadge(nx, pl.x + (S().leftHand ? -38 : 38) * L.KS * L.TK, pl.y - 70);
     });

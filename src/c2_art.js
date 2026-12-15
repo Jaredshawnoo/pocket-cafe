@@ -132,9 +132,19 @@ function drawNextBadge(kind, x, y) {
   else { const f = kind.split(':')[1]; ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(10, -10); ctx.lineTo(2, 12); ctx.lineTo(-2, 12); ctx.closePath(); fs(f ? FROST[f].c : '#ffffff', 2, f ? shade(FROST[f].c, -0.5) : '#c9a896'); if (!f) { ctx.globalAlpha = 0.9; line(-4, -4, 4, -4, 2, '#ff8fb3'); line(-3, 0, 3, 0, 2, '#8a5236'); ctx.globalAlpha = 1; } }
   ctx.restore();
 }
+// the plate you're working on: a pulsing gold glow underneath and a bouncing arrow below it, easy to spot at a glance
+function selMark(x, y, k) {
+  const mo = S().reduceMotion, pu = mo ? 0 : Math.sin(T * 7), a = 0.6 + pu * 0.2;
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.globalAlpha = a; ell(0, 2, 74 + pu * 4, 32 + pu * 2, 'rgba(255,200,40,.55)', 0); ctx.globalAlpha = 1;
+  ell(0, 0, 62, 26, null, 6, '#ff9a1a'); ell(0, 0, 62, 26, null, 2, '#fff3a0');
+  const ay = 50 + (mo ? 0 : Math.abs(Math.sin(T * 6)) * 7);
+  ctx.beginPath(); ctx.moveTo(0, ay - 18); ctx.lineTo(19, ay + 3); ctx.lineTo(8, ay + 3); ctx.lineTo(8, ay + 18); ctx.lineTo(-8, ay + 18); ctx.lineTo(-8, ay + 3); ctx.lineTo(-19, ay + 3); ctx.closePath(); fs('#ffb020', 3.5, '#9a5a0a');
+  ctx.restore();
+}
 function trayGlowSprite(sel) {
   return sprite('tray|' + (sel ? 1 : 0), 140, 70, (cx, cy) => {
-    shadowOn(8, 5, 0.22); ell(cx, cy, 52, 20, sel ? '#fff3c4' : '#ffffff', 3.5, sel ? '#e0a020' : '#9aa8b4'); shadowOff();
+    shadowOn(8, 5, 0.22); ell(cx, cy, 52, 20, sel ? '#fff3c4' : '#ffffff', sel ? 5 : 3.5, sel ? '#ff9a1a' : '#9aa8b4'); shadowOff();
     ell(cx, cy - 2, 36, 12, null, 2, sel ? 'rgba(224,160,32,.5)' : 'rgba(154,168,180,.5)');
   });
 }

@@ -81,10 +81,12 @@ function drawBurger(o, x, base, k = 1) {
   if (o.choice) { const pc = PATTY[o.choice][1]; rr(-43, y - 12, 86, 14, 7); fs(glow(-10, y - 8, 46, pc), 2.5, shade(pc, -0.45)); if (o.choice === 'chickp') for (let i = -34; i <= 34; i += 9) circ(i, y - 6, 2, '#fff0c0', 0); else if (o.choice === 'veggie') for (let i = -32; i <= 32; i += 11) { ell(i, y - 6 + (i % 2), 3, 1.6, '#e8f0a0', 0); circ(i + 5, y - 3, 1.4, '#3a5a1a', 0); } else line(-30, y - 5, 30, y - 5, 2, 'rgba(0,0,0,.18)'); y -= 12; }
   (o.tops || []).forEach(t => {
     if (t === 'bcheese') { ctx.beginPath(); ctx.moveTo(-42, y - 4); ctx.lineTo(42, y - 4); ctx.lineTo(42, y + 1); [30, 12, -8, -26].forEach(d => { ctx.lineTo(d + 5, y + 1); ctx.lineTo(d, y + 9); ctx.lineTo(d - 5, y + 1); }); ctx.lineTo(-42, y + 1); ctx.closePath(); fs('#ffd23d', 2, '#c89a10'); y -= 5; }
-    else if (t === 'lettuce') { ctx.beginPath(); ctx.moveTo(-46, y); for (let i = 0; i <= 12; i++) ctx.lineTo(-46 + i * 7.66, y - (i % 2 ? 9 : 2)); ctx.lineTo(46, y + 3); ctx.lineTo(-46, y + 3); ctx.closePath(); fs(glow(0, y - 4, 40, '#7fd05a'), 2, '#3a8a2a'); y -= 7; }
-    else if (t === 'btomato') { [-22, 0, 22].forEach(d => ell(d, y - 3, 14, 4.5, glow(d, y - 4, 14, '#ff5a4a'), 2, '#9a1a10')); y -= 6; }
-    else if (t === 'pickle') { [-24, -6, 12, 28].forEach(d => ell(d, y - 2, 8, 3.5, '#8ab84a', 2, '#4a7a1a')); y -= 5; }
-    else if (t === 'onion') { [-20, 4, 24].forEach(d => { ell(d, y - 2, 11, 3.5, 'rgba(255,255,255,.7)', 2, '#c890c8'); }); y -= 5; }
+    else if (t === 'lettuce') { // a ruffly leaf that hangs over the sides, with pale veins
+      ctx.beginPath(); ctx.moveTo(-50, y - 4); for (let i = 0; i <= 10; i++) { const x0 = -50 + i * 10; ctx.quadraticCurveTo(x0 + 5, y + 9, x0 + 10, y + 1); } ctx.lineTo(50, y - 6); for (let i = 0; i <= 8; i++) ctx.lineTo(50 - i * 12.5, y - (i % 2 ? 11 : 6)); ctx.closePath(); fs(glow(0, y - 4, 46, '#86dc5e'), 2, '#2f7a22');
+      ctx.strokeStyle = 'rgba(235,255,210,.85)'; ctx.lineWidth = 1.4; for (const d of [-34, -14, 8, 30]) { ctx.beginPath(); ctx.moveTo(d - 5, y - 6); ctx.lineTo(d + 3, y + 3); ctx.stroke(); } y -= 8; }
+    else if (t === 'btomato') { [-24, 0, 24].forEach(d => { ell(d, y - 3, 15, 5, glow(d, y - 4, 15, '#ff4a3a'), 2, '#9a1a10'); ell(d, y - 3.5, 10, 3, '#ff8a6a', 0); [-5, 0, 5].forEach(s => circ(d + s, y - 3.5, 1.1, '#ffe28a', 0)); }); y -= 7; }
+    else if (t === 'pickle') { [-30, -10, 10, 30].forEach((d, i) => { ctx.save(); ctx.translate(d, y - 2); ctx.rotate((i - 1.5) * 0.08); ctx.beginPath(); for (let k = 0; k <= 16; k++) { const a = k / 16 * TAU, r = k % 2 ? 1 : 0.86; ctx.lineTo(Math.cos(a) * 11 * r, Math.sin(a) * 4.4 * r); } ctx.closePath(); fs('#4f8a26', 1.6, '#2a5a10'); ell(0, 0, 8, 2.8, '#c8e07a', 0); [-4, 0, 4].forEach(s => circ(s, 0, 0.9, '#f4f8d8', 0)); ctx.restore(); }); y -= 6; }
+    else if (t === 'onion') { [-24, 0, 24].forEach(d => { ell(d, y - 2, 13, 4, null, 3.5, '#b85ab8'); ell(d, y - 2, 13, 4, null, 1, '#7a2a7a'); ell(d, y - 2, 8, 2.4, null, 1.6, '#e8c0e8'); }); y -= 6; }
   });
   ctx.beginPath(); ctx.moveTo(-41, y); ctx.quadraticCurveTo(-42, y - 34, 0, y - 36); ctx.quadraticCurveTo(42, y - 34, 41, y); ctx.closePath(); fs(glow(-12, y - 24, 46, '#f2b462'), 2.5, '#8a5a20');
   [[-22, -14], [-6, -24], [10, -18], [24, -10], [-12, -8], [4, -9], [28, -22]].forEach(([a, b]) => { ctx.save(); ctx.translate(a, y + b); ctx.rotate(a * 0.05); ell(0, 0, 3, 1.6, '#fff6dc', 0); ctx.restore(); });
@@ -235,7 +237,7 @@ function tapBaseG() {
     stS('gbase').kick(-5); sfx.whoosh(); return;
   }
   const i = trayTarget(p => !p); if (i < 0) { wiggle('gbase'); P.trays.forEach((_, k) => stS('tray' + k).kick(-3)); return; }
-  P.trays[i] = { k: 'g', choice: null, tops: [], cooked: g.mode !== 'whole' }; P.sel = -1;
+  P.trays[i] = { k: 'g', choice: null, tops: [], cooked: g.mode !== 'whole' }; P.sel = i;
   stS('gbase').kick(-5); stS('tray' + i).kick(4); sfx.paper(); buzz(6);
 }
 function tapChoiceG(ci) {
@@ -249,7 +251,7 @@ function tapChoiceG(ci) {
   }
   const i = trayTarget(p => p && p.k === 'g' && !p.arriving && !p.choice && !(g.mode === 'whole' && p.cooked));
   if (i < 0) { wiggle('gch' + ci); return; }
-  const p = P.trays[i], pl = L.trays[i]; p.choice = ch.id;
+  const p = P.trays[i], pl = L.trays[i]; p.choice = ch.id; P.sel = i;
   stS('gch' + ci).kick(-5); stS('tray' + i).kick(3); sfx.squish(); buzz(8);
   P.flyers.push({ kind: 'pourline', x0: L.choice[ci].x, y0: L.choice[ci].y + 20, x1: pl.x, y1: pl.y - 16, col: ch.c, t: 0, dur: 0.22 });
   burst(pl.x, pl.y - 16, 8, { color: ch.c, speed: 160, g: 400, size: 8, life: 0.4 });
@@ -263,7 +265,7 @@ function tapTopG(ti) {
   if (i < 0) i = P.trays.findIndex(p => ok(p) && gNeeds().some(n => n.choice === p.choice && n.tops.includes(tp.id) && fits(p, n)));
   if (i < 0) i = P.trays.findIndex(ok);
   if (i < 0) { wiggle('gtop' + ti); return; }
-  const p = P.trays[i], pl = L.trays[i]; p.tops.push(tp.id); p.tops.sort();
+  const p = P.trays[i], pl = L.trays[i]; p.tops.push(tp.id); p.tops.sort(); P.sel = i;
   stS('gtop' + ti).kick(-5); stS('tray' + i).kick(3); sfx.sprinkle(); buzz(8);
   P.flyers.push({ kind: 'item', draw: (x, y) => topBit(tp.id, x, y, 7, false), x0: L.tops[ti].x, y0: L.tops[ti].y - 10, x1: pl.x, y1: pl.y - 14, t: 0, dur: 0.25 });
 }
@@ -468,11 +470,11 @@ function drawStationsG(L, dim) {
   // row 1: base, choices, two toppings, fruit
   ctx.save(); ctx.translate(L.base.x, L.base.y); const bk = L.KS * stS('gbase').v; ctx.scale(bk, bk); ell(0, 34, 44, 9, 'rgba(90,50,20,.22)', 0); drawGIcon('base', 0, 6, 1.05); ctx.restore();
   g.choices.forEach((ch, ci) => { const q = L.choice[ci], on = has(ch.id); dim(on, () => blit(choiceBinSprite(g, ci), q.x, q.y, 110, 120, 0.9 * L.KS * stS('gch' + ci).v)); if (!on) lockIcon(q.x, q.y, 0.8); });
-  g.tops.forEach((tp, ti) => { const q = L.tops[ti], on = has(tp.id); dim(on, () => blit(topBinSprite(g, ti), q.x, q.y, 110, 110, 0.9 * L.KS * stS('gtop' + ti).v)); if (!on) lockIcon(q.x, q.y, 0.8); });
+  g.tops.forEach((tp, ti) => { const q = L.tops[ti], on = has(tp.id); dim(on, () => blit(topBinSprite(g, ti), q.x, q.y, 120, 120, 0.88 * L.KS * stS('gtop' + ti).v)); if (!on) lockIcon(q.x, q.y, 0.8); });
   dim(has('drink'), () => { ctx.save(); ctx.translate(L.juicer.x, L.juicer.y); const jk = 0.75 * L.KS * stS('juicer').v; ctx.scale(jk, jk); drawJuicer(0, 0, P.drag && P.drag.src === 'juicer' ? { ...P.juicer, fill: 0 } : P.juicer); ctx.restore(); }); if (!has('drink')) lockIcon(L.juicer.x, L.juicer.y - 14, 0.8);
   P.trays.forEach((p, i) => {
     const pl = L.trays[i], k = stS('tray' + i).v, dragging = P.drag && P.drag.src === 'tray' && P.drag.i === i;
-    blit(trayGlowSprite(P.sel === i), pl.x, pl.y, 140, 70, k * L.KS * L.TK);
+    if (P.sel === i) selMark(pl.x, pl.y, k * L.KS * L.TK); blit(trayGlowSprite(P.sel === i), pl.x, pl.y, 140, 70, k * L.KS * L.TK);
     if (p && !p.arriving && !dragging) g.draw(p, pl.x, pl.y + TRAY_BASE, 0.72 * L.KS * L.TK * k);
     const nx = P.hintT > 0 ? trayNextG(p) : null; if (nx && !dragging) drawNextBadge(nx, pl.x + (S().leftHand ? -38 : 38) * L.KS * L.TK, pl.y - 70);
   });

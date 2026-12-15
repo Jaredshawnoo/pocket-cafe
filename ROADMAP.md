@@ -133,6 +133,11 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Stickers: Snack time, Snack buddy (fill up 10 friends), Puppy pal (pet Biscuit 10 times)
   - The build is now `python3 build.py` then `python3 build_site.py` in `src/` (build_site.py is in the repo now)
   - Tested: every new screen on iPhone SE, iPhone Pro Max and iPad; 1,800 random taps and drags on 3 sizes: 0 errors
+- [x] **v0.27 Clearer toppings and plates** (Dec 15, afternoon; Jared's asks: toppings were hard to see, and it was hard to tell which plate food goes on)
+  - Every topping in the 4 Food Street shops is redrawn with more detail and sits in a real container (`p_items.js`): pickles in a glass jar, tomato, onion and pepper slices on cutting boards, shredded cheese in steel pans, sliced cheese stacked on a plate, ruffly lettuce leaves (burgers) or shredded lettuce (tacos) in bowls, guacamole in a stone molcajete with half an avocado, olives in a jar, mushrooms in a basket, meatballs in a skillet, basil in its pot, parmesan in a shaker
+  - The pieces on the food match the containers (crinkle-cut pickles, seeded tomato slices, red onion rings, ruffled lettuce on burgers)
+  - The plate you're working on glows gold with a bouncing arrow under it. Adding anything to a plate makes it the working plate, so the next topping goes to the same plate until you tap another one
+  - Tested: all 5 shops on iPhone SE and iPad, 2,200 random taps and drags: 0 errors; scripted check that toppings follow the working plate
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)
