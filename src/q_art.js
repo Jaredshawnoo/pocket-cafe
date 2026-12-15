@@ -63,7 +63,10 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
 /* ---------- taco: the sticker taco pictures (tc_*, Figma), toppings along the open edge ---------- */
 { const dtA = drawTaco;
   const TOP_PTS = [[0.27, 0.13], [0.40, 0.05], [0.53, 0.05], [0.66, 0.12], [0.77, 0.24], [0.86, 0.40], [0.92, 0.58]];
-  const TACO_TOP_ORDER = ['lettuce', 'tcheese', 'salsa', 'guac', 'corn'], TACO_TOP_SIZE = { lettuce: 26, tcheese: 22, salsa: 20, guac: 20, corn: 17 };
+  const TACO_TOP_ORDER = ['lettuce', 'tcheese', 'salsa', 'guac', 'corn'];
+  // [bowl picture, the part of it that is just the food (x, y, w, h in picture pixels)]
+  const TACO_TOP_SRC = { lettuce: ['bin_lettuce_t', [60, 25, 190, 70]], tcheese: ['bin_tcheese', [60, 25, 190, 70]], salsa: ['bin_salsa', [70, 30, 170, 80]],
+    guac: ['bin_guac', [62, 34, 128, 52]], corn: ['bin_corn', [52, 20, 200, 90]] };
   drawTaco = function (o, x, base, k = 1) {
     const n = 'tc_' + (o.choice || 'empty');
     if (!artOK(n)) return dtA(o, x, base, k);
@@ -71,13 +74,29 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
     ell(0, -1, 44, 6, 'rgba(0,0,0,.13)', 0);
     const a = ART[n], W = 100, H = W * a.h / a.w, L = -W / 2, T = -H + 2;
     ctx.drawImage(a.im, L, T, W, H);
-    // toppings: sticker pieces tucked into the filling along the open edge, lettuce lowest and the rest piled on top
+    // toppings: a band of each one heaped along the open edge, cut from the same bowl pictures as the counter,
+    // lettuce lowest and each next topping heaped a little higher
     const tops = TACO_TOP_ORDER.filter(t => (o.tops || []).includes(t));
-    tops.forEach((t, ti) => {
-      const pts = TOP_PTS.filter((_, i) => (i + ti) % Math.min(tops.length, 2) === 0 || tops.length === 1), sz = TACO_TOP_SIZE[t] || 22;
-      pts.forEach(([u, v], i) => { const px = L + u * W, py = T + v * H + 2 - ti * 1.5;
-        ctx.save(); ctx.translate(px, py); ctx.rotate((i % 2 ? -0.35 : 0.3) + u - 0.6); if (!pic('pc_' + t, 0, 0, sz)) topBit(t, 0, 0, 6.4, true); ctx.restore(); });
-    });
+    const cx0 = L + 0.47 * W, cy0 = T + 0.82 * H, N = 26;
+    const edge = []; for (let i = 0; i <= N; i++) { const f = i / N * (TOP_PTS.length - 1), a = Math.floor(f), b = Math.min(a + 1, TOP_PTS.length - 1), r = f - a; edge.push([L + (TOP_PTS[a][0] * (1 - r) + TOP_PTS[b][0] * r) * W, T + (TOP_PTS[a][1] * (1 - r) + TOP_PTS[b][1] * r) * H]); }
+    const off = (p, d) => { const dx = p[0] - cx0, dy = p[1] - cy0, m = Math.hypot(dx, dy) || 1; return [p[0] + dx / m * d, p[1] + dy / m * d]; };
+    const fillTex = (t, ti) => { const src = TACO_TOP_SRC[t], a = ART[src[0]], [sx, sy, sw, sh] = src[1], tw = 46, th = tw * sh / sw;
+      for (let yy = T - 18; yy < T + H * 0.8; yy += th - 1) for (let xx = L + 8 - ((ti * 13) % 20); xx < L + W + 8; xx += tw - 1) ctx.drawImage(a.im, sx, sy, sw, sh, xx, yy, tw, th); };
+    // lettuce and cheese: heaped bands along the edge (lettuce sticks out furthest, cheese on top of it)
+    const band = (t, ti, d0, d1, a0 = 0, a1 = N) => {
+      const outer = () => { const step = a1 - a0 < 10 ? 3 : 4, s0 = off(edge[a0], d0 + 2); ctx.moveTo(s0[0], s0[1]);
+        for (let i = a0; i < a1; i += step) { const m = Math.min(a1, i + step), c = off(edge[Math.round((i + m) / 2)], d1 + 4 + (ti + i) % 3), e = off(edge[m], m === a1 ? d0 + 2 : d1); ctx.quadraticCurveTo(c[0], c[1], e[0], e[1]); } };
+      ctx.beginPath(); outer(); for (let i = a1; i >= a0; i--) { const q = off(edge[i], d0); ctx.lineTo(q[0], q[1]); } ctx.closePath();
+      ctx.save(); ctx.clip(); fillTex(t, ti); ctx.restore();
+      ctx.beginPath(); outer(); ctx.lineWidth = 2.4; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+    };
+    const hasL = tops.includes('lettuce');
+    if (hasL) band('lettuce', 0, -7, 7);
+    if (tops.includes('tcheese')) band('tcheese', 1, -7, hasL ? 1 : 5);
+    // salsa, guacamole and corn: each a heap on its own stretch of the edge, on top of the lettuce and cheese
+    const dol = tops.filter(t => t !== 'lettuce' && t !== 'tcheese'), under = hasL || tops.includes('tcheese');
+    if (dol.length) { const span = (N - 4) / dol.length;
+      dol.forEach((t, i) => { const a0 = Math.round(2 + i * span + (dol.length > 1 ? 1 : 0)), a1 = Math.round(2 + (i + 1) * span - (dol.length > 1 ? 1 : 0)); band(t, 2 + i, -6, under ? 2 : 4, a0, a1); }); }
     ctx.restore();
   };
 }

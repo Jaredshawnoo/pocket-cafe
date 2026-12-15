@@ -7,7 +7,7 @@ await pg.goto('file:///home/claude/pocket-cafe/index.html'); await pg.waitForTim
 await pg.evaluate(() => { wnShow = false; save.open.taco = true; trans = null; screenName = 'title'; startAny('taco', 11); go('play'); });
 await pg.waitForTimeout(1200);
 await pg.evaluate(() => { P.intro = false; const g = P.g, c = g.choices.map(x => x.id), t = g.tops.map(x => x.id);
-  P.trays = P.trays.map((_, i) => [{ k: 'g', tops: [] }, { k: 'g', choice: c[0], tops: [] }, { k: 'g', choice: c[1], tops: t.slice(0, 2) }, { k: 'g', choice: c[2], tops: t.slice(0, 4) }, null][i % 5]);
+  P.trays = P.trays.map((_, i) => [{ k: 'g', tops: [] }, { k: 'g', choice: c[0], tops: [] }, { k: 'g', choice: c[1], tops: t.slice(0, 2) }, { k: 'g', choice: c[2], tops: t.slice(0, 4) }, { k: 'g', choice: c[0], tops: [t[2], t[4]] }][i % 5]);
   for (let i = 0; i < 3; i++) spawnCustomer(); });
 await pg.waitForTimeout(3500); await pg.evaluate(() => { stickerToasts.length = 0; });
 await pg.screenshot({ path: '/home/claude/t/appl/taco_play.png' });
