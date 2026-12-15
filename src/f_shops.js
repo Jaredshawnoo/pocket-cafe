@@ -184,6 +184,7 @@ function genCustomersG(sp) {
     list.push({ kind: kd.kind, col: kd.cols[(r() * 2) | 0], acc: pk(ACCS), items });
   }
   if (sp.i >= 2) list[1 + ((r() * (list.length - 1)) | 0)].vip = true;
+  specialGuests(list, sp);
   return list;
 }
 function startLevelG(shop, i) {

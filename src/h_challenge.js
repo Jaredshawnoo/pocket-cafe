@@ -136,3 +136,29 @@ STICKERS.push(
   { id: 'free_burger', name: 'Burger party', how: 'Feed 10 friends in the Free Kitchen burger shop', bg: '#ffe0d6', draw: r => { stkShopDish('burger', { choice: 'veggie', tops: ['lettuce'] })(r * 0.85); heartIcon(r * 0.42, -r * 0.42, r * 0.2, true); } },
   ...['cat', 'panda', 'fox', 'penguin'].map(k => ({ id: 'meet_' + k, name: k[0].toUpperCase() + k.slice(1) + ' friend', how: 'Serve a ' + k, bg: { cat: '#ffe8d0', panda: '#eef0f4', fox: '#ffe0c8', penguin: '#dce8fa' }[k], draw: critStk(k) }))
 );
+
+/* ---------- special guests: the Food Critic (level 7+) and Twins (level 5+) ---------- */
+function specialGuests(list, sp) {
+  const free = i => list[i] && !list[i].vip && !list[i].critic && !list[i].twin;
+  if (sp.i >= 6 && list.length > 3) { let i = list.length - 2; while (i > 0 && !free(i)) i--; if (i > 0 && free(i)) { const c = list[i]; c.critic = true; c.acc = 'none';
+    const it = c.items.find(x => x.t === 'main' || x.t === 'cup');
+    if (it && it.t === 'main') { const g = SHOPS[sp.shop], have = g.tops.filter(t => sp.have.includes(t.id)).map(t => t.id); it.tops = have.slice(0, Math.min(have.length, relaxed() ? 3 : D().maxTops + (sp.i >= MAIN_N ? 1 : 0), 4)).sort(); }
+    else if (it && it.t === 'cup') { if (sp.have.includes('spr')) it.spr = true; if (sp.have.includes('cherry')) it.cherry = true; } } }
+  if (sp.i >= 4 && list.length > 4) { const i = 2; if (free(i)) { const c = list[i], it = c.items.find(x => x.t !== 'juice') || c.items[0]; c.twin = true; c.acc = 'none'; c.items = [{ ...it }, { ...it }]; } }
+}
+STICKERS.push(
+  { id: 'critic', name: 'Food critic', how: 'Serve a food critic', bg: '#ece0ff', draw: r => drawCritter({ kind: 'cat', col: '#cfcfd8', acc: 'none', mood: 'happy', blink: 0, critic: true }, 0, 8, r * 0.5) },
+  { id: 'twins', name: 'Twins', how: 'Serve the twins', bg: '#d4f2ea', draw: r => { drawCritter({ kind: 'chick', col: '#ffd84d', acc: 'none', mood: 'happy', blink: 0, arr: 7 }, r * 0.3, r * 0.2, r * 0.3); drawCritter({ kind: 'chick', col: '#ffd84d', acc: 'none', mood: 'happy', blink: 0 }, -r * 0.12, 0, r * 0.44); } }
+);
+
+/* ---------- Expert stickers ---------- */
+STICKERS.push(
+  { id: 'expert_1', name: 'Expert chef', how: 'Beat an Expert level (16-20)', bg: '#ece0ff', draw: r => { starPath(0, 2, r * 0.6, 5, 0.5); fs(glow(0, 0, r * 0.6, '#c3a2f2'), 3, '#4a2a8a'); txt('16', 0, 6, r * 0.34, '#ffffff', 'center', 700, true, '#4a2a8a'); } },
+  { id: 'night_owl', name: 'Night shift', how: 'Cook under the stars (an Expert level)', bg: '#d8dcf4', draw: r => { circ(0, 0, r * 0.62, '#26345e', 0); circ(-r * 0.12, -r * 0.06, r * 0.3, '#fff3c4', 0); circ(r * 0.02, -r * 0.16, r * 0.28, '#26345e', 0); [[r * 0.3, -r * 0.3], [r * 0.38, r * 0.12], [-r * 0.3, r * 0.34]].forEach(([x, y]) => { starPath(x, y, r * 0.08, 4, 0.4); fs('#fff6c8', 0); }); } },
+  { id: 'expert_all', name: 'Expert of experts', how: 'Beat all 5 Expert levels in one shop', bg: '#e4d4ff', draw: r => { [-1, 0, 1].forEach(k => { starPath(k * r * 0.34, k ? r * 0.08 : -r * 0.1, r * (k ? 0.26 : 0.34), 5, 0.5); fs(glow(0, 0, r * 0.4, '#c3a2f2'), 2.5, '#4a2a8a'); }); } }
+);
+function stickersExpert() {
+  if (!P || P.chal || P.free || P.lvl < MAIN_N) return; award('night_owl');
+  if (P.result && P.result.stars > 0) award('expert_1');
+  const lv = levelsOf(P.shop || 'bakery'); let n = 0; for (let i = MAIN_N; i < LEVEL_N; i++) if ((lv[i] || 0) > 0) n++; if (n >= LEVEL_N - MAIN_N) award('expert_all');
+}

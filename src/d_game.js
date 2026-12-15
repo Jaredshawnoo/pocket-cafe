@@ -47,6 +47,7 @@ function genCustomers(sp) {
     list.push({ kind: kd.kind, col: kd.cols[(r() * 2) | 0], acc: pk(ACCS), items });
   }
   if (sp.i >= 2) list[1 + ((r() * (list.length - 1)) | 0)].vip = true;
+  specialGuests(list, sp);
   return list;
 }
 let P = null;
@@ -112,7 +113,8 @@ function spawnCustomer() {
   const c = { ...spec, items: spec.items.map(it => ({ ...it, done: false, pending: false })), slot, arr: P.arrN++, x: fromLeft ? -160 : 1160, y: L.spots[slot].y,
     state: 'enter', t: 0, patMax: P.sp.patience * (1 + 0.25 * save.up.patience + 0.05 * decorCount()), mood: 'idle', blink: 0, blinkT: rnd(1, 3), sq: new Spring(1), hop: 1, r: 64, sx: fromLeft ? -160 : 1160 };
   if (xmas() && !c.vip && (c.arr % 3 !== 2)) c.acc = 'santa';
-  c.pat = c.patMax; P.slots[slot] = c; sfx.bell(); if (c.vip) { later(0.5, () => { sfx.star(); popup(c.x, c.y + 24, 'Star guest!', '#ffd23d', 30); }); } return true;
+  if (c.critic) c.patMax *= 0.85;
+  c.pat = c.patMax; P.slots[slot] = c; sfx.bell(); if (c.critic) later(0.5, () => { sfx.star(); popup(c.x, c.y + 24, 'Food critic!', '#c3a2f2', 30); }); else if (c.twin) later(0.5, () => popup(c.x, c.y + 24, 'Twins!', '#7fd6c2', 30)); if (c.vip) { later(0.5, () => { sfx.star(); popup(c.x, c.y + 24, 'Star guest!', '#ffd23d', 30); }); } return true;
 }
 function updateCustomers(dt) {
   const L = CL();
@@ -137,13 +139,13 @@ function updateCustomers(dt) {
 }
 function payCustomer(c) {
   const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * (relaxed() ? 1 : D().coin) * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
-  const tip = Math.round(base * 0.5 * (relaxed() ? 1 : frac) * (1 + 0.25 * save.up.tips) * (c.close ? 0.6 : 1) * (c.vip ? 2 : 1));
+  const tip = Math.round(base * 0.5 * (relaxed() ? 1 : frac) * (1 + 0.25 * save.up.tips) * (c.close ? 0.6 : 1) * (c.vip ? 2 : c.critic ? 3 : 1));
   let bonus = 0;
   if (!relaxed()) { P.combo = P.t - P.lastPay < 8 ? P.combo + 1 : 0; P.lastPay = P.t; if (P.combo > 0) { bonus = P.combo * 3; later(0.25, () => { popup(500, 200, `Combo ×${P.combo + 1}!`, '#ffd23d', 44); sfx.combo(P.combo); }); } }
-  const total = base + tip + bonus; P.coins += total; P.served++; if (P.chal) chalServed(); stickerCustomer(c); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');
+  const total = base + tip + bonus; P.coins += total; P.served++; if (P.chal) chalServed(); stickerCustomer(c); if (c.critic) award('critic'); if (c.twin) award('twins'); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');
   c.state = 'eat'; c.t = 0; c.bite = -1; c.mood = 'giggle'; c.moodT = 9; c.sq.kick(4); later(1.0, () => sfx.giggle(1 + (c.arr % 3) * 0.1));
   popup(c.x, c.y - 60, `+${total}`, '#ffd23d', 42);
-  const word = c.vip ? 'Star tip!' : relaxed() ? pick(['Yum!', 'Yummy!', 'Thank you!']) : frac > 0.6 ? 'Perfect!' : frac > 0.3 ? 'Thanks!' : 'Phew!';
+  const word = c.critic ? 'Five stars!' : c.twin ? pick(['Yum yum!', 'Double yum!']) : c.vip ? 'Star tip!' : relaxed() ? pick(['Yum!', 'Yummy!', 'Thank you!']) : frac > 0.6 ? 'Perfect!' : frac > 0.3 ? 'Thanks!' : 'Phew!';
   later(0.35, () => popup(c.x, c.y - 112, word, c.vip ? '#ffd23d' : frac > 0.6 || relaxed() ? '#4fcf7a' : '#ffffff', 30));
   burst(c.x, c.y - 30, 10, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5', '#ffd23d'], speed: 260, g: -40, size: 13, life: 1 });
   for (let k = 0; k < Math.min(8, 2 + (total / 6) | 0); k++) P.flyers.push({ kind: 'coin', x0: c.x + rnd(-30, 30), y0: c.y - 30, x1: 352, y1: 31, t: -k * 0.06, dur: 0.6, done: () => { stS('coins').kick(2); sfx.coin(k % 4); } });

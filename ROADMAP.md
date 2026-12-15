@@ -64,7 +64,19 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Cooking sounds: grills sizzle, pots bubble, ovens crackle
   - Critters stroll along the sidewalk on the title screen
   - The parent reset only clears the current chef
-- [ ] **v0.18 Look & feel**
+- [x] **v0.18 Life & variety** (Dec 15, ~12:35am)
+  - The kitchen window shows the time of day: morning (levels 1–5), afternoon, sunset, then a starry night for the Expert row. Works with the Christmas look too.
+  - Special guests:
+    - Food Critic (beret and monocle, from level 7): wants a fully loaded dish, a bit impatient, tips triple
+    - Twins (from level 5): come as a pair and order two of the same
+  - Stickers: Food critic, Twins, Expert chef, Night shift, Expert of experts (75 in all)
+  - Performance: about 1.2ms to draw a frame (about 6ms with the CPU slowed 4×)
+  - Tested:
+    - Pizza on Normal and bakery on Hard (expert bot): 3 stars on all 15 levels
+    - Monkey test: 0 errors
+- [ ] **Next ideas**
+  - Same-iPad battle mode (waiting for Jared's answer on the mockup)
+  - Seasonal looks beyond Christmas
   - Makeovers and music for each shop
   - Animation polish
   - Screen-by-screen styling pass

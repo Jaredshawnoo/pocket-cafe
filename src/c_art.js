@@ -305,6 +305,9 @@ function drawCritter(c, x, y, r, sq = 1) {
   else if (acc === 'phones') { ctx.beginPath(); ctx.arc(0, -r * 0.2, r * 0.86, Math.PI * 1.1, Math.PI * 1.9); ctx.lineWidth = r * 0.1; ctx.strokeStyle = '#5a6ad8'; ctx.lineCap = 'round'; ctx.stroke(); for (const sg of [-1, 1]) { rr(sg * r * 0.86 - r * 0.13, -r * 0.42, r * 0.26, r * 0.38, r * 0.1); fs(glow(sg * r * 0.86, -r * 0.3, r * 0.2, '#7a8af0'), 3, '#2a3a9a'); } }
   else if (acc === 'flower') { ctx.save(); ctx.translate(-r * 0.6, -r * 0.62); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; circ(Math.cos(a) * 8, Math.sin(a) * 8, 7, '#ffd34d', 2.5, '#a8800a'); } circ(0, 0, 5, '#ff7a3a', 2, '#a84a0a'); ctx.restore(); }
   else if (acc === 'santa') { ctx.save(); ctx.translate(0, -r * 0.7); ctx.beginPath(); ctx.moveTo(-r * 0.55, 0); ctx.quadraticCurveTo(-r * 0.1, -r * 0.75, r * 0.45, -r * 0.62); ctx.quadraticCurveTo(r * 0.35, -r * 0.3, r * 0.55, 0); ctx.closePath(); fs(glow(0, -r * 0.3, r * 0.6, '#ff3a4a'), 3.5, '#8a1428'); rr(-r * 0.62, -r * 0.08, r * 1.24, r * 0.22, r * 0.11); fs('#ffffff', 3, '#b8c4d0'); circ(r * 0.5, -r * 0.62, r * 0.13, '#ffffff', 3, '#b8c4d0'); ctx.restore(); }
+  // a food critic wears a beret and a monocle
+  if (c.critic) { const fr = c.kind === 'frog'; ctx.save(); ctx.translate(-r * 0.1, fr ? -r * 1.12 : -r * 0.8); ctx.rotate(-0.25); ell(0, 0, r * 0.58, r * 0.2, glow(0, -4, r * 0.5, '#7a3a8a'), 3, '#3a1a4a'); circ(0, -r * 0.18, r * 0.06, '#7a3a8a', 2.5, '#3a1a4a'); ctx.restore();
+    if (!fr) circ(r * 0.3, -r * 0.12, r * 0.2, 'rgba(255,255,255,.18)', 3.5, '#c8a040'); if (!fr) { ctx.beginPath(); ctx.moveTo(r * 0.48, -r * 0.04); ctx.quadraticCurveTo(r * 0.62, r * 0.3, r * 0.46, r * 0.5); ctx.lineWidth = 2; ctx.strokeStyle = '#c8a040'; ctx.stroke(); } }
   // a star guest wears a little gold crown
   if (c.vip) { ctx.save(); ctx.translate(0, -r * 0.92); ctx.beginPath(); ctx.moveTo(-r * 0.34, 0); ctx.lineTo(-r * 0.38, -r * 0.34); ctx.lineTo(-r * 0.17, -r * 0.16); ctx.lineTo(0, -r * 0.42); ctx.lineTo(r * 0.17, -r * 0.16); ctx.lineTo(r * 0.38, -r * 0.34); ctx.lineTo(r * 0.34, 0); ctx.closePath(); fs(glow(0, -r * 0.2, r * 0.4, '#ffd23d'), 3.5, '#9a6a0a'); circ(0, -r * 0.08, r * 0.06, '#ff5a7a', 2, '#9a1a3a'); ctx.restore(); }
   ctx.restore();
@@ -373,20 +376,28 @@ function drawWallBg() {
   const mint = save.up.wallpaper > 0, cl = cafeLook();
   const xm = xmas();
   const gp = typeof P !== 'undefined' && P && P.g && screenName === 'play' ? P.g.pal : null;
-  bgLayer('wall' + (mint ? 'm' : '') + cafeTier() + (xm ? 'x' : '') + (gp ? P.g.id : ''), () => {
+  // the window shows the time of day: morning (levels 1-5), afternoon, sunset, then a starry night for the Expert row
+  const tod = typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : 1;
+  bgLayer('wall' + (mint ? 'm' : '') + cafeTier() + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod, () => {
     fillView(gp && !mint ? gp.wall[0] : mint ? '#e6f7f0' : '#fde6d6');
     for (let x = Math.floor(VX0 / 60) * 60; x < VX1; x += 60) { ctx.fillStyle = gp && !mint ? gp.wall[1] : mint ? '#cdeee2' : '#f9d8c4'; ctx.fillRect(x, VY0, 30, 330 - VY0); }
     // window with the street outside
-    rr(392, 60, 216, 150, 18); fs(vgrad(60, 210, '#9fdcff', '#e6f7ff'), 0);
+    const SKY = [['#ffd8c0', '#eaf7ff'], ['#9fdcff', '#e6f7ff'], ['#ff9a72', '#ffdca8'], ['#26345e', '#4a5a8e']][tod];
+    rr(392, 60, 216, 150, 18); fs(vgrad(60, 210, SKY[0], SKY[1]), 0);
     ctx.save(); rr(392, 60, 216, 150, 18); ctx.clip();
+    if (tod === 0) { circ(420, 118, 22, 'rgba(255,240,170,.55)', 0); circ(420, 118, 14, '#fff3b0', 0); }
+    if (tod === 2) { circ(470, 178, 30, 'rgba(255,220,120,.5)', 0); circ(470, 178, 20, '#ffe27a', 0); }
+    if (tod === 3) { [[410, 80], [452, 70], [590, 84], [560, 100], [430, 120], [600, 128], [500, 92], [540, 72]].forEach(([x, y], k) => { starPath(x, y, k % 3 ? 2.5 : 4, 4, 0.4); fs('#fff6c8', 0); }); circ(440, 104, 15, '#fff3c4', 0); circ(447, 99, 13, SKY[0], 0); }
     if (xm) {
-      ctx.fillStyle = vgrad(60, 210, '#c4dcef', '#eef6fc'); ctx.fillRect(392, 60, 216, 150);
+      ctx.fillStyle = vgrad(60, 210, tod === 3 ? '#33467a' : tod === 2 ? '#f2b8a0' : '#c4dcef', tod === 3 ? '#6a7aa8' : '#eef6fc'); ctx.fillRect(392, 60, 216, 150);
+      if (tod === 3) { [[410, 80], [452, 70], [590, 84], [560, 100], [500, 92]].forEach(([x, y]) => { starPath(x, y, 3, 4, 0.4); fs('#fff6c8', 0); }); }
       ell(440, 205, 95, 42, '#ffffff', 0); ell(585, 210, 105, 46, '#f2f8ff', 0);
       for (const tx of [560, 590]) { const ty = tx === 560 ? 108 : 128; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(tx - 22 + k * 4, ty + 22 + k * 16); ctx.lineTo(tx, ty + k * 16); ctx.lineTo(tx + 22 - k * 4, ty + 22 + k * 16); ctx.closePath(); fs('#3f9a5a', 0); ell(tx, ty + 6 + k * 16, 8 - k, 3, '#ffffff', 0); } }
       circ(440, 172, 16, '#ffffff', 2, '#c4d4e4'); circ(440, 146, 11, '#ffffff', 2, '#c4d4e4'); circ(436, 144, 1.5, INK, 0); circ(444, 144, 1.5, INK, 0); ctx.beginPath(); ctx.moveTo(440, 147); ctx.lineTo(450, 149); ctx.lineTo(440, 150); fs('#ff9a2a', 0); rr(430, 155, 20, 4, 2); fs('#ff3a4a', 0);
     } else {
-    ell(440, 200, 90, 40, '#9ad67d', 0); ell(580, 205, 100, 46, '#86cc6a', 0); circ(560, 120, 34, '#7cc85e', 0); circ(530, 140, 26, '#8ad46c', 0); rr(552, 140, 12, 60, 4); fs('#a86b45', 0);
-    circ(440, 100, 14, '#ffffff', 0); circ(460, 94, 18, '#ffffff', 0); circ(482, 102, 12, '#ffffff', 0);
+    const G = [['#a8dc88', '#94d076', '#88cc68', '#96d878'], ['#9ad67d', '#86cc6a', '#7cc85e', '#8ad46c'], ['#a8b86a', '#94a85c', '#8aa052', '#9cb060'], ['#3a5a4a', '#2f4e40', '#2a4a3a', '#34564a']][tod];
+    ell(440, 200, 90, 40, G[0], 0); ell(580, 205, 100, 46, G[1], 0); circ(560, 120, 34, G[2], 0); circ(530, 140, 26, G[3], 0); rr(552, 140, 12, 60, 4); fs(tod === 3 ? '#5a4030' : '#a86b45', 0);
+    if (tod < 3) { ctx.globalAlpha = tod === 2 ? 0.8 : 1; circ(440, 100, 14, '#ffffff', 0); circ(460, 94, 18, '#ffffff', 0); circ(482, 102, 12, '#ffffff', 0); ctx.globalAlpha = 1; }
     }
     ctx.restore();
     rr(392, 60, 216, 150, 18); fs(null, 10, '#ffffff'); rr(392, 60, 216, 150, 18); fs(null, 3.5, '#c98b6a'); line(500, 64, 500, 206, 8, '#ffffff'); line(396, 135, 604, 135, 8, '#ffffff');

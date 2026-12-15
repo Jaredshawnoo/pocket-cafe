@@ -354,7 +354,7 @@ screens.play = {
     if (!P) return;
     const L = CL();
     drawWallBg(); if (xmas()) { ctx.save(); rr(392, 60, 216, 150, 18); ctx.clip(); drawSnow(392, 60, 216, 150, 26, 2.4); ctx.restore(); } drawLamps(); drawDecor();
-    for (const c of P.slots) if (c) { const hop = c.hop < 1 ? -Math.sin(c.hop * Math.PI) * 22 : 0, bob = S().reduceMotion ? 0 : Math.sin(T * 2 + c.arr) * 2; drawCritter(c, c.x, c.y + hop + bob, c.r, c.sq.v); if (c.state === 'eat') drawEating(c); }
+    for (const c of P.slots) if (c) { const hop = c.hop < 1 ? -Math.sin(c.hop * Math.PI) * 22 : 0, bob = S().reduceMotion ? 0 : Math.sin(T * 2 + c.arr) * 2; drawCritter(c, c.x, c.y + hop + bob, c.r, c.sq.v); if (c.twin) drawCritter({ ...c, acc: 'none', vip: false, arr: c.arr + 7 }, c.x + c.r * 0.92, c.y + c.r * 0.46 + hop * 0.7 - bob, c.r * 0.55, c.sq.v); if (c.state === 'eat') drawEating(c); }
     drawFrontBg();
     // paws on the counter (lifted to the mouth while eating)
     { const L = CL(); for (const c of P.slots) if (c && (c.state === 'wait' || c.state === 'eat' || c.state === 'served') && Math.abs(c.x - L.spots[c.slot].x) < 4) {
@@ -598,6 +598,7 @@ function finishLevel() {
   save.coins += P.coins; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; persist();
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (xmas() && P.served > 0) award('snow');
   P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false] };
+  stickersExpert();
   if (stars > 0) { sfx.fanfare(); burst(500, 100, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); } else sfx.aww();
 }
 function resultButtons() {
