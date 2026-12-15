@@ -41,7 +41,7 @@ function trophyIcon(x, y, k = 1) {
   ctx.restore();
 }
 function drawChalHud() {
-  rr(318, 10, 364, 54, 27); fs('rgba(255,255,255,.95)', 4, '#c9a896');
+  pill(318, 10, 364, 54, '#ffffff', '#c9a896');
   trophyIcon(350, 36, 0.62); txt(String(P.served), 392, 38, 28, INK, 'center', 700);
   const ck = stS('coins').v; ctx.save(); ctx.translate(448, 37); ctx.scale(ck, ck); coinIcon(0, 0, 15); ctx.restore(); txt(String(P.coins), 486, 38, 22, INK, 'center', 700);
   for (let i = 0; i < 3; i++) heartIcon(560 + i * 36, 37, 13, i < P.chal.lives);

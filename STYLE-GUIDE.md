@@ -53,6 +53,7 @@ Read this before you change art, layout or game rules. It records how the game i
   - Easy: green `#7fcf6a` with 1 chili.
   - Normal: orange `#ffb03a` with 2 chilis.
   - Hard: red `#ff5a4a` with 3 chilis.
+- **Menu pieces (`r_ui.js`):** use `pill()` for heading and info pills, `coinPill()` for the coins, `ribbon()` for banners, `menuBg()` for menu backgrounds and `stitch()` for the dashed line inside cards. HUD button size comes from `hudB()`.
 - **Motion:** everything springs (`Spring`, `stS(id).kick(n)`, `bS(id).kick(n)`). Taps squash, then bounce. Respect `S().reduceMotion`: no bobbing, wobble or steam when it's on.
 - **Sound:** short, soft, cheerful (`sfx.*`). Music volume is low by default.
 - **Music:** one gentle pentatonic loop, played differently in each shop (`STY` in `b_core.js`).
@@ -124,6 +125,7 @@ Read this before you change art, layout or game rules. It records how the game i
 | `m_online.js` | Online Clash: lobby (`screens.online`), the relay link (`ONLINE`, `onlineConnect`), the online battle as wrappers around `screens.play` when `P.online`; built last |
 
 The relay server lives in `server/` (Node + `ws`, deployed to Fly.io as one machine). It only pairs two devices by a 4-food code and passes messages; it stores and logs nothing and only accepts the game's own site as origin.
+| `r_ui.js` | shared menu pieces: pills, coin pill, ribbon, menu background, stitched lines, HUD button size |
 | `e_screens.js` | screens: title, Food Street (`town`), map, play, results, shop, sticker book; HUD; intro cards |
 
 Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.py` adds the home-screen bits for GitHub Pages (`index.html`).

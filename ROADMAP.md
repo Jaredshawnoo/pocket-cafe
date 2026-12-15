@@ -159,6 +159,16 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Café tab in the shop has a row of shop pills (Café, Pizza, Taco, Pasta, Burger) so any shop's makeover can be bought from anywhere
   - Tests: 2,200 random taps in all 5 shops and 1,800 on the title and Snack Time, 0 errors; toppings-follow-plate flow test passed
   - Source sheets are kept in the project files (`art/sheets/`), with the cut and embed scripts in `tools/art/`
+- [x] **v0.31 A fresh new look** (Dec 15; Jared: "make it look way better", keep the cute sticker style)
+  - Menus: soft rounded checks with a gentle light in the middle and faint sprinkles, hearts and stars
+  - Headings, the coin pill, tabs and difficulty buttons are glossy sticker pills with a stitched line inside
+  - Cards (level, results, pause, upgrades, the level map panel) have a soft gradient and a stitched border
+  - The map's shop name is a ribbon banner with folded tails
+  - Food Street: rolling hills behind, and each shop sits on its own stitched card
+  - Pause has labels under the buttons (Map, Again, Keep going)
+  - HUD buttons grow a little on iPad so they match the bigger game
+  - New helpers in `src/r_ui.js`: `pill`, `coinPill`, `ribbon`, `menuBg`, `stitch`, `hudB`
+  - Tested: screenshots of 14 screens on iPhone SE, iPhone Pro Max and iPad; 2,400 random taps and drags on 4 sizes: 0 errors
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)

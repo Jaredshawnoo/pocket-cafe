@@ -82,19 +82,18 @@ screens.map = {
     // each shop's map takes the colours of that shop's walls
     const mc = curShop === 'bakery' ? ['#ffe3d3', '#ffd9c6'] : [SHOPS[curShop].pal.wall[0], SHOPS[curShop].pal.wall[1]];
     bgLayer('map|' + curShop, () => {
-      fillView(mc[0]);
-      for (let y = Math.floor(VY0 / 50) * 50; y < VY1; y += 50) for (let x = Math.floor(VX0 / 50) * 50; x < VX1; x += 50) if (((x + y) / 50) % 2 === 0) { ctx.fillStyle = mc[1]; ctx.fillRect(x, y, 50, 50); }
-      shadowOn(18, 8, 0.25); rr(60, 148, 880, 472, 40); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
+      menuBg(mc[0], mc[1]);
+      shadowOn(18, 8, 0.25); rr(60, 148, 880, 472, 40); fs(vgrad(148, 620, '#fffdf8', '#fff1e4'), 5, '#c98b6a'); shadowOff(); stitch(72, 160, 856, 448, 30);
       ctx.beginPath(); for (let i = 0; i < LEVEL_N; i++) { const p = nodePos(i); if (i === 0) ctx.moveTo(p.x, p.y); else { const q = nodePos(i - 1); if (q.y !== p.y) ctx.bezierCurveTo(q.x + (q.x > 500 ? 90 : -90), q.y, p.x + (p.x > 500 ? 90 : -90), p.y, p.x, p.y); else ctx.lineTo(p.x, p.y); } }
       ctx.lineWidth = 26; ctx.strokeStyle = '#f3d3c0'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([2, 22]); ctx.lineWidth = 9; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.setLineDash([]);
     });
   },
   drawFg() {
-    { const nm = SHOP_NAME(curShop); ctx.font = `700 24px ${FONT}`; const w = ctx.measureText(nm).width + 104, k = bS('menuR').v; this.ribW = w; ctx.save(); ctx.translate(500, 152); ctx.scale(k, k); rr(-w / 2, -20, w, 40, 20); fs(curShop === 'bakery' ? '#ff8fb3' : SHOPS[curShop].pal.awn[0], 4, '#8a3a2e'); txt(nm, -20, 0, 24, '#ffffff', 'center', 700, true, '#8a3a2e');
+    { const nm = SHOP_NAME(curShop); ctx.font = `700 24px ${FONT}`; const w = ctx.measureText(nm).width + 104, k = bS('menuR').v; this.ribW = w; ctx.save(); ctx.translate(500, 152); ctx.scale(k, k); ribbon(0, 0, w, 40, curShop === 'bakery' ? '#ff8fb3' : SHOPS[curShop].pal.awn[0]); txt(nm, -20, 0, 24, '#ffffff', 'center', 700, true, '#8a3a2e');
       // a little open book: tap the ribbon for this shop's menu
       const bx = w / 2 - 34; circ(bx, 0, 15, '#ffffff', 3, '#8a3a2e'); rr(bx - 9, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); rr(bx + 1, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); ctx.restore(); }
     // coins pill and mode switch
-    rr(192, 66, 170, 58, 29); fs('#ffffff', 4, '#c98b6a'); coinIcon(228, 95, 19); txt(String(save.coins), 296, 96, 32, INK, 'center', 700);
+    coinPill(192);
     drawDiffButtons(95);
     for (let i = 0; i < LEVEL_N; i++) {
       const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !st, ex = i >= MAIN_N;
@@ -121,7 +120,7 @@ screens.map = {
   hint() { let i = 0; for (let k = 0; k < LEVEL_N; k++) if (unlocked(k)) i = k; const n = nodePos(i); showHint({ type: 'tap', x: n.x, y: n.y }); }
 };
 
-function drawMapBg(path) { if (path) screens.map._bg(); else bgLayer('shopbg', () => { fillView('#ffe3d3'); for (let y = Math.floor(VY0 / 50) * 50; y < VY1; y += 50) for (let x = Math.floor(VX0 / 50) * 50; x < VX1; x += 50) if (((x + y) / 50) % 2 === 0) { ctx.fillStyle = '#ffd9c6'; ctx.fillRect(x, y, 50, 50); } }); }
+function drawMapBg(path) { if (path) screens.map._bg(); else bgLayer('shopbg', () => menuBg('#ffe3d3', '#ffd9c6')); }
 /* ---------- upgrade shop (coins are earned only by playing) ---------- */
 const UPS = [
   // kitchen: make the café faster
@@ -181,11 +180,11 @@ screens.shop = {
   draw() {
     drawMapBg(false);
     // coins + Kitchen/Decor tabs, centred as one group (same as the map's top bar)
-    rr(173, 66, 170, 58, 29); fs('#ffffff', 4, '#c98b6a'); coinIcon(209, 95, 19); txt(String(save.coins), 277, 96, 32, INK, 'center', 700);
+    coinPill(173);
     SHOP_TABS.forEach(t => {
       const on = shopTab === t[0], k = bS('tab' + t[0]).v;
       ctx.save(); ctx.translate(t[1], 95); ctx.scale(k, k);
-      if (on) button(0, 0, 150, 70, t[3]); else { rr(-75, -35, 150, 64, 28); fs('#ffffff', 4, '#e0c0b0'); }
+      if (on) button(0, 0, 150, 70, t[3]); else { pill(-75, -35, 150, 64, '#ffffff', '#e0c0b0'); }
       txt(t[2], 0, -4, 28, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(t[3], -0.5));
       if (!on && UPS.some(u => u.tab === t[0] && canBuy(u))) circ(64, -28, 9, '#ff5a5a', 3, '#ffffff');
       ctx.restore();
@@ -194,7 +193,7 @@ screens.shop = {
     tabUps().forEach((u, i) => {
       const p = shopPos(i), lv = save.up[u.id], maxed = lv >= u.max, cost = maxed ? 0 : u.cost[lv], can = !maxed && save.coins >= cost, k = bS('u' + u.id).v;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
-      blit(sprite('card2', 310, 170, (cx, cy) => { shadowOn(12, 7, 0.25); rr(cx - 140, cy - 68, 280, 136, 26); fs('#ffffff', 4, '#c98b6a'); shadowOff(); rr(cx - 132, cy - 60, 92, 120, 20); fs('#fff3ea', 0); }), 0, 0, 310, 170);
+      blit(sprite('card2', 310, 170, (cx, cy) => { shadowOn(12, 7, 0.25); rr(cx - 140, cy - 68, 280, 136, 26); fs(vgrad(cy - 68, cy + 68, '#ffffff', '#fff4ea'), 4, '#c98b6a'); shadowOff(); rr(cx - 132, cy - 60, 92, 120, 20); fs(glow(cx - 86, cy, 70, '#ffe9da'), 0); stitch(cx - 133, cy - 61, 266, 122, 20, 'rgba(201,139,106,.3)', 2); }), 0, 0, 310, 170);
       ctx.save(); ctx.translate(-86, 0); ctx.scale(0.9, 0.9); upIcon(u.id, 0, 0); ctx.restore();
       txt(u.name, 46, -44, 23, INK, 'center', 700); txt(UP_INFO[u.id], 46, -18, 17, '#a07a6a', 'center', 600);
       if (u.max > 1) for (let d = 0; d < u.max; d++) circ(46 - (u.max - 1) * 12 + d * 24, 6, 7, d < lv ? '#4fcf7a' : '#efe4dc', 2.5, d < lv ? '#1f7a3e' : '#cdbdb2');
@@ -270,17 +269,24 @@ screens.town = {
     bgLayer('town' + (xmas() ? 'x' : ''), () => {
       ctx.fillStyle = vgrad(VY0, 470, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 480 - VY0);
       [[120, 70, 0.9], [880, 60, 1.1], [620, 120, 0.7]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); });
-      ctx.fillStyle = vgrad(440, VY1, '#c9c2cf', '#a9a0b0'); ctx.fillRect(VX0 - 2, 440, VX1 - VX0 + 4, VY1 - 440 + 2); line(VX0, 442, VX1, 442, 4, '#9a90a4');
+      // rolling hills and round trees behind the shops
+      const hill = (y, amp, per, ph, col) => { ctx.beginPath(); ctx.moveTo(VX0 - 2, 450); for (let x = VX0 - 2; x <= VX1 + 2; x += 10) ctx.lineTo(x, y - Math.sin(x / per + ph) * amp - Math.sin(x / (per * 0.43) + ph * 2) * amp * 0.35); ctx.lineTo(VX1 + 2, 450); ctx.closePath(); fs(col, 0); };
+      hill(372, 26, 150, 1, '#c8ecb0'); [[90, 352], [360, 338], [640, 346], [930, 336]].forEach(([x, y]) => { rr(x - 5, y, 10, 40, 4); fs('#b98a6a', 0); circ(x, y - 6, 26, glow(x, y - 6, 26, '#8fd67a'), 0); gloss(x - 9, y - 16, 8, 5, 0.35); });
+      hill(398, 16, 110, 3, '#a9de8e');
+      ctx.fillStyle = vgrad(440, VY1, '#d3ccd8', '#aea5b6'); ctx.fillRect(VX0 - 2, 440, VX1 - VX0 + 4, VY1 - 440 + 2); line(VX0, 442, VX1, 442, 5, '#9a90a4'); line(VX0, 447, VX1, 447, 2, 'rgba(255,255,255,.5)');
       for (let x = Math.floor(VX0 / 90) * 90; x < VX1; x += 90) line(x, 450, x - 40, VY1, 2, 'rgba(255,255,255,.35)');
     });
     drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6);
-    if (townFree) { rr(330, 66, 340, 58, 29); fs('#fff8ee', 4, '#c98b6a'); heartPath(380, 98, 14); fs('#ff7aa0', 2.5, '#9a1a3a'); txt('Free Kitchen', 515, 96, 32, '#ff5a7a', 'center', 700); }
-    else { rr(232, 66, 170, 58, 29); fs('#ffffff', 4, '#c98b6a'); coinIcon(268, 95, 19); txt(String(save.coins), 336, 96, 32, INK, 'center', 700);
-      rr(430, 66, 340, 58, 29); fs('#fff8ee', 4, '#c98b6a'); txt('Food Street', 600, 96, 32, '#ff5a7a', 'center', 700); drawRankBadge(170); }
+    if (townFree) { pill(330, 66, 340, 58, '#fff8ee'); heartPath(380, 98, 14); fs('#ff7aa0', 2.5, '#9a1a3a'); txt('Free Kitchen', 515, 96, 32, '#ff5a7a', 'center', 700); }
+    else { coinPill(232);
+      pill(430, 66, 340, 58, '#fff8ee'); txt('Food Street', 600, 96, 32, '#ff5a7a', 'center', 700); drawRankBadge(170); }
     SHOP_LIST.forEach((id, i) => {
       const p = townPos(i), open = townFree || save.open[id], prevOpen = i === 0 || save.open[SHOP_LIST[i - 1]], k = bS('t' + id).v;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
-      if (!open) ctx.globalAlpha = 0.55; blit(shopMini(id), 0, 0, 300, 230, 0.6); ctx.globalAlpha = 1;
+      // each shop sits on its own sticker card
+      blit(sprite('townCard' + (open ? 1 : 0), 210, 220, (cx, cy) => { shadowOn(12, 6, 0.25); rr(cx - 88, cy - 89, 176, 178, 24); fs(vgrad(cy - 89, cy + 89, '#ffffff', open ? '#fff1e4' : '#f1e9e4'), 4, open ? '#c98b6a' : '#cdbdb2'); shadowOff(); stitch(cx - 81, cy - 82, 162, 164, 19, 'rgba(201,139,106,.35)', 2); }), 0, 15, 210, 220);
+      ctx.save(); rr(-78, -64, 156, 118, 16); ctx.clip(); if (!open) ctx.globalAlpha = 0.5; blit(shopMini(id), 0, -4, 300, 230, 0.6); ctx.globalAlpha = 1; ctx.restore();
+      rr(-78, -64, 156, 118, 16); fs(null, 3, open ? 'rgba(201,139,106,.7)' : '#d8c8c0');
       if (!open) lockIcon(0, -6, 1.1);
       if (townFree) { button(0, 128, 150, 64, '#ff8fb3'); heartPath(-40, 128, 12); fs('#ffffff', 0); txt('Play!', 12, 125, 28, '#ffffff', 'center', 700, true, '#9a2a4a'); }
       else if (open) { const st = shopStars(id); starIcon(-24, 88, 12, st > 0); txt(`${st}/${LEVEL_N * 3}`, 12, 89, 20, INK, 'center', 700); button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
@@ -330,7 +336,7 @@ screens.book = {
   draw() {
     drawMapBg(false);
     const got = STICKERS.filter(st => save.stickers[st.id]).length;
-    rr(330, 66, 340, 58, 29); fs('#ffffff', 4, '#c98b6a'); if (recordsPage()) txt('Chef records', 500, 96, 30, '#8a5ae0', 'center', 700); else { txt('Sticker Book', 470, 96, 30, '#8a5ae0', 'center', 700); txt(`${got}/${STICKERS.length}`, 616, 96, 24, INK, 'center', 700); }
+    pill(330, 66, 340, 58); if (recordsPage()) txt('Chef records', 500, 96, 30, '#8a5ae0', 'center', 700); else { txt('Sticker Book', 470, 96, 30, '#8a5ae0', 'center', 700); txt(`${got}/${STICKERS.length}`, 616, 96, 24, INK, 'center', 700); }
     if (recordsPage()) drawRecords();
     STICKERS.forEach((st, i) => { if (recordsPage() || !onPage(i)) return; const p = stkPos(i), on = !!save.stickers[st.id], k = bS('s' + st.id).v; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(on ? ((i * 37) % 11 - 5) * 0.025 : 0); ctx.scale(k, k); blit(stickerSprite(st, on), 0, 0, 120, 120, 0.8); ctx.restore(); });
     if (stkPages() > 1) { [[-1, 52], [1, 948]].forEach(([d, x]) => { const can = stkPage + d >= 0 && stkPage + d < stkPages(), k = bS('pg' + d).v; ctx.save(); ctx.translate(x, 372); ctx.scale(k, k);
@@ -538,10 +544,10 @@ function drawPlayHud() {
   if (P.battle) return; if (P.team) return drawTeamHud();
   if (P.chal) return drawChalHud();
   if (P.free) { // Free Kitchen: just a friendly label and a count of treats shared
-    rr(358, 10, 284, 54, 27); fs('rgba(255,255,255,.95)', 4, '#c9a896'); txt('Free Kitchen', 470, 38, 26, '#ff5a7a', 'center', 700);
+    pill(358, 10, 284, 54, '#ffffff', '#c9a896'); txt('Free Kitchen', 470, 38, 26, '#ff5a7a', 'center', 700);
     heartIcon(586, 38, 11, true); txt(String(P.fedTotal), 616, 38, 24, INK, 'center', 700); return; }
   // the goal bar across the top
-  rr(318, 10, 364, 54, 27); fs('rgba(255,255,255,.95)', 4, '#c9a896');
+  pill(318, 10, 364, 54, '#ffffff', '#c9a896');
   const ck = stS('coins').v; ctx.save(); ctx.translate(352, 37); ctx.scale(ck, ck); coinIcon(0, 0, 18); ctx.restore();
   txt(String(P.coins), 398, 38, 28, INK, 'center', 700);
   const bx = 432, bw = 228;
@@ -555,7 +561,7 @@ function drawPlayHud() {
     P.goals.forEach((g, i) => starIcon(bx + bw * (g / max), 37, 11, P.coins >= g));
   }
 }
-function drawCard(w, h) { blit(sprite('cardBig|' + w + '|' + h, w + 60, h + 60, (cx, cy) => { shadowOn(20, 10, 0.35); rr(cx - w / 2, cy - h / 2, w, h, 40); fs('#fff8f0', 6, '#8a3a2e'); shadowOff(); }), 500, 320, w + 60, h + 60); }
+function drawCard(w, h) { blit(sprite('cardBig|' + w + '|' + h, w + 60, h + 60, (cx, cy) => { shadowOn(20, 10, 0.35); rr(cx - w / 2, cy - h / 2, w, h, 40); fs(vgrad(cy - h / 2, cy + h / 2, '#fffdf8', '#fff0e2'), 6, '#8a3a2e'); shadowOff(); stitch(cx - w / 2 + 12, cy - h / 2 + 12, w - 24, h - 24, 30, 'rgba(201,139,106,.45)', 3); rr(cx - w / 2 + 30, cy - h / 2 + 8, w - 60, 14, 7); fs('rgba(255,255,255,.8)', 0); }), 500, 320, w + 60, h + 60); }
 function dim() { ctx.fillStyle = 'rgba(70,30,25,.45)'; ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, VY1 - VY0 + 4); }
 function drawIntro() {
   dim(); const k = easeOutBack(Math.min(1, P.introT * 3));
@@ -666,8 +672,8 @@ function resultDown(p) {
   return true;
 }
 function drawPause() {
-  dim(); drawCard(480, 320); txt('Paused', 500, 220, 48, '#ff5a7a', 'center', 700, true, '#8a3a2e');
-  [{ id: 'map', x: 380, c: '#c3a2f2' }, { id: 'retry', x: 500, c: '#ffc23d' }, { id: 'play', x: 620, c: '#4fcf7a' }].forEach(b => { button(b.x, 380, 104, 92, b.c); if (b.id === 'play') playIcon(b.x + 4, 376, 40); else if (b.id === 'retry') retryIcon(b.x, 376, 44); else mapIcon(b.x, 376, 44); });
+  dim(); drawCard(480, 320); txt('Paused', 500, 230, 48, '#ff5a7a', 'center', 700, true, '#8a3a2e');
+  [{ id: 'map', x: 380, c: '#c3a2f2', l: 'Map' }, { id: 'retry', x: 500, c: '#ffc23d', l: 'Again' }, { id: 'play', x: 620, c: '#4fcf7a', l: 'Keep going' }].forEach(b => { button(b.x, 372, 104, 92, b.c); txt(b.l, b.x, 440, 18, '#a07a6a', 'center', 700); if (b.id === 'play') playIcon(b.x + 4, 368, 40); else if (b.id === 'retry') retryIcon(b.x, 368, 44); else mapIcon(b.x, 368, 44); });
 }
 function pauseDown(p) {
   const hit = x => inBox(p.s, x, 380, 116, 104);
@@ -682,8 +688,8 @@ function pauseDown(p) {
    ===================================================================== */
 const hudS = {}; const hudSpring = id => hudS[id] || (hudS[id] = new Spring(1));
 function hudButtons() {
-  const B = Math.min(78, H * 0.2), m = 14, Lx = safe.l + m, Rx = W - safe.r - m - B, Ty = safe.t + 10;
-  if (screenName === 'title') { const g = 56; return [{ id: 'chefs', x: Lx, y: Ty, w: B, h: B, tap: () => go('chefs') }, { id: 'gear', x: W - safe.r - g - 10, y: safe.t + 10, w: g, h: g, tap: openGate }]; }
+  const B = hudB(), m = 14, Lx = safe.l + m, Rx = W - safe.r - m - B, Ty = safe.t + 10;
+  if (screenName === 'title') { const g = Math.round(B * 0.72); return [{ id: 'chefs', x: Lx, y: Ty, w: B, h: B, tap: () => go('chefs') }, { id: 'gear', x: W - safe.r - g - 10, y: safe.t + 10, w: g, h: g, tap: openGate }]; }
   if (screenName === 'menu') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go('map') }];
   if (screenName === 'chefs') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { chefPick = false; go('title'); } }];
   if (screenName === 'town' && townFree) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }];

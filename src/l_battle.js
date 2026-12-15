@@ -35,7 +35,7 @@ screens.duo = {
   draw() {
     drawMapBg(false);
     const title = !duoPick ? '2 Players' : duoPick === 'battle' ? 'Pick an arena' : 'Team Cook';
-    rr(300, 66, 400, 58, 29); fs('#fff8ee', 4, '#c98b6a'); txt(title, 500, 96, 32, duoPick === 'battle' ? '#ff8a3a' : '#ff5a7a', 'center', 700);
+    pill(300, 66, 400, 58, '#fff8ee'); txt(title, 500, 96, 32, duoPick === 'battle' ? '#ff8a3a' : '#ff5a7a', 'center', 700);
     const [c1, c2] = duoChefs();
     if (!duoPick) {
       const cards = duoModes();
@@ -142,7 +142,7 @@ function finishTeam() {
   Voice.say(pick(['Hooray! Great teamwork!', 'You did it together!', 'Super team!']));
 }
 function drawTeamHud() {
-  rr(318, 10, 364, 54, 27); fs('rgba(255,255,255,.95)', 4, '#c9a896');
+  pill(318, 10, 364, 54, '#ffffff', '#c9a896');
   const [a] = duoChefs(), b = P.team.friend;
   drawCritter({ ...a, acc: 'none', mood: 'happy', blink: 0 }, 346, 40, 15); drawCritter({ ...b, acc: 'none', mood: 'happy', blink: 0, arr: 2 }, 378, 40, 15);
   const bx = 404, bw = 262, n = P.sp.n, fr = Math.min(9, (bw - 18) / Math.max(1, n - 1) / 2.3);

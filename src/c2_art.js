@@ -368,7 +368,7 @@ function drawDiffButtons(y) {
   DIFF_UI.forEach(([id, label, col, n]) => {
     const on = save.mode === id, k = bS(id).v, w = id === 'relaxed' ? 130 : 78;
     ctx.save(); ctx.translate(diffBtnX(id), y); ctx.scale(k, k);
-    if (on) button(0, 0, w, 70, col); else { rr(-w / 2, -35, w, 64, 26); fs('#ffffff', 4, '#e0c0b0'); }
+    if (on) button(0, 0, w, 70, col); else { pill(-w / 2, -35, w, 64, '#ffffff', '#e0c0b0'); }
     if (id === 'relaxed') { leafPath(-44, -4, 13, 0.7); fs(on ? '#ffffff' : col, 3); txt(label, 14, -4, 24, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }
     else { for (let c = 0; c < n; c++) drawChili((c - (n - 1) / 2) * 17, -14, 0.62, on ? '#ff4a3a' : '#f0a090');
       txt(label, 0, 14, 17, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }

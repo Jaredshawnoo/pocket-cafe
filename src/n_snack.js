@@ -164,7 +164,7 @@ function drawSnackButton(b) {
 }
 { const tUpd = screens.title.update; screens.title.update = function (dt) { tUpd.call(this, dt); bS('snack').update(dt); }; }
 { const pHud = hudButtons; hudButtons = function () {
-    if (screenName === 'snack') { const B = Math.min(78, H * 0.2), m = 14, Lx = safe.l + m, Rx = W - safe.r - m - B, Ty = safe.t + 10;
+    if (screenName === 'snack') { const B = hudB(), m = 14, Lx = safe.l + m, Rx = W - safe.r - m - B, Ty = safe.t + 10;
       return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }]; }
     return pHud(); }; }
 

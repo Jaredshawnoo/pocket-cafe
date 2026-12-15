@@ -22,7 +22,7 @@ screens.chefs = {
   update(dt) { for (let i = 0; i < 10; i++) bS('ch' + i).update(dt); },
   draw() {
     drawMapBg(false);
-    rr(320, 66, 360, 58, 29); fs('#fff8ee', 4, '#c98b6a'); txt(chefPick ? 'Pick your face' : "Who's cooking?", 500, 96, 32, '#ff5a7a', 'center', 700);
+    pill(320, 66, 360, 58, '#fff8ee'); txt(chefPick ? 'Pick your face' : "Who's cooking?", 500, 96, 32, '#ff5a7a', 'center', 700);
     if (chefPick) {
       KINDS.forEach((kd, i) => { const p = pickPos(i), k = bS('ch' + i).v; ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k); circ(0, 0, 62, '#ffffff', 4, '#e0c0b0'); drawCritter({ kind: kd.kind, col: kd.cols[0], acc: 'none', mood: 'happy', blink: 0, arr: i }, 0, 4, 44); ctx.restore(); });
       drawParts(); return;
@@ -109,7 +109,7 @@ screens.menu = {
   draw() {
     drawMapBg(false);
     const shop = curShop, rows = menuItems(shop);
-    rr(300, 66, 400, 58, 29); fs('#fff8ee', 4, '#c98b6a'); txt(SHOP_NAME(shop) + ' menu', 500, 96, 30, '#ff5a7a', 'center', 700);
+    pill(300, 66, 400, 58, '#fff8ee'); txt(SHOP_NAME(shop) + ' menu', 500, 96, 30, '#ff5a7a', 'center', 700);
     rows.forEach((row, ri) => row.forEach((it, i) => {
       const x = 500 + (i - (row.length - 1) / 2) * (row.length >= 7 ? 130 : 140), y = 248 + ri * 200, open = it.lvl <= 0 || unlocked(it.lvl, shop);
       shadowOn(8, 4, 0.2); rr(x - 62, y - 74, 124, 160, 22); fs(open ? '#ffffff' : '#f2ebe6', 3.5, open ? '#e0c0b0' : '#d8ccc4'); shadowOff();
@@ -124,17 +124,17 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.30', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.31', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
   ['All-new food art', 'Cute, detailed food in every shop', (x, y) => { const sv = P; P = { g: SHOPS.burger }; drawBurger({ k: 'g', choice: 'patty', tops: ['bcheese', 'lettuce', 'btomato'] }, x, y + 16, 0.36); P = sv; }],
-  ['Real containers', 'Bowls, jars, boards and pots', (x, y) => { const g = SHOPS.pizza; blit(topBinSprite(g, 1), x, y, 120, 120, 0.36); }],
-  ['Yummier treats', 'New cupcakes, sides and drinks', (x, y) => drawCupcake({ frost: 'straw', spr: true, cherry: true }, x, y + 4, 0.3)],
+  ['A fresh new look', 'Softer menus, stitched cards', (x, y) => { rr(x - 22, y - 16, 44, 32, 9); fs('#fff8f0', 2.5, '#8a3a2e'); stitch(x - 17, y - 11, 34, 22, 6, 'rgba(201,139,106,.7)', 1.5); }],
+  ['Cosy Food Street', 'Each shop on its own card', (x, y) => blit(shopMini('bakery'), x, y + 2, 300, 230, 0.2)],
+  ['Easier buttons', 'Bigger on iPad, labels on Pause', (x, y) => { circ(x, y, 20, glow(x, y, 20, '#c3a2f2'), 2.5, '#4a2a6a'); rr(x - 8, y - 9, 6, 18, 2); fs('#ffffff', 2); rr(x + 2, y - 9, 6, 18, 2); fs('#ffffff', 2); }],
   ['Orders stay in view', 'The top bar never hides them', (x, y) => { rr(x - 20, y - 14, 40, 28, 10); fs('#ffffff', 2.5, '#c9a896'); }],
   ['Upgrade any shop', 'Pick a shop on the Café tab', (x, y) => { rr(x - 22, y - 10, 44, 20, 10); fs('#ff8fb3', 2.5, '#b8406a'); }],
-  ['Easy-to-spot plate', 'A glow shows where food goes', (x, y) => { selMark(x, y - 8, 0.42); }],
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = easeOutBack(Math.min(1, wnT * 3));
