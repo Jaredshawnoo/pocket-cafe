@@ -93,7 +93,7 @@ screens.map = {
       // a little open book: tap the ribbon for this shop's menu
       const bx = w / 2 - 34; circ(bx, 0, 15, '#ffffff', 3, '#8a3a2e'); rr(bx - 9, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); rr(bx + 1, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); ctx.restore(); }
     // coins pill and mode switch
-    rr(212, 66, 170, 58, 29); fs('#ffffff', 4, '#c98b6a'); coinIcon(248, 95, 19); txt(String(save.coins), 316, 96, 32, INK, 'center', 700);
+    rr(192, 66, 170, 58, 29); fs('#ffffff', 4, '#c98b6a'); coinIcon(228, 95, 19); txt(String(save.coins), 296, 96, 32, INK, 'center', 700);
     drawDiffButtons(95);
     for (let i = 0; i < LEVEL_N; i++) {
       const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !st, ex = i >= MAIN_N;

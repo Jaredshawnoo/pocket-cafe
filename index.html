@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.21 (Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.22 (small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -446,6 +446,13 @@ function cupcakeSprite(o, k = 1) {
 }
 function drawCupcake(o, x, y, k = 1) { blit(cupcakeSprite(o), x, y - 22 * k, 110, 150, k); }
 function drawCookie(x, y, k = 1) {
+  // in the Christmas look the cookies are little gingerbread people
+  if (xmas()) { blit(sprite('cookieG', 90, 90, (cx, cy) => { shadowOn(6, 4, 0.22);
+    ctx.beginPath(); circ(cx, cy - 22, 13, glow(cx, cy - 26, 13, '#c97a3a'), 3.5, '#6a3a14');
+    ctx.beginPath(); ctx.moveTo(cx - 10, cy - 12); ctx.lineTo(cx - 30, cy - 6); ctx.quadraticCurveTo(cx - 34, cy + 2, cx - 26, cy + 3); ctx.lineTo(cx - 12, cy + 2); ctx.lineTo(cx - 20, cy + 28); ctx.quadraticCurveTo(cx - 16, cy + 36, cx - 8, cy + 32); ctx.lineTo(cx, cy + 18);
+    ctx.lineTo(cx + 8, cy + 32); ctx.quadraticCurveTo(cx + 16, cy + 36, cx + 20, cy + 28); ctx.lineTo(cx + 12, cy + 2); ctx.lineTo(cx + 26, cy + 3); ctx.quadraticCurveTo(cx + 34, cy + 2, cx + 30, cy - 6); ctx.lineTo(cx + 10, cy - 12); ctx.closePath(); fs(glow(cx, cy, 30, '#c97a3a'), 3.5, '#6a3a14'); shadowOff();
+    circ(cx - 5, cy - 24, 2.4, '#3a1a08', 0); circ(cx + 5, cy - 24, 2.4, '#3a1a08', 0); ctx.beginPath(); ctx.arc(cx, cy - 20, 5, 0.3, Math.PI - 0.3); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    [cy - 4, cy + 6].forEach(by => circ(cx, by, 3, '#ff4a5a', 1.5, '#ffffff')); [[-24, -2], [24, -2], [-14, 26], [14, 26]].forEach(([a, b]) => line(cx + a - 3, cy + b, cx + a + 3, cy + b, 2.5, '#ffffff')); }), x, y, 90, 90, k); return; }
   blit(sprite('cookie', 90, 90, (cx, cy) => { shadowOn(6, 4, 0.22); circ(cx, cy, 34, glow(cx, cy, 34, '#e1a45e'), 3.5, '#8a5428'); shadowOff();
     [[-14, -10], [10, -16], [16, 8], [-6, 12], [-18, 10], [4, -2]].forEach(p => ell(cx + p[0], cy + p[1], 5, 4, '#5b3322', 0)); gloss(cx - 12, cy - 16, 10, 5, 0.4); }), x, y, 90, 90, k);
 }
@@ -1182,10 +1189,10 @@ function drawChili(x, y, s = 1, col = '#ff4a3a') {
   ctx.restore();
 }
 const DIFF_UI = [['relaxed', 'Relaxed', '#7fd6c2', 0], ['easy', 'Easy', '#7fcf6a', 1], ['normal', 'Normal', '#ffb03a', 2], ['hard', 'Hard', '#ff5a4a', 3]];
-const diffBtnX = id => ({ relaxed: 466, easy: 590, normal: 680, hard: 770 })[id];
+const diffBtnX = id => ({ relaxed: 436, easy: 548, normal: 630, hard: 712 })[id]; // kept left of the top-right buttons on small phones
 function drawDiffButtons(y) {
   DIFF_UI.forEach(([id, label, col, n]) => {
-    const on = save.mode === id, k = bS(id).v, w = id === 'relaxed' ? 136 : 84;
+    const on = save.mode === id, k = bS(id).v, w = id === 'relaxed' ? 130 : 78;
     ctx.save(); ctx.translate(diffBtnX(id), y); ctx.scale(k, k);
     if (on) button(0, 0, w, 70, col); else { rr(-w / 2, -35, w, 64, 26); fs('#ffffff', 4, '#e0c0b0'); }
     if (id === 'relaxed') { leafPath(-44, -4, 13, 0.7); fs(on ? '#ffffff' : col, 3); txt(label, 14, -4, 24, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }
@@ -1195,7 +1202,7 @@ function drawDiffButtons(y) {
   });
 }
 function diffDown(p, y) {
-  for (const [id] of DIFF_UI) if (inBox(p.s, diffBtnX(id), y, id === 'relaxed' ? 140 : 88, 80)) {
+  for (const [id] of DIFF_UI) if (inBox(p.s, diffBtnX(id), y, id === 'relaxed' ? 132 : 80, 80)) {
     pressBtn(id); if (save.mode !== id) { save.mode = id; persist(); sfx.star(); } return true; }
   return false;
 }
@@ -2629,7 +2636,7 @@ screens.map = {
       // a little open book: tap the ribbon for this shop's menu
       const bx = w / 2 - 34; circ(bx, 0, 15, '#ffffff', 3, '#8a3a2e'); rr(bx - 9, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); rr(bx + 1, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); ctx.restore(); }
     // coins pill and mode switch
-    rr(212, 66, 170, 58, 29); fs('#ffffff', 4, '#c98b6a'); coinIcon(248, 95, 19); txt(String(save.coins), 316, 96, 32, INK, 'center', 700);
+    rr(192, 66, 170, 58, 29); fs('#ffffff', 4, '#c98b6a'); coinIcon(228, 95, 19); txt(String(save.coins), 296, 96, 32, INK, 'center', 700);
     drawDiffButtons(95);
     for (let i = 0; i < LEVEL_N; i++) {
       const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !st, ex = i >= MAIN_N;
@@ -3449,7 +3456,7 @@ function menuItems(shop) {
   if (shop === 'bakery') {
     const L = (id, lvl, name, draw) => ({ id, lvl, name, draw });
     return [[L('straw', 0, 'Strawberry cupcake', (x, y) => drawCupcake({ frost: 'straw', state: 'baked' }, x, y + 22, 0.62)), L('choc', 2, 'Chocolate cupcake', (x, y) => drawCupcake({ frost: 'choc', state: 'baked' }, x, y + 22, 0.62)), L('vanilla', 5, 'Vanilla cupcake', (x, y) => drawCupcake({ frost: 'vanilla', state: 'baked' }, x, y + 22, 0.62)),
-      L('cookie', 4, 'Choc-chip cookie', (x, y) => drawCookie(x, y, 0.9)), L('juice', 1, 'Orange juice', (x, y) => drawGlass(x, y, 1, 0.8))],
+      L('cookie', 4, xmas() ? 'Gingerbread cookie' : 'Choc-chip cookie', (x, y) => drawCookie(x, y, 0.9)), L('juice', 1, 'Orange juice', (x, y) => drawGlass(x, y, 1, 0.8))],
       [L('spr', 3, 'Rainbow sprinkles', (x, y) => drawCupcake({ frost: 'straw', spr: true, state: 'baked' }, x, y + 22, 0.62)), L('cherry', 6, 'Cherry on top', (x, y) => drawCupcake({ frost: 'vanilla', cherry: true, state: 'baked' }, x, y + 22, 0.62)),
       L('donut', 8, SIDES.donut.name, (x, y) => drawSide('donut', x, y, 1)), L('cocoa', 11, SIDES.cocoa.name, (x, y) => drawSide('cocoa', x, y, 1))]];
   }

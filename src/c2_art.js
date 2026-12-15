@@ -353,10 +353,10 @@ function drawChili(x, y, s = 1, col = '#ff4a3a') {
   ctx.restore();
 }
 const DIFF_UI = [['relaxed', 'Relaxed', '#7fd6c2', 0], ['easy', 'Easy', '#7fcf6a', 1], ['normal', 'Normal', '#ffb03a', 2], ['hard', 'Hard', '#ff5a4a', 3]];
-const diffBtnX = id => ({ relaxed: 466, easy: 590, normal: 680, hard: 770 })[id];
+const diffBtnX = id => ({ relaxed: 436, easy: 548, normal: 630, hard: 712 })[id]; // kept left of the top-right buttons on small phones
 function drawDiffButtons(y) {
   DIFF_UI.forEach(([id, label, col, n]) => {
-    const on = save.mode === id, k = bS(id).v, w = id === 'relaxed' ? 136 : 84;
+    const on = save.mode === id, k = bS(id).v, w = id === 'relaxed' ? 130 : 78;
     ctx.save(); ctx.translate(diffBtnX(id), y); ctx.scale(k, k);
     if (on) button(0, 0, w, 70, col); else { rr(-w / 2, -35, w, 64, 26); fs('#ffffff', 4, '#e0c0b0'); }
     if (id === 'relaxed') { leafPath(-44, -4, 13, 0.7); fs(on ? '#ffffff' : col, 3); txt(label, 14, -4, 24, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }
@@ -366,7 +366,7 @@ function drawDiffButtons(y) {
   });
 }
 function diffDown(p, y) {
-  for (const [id] of DIFF_UI) if (inBox(p.s, diffBtnX(id), y, id === 'relaxed' ? 140 : 88, 80)) {
+  for (const [id] of DIFF_UI) if (inBox(p.s, diffBtnX(id), y, id === 'relaxed' ? 132 : 80, 80)) {
     pressBtn(id); if (save.mode !== id) { save.mode = id; persist(); sfx.star(); } return true; }
   return false;
 }

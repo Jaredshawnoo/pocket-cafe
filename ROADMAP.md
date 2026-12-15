@@ -86,6 +86,12 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Tap the shop name on a level map to open that shop's menu: every dish, topping, drink, side and dessert with its name
   - Locked items show the level that unlocks them
   - Tapping a waiting customer makes them giggle with little hearts
+- [x] **v0.22 Full QA + small fixes** (Dec 15, ~3:00am)
+  - Full regression: all 5 shops × 20 levels on Normal (bot), 3 stars everywhere, 0 errors
+  - Monkey test: 7,500 random actions on 3 screen sizes, 0 errors
+  - Every new screen checked on iPhone SE
+  - Fix: on iPhone SE the Hard button was partly under the sticker book button, so the map's coin pill and difficulty row moved left
+  - Christmas look: the bakery's cookies become gingerbread people
 - [ ] **Next ideas**
   - Same-iPad battle mode (waiting for Jared's answer on the mockup)
   - Seasonal looks beyond Christmas
