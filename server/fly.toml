@@ -2,7 +2,7 @@
 # One small machine that sleeps when nobody is playing and wakes up (a few seconds) when someone connects.
 # Keep it to ONE machine: codes live in that machine's memory, so both players must reach the same one.
 app = "pocket-cafe-battle"
-primary_region = "yyz"
+primary_region = "iad"
 
 [env]
   PORT = "8080"
