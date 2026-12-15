@@ -86,7 +86,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Tap the shop name on a level map to open that shop's menu: every dish, topping, drink, side and dessert with its name
   - Locked items show the level that unlocks them
   - Tapping a waiting customer makes them giggle with little hearts
-- [x] **v0.22 Full QA + small fixes** (Dec 15, ~3:00am)
+- [x] **v0.22 Full QA + small fixes** (Dec 15, ~2:25am)
   - Full regression: all 5 shops × 20 levels on Normal (bot), 3 stars everywhere, 0 errors
   - Monkey test: 7,500 random actions on 3 screen sizes, 0 errors
   - Every new screen checked on iPhone SE
