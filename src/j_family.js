@@ -131,17 +131,17 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.35', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.38', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
-  ['Order details', 'Tap a dish in an order', (x, y) => blit(topBinSprite(SHOPS.pizza, 0), x, y, 120, 120, 0.46)],
-  ['Free Kitchen', 'Tap to select, tap to serve', (x, y) => drawCupcake({ state: 'baked', frost: 'straw' }, x, y + 9, 0.4)],
-  ['Toppings', 'Stay on your chosen dish', (x, y) => blit(cherryBowlSprite(), x, y, 120, 100, 0.5)],
-  ['Fresh kitchens', 'New shelves in every shop', (x, y) => blit(storeMini(1), x, y, 300, 200, 0.19)],
-  ['Cooking clues', 'Watch the pasta bubble', (x, y) => drawPasta({ choice: 'tomato', tops: ['basil'] }, x, y + 12, 0.52)],
-  ['Quick cleanup', 'The bin clears burns first', (x, y) => blit(trashSprite(), x, y, 100, 120, 0.46)]
+  ['Shop upgrades', 'Each shop has its own kitchen', (x, y) => blit(cookerSprite(SHOPS.pizza), x, y, 220, 250, 0.26)],
+  ['Yummy tacos', 'New tacos and toppings', (x, y) => drawTaco({ choice: 'beef', tops: ['lettuce', 'tcheese', 'salsa'] }, x, y + 18, 0.6)],
+  ['Juice press', 'Squeeze your own drinks', (x, y) => { ctx.save(); ctx.translate(x, y + 4); ctx.scale(0.3, 0.3); drawJuicer(0, -14, { orange: false, press: 0, fill: 0.6, squeeze: 0 }); ctx.restore(); }],
+  ['Easy cooker taps', 'Tap any spot to collect', (x, y) => blit(ovenSprite(), x, y, 220, 250, 0.26)],
+  ['iPad split screen', 'Play side by side', (x, y) => blit(storeMini(1), x, y, 300, 200, 0.19)],
+  ['Bigger plates', 'Easier to tap on phones', (x, y) => drawCupcake({ state: 'baked', frost: 'straw' }, x, y + 9, 0.4)]
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = easeOutBack(Math.min(1, wnT * 3));
