@@ -160,12 +160,28 @@ function upIcon(id, x, y) {
   if (us) { fruitFor = SHOPS[us[0]].fruit; id = us[1]; }
   ctx.save(); ctx.translate(x, y);
   if (id === 'ovenSpeed' || id === 'ovenSlot') { blit(us ? cookerSprite(SHOPS[us[0]]) : ovenSprite(), 0, 6, 220, 250, 0.36); if (id === 'ovenSpeed') { ctx.beginPath(); ctx.moveTo(22, -34); ctx.lineTo(8, -6); ctx.lineTo(20, -6); ctx.lineTo(10, 20); ctx.lineTo(34, -12); ctx.lineTo(22, -12); ctx.closePath(); fs('#ffd23d', 3, '#9a6a0a'); } else { circ(30, -28, 14, '#4fcf7a', 3, '#1f7a3e'); line(23, -28, 37, -28, 4, '#fff'); line(30, -35, 30, -21, 4, '#fff'); } }
-  else if (id === 'drinkSpeed' || id === 'drinkSlot') { drawGlass(-8, 0, 1, 0.85); if (id === 'drinkSlot') drawGlass(18, 6, 1, 0.75); else { ctx.beginPath(); ctx.moveTo(32, -30); ctx.lineTo(18, -2); ctx.lineTo(30, -2); ctx.lineTo(20, 24); ctx.lineTo(44, -8); ctx.lineTo(32, -8); ctx.closePath(); fs('#ffd23d', 3, '#9a6a0a'); } }
-  else if (id === 'patience') { circ(-12, 14, 10, '#c3a2f2', 3); circ(18, 6, 10, '#c3a2f2', 3); line(-3, 14, -3, -26, 4); line(27, 6, 27, -34, 4); line(-3, -26, 27, -34, 6); heartIcon(-30, -24, 12, true); }
-  else if (id === 'tips') { rr(-26, -24, 52, 54, 14); fs('rgba(255,255,255,.7)', 3.5, '#7a8fa0'); coinIcon(-8, 12, 12); coinIcon(10, 4, 12); coinIcon(0, -10, 12); rr(-30, -34, 60, 14, 7); fs('#7fd6c2', 3, '#2c6f62'); }
-  else if (id === 'mixer') { rr(-30, 22, 60, 12, 5); fs('#ff9ab5', 3, '#9a3a5a'); rr(14, -30, 16, 54, 7); fs('#ff9ab5', 3, '#9a3a5a'); rr(-30, -38, 60, 20, 9); fs('#ff9ab5', 3, '#9a3a5a'); ctx.beginPath(); ctx.moveTo(-26, 0); ctx.quadraticCurveTo(-8, 30, 10, 0); ctx.closePath(); fs('#e6eef4', 3, '#6a7a8a'); line(-8, -18, -8, 4, 3, '#6a7a8a'); }
+  else if (id === 'drinkSpeed' && artOK('ap_juicer')) { picFit('ap_juicer', -6, 40, 70, 84); ctx.beginPath(); ctx.moveTo(36, -30); ctx.lineTo(22, -2); ctx.lineTo(34, -2); ctx.lineTo(24, 24); ctx.lineTo(48, -8); ctx.lineTo(36, -8); ctx.closePath(); fs('#ffd23d', 3, INK); }
+  else if (id === 'drinkSpeed' || id === 'drinkSlot') { if (id === 'drinkSlot') { rr(-36, 26, 72, 10, 5); fs(vgrad(26, 36, '#e6b48a', '#c08458'), 3, INK); } drawGlass(-8, 0, 1, 0.85); if (id === 'drinkSlot') drawGlass(18, 6, 1, 0.75); else { ctx.beginPath(); ctx.moveTo(32, -30); ctx.lineTo(18, -2); ctx.lineTo(30, -2); ctx.lineTo(20, 24); ctx.lineTo(44, -8); ctx.lineTo(32, -8); ctx.closePath(); fs('#ffd23d', 3, INK); } }
+  else if (id === 'patience') { circ(-12, 14, 10, glow(-14, 10, 10, '#d9c2ff'), 3.5, INK); circ(18, 6, 10, glow(16, 2, 10, '#d9c2ff'), 3.5, INK); line(-3, 14, -3, -26, 4.5, INK); line(27, 6, 27, -34, 4.5, INK); line(-3, -26, 27, -34, 8, INK); gloss(-15, 10, 4, 3, 0.7); gloss(15, 2, 4, 3, 0.7); heartIcon(-30, -24, 12, true); }
+  else if (id === 'tips') { rr(-26, -24, 52, 54, 14); fs(vgrad(-24, 30, 'rgba(255,255,255,.85)', 'rgba(220,238,246,.85)'), 3.5, INK); coinIcon(-8, 12, 12); coinIcon(10, 4, 12); coinIcon(0, -10, 12); rr(-30, -34, 60, 14, 7); fs(vgrad(-34, -20, '#a8ecd8', '#5cc0a8'), 3.5, INK); gloss(-16, -14, 4, 9, 0.6); }
+  else if (id === 'mixer') { // sticker stand mixer: pink body, steel bowl
+    rr(-34, 24, 62, 12, 6); fs(vgrad(24, 36, '#ffb8cc', '#ff8aa8'), 3.5, INK);
+    rr(12, -30, 18, 58, 8); fs(vgrad(-30, 28, '#ffb8cc', '#ff7d9e'), 3.5, INK);
+    ctx.beginPath(); ctx.moveTo(-30, -2); ctx.quadraticCurveTo(-28, 24, -8, 24); ctx.quadraticCurveTo(12, 24, 14, -2); ctx.closePath(); fs(vgrad(-2, 24, '#f4f8fb', '#b8c6d2'), 3.5, INK);
+    line(-8, -18, -8, 8, 3.5, INK); ell(-8, 8, 6, 9, 'rgba(255,255,255,.6)', 2.5, INK);
+    rr(-34, -42, 66, 24, 12); fs(vgrad(-42, -18, '#ffc4d4', '#ff8aa8'), 3.5, INK); gloss(-20, -35, 9, 4, 0.7); gloss(-22, 4, 3, 7, 0.6);
+    circ(22, -30, 4, '#fff1f5', 2.5, INK); }
   else if (id === 'bigBowl') { ctx.save(); ctx.scale(0.62, 0.62); drawBowl(0, 6, { add: {}, whisk: 0, kind: 'cup', serv: 5, max: 5, spin: 0 }, 1); ctx.restore(); circ(30, -26, 13, '#4fcf7a', 3, '#1f7a3e'); line(23, -26, 37, -26, 4, '#fff'); line(30, -33, 30, -19, 4, '#fff'); }
-  else if (id === 'piping') { ctx.beginPath(); ctx.moveTo(-22, -30); ctx.lineTo(18, -10); ctx.lineTo(4, 22); ctx.closePath(); fs('#ffffff', 3, '#9aa8b4'); ctx.beginPath(); ctx.moveTo(-14, -18); ctx.lineTo(12, -6); ctx.lineTo(4, 12); ctx.closePath(); fs('#ff8fb3', 0); rr(0, 18, 10, 12, 3); fs('#d6dee6', 2.5, '#6a7a8a'); circ(5, 34, 5, '#ff8fb3', 2, '#b84a6a'); }
+  else if (id === 'piping') { // sticker piping bag full of pink icing, with a swirl under the nozzle
+    ctx.save(); ctx.rotate(-0.5);
+    const bag = () => { ctx.beginPath(); ctx.moveTo(-24, -26); ctx.quadraticCurveTo(0, -36, 24, -26); ctx.lineTo(6, 24); ctx.quadraticCurveTo(0, 28, -6, 24); ctx.closePath(); };
+    bag(); fs(vgrad(-34, 26, '#ffffff', '#e6eef4'), 0);
+    ctx.save(); bag(); ctx.clip(); ctx.fillStyle = vgrad(-14, 26, '#ffc4d4', '#ff7d9e'); ctx.fillRect(-30, -12, 60, 44); ctx.restore();
+    bag(); fs(null, 3.5, INK); gloss(-12, -18, 4, 10, 0.7);
+    rr(-8, -42, 16, 12, 5); fs(vgrad(-42, -30, '#ffffff', '#dfe8ee'), 3, INK);
+    ctx.beginPath(); ctx.moveTo(-6, 22); ctx.lineTo(6, 22); ctx.lineTo(3, 34); ctx.lineTo(-3, 34); ctx.closePath(); fs(vgrad(22, 34, '#eef3f7', '#a8b8c6'), 3, INK);
+    ctx.restore();
+    ctx.save(); ctx.translate(24, 34); ell(0, 6, 15, 6, glow(-3, 4, 15, '#ff9ab5'), 3, INK); ell(0, -1, 10, 5, glow(-2, -3, 10, '#ffb0c6'), 3, INK); ctx.beginPath(); ctx.moveTo(-4, -5); ctx.quadraticCurveTo(0, -14, 3, -6); fs(null, 3, INK); gloss(-5, 3, 4, 2, 0.7); ctx.restore(); }
   else if (id === 'bunting') { ctx.beginPath(); ctx.moveTo(-40, -24); ctx.quadraticCurveTo(0, -4, 40, -24); ctx.lineWidth = 3; ctx.strokeStyle = '#8a5a4a'; ctx.stroke(); [-28, -9, 10, 29].forEach((fx, i) => { const fy = -24 + 20 * (1 - Math.pow(fx / 40, 2)) * 0.5; ctx.beginPath(); ctx.moveTo(fx - 9, fy); ctx.lineTo(fx + 9, fy); ctx.lineTo(fx, fy + 22); ctx.closePath(); fs(['#ff8fb3', '#ffd56b', '#7fd6c2', '#9fd6ff'][i], 2.5, '#8a5a4a'); }); }
   else if (id === 'plants') { rr(-16, 2, 32, 28, 7); fs('#e98a5f', 3, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(-14 + k * 7, -12 - (k % 2) * 10, 13, (k - 2) * 0.45); fs('#6fc25c', 2.5, '#2f7a2a'); } }
   else if (id === 'lights') { ctx.beginPath(); ctx.moveTo(-40, -20); ctx.quadraticCurveTo(0, 14, 40, -20); ctx.lineWidth = 2.5; ctx.strokeStyle = '#5a6a4a'; ctx.stroke(); [-30, -15, 0, 15, 30].forEach((bx, i) => { const by = -20 + 34 * 0.5 * (1 - Math.pow(bx / 40, 2)); circ(bx, by + 8, 7, ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0', '#ffd56b'][i], 2, 'rgba(0,0,0,.35)'); }); }

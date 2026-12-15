@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.38 (v0.38 easier cooker taps, iPad split-screen, kitchen upgrades per shop; v0.37 cooker placement and drag controls, v0.36 aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.38 (v0.38 easier cooker taps, iPad split-screen, kitchen upgrades per shop, sticker appliances, upright tacos; v0.37 cooker placement and drag controls, v0.36 aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -3240,22 +3240,25 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
   };
 }
 
-/* ---------- taco: a side-view shell, the filling and toppings poke out of the open top ---------- */
+/* ---------- taco: an open shell, opening up; the filling and toppings sit inside it ---------- */
+// v0.38: uses the open-shell picture the right way up (the old one flipped a closed taco upside down)
 { const dtA = drawTaco;
   drawTaco = function (o, x, base, k = 1) {
-    if (!artOK('taco_side', 'fill_beef', 'fill_chicken', 'fill_beans')) return dtA(o, x, base, k);
+    if (!artOK('taco_shell', 'fill_beef', 'fill_chicken', 'fill_beans')) return dtA(o, x, base, k);
     ctx.save(); ctx.translate(x, base - 26 * k); ctx.scale(k, k);
-    ell(0, 26, 46, 7, 'rgba(0,0,0,.12)', 0);
-    const a = ART.taco_side, W = 92, H = W * a.h / a.w * 1.12, top = 26 - H; // the shell stands with its fold at the bottom
-    ctx.rotate(-0.1);
-    const shell = (dy, im) => { ctx.save(); ctx.translate(0, top + H / 2 + 8 + dy); ctx.scale(1, -1); ctx.drawImage(im, -W / 2, -H / 2, W, H); ctx.restore(); };
-    // the back half of the shell, a little darker, peeks up behind the filling
-    shell(-12, tintSprite('taco_side', 'rgba(150,90,0,.22)'));
-    if (o.choice) [[-28, 10], [-9, 4], [10, 4], [28, 10]].forEach(([u, v]) => pic('fill_' + o.choice, u, top + v, 34));
+    ell(0, 26, 44, 7, 'rgba(0,0,0,.12)', 0);
+    const a = ART.taco_shell, W = 100, s = W / a.w, H = a.h * s, top = 27 - H, L = -W / 2;
+    const P = (u, v) => [L + u * s, top + v * s];
+    ctx.drawImage(a.im, L, top, W, H);
+    // filling and toppings rest in the opening, between the back wall and the front lip
+    const mid = P(144, 62)[1];
+    if (o.choice) [[-26, 6], [-9, 2], [9, 2], [26, 6]].forEach(([u, v]) => pic('fill_' + o.choice, u, mid + v - 7, 31));
     const tops = o.tops || [];
-    // toppings take turns along the opening so each one shows
-    if (tops.length) { const n = Math.max(4, Math.min(6, tops.length * 2)); for (let i = 0; i < n; i++) { const u = -32 + i * 64 / (n - 1), t = tops[i % tops.length]; topBit(t, u, top - 4 + Math.pow(u / 40, 2) * 8 - (i % 2) * 3, 6.2, true); } }
-    shell(0, a.im);
+    if (tops.length) { const n = Math.max(4, Math.min(6, tops.length * 2)); for (let i = 0; i < n; i++) { const u = -30 + i * 60 / (n - 1), t = tops[i % tops.length]; topBit(t, u, mid - 14 + Math.pow(u / 36, 2) * 6 - (i % 2) * 3, 6, true); } }
+    // the front of the shell drawn again on top: everything below the front lip
+    const [x0, y0] = P(4, 26), [xc, yc] = P(144, 134), [x1, y1] = P(284, 26);
+    ctx.save(); ctx.beginPath(); ctx.moveTo(x0 - 6, y0); ctx.quadraticCurveTo(xc, yc, x1 + 6, y1); ctx.lineTo(x1 + 6, top + H + 4); ctx.lineTo(x0 - 6, top + H + 4); ctx.closePath(); ctx.clip();
+    ctx.drawImage(a.im, L, top, W, H); ctx.restore();
     ctx.restore();
   };
 }
@@ -3435,7 +3438,30 @@ function frostBadge(f, x, y) {
       shadowOff();
       rr(cx - 99, cy - 45, 198, 14, 6); fs(vgrad(cy - 45, cy - 31, '#77717a', '#37333a'), 3, INK);
     });
+    if (g.cooker === 'oven' && artOK('ap_pizza')) return sprite('cookerA|oven', 220, 250, (cx, cy) => { // the sticker brick oven: pizzas sit on its hearth
+      const a = ART.ap_pizza, w = 226, k = w / a.w, h = a.h * k, top = cy + 68 - 272 * k; // hearth floor is at y 272 in the picture
+      shadowOn(14, 8, 0.25); ctx.drawImage(a.im, cx - w / 2, top, w, h); shadowOff();
+      const fy = top + 262 * k, gl = ctx.createRadialGradient(cx, fy, 4, cx, fy - 10, 70); gl.addColorStop(0, 'rgba(255,170,60,.7)'); gl.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.save(); ctx.beginPath(); ctx.ellipse(cx, top + 272 * k, 76 * k * 1.0, 92 * k, 0, Math.PI, 0); ctx.closePath(); ctx.clip(); ctx.fillStyle = gl; ctx.fillRect(cx - 80, top, 160, h); ctx.restore(); });
     return ckA(g);
+  };
+}
+// v0.38: the juicer is the sticker lever press; the glass sits on its drip tray and the press comes down as you squeeze
+{ const djA = drawJuicer;
+  drawJuicer = function (x, y, j) {
+    if (!artOK('ap_juicer')) return djA(x, y, j);
+    const a = ART.ap_juicer, k = 0.55, cx = 100, top = y + 72 - a.h * k, X = v => x + (v - cx) * k, Y = v => top + v * k, sq = j.squeeze || 0;
+    ctx.save(); if (S().leftHand) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
+    const cut = 182; // the lever and the press dome above the reamer
+    ctx.drawImage(a.im, 0, cut, a.w, a.h - cut, X(0), Y(cut), a.w * k, (a.h - cut) * k);
+    if (j.orange) { // half a fruit on the reamer, squashed by the press
+      ctx.save(); ctx.translate(x, Y(196) + sq * 3); ctx.scale(1 + sq * 0.15, 1 - sq * 0.3);
+      ctx.beginPath(); ctx.arc(0, 0, 21, Math.PI, 0); ctx.closePath(); fs(glow(0, -8, 21, FRUIT().c), 3, FRUIT().oc); ell(0, 0, 21, 5, '#ffe0a8', 2.5, FRUIT().oc); ctx.restore();
+    }
+    ctx.drawImage(a.im, 0, 0, a.w, cut, X(0), Y(0) + sq * 10, a.w * k, cut * k);
+    ctx.restore();
+    drawGlass(x, Y(318) - 30, j.fill, 1);
+    if (j.orange) for (let n = 0; n < PRESSES(); n++) circ(x - (PRESSES() - 1) * 11 + n * 22, Y(338), 6.5, n < j.press ? FRUIT().c : '#ffffff', 2.5, INK);
   };
 }
 
@@ -3828,12 +3854,28 @@ function upIcon(id, x, y) {
   if (us) { fruitFor = SHOPS[us[0]].fruit; id = us[1]; }
   ctx.save(); ctx.translate(x, y);
   if (id === 'ovenSpeed' || id === 'ovenSlot') { blit(us ? cookerSprite(SHOPS[us[0]]) : ovenSprite(), 0, 6, 220, 250, 0.36); if (id === 'ovenSpeed') { ctx.beginPath(); ctx.moveTo(22, -34); ctx.lineTo(8, -6); ctx.lineTo(20, -6); ctx.lineTo(10, 20); ctx.lineTo(34, -12); ctx.lineTo(22, -12); ctx.closePath(); fs('#ffd23d', 3, '#9a6a0a'); } else { circ(30, -28, 14, '#4fcf7a', 3, '#1f7a3e'); line(23, -28, 37, -28, 4, '#fff'); line(30, -35, 30, -21, 4, '#fff'); } }
-  else if (id === 'drinkSpeed' || id === 'drinkSlot') { drawGlass(-8, 0, 1, 0.85); if (id === 'drinkSlot') drawGlass(18, 6, 1, 0.75); else { ctx.beginPath(); ctx.moveTo(32, -30); ctx.lineTo(18, -2); ctx.lineTo(30, -2); ctx.lineTo(20, 24); ctx.lineTo(44, -8); ctx.lineTo(32, -8); ctx.closePath(); fs('#ffd23d', 3, '#9a6a0a'); } }
-  else if (id === 'patience') { circ(-12, 14, 10, '#c3a2f2', 3); circ(18, 6, 10, '#c3a2f2', 3); line(-3, 14, -3, -26, 4); line(27, 6, 27, -34, 4); line(-3, -26, 27, -34, 6); heartIcon(-30, -24, 12, true); }
-  else if (id === 'tips') { rr(-26, -24, 52, 54, 14); fs('rgba(255,255,255,.7)', 3.5, '#7a8fa0'); coinIcon(-8, 12, 12); coinIcon(10, 4, 12); coinIcon(0, -10, 12); rr(-30, -34, 60, 14, 7); fs('#7fd6c2', 3, '#2c6f62'); }
-  else if (id === 'mixer') { rr(-30, 22, 60, 12, 5); fs('#ff9ab5', 3, '#9a3a5a'); rr(14, -30, 16, 54, 7); fs('#ff9ab5', 3, '#9a3a5a'); rr(-30, -38, 60, 20, 9); fs('#ff9ab5', 3, '#9a3a5a'); ctx.beginPath(); ctx.moveTo(-26, 0); ctx.quadraticCurveTo(-8, 30, 10, 0); ctx.closePath(); fs('#e6eef4', 3, '#6a7a8a'); line(-8, -18, -8, 4, 3, '#6a7a8a'); }
+  else if (id === 'drinkSpeed' && artOK('ap_juicer')) { picFit('ap_juicer', -6, 40, 70, 84); ctx.beginPath(); ctx.moveTo(36, -30); ctx.lineTo(22, -2); ctx.lineTo(34, -2); ctx.lineTo(24, 24); ctx.lineTo(48, -8); ctx.lineTo(36, -8); ctx.closePath(); fs('#ffd23d', 3, INK); }
+  else if (id === 'drinkSpeed' || id === 'drinkSlot') { if (id === 'drinkSlot') { rr(-36, 26, 72, 10, 5); fs(vgrad(26, 36, '#e6b48a', '#c08458'), 3, INK); } drawGlass(-8, 0, 1, 0.85); if (id === 'drinkSlot') drawGlass(18, 6, 1, 0.75); else { ctx.beginPath(); ctx.moveTo(32, -30); ctx.lineTo(18, -2); ctx.lineTo(30, -2); ctx.lineTo(20, 24); ctx.lineTo(44, -8); ctx.lineTo(32, -8); ctx.closePath(); fs('#ffd23d', 3, INK); } }
+  else if (id === 'patience') { circ(-12, 14, 10, glow(-14, 10, 10, '#d9c2ff'), 3.5, INK); circ(18, 6, 10, glow(16, 2, 10, '#d9c2ff'), 3.5, INK); line(-3, 14, -3, -26, 4.5, INK); line(27, 6, 27, -34, 4.5, INK); line(-3, -26, 27, -34, 8, INK); gloss(-15, 10, 4, 3, 0.7); gloss(15, 2, 4, 3, 0.7); heartIcon(-30, -24, 12, true); }
+  else if (id === 'tips') { rr(-26, -24, 52, 54, 14); fs(vgrad(-24, 30, 'rgba(255,255,255,.85)', 'rgba(220,238,246,.85)'), 3.5, INK); coinIcon(-8, 12, 12); coinIcon(10, 4, 12); coinIcon(0, -10, 12); rr(-30, -34, 60, 14, 7); fs(vgrad(-34, -20, '#a8ecd8', '#5cc0a8'), 3.5, INK); gloss(-16, -14, 4, 9, 0.6); }
+  else if (id === 'mixer') { // sticker stand mixer: pink body, steel bowl
+    rr(-34, 24, 62, 12, 6); fs(vgrad(24, 36, '#ffb8cc', '#ff8aa8'), 3.5, INK);
+    rr(12, -30, 18, 58, 8); fs(vgrad(-30, 28, '#ffb8cc', '#ff7d9e'), 3.5, INK);
+    ctx.beginPath(); ctx.moveTo(-30, -2); ctx.quadraticCurveTo(-28, 24, -8, 24); ctx.quadraticCurveTo(12, 24, 14, -2); ctx.closePath(); fs(vgrad(-2, 24, '#f4f8fb', '#b8c6d2'), 3.5, INK);
+    line(-8, -18, -8, 8, 3.5, INK); ell(-8, 8, 6, 9, 'rgba(255,255,255,.6)', 2.5, INK);
+    rr(-34, -42, 66, 24, 12); fs(vgrad(-42, -18, '#ffc4d4', '#ff8aa8'), 3.5, INK); gloss(-20, -35, 9, 4, 0.7); gloss(-22, 4, 3, 7, 0.6);
+    circ(22, -30, 4, '#fff1f5', 2.5, INK); }
   else if (id === 'bigBowl') { ctx.save(); ctx.scale(0.62, 0.62); drawBowl(0, 6, { add: {}, whisk: 0, kind: 'cup', serv: 5, max: 5, spin: 0 }, 1); ctx.restore(); circ(30, -26, 13, '#4fcf7a', 3, '#1f7a3e'); line(23, -26, 37, -26, 4, '#fff'); line(30, -33, 30, -19, 4, '#fff'); }
-  else if (id === 'piping') { ctx.beginPath(); ctx.moveTo(-22, -30); ctx.lineTo(18, -10); ctx.lineTo(4, 22); ctx.closePath(); fs('#ffffff', 3, '#9aa8b4'); ctx.beginPath(); ctx.moveTo(-14, -18); ctx.lineTo(12, -6); ctx.lineTo(4, 12); ctx.closePath(); fs('#ff8fb3', 0); rr(0, 18, 10, 12, 3); fs('#d6dee6', 2.5, '#6a7a8a'); circ(5, 34, 5, '#ff8fb3', 2, '#b84a6a'); }
+  else if (id === 'piping') { // sticker piping bag full of pink icing, with a swirl under the nozzle
+    ctx.save(); ctx.rotate(-0.5);
+    const bag = () => { ctx.beginPath(); ctx.moveTo(-24, -26); ctx.quadraticCurveTo(0, -36, 24, -26); ctx.lineTo(6, 24); ctx.quadraticCurveTo(0, 28, -6, 24); ctx.closePath(); };
+    bag(); fs(vgrad(-34, 26, '#ffffff', '#e6eef4'), 0);
+    ctx.save(); bag(); ctx.clip(); ctx.fillStyle = vgrad(-14, 26, '#ffc4d4', '#ff7d9e'); ctx.fillRect(-30, -12, 60, 44); ctx.restore();
+    bag(); fs(null, 3.5, INK); gloss(-12, -18, 4, 10, 0.7);
+    rr(-8, -42, 16, 12, 5); fs(vgrad(-42, -30, '#ffffff', '#dfe8ee'), 3, INK);
+    ctx.beginPath(); ctx.moveTo(-6, 22); ctx.lineTo(6, 22); ctx.lineTo(3, 34); ctx.lineTo(-3, 34); ctx.closePath(); fs(vgrad(22, 34, '#eef3f7', '#a8b8c6'), 3, INK);
+    ctx.restore();
+    ctx.save(); ctx.translate(24, 34); ell(0, 6, 15, 6, glow(-3, 4, 15, '#ff9ab5'), 3, INK); ell(0, -1, 10, 5, glow(-2, -3, 10, '#ffb0c6'), 3, INK); ctx.beginPath(); ctx.moveTo(-4, -5); ctx.quadraticCurveTo(0, -14, 3, -6); fs(null, 3, INK); gloss(-5, 3, 4, 2, 0.7); ctx.restore(); }
   else if (id === 'bunting') { ctx.beginPath(); ctx.moveTo(-40, -24); ctx.quadraticCurveTo(0, -4, 40, -24); ctx.lineWidth = 3; ctx.strokeStyle = '#8a5a4a'; ctx.stroke(); [-28, -9, 10, 29].forEach((fx, i) => { const fy = -24 + 20 * (1 - Math.pow(fx / 40, 2)) * 0.5; ctx.beginPath(); ctx.moveTo(fx - 9, fy); ctx.lineTo(fx + 9, fy); ctx.lineTo(fx, fy + 22); ctx.closePath(); fs(['#ff8fb3', '#ffd56b', '#7fd6c2', '#9fd6ff'][i], 2.5, '#8a5a4a'); }); }
   else if (id === 'plants') { rr(-16, 2, 32, 28, 7); fs('#e98a5f', 3, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(-14 + k * 7, -12 - (k % 2) * 10, 13, (k - 2) * 0.45); fs('#6fc25c', 2.5, '#2f7a2a'); } }
   else if (id === 'lights') { ctx.beginPath(); ctx.moveTo(-40, -20); ctx.quadraticCurveTo(0, 14, 40, -20); ctx.lineWidth = 2.5; ctx.strokeStyle = '#5a6a4a'; ctx.stroke(); [-30, -15, 0, 15, 30].forEach((bx, i) => { const by = -20 + 34 * 0.5 * (1 - Math.pow(bx / 40, 2)); circ(bx, by + 8, 7, ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0', '#ffd56b'][i], 2, 'rgba(0,0,0,.35)'); }); }

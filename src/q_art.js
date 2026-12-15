@@ -60,22 +60,25 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
   };
 }
 
-/* ---------- taco: a side-view shell, the filling and toppings poke out of the open top ---------- */
+/* ---------- taco: an open shell, opening up; the filling and toppings sit inside it ---------- */
+// v0.38: uses the open-shell picture the right way up (the old one flipped a closed taco upside down)
 { const dtA = drawTaco;
   drawTaco = function (o, x, base, k = 1) {
-    if (!artOK('taco_side', 'fill_beef', 'fill_chicken', 'fill_beans')) return dtA(o, x, base, k);
+    if (!artOK('taco_shell', 'fill_beef', 'fill_chicken', 'fill_beans')) return dtA(o, x, base, k);
     ctx.save(); ctx.translate(x, base - 26 * k); ctx.scale(k, k);
-    ell(0, 26, 46, 7, 'rgba(0,0,0,.12)', 0);
-    const a = ART.taco_side, W = 92, H = W * a.h / a.w * 1.12, top = 26 - H; // the shell stands with its fold at the bottom
-    ctx.rotate(-0.1);
-    const shell = (dy, im) => { ctx.save(); ctx.translate(0, top + H / 2 + 8 + dy); ctx.scale(1, -1); ctx.drawImage(im, -W / 2, -H / 2, W, H); ctx.restore(); };
-    // the back half of the shell, a little darker, peeks up behind the filling
-    shell(-12, tintSprite('taco_side', 'rgba(150,90,0,.22)'));
-    if (o.choice) [[-28, 10], [-9, 4], [10, 4], [28, 10]].forEach(([u, v]) => pic('fill_' + o.choice, u, top + v, 34));
+    ell(0, 26, 44, 7, 'rgba(0,0,0,.12)', 0);
+    const a = ART.taco_shell, W = 100, s = W / a.w, H = a.h * s, top = 27 - H, L = -W / 2;
+    const P = (u, v) => [L + u * s, top + v * s];
+    ctx.drawImage(a.im, L, top, W, H);
+    // filling and toppings rest in the opening, between the back wall and the front lip
+    const mid = P(144, 62)[1];
+    if (o.choice) [[-26, 6], [-9, 2], [9, 2], [26, 6]].forEach(([u, v]) => pic('fill_' + o.choice, u, mid + v - 7, 31));
     const tops = o.tops || [];
-    // toppings take turns along the opening so each one shows
-    if (tops.length) { const n = Math.max(4, Math.min(6, tops.length * 2)); for (let i = 0; i < n; i++) { const u = -32 + i * 64 / (n - 1), t = tops[i % tops.length]; topBit(t, u, top - 4 + Math.pow(u / 40, 2) * 8 - (i % 2) * 3, 6.2, true); } }
-    shell(0, a.im);
+    if (tops.length) { const n = Math.max(4, Math.min(6, tops.length * 2)); for (let i = 0; i < n; i++) { const u = -30 + i * 60 / (n - 1), t = tops[i % tops.length]; topBit(t, u, mid - 14 + Math.pow(u / 36, 2) * 6 - (i % 2) * 3, 6, true); } }
+    // the front of the shell drawn again on top: everything below the front lip
+    const [x0, y0] = P(4, 26), [xc, yc] = P(144, 134), [x1, y1] = P(284, 26);
+    ctx.save(); ctx.beginPath(); ctx.moveTo(x0 - 6, y0); ctx.quadraticCurveTo(xc, yc, x1 + 6, y1); ctx.lineTo(x1 + 6, top + H + 4); ctx.lineTo(x0 - 6, top + H + 4); ctx.closePath(); ctx.clip();
+    ctx.drawImage(a.im, L, top, W, H); ctx.restore();
     ctx.restore();
   };
 }
@@ -255,6 +258,29 @@ function frostBadge(f, x, y) {
       shadowOff();
       rr(cx - 99, cy - 45, 198, 14, 6); fs(vgrad(cy - 45, cy - 31, '#77717a', '#37333a'), 3, INK);
     });
+    if (g.cooker === 'oven' && artOK('ap_pizza')) return sprite('cookerA|oven', 220, 250, (cx, cy) => { // the sticker brick oven: pizzas sit on its hearth
+      const a = ART.ap_pizza, w = 226, k = w / a.w, h = a.h * k, top = cy + 68 - 272 * k; // hearth floor is at y 272 in the picture
+      shadowOn(14, 8, 0.25); ctx.drawImage(a.im, cx - w / 2, top, w, h); shadowOff();
+      const fy = top + 262 * k, gl = ctx.createRadialGradient(cx, fy, 4, cx, fy - 10, 70); gl.addColorStop(0, 'rgba(255,170,60,.7)'); gl.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.save(); ctx.beginPath(); ctx.ellipse(cx, top + 272 * k, 76 * k * 1.0, 92 * k, 0, Math.PI, 0); ctx.closePath(); ctx.clip(); ctx.fillStyle = gl; ctx.fillRect(cx - 80, top, 160, h); ctx.restore(); });
     return ckA(g);
+  };
+}
+// v0.38: the juicer is the sticker lever press; the glass sits on its drip tray and the press comes down as you squeeze
+{ const djA = drawJuicer;
+  drawJuicer = function (x, y, j) {
+    if (!artOK('ap_juicer')) return djA(x, y, j);
+    const a = ART.ap_juicer, k = 0.55, cx = 100, top = y + 72 - a.h * k, X = v => x + (v - cx) * k, Y = v => top + v * k, sq = j.squeeze || 0;
+    ctx.save(); if (S().leftHand) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
+    const cut = 182; // the lever and the press dome above the reamer
+    ctx.drawImage(a.im, 0, cut, a.w, a.h - cut, X(0), Y(cut), a.w * k, (a.h - cut) * k);
+    if (j.orange) { // half a fruit on the reamer, squashed by the press
+      ctx.save(); ctx.translate(x, Y(196) + sq * 3); ctx.scale(1 + sq * 0.15, 1 - sq * 0.3);
+      ctx.beginPath(); ctx.arc(0, 0, 21, Math.PI, 0); ctx.closePath(); fs(glow(0, -8, 21, FRUIT().c), 3, FRUIT().oc); ell(0, 0, 21, 5, '#ffe0a8', 2.5, FRUIT().oc); ctx.restore();
+    }
+    ctx.drawImage(a.im, 0, 0, a.w, cut, X(0), Y(0) + sq * 10, a.w * k, cut * k);
+    ctx.restore();
+    drawGlass(x, Y(318) - 30, j.fill, 1);
+    if (j.orange) for (let n = 0; n < PRESSES(); n++) circ(x - (PRESSES() - 1) * 11 + n * 22, Y(338), 6.5, n < j.press ? FRUIT().c : '#ffffff', 2.5, INK);
   };
 }

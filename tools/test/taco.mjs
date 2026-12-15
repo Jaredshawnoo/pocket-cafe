@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch(); const errs = [];
+const pg = await b.newPage({ viewport: { width: 932, height: 430 }, deviceScaleFactor: 2 });
+await pg.addInitScript(() => Object.defineProperty(screen, 'orientation', { get: () => ({ type: 'landscape-primary', addEventListener() {} }) }));
+pg.on('pageerror', e => errs.push(e.message));
+await pg.goto('file:///home/claude/pocket-cafe/index.html'); await pg.waitForTimeout(800);
+await pg.evaluate(() => { wnShow = false; save.open.taco = true; trans = null; screenName = 'title'; startAny('taco', 11); go('play'); });
+await pg.waitForTimeout(1200);
+await pg.evaluate(() => { P.intro = false; const g = P.g, c = g.choices.map(x => x.id), t = g.tops.map(x => x.id);
+  P.trays = P.trays.map((_, i) => [{ k: 'g', tops: [] }, { k: 'g', choice: c[0], tops: [] }, { k: 'g', choice: c[1], tops: t.slice(0, 2) }, { k: 'g', choice: c[2], tops: t.slice(0, 4) }, null][i % 5]);
+  for (let i = 0; i < 3; i++) spawnCustomer(); });
+await pg.waitForTimeout(3500); await pg.evaluate(() => { stickerToasts.length = 0; });
+await pg.screenshot({ path: '/home/claude/t/appl/taco_play.png' });
+console.log(errs); await b.close();
