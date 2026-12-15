@@ -6,7 +6,7 @@ Read this before you change art, layout or game rules. It records how the game i
 - A cozy cooking game for one family: kids aged 1, 2 and 7, plus two adults who like a challenge.
 - It runs in the browser on iPhone and iPad first, then Android. Landscape only.
 - It's one self-contained HTML file. Everything is drawn on a Canvas 2D: no images, no libraries, no network.
-- Food Street holds the shops: Pocket Café (bakery), Pizza Place, Taco Town and Pasta Palace. Each shop has 15 levels.
+- Food Street holds 5 shops: Pocket Café (bakery), Pizza Place, Taco Town, Pasta Palace and Burger Bar. Each shop has 15 levels (75 in all), plus Free Kitchen and a Chef Challenge.
 
 ## 2. Rules that never bend (kid safety)
 - No ads, analytics, accounts, chat, outside links or purchases.
@@ -47,7 +47,13 @@ Read this before you change art, layout or game rules. It records how the game i
   - Hard: red `#ff5a4a` with 3 chilis.
 - **Motion:** everything springs (`Spring`, `stS(id).kick(n)`, `bS(id).kick(n)`). Taps squash, then bounce. Respect `S().reduceMotion`: no bobbing, wobble or steam when it's on.
 - **Sound:** short, soft, cheerful (`sfx.*`). Music volume is low by default.
-- **Characters:** round critters (`drawCritter`) with big shiny eyes and blush (`drawFace` moods: idle, happy, wow, sad, giggle, silly). Never scary. No real brands or known characters.
+- **Music:** one gentle pentatonic loop, played differently in each shop (`STY` in `b_core.js`).
+  - Bakery: triangle.
+  - Pizza: accordion-style square with tremolo.
+  - Tacos: plucky saw with maracas.
+  - Pasta: sine waltz with vibrato.
+  - Burgers: bright square with claps.
+- **Characters:** 10 round critters (`drawCritter`: bunny, bear, chick, frog, cloud, hedgehog, cat, panda, fox, penguin) with big shiny eyes and blush (`drawFace` moods: idle, happy, wow, sad, giggle, silly). Never scary. No real brands or known characters.
 - **Christmas:** `xmas()` adds snow, Santa hats, garland and candy-cane sprinkles. It's on by itself in December, and parents can switch it in the parent area.
 
 ## 4. Layout (stage coordinates)
@@ -70,6 +76,11 @@ Read this before you change art, layout or game rules. It records how the game i
 - **Customers:** 3 spots at x 300/500/700, y 254. The order bubble sits above. The happiness face sits on the counter at y 336.
 - **HUD:** pause and home top-left, hint bulb top-right, coin and goal bar top-centre `(500, ~100)`.
 - **Map screen:** coin pill `(297, 95)`, difficulty buttons at y 95 (`diffBtnX`), shop-name ribbon at y 152, level nodes from `nodePos(i)` (3 rows of 5 in a snake).
+- **Food Street:**
+  - Shop cards via `townPos(i)` (192px apart, shop picture at 0.6).
+  - Below each card: Go! at +136, Challenge at +216.
+  - Rank badge at y 170.
+  - `townFree` turns it into the Free Kitchen picker.
 - **Cards:** `drawCard(w, h)` centred at `(500, 320)`, with the Go button at `(500, 466)`.
 - **Tap targets:** registered in `targets()` / `targetsG()` with `add(id, pos, w, h, fn, dy)`. Check with the audit script on 7 screen sizes: no overlaps, nothing off-screen, 75px or more where possible.
 
@@ -83,6 +94,7 @@ Read this before you change art, layout or game rules. It records how the game i
 | `d_game.js` | bakery rules: level specs, customers, cooking, serving, hints (`suggest`), bin, drag, Free Kitchen |
 | `f_shops.js` | pizza/taco/pasta: `SHOPS` data, toppings art, dishes, `levelSpecG`, `genCustomersG`, taps, `suggestG`, layout `CLG` |
 | `g_sides.js` | side and dessert counter stations (`SIDES`, `SIDE_OF`), their art and hints |
+| `h_challenge.js` | Chef Challenge, chef ranks, sticker pages 2–3, `musicShop()` |
 | `e_screens.js` | screens: title, Food Street (`town`), map, play, results, shop, sticker book; HUD; intro cards |
 
 Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.py` adds the home-screen bits for GitHub Pages (`index.html`).
@@ -104,7 +116,8 @@ Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.p
 - **New side or dessert:** add it to `SIDES` and `SIDE_OF`, then add a drawing in `drawSide()`. Its station sprite comes from `kind` (`cook` = toaster/fryer, `prep` = tub).
 - **New shop:**
   - Add it to `SHOPS` with: choices, tops, fruit drink, palette, `mode` ('whole' = build then bake, 'fill' = cook the filling, 'base' = cook the base), cooker type and dish `draw`.
-  - Then add it to `SHOP_LIST`, `SHOP_COST` and `SIDE_OF`, its storefront art, and its 2 stickers.
+  - Then add it to `SHOP_LIST`, `SHOP_COST` and `SIDE_OF`, its storefront art, its stickers (open, first dish, champion, Free Kitchen party) and a music style in `STY`.
+  - Burger Bar is the worked example: mode 'fill' on the grill, patties in `PATTY`, strawberry drink (`fruit.key 's'`).
 - **Difficulty:** tune only through `DIFFS` in `b_core.js`. Relaxed ignores timers. Easy, Normal and Hard scale patience, customer gap, order size, extra customers, burn time, topping odds and coins (goals scale with coins).
 
 ## 7. Testing before every push

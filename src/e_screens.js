@@ -222,7 +222,7 @@ screens.shop = {
 };
 
 /* ---------- Food Street: the four shops you can run ---------- */
-const townPos = i => ({ x: 500 + (i - 1.5) * 238, y: 296 });
+const townPos = i => ({ x: 500 + (i - (SHOP_LIST.length - 1) / 2) * 192, y: 300 });
 let townFree = false; // Food Street opened from the Free Kitchen button: every shop is open to play in, no coins needed
 screens.town = {
   enter() { Snd.setMood('menu'); checkRanks(); },
@@ -241,29 +241,29 @@ screens.town = {
     SHOP_LIST.forEach((id, i) => {
       const p = townPos(i), open = townFree || save.open[id], prevOpen = i === 0 || save.open[SHOP_LIST[i - 1]], k = bS('t' + id).v;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
-      if (!open) ctx.globalAlpha = 0.55; blit(shopMini(id), 0, 0, 300, 230, 0.75); ctx.globalAlpha = 1;
-      if (!open) lockIcon(0, -6, 1.3);
-      if (townFree) { button(0, 140, 170, 70, '#ff8fb3'); heartPath(-44, 140, 13); fs('#ffffff', 0); txt('Play!', 14, 137, 30, '#ffffff', 'center', 700, true, '#9a2a4a'); }
-      else if (open) { const st = shopStars(id); starIcon(-26, 108, 13, st > 0); txt(`${st}/45`, 14, 109, 22, INK, 'center', 700); button(0, 160, 160, 62, '#4fcf7a'); txt('Go!', 0, 157, 30, '#ffffff', 'center', 700, true, '#1f7a3e');
-        const co = chalOpen(id), ck = bS('c' + id).v; ctx.save(); ctx.translate(0, 250); ctx.scale(ck, ck);
-        if (co) { button(0, 0, 184, 62, '#ff9a4a'); trophyIcon(-62, -2, 0.62); txt('Challenge', 16, -3, 24, '#ffffff', 'center', 700, true, '#9a4a0a'); }
-        else { rr(-92, -29, 184, 58, 26); fs('#f2e8e0', 3, '#d8c4b8'); lockIcon(-60, 0, 0.6); txt('Challenge', 16, -2, 22, '#b8a49a', 'center', 700); }
+      if (!open) ctx.globalAlpha = 0.55; blit(shopMini(id), 0, 0, 300, 230, 0.6); ctx.globalAlpha = 1;
+      if (!open) lockIcon(0, -6, 1.1);
+      if (townFree) { button(0, 128, 150, 64, '#ff8fb3'); heartPath(-40, 128, 12); fs('#ffffff', 0); txt('Play!', 12, 125, 28, '#ffffff', 'center', 700, true, '#9a2a4a'); }
+      else if (open) { const st = shopStars(id); starIcon(-24, 88, 12, st > 0); txt(`${st}/45`, 12, 89, 20, INK, 'center', 700); button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
+        const co = chalOpen(id), ck = bS('c' + id).v; ctx.save(); ctx.translate(0, 216); ctx.scale(ck, ck);
+        if (co) { button(0, 0, 166, 56, '#ff9a4a'); trophyIcon(-58, -2, 0.55); txt('Challenge', 14, -3, 21, '#ffffff', 'center', 700, true, '#9a4a0a'); }
+        else { rr(-83, -26, 166, 52, 24); fs('#f2e8e0', 3, '#d8c4b8'); lockIcon(-56, 0, 0.55); txt('Challenge', 14, -2, 20, '#b8a49a', 'center', 700); }
         ctx.restore();
-        if (co) { const b = (save.chal || {})[id] || 0; if (b) txt(`Best: ${b}`, 0, 298, 18, '#9a6a0a', 'center', 700); } else txt('Beat level 5', 0, 298, 17, '#a08a80', 'center', 600); }
-      else if (prevOpen) { const can = save.coins >= SHOP_COST[id]; txt('Open for', 0, 108, 20, '#8a5a4a', 'center', 600); button(0, 160, 160, 62, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-36, 157, 15); txt(String(SHOP_COST[id]), 18, 157, 28, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
-      else { txt('Coming soon', 0, 108, 20, '#8a5a4a', 'center', 600); txt(`Open ${SHOP_NAME(SHOP_LIST[i - 1])} first`, 0, 150, 17, '#a08a80', 'center', 600); }
+        if (co) { const b = (save.chal || {})[id] || 0; if (b) txt(`Best: ${b}`, 0, 260, 17, '#9a6a0a', 'center', 700); } else txt('Beat level 5', 0, 260, 16, '#a08a80', 'center', 600); }
+      else if (prevOpen) { const can = save.coins >= SHOP_COST[id]; txt('Open for', 0, 88, 18, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(SHOP_COST[id]), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
+      else { txt('Coming soon', 0, 88, 18, '#8a5a4a', 'center', 600); txt(`Open ${SHOP_NAME(SHOP_LIST[i - 1])}`, 0, 122, 15, '#a08a80', 'center', 600); txt('first', 0, 142, 15, '#a08a80', 'center', 600); }
       ctx.restore();
     });
     drawParts();
   },
   down(p) {
     if (!townFree) for (let i = 0; i < SHOP_LIST.length; i++) { const id = SHOP_LIST[i], q = townPos(i);
-      if (save.open[id] && inBox(p.s, q.x, q.y + 250, 196, 78)) { bS('c' + id).kick(-5); buzz();
-        if (chalOpen(id)) { sfx.pop(1.1); curShop = id; later(0.15, () => { startChallenge(id); go('play', q.x, q.y + 250); }); } else { sfx.no(); popup(q.x, q.y + 190, 'Beat level 5 first', '#ffffff', 22); }
+      if (save.open[id] && inBox(p.s, q.x, q.y + 216, 176, 70)) { bS('c' + id).kick(-5); buzz();
+        if (chalOpen(id)) { sfx.pop(1.1); curShop = id; later(0.15, () => { startChallenge(id); go('play', q.x, q.y + 216); }); } else { sfx.no(); popup(q.x, q.y + 160, 'Beat level 5 first', '#ffffff', 22); }
         return true; } }
     for (let i = 0; i < SHOP_LIST.length; i++) {
       const id = SHOP_LIST[i], q = townPos(i);
-      if (inBox(p.s, q.x, q.y + 40, 220, 300)) {
+      if (inBox(p.s, q.x, q.y + 40, 184, 250)) {
         bS('t' + id).kick(-5); buzz();
         if (townFree) { sfx.pop(1.1); later(0.15, () => { startFree(id); go('play', q.x, q.y); }); return true; }
         if (save.open[id]) { sfx.pop(1.1); curShop = id; save.shop = id; persist(); later(0.15, () => go('map')); return true; }

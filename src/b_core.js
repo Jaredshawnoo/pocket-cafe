@@ -32,7 +32,7 @@ function defaultSave() {
 function loadSave() {
   const d = defaultSave();
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const s = JSON.parse(raw);
-    return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) }; } } catch (e) {}
+    return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, burger: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) }; } } catch (e) {}
   return d;
 }
 let save = loadSave();
@@ -101,11 +101,19 @@ const Snd = (() => {
     if (nextT < ac.currentTime) nextT = ac.currentTime + 0.05;
     while (nextT < ac.currentTime + 0.25) { sched(nextT, step++, beat); nextT += beat; }
   }
+  // each shop has its own flavour: the same gentle pentatonic loop, played on a different "instrument"
+  const STY = { bakery: { tr: 1, mel: 'triangle', mv: 0.08 }, pizza: { tr: 1.122, mel: 'square', mv: 0.035, lp: 1600, trem: true },
+    taco: { tr: 0.891, mel: 'sawtooth', mv: 0.035, lp: 1300, maraca: true }, pasta: { tr: 1.059, mel: 'sine', mv: 0.1, vib: 5.5, waltz: true },
+    burger: { tr: 1.189, mel: 'square', mv: 0.03, lp: 2400, clap: true } };
   function sched(t, i, beat) {
-    const bar = ((i / 8) | 0) % 4, ch = CHORDS[bar];
-    if (i % 8 === 0) tone(pnote(ch[0] - 5), beat * 7.5, { type: 'triangle', vol: 0.17, attack: 0.02, at: t, bus: 'music' });
-    if (i % 4 === 2) { ch.forEach(n => tone(pnote(n + 5), beat * 0.9, { type: 'sine', vol: 0.04, at: t, bus: 'music' })); }
-    if (i % 2 === 0 || Math.random() < 0.3) { mel = clamp(mel + pick([-2, -1, 1, 1, 2]), 4, 13); if (Math.random() < 0.8) tone(pnote(mel + 5), beat * 0.9, { type: 'triangle', vol: 0.08, at: t, bus: 'music' }); }
+    const st = STY[typeof musicShop === 'function' ? musicShop() : 'bakery'] || STY.bakery, pn = n => pnote(n) * st.tr, bl = st.waltz ? 6 : 8;
+    const bar = ((i / bl) | 0) % 4, ch = CHORDS[bar];
+    if (i % bl === 0) tone(pn(ch[0] - 5), beat * (bl - 0.5), { type: 'triangle', vol: 0.17, attack: 0.02, at: t, bus: 'music' });
+    if (st.waltz ? i % 3 !== 0 && i % 3 === 1 : i % 4 === 2) { ch.forEach(n => tone(pn(n + 5), beat * 0.9, { type: 'sine', vol: 0.04, at: t, bus: 'music' })); }
+    if (i % 2 === 0 || Math.random() < 0.3) { mel = clamp(mel + pick([-2, -1, 1, 1, 2]), 4, 13); if (Math.random() < 0.8) { const o = { type: st.mel, vol: st.mv, at: t, bus: 'music', lp: st.lp, vib: st.vib, vibAmt: st.vib ? 4 : undefined };
+      tone(pn(mel + 5), beat * 0.9, o); if (st.trem) { tone(pn(mel + 5), beat * 0.3, { ...o, vol: st.mv * 0.6, at: t + beat * 0.33 }); tone(pn(mel + 5), beat * 0.3, { ...o, vol: st.mv * 0.45, at: t + beat * 0.66 }); } } }
+    if (st.clap && i % 4 === 2) noise(0.08, { f: 1800, q: 0.7, vol: 0.07, at: t, bus: 'music' });
+    if (st.maraca && i % 2 === 1) noise(0.06, { f: 5200, q: 1.5, vol: 0.05, at: t, bus: 'music' });
     if (xmas() && mood !== 'rush' && i % 2 === 1) noise(0.05, { f: 7500, q: 1.2, vol: 0.035, at: t, bus: 'music' });
     if (mood === 'rush' && i % 2 === 0) noise(0.04, { f: 6000, q: 0.8, vol: 0.05, at: t, bus: 'music' });
     if (mood === 'rush' && i % 4 === 0) tone(110, 0.15, { slide: 50, vol: 0.25, at: t, bus: 'music' });

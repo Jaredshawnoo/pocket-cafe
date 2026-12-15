@@ -21,18 +21,28 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
     - Monkey test: 0 errors
 
 ## Overnight plan
-- [ ] **v0.14 More life** (in progress)
+- [x] **v0.14 More life** (Dec 14, ~11:50pm)
+  - Burger Bar: 5th shop, opens for 1,200 coins
+    - Beef, crispy chicken and veggie patties on the grill
+    - Cheese, lettuce, tomato, pickles and onion
+    - Strawberry shake, fries and sundaes
+    - 15 levels, Free Kitchen and Challenge
   - 4 new critters: cat, panda, fox, penguin
-  - Music for each shop (accordion pizza, maraca tacos, waltz pasta)
-  - 5th shop (Burger Bar)
-  - Small-phone tap targets are a known limit: about 60px on iPhone SE / 360px-tall Android, because the kitchen grid is full
+  - Music for each shop
+  - Sticker page 3: 70 stickers
+  - Tested:
+    - Burger Bar, Normal (expert pace): 3 stars on all 15 levels
+    - Burger Bar, Hard at adult pace: a real challenge
+    - Audit: clean
+    - Free Kitchen: works in all 5 shops
+  - Known limit: tap targets are about 60px on iPhone SE / 360px-tall Android, because the kitchen grid is full
 - [ ] **v0.16 Look & feel**
   - Makeovers and music for each shop
   - Animation polish
   - Screen-by-screen styling pass
 - [ ] **v0.17 (stretch)**
   - 5th shop on Food Street
-- [ ] **Battle mode mockup** for Jared, due in the morning (Jared's idea, 10:05pm)
+- [x] **Battle mode mockup** for Jared, due in the morning (Jared's idea, 10:05pm). Done: a design canvas called Kitchen Clash battle mode mockup
   - Invite a friend by code, pick an arena (cooking style), Guitar Hero-style heart battle; last one standing wins
   - Extras: combos send "rush attacks" to the other player, power-ups, sudden death
   - Show two versions: online invite code (needs a server, so it breaks the offline/kid-safe rule; the COPPA and Kids Category rules have to be checked first) and same-device split screen (works offline)

@@ -170,7 +170,8 @@ function plateSprite(sel) {
 /* ---------- critters (customers) ---------- */
 const KINDS = [
   { kind: 'bunny', cols: ['#fff3f6', '#e9dccf'] }, { kind: 'bear', cols: ['#c8915f', '#9a7058'] }, { kind: 'chick', cols: ['#ffd84d', '#ffe58a'] },
-  { kind: 'frog', cols: ['#8ad47a', '#6fc6a8'] }, { kind: 'cloud', cols: ['#f6f3ff', '#e6f3ff'] }, { kind: 'hedgehog', cols: ['#c99a6b', '#b48a6a'] }];
+  { kind: 'frog', cols: ['#8ad47a', '#6fc6a8'] }, { kind: 'cloud', cols: ['#f6f3ff', '#e6f3ff'] }, { kind: 'hedgehog', cols: ['#c99a6b', '#b48a6a'] },
+  { kind: 'cat', cols: ['#ffb36b', '#cfcfd8'] }, { kind: 'panda', cols: ['#ffffff', '#f6f2ee'] }, { kind: 'fox', cols: ['#ff9a4a', '#f08a5a'] }, { kind: 'penguin', cols: ['#4a5a7a', '#5a6a8a'] }];
 const ACCS = ['none', 'bow', 'glasses', 'beanie', 'flower', 'none'];
 // where the last tap was (critters' eyes follow it a little)
 let LOOK = { x: 500, y: 420 };
@@ -265,6 +266,31 @@ function drawCritter(c, x, y, r, sq = 1) {
       ell(0, r * 0.12, r * 0.74, r * 0.64, glow(0, r * 0.05, r * 0.7, shade(col, 0.55)), 0);
       face = { my: 0.26 };
       circ(0, r * 0.1, r * 0.075, '#2a1814', 0); circ(-r * 0.02, r * 0.08, r * 0.022, '#ffffff', 0); break; }
+    case 'cat': {
+      for (const sg of [-1, 1]) { ctx.save(); ctx.rotate(sg * wig * 0.4); ctx.beginPath(); ctx.moveTo(sg * r * 0.18, -r * 0.88); ctx.quadraticCurveTo(sg * r * 0.62, -r * 1.3, sg * r * 0.8, -r * 1.06); ctx.lineTo(sg * r * 0.86, -r * 0.42); ctx.closePath(); fs(glow(sg * r * 0.5, -r * 0.9, r * 0.4, col), lw, oc);
+        ctx.beginPath(); ctx.moveTo(sg * r * 0.32, -r * 0.84); ctx.quadraticCurveTo(sg * r * 0.6, -r * 1.12, sg * r * 0.72, -r * 0.98); ctx.lineTo(sg * r * 0.74, -r * 0.58); ctx.closePath(); fs('#ffb0c4', 0); ctx.restore(); }
+      body(0, 0, r);
+      if (col === '#ffb36b') for (const sg of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(sg * r * 0.22 - r * 0.06, -r * 0.98); ctx.quadraticCurveTo(sg * r * 0.22, -r * 0.78, sg * r * 0.22 + r * 0.04, -r * 0.66); ctx.lineWidth = r * 0.07; ctx.strokeStyle = shade(col, -0.25); ctx.lineCap = 'round'; ctx.stroke(); }
+      for (const sg of [-1, 1]) for (const k of [-1, 1]) line(sg * r * 0.36, r * (0.16 + k * 0.05), sg * r * 0.78, r * (0.1 + k * 0.12), lw * 0.55, 'rgba(70,40,30,.45)');
+      face = { nose: '#ff8fab', my: 0.27 }; break; }
+    case 'panda': {
+      for (const sg of [-1, 1]) { ctx.save(); ctx.translate(sg * r * 0.66, -r * 0.72); ctx.rotate(sg * wig * 0.6); circ(0, 0, r * 0.28, glow(0, 0, r * 0.28, '#4a4a58'), lw, '#22222a'); ctx.restore(); }
+      body(0, 0, r);
+      for (const sg of [-1, 1]) { ctx.save(); ctx.translate(sg * r * 0.3, -r * 0.1); ctx.rotate(sg * 0.5); ell(0, 0, r * 0.25, r * 0.31, '#4a4a58', 0); ctx.restore(); }
+      ell(0, r * 0.14, r * 0.09, r * 0.06, '#2a2a33', 0);
+      face = { sclera: true, oc: '#22222a', er: 0.1, my: 0.3 }; break; }
+    case 'fox': {
+      for (const sg of [-1, 1]) { ctx.save(); ctx.rotate(sg * wig * 0.4); ctx.beginPath(); ctx.moveTo(sg * r * 0.16, -r * 0.86); ctx.lineTo(sg * r * 0.66, -r * 1.36); ctx.lineTo(sg * r * 0.9, -r * 0.46); ctx.closePath(); fs(glow(sg * r * 0.5, -r * 0.9, r * 0.4, col), lw, oc);
+        ctx.beginPath(); ctx.moveTo(sg * r * 0.52, -r * 1.18); ctx.lineTo(sg * r * 0.66, -r * 1.36); ctx.lineTo(sg * r * 0.74, -r * 1.12); ctx.closePath(); fs('#4a2a22', 0); ctx.restore(); }
+      body(0, 0, r);
+      ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, r, r, 0, 0, TAU); ctx.clip();
+      ctx.beginPath(); ctx.moveTo(-r, r * 0.05); ctx.quadraticCurveTo(-r * 0.4, -r * 0.05, 0, r * 0.18); ctx.quadraticCurveTo(r * 0.4, -r * 0.05, r, r * 0.05); ctx.lineTo(r, r); ctx.lineTo(-r, r); ctx.closePath(); fs('#fff4e8', 0); ctx.restore();
+      face = { nose: '#3a2218', my: 0.3 }; break; }
+    case 'penguin': {
+      body(0, 0, r);
+      ctx.beginPath(); ctx.moveTo(0, -r * 0.62); ctx.bezierCurveTo(r * 0.5, -r * 0.82, r * 0.82, -r * 0.2, r * 0.66, r * 0.3); ctx.quadraticCurveTo(r * 0.4, r * 0.86, 0, r * 0.9); ctx.quadraticCurveTo(-r * 0.4, r * 0.86, -r * 0.66, r * 0.3); ctx.bezierCurveTo(-r * 0.82, -r * 0.2, -r * 0.5, -r * 0.82, 0, -r * 0.62); ctx.closePath(); fs(glow(0, 0, r * 0.8, '#ffffff'), 0);
+      ell(0, -r * 0.62, r * 0.12, r * 0.06, shade(col, 0.25), 0);
+      face = { beak: true, my: 0.24 }; break; }
   }
   gloss(-r * 0.4, -r * 0.5, r * 0.24, r * 0.12, 0.5);
   drawFace(0, -r * 0.08, r, c.mood, c.blink, { ...face, look });

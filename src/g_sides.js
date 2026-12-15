@@ -9,9 +9,11 @@ const SIDES = {
   churro: { name: 'Churros',         shop: 'taco',   kind: 'cook', cook: 3.6, n: 3, price: 6, col: '#d98a3a', edge: '#6a3a10' },
   nachos: { name: 'Nachos',          shop: 'taco',   kind: 'prep', cook: 1.5, n: 2, price: 6, col: '#ffb020', edge: '#8a5a00' },
   bstick: { name: 'Breadsticks',     shop: 'pasta',  kind: 'cook', cook: 3.6, n: 3, price: 6, col: '#e8b878', edge: '#7a5020' },
-  gelato: { name: 'Gelato',          shop: 'pasta',  kind: 'prep', cook: 1.5, n: 2, price: 6, col: '#8fd89a', edge: '#2a7a3a' }
+  gelato: { name: 'Gelato',          shop: 'pasta',  kind: 'prep', cook: 1.5, n: 2, price: 6, col: '#8fd89a', edge: '#2a7a3a' },
+  fries:  { name: 'Fries',           shop: 'burger', kind: 'cook', cook: 3.6, n: 3, price: 6, col: '#ffd23d', edge: '#8a1a10' },
+  sundae: { name: 'Sundaes',         shop: 'burger', kind: 'prep', cook: 1.5, n: 2, price: 6, col: '#ffffff', edge: '#7a4a2a' }
 };
-const SIDE_OF = { bakery: ['donut', 'cocoa'], pizza: ['gbread', 'cone'], taco: ['churro', 'nachos'], pasta: ['bstick', 'gelato'] };
+const SIDE_OF = { bakery: ['donut', 'cocoa'], pizza: ['gbread', 'cone'], taco: ['churro', 'nachos'], pasta: ['bstick', 'gelato'], burger: ['fries', 'sundae'] };
 Object.keys(SIDES).forEach(id => { PRICE[id] = SIDES[id].price; NEW_INFO[id] = SIDES[id].name; });
 
 function initSides() { P.cs = SIDE_OF[P.shop || 'bakery'].map(id => ({ id, st: 'empty', t: 0, n: 0 })); return P.cs; }
@@ -82,6 +84,13 @@ function drawSide(id, x, y, k = 1) {
   } else if (id === 'bstick') {
     [[-0.35, -3], [0.3, 3], [-0.05, 0]].forEach(([a, dy], j) => { ctx.save(); ctx.translate(0, dy); ctx.rotate(a); rr(-30, -5, 60, 10, 5); fs(glow(0, -2, 30, j === 2 ? '#f0c88a' : '#e8b878'), 2.5, '#7a5020');
       for (let i = -24; i <= 24; i += 7) circ(i, -1 + (i % 2), 1.2, '#fff6e0', 0); ctx.restore(); });
+  } else if (id === 'fries') {
+    [[-14, -0.25], [-6, -0.1], [2, 0.05], [10, 0.2], [-10, 0.12], [6, -0.18], [16, 0.3]].forEach(([a, r]) => { ctx.save(); ctx.translate(a, -8); ctx.rotate(r); rr(-3, -18, 6, 30, 2); fs(glow(0, -8, 12, '#ffd84a'), 1.5, '#b8861a'); ctx.restore(); });
+    ctx.beginPath(); ctx.moveTo(-20, -4); ctx.lineTo(20, -4); ctx.lineTo(16, 22); ctx.lineTo(-16, 22); ctx.closePath(); fs(glow(0, 6, 22, '#ff5a4a'), 2.5, '#8a1a10'); ell(0, 8, 6, 5, '#ffd23d', 1.5, '#b8861a');
+  } else if (id === 'sundae') {
+    ctx.beginPath(); ctx.moveTo(-18, -2); ctx.lineTo(18, -2); ctx.lineTo(6, 14); ctx.lineTo(6, 20); ctx.lineTo(12, 24); ctx.lineTo(-12, 24); ctx.lineTo(-6, 20); ctx.lineTo(-6, 14); ctx.closePath(); fs('rgba(220,240,255,.9)', 2.5, '#5a8aa8');
+    circ(-7, -8, 10, glow(-10, -12, 10, '#fff8ec'), 2, '#c8b8a0'); circ(7, -10, 10, glow(4, -14, 10, '#ffc8d8'), 2, '#c87a9a');
+    ctx.beginPath(); ctx.moveTo(-16, -6); ctx.quadraticCurveTo(-8, -20, 0, -14); ctx.quadraticCurveTo(8, -22, 16, -8); ctx.lineWidth = 4; ctx.strokeStyle = '#7a4a2a'; ctx.lineCap = 'round'; ctx.stroke(); circ(0, -24, 5, '#e8243a', 2, '#8a0a1a');
   } else if (id === 'gelato') {
     circ(-8, -12, 12, glow(-12, -16, 12, '#8fd89a'), 2.5, '#2a7a3a'); circ(8, -13, 12, glow(4, -17, 12, '#ff9fc0'), 2.5, '#b8406a');
     ctx.beginPath(); ctx.moveTo(-20, -4); ctx.lineTo(20, -4); ctx.lineTo(14, 20); ctx.lineTo(-14, 20); ctx.closePath(); fs('#ffffff', 2.5, '#3f6ab8'); line(-17, 6, 17, 6, 4, '#6fa0e8');
@@ -101,8 +110,8 @@ function sideStationSprite(id) {
       gloss(cx - 26, cy - 14, 14, 3, 0.55);
     } else { // a tub / basket for quick desserts
       ctx.beginPath(); ctx.moveTo(cx - 44, cy - 14); ctx.lineTo(cx + 44, cy - 14); ctx.lineTo(cx + 36, cy + 38); ctx.lineTo(cx - 36, cy + 38); ctx.closePath();
-      fs(glow(cx - 10, cy, 60, id === 'cocoa' ? '#a8c8f8' : id === 'nachos' ? '#ff8a6a' : '#ffffff'), 3.5, sd.edge); shadowOff();
-      ell(cx, cy - 14, 44, 10, id === 'cocoa' ? '#7a4a2a' : id === 'nachos' ? '#f4c95a' : id === 'cone' ? '#ffd6e4' : '#c8f0d0', 3, sd.edge);
+      fs(glow(cx - 10, cy, 60, id === 'cocoa' ? '#a8c8f8' : id === 'nachos' ? '#ff8a6a' : id === 'sundae' ? '#bfe6ff' : '#ffffff'), 3.5, sd.edge); shadowOff();
+      ell(cx, cy - 14, 44, 10, id === 'cocoa' ? '#7a4a2a' : id === 'nachos' ? '#f4c95a' : (id === 'cone' || id === 'sundae') ? '#ffd6e4' : '#c8f0d0', 3, sd.edge);
       for (let i = -2; i <= 2; i++) line(cx + i * 16, cy - 2, cx + i * 13, cy + 34, 2, 'rgba(0,0,0,.08)');
       gloss(cx - 22, cy + 2, 6, 14, 0.4);
     }

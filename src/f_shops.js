@@ -29,6 +29,10 @@ function topBit(id, x, y, s, cooked) {
     case 'basil': leafPath(x, y, s * 1.1, 0.6); fs('#3fae4a', s * 0.12, '#1f6a2a'); line(x - s * 0.5, y + s * 0.5, x + s * 0.4, y - s * 0.4, s * 0.1, '#1f6a2a'); break;
     case 'corn': for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(x + (i - 1) * s * 0.62, y + (i % 2) * s * 0.3, s * 0.36, s * 0.42, 0, 0, TAU); fs(glow(x, y, s, '#ffd84a'), s * 0.1, '#c89a10'); } break;
     case 'peas': for (let i = 0; i < 3; i++) circ(x + (i - 1) * s * 0.6, y + (i === 1 ? -s * 0.3 : s * 0.15), s * 0.38, glow(x, y - s * 0.2, s, '#7fd05a'), s * 0.1, '#3a7a1a'); break;
+    case 'bcheese': rr(x - s * 0.8, y - s * 0.8, s * 1.6, s * 1.6, s * 0.2); fs('#ffd23d', s * 0.12, '#c89a10'); break;
+    case 'btomato': circ(x, y, s * 0.9, glow(x, y, s, '#ff5a4a'), s * 0.12, '#9a1a10'); circ(x, y, s * 0.5, '#ff8a7a', 0); break;
+    case 'pickle': circ(x, y, s * 0.75, glow(x, y, s, '#9ac85a'), s * 0.12, '#4a7a1a'); circ(x - s * 0.2, y, s * 0.12, '#e8f4c8', 0); circ(x + s * 0.25, y + s * 0.1, s * 0.12, '#e8f4c8', 0); break;
+    case 'onion': circ(x, y, s * 0.85, null, s * 0.24, '#d8a0d8'); circ(x, y, s * 0.85, null, s * 0.08, '#9a5a9a'); circ(x, y, s * 0.42, null, s * 0.16, '#b070b0'); break;
     case 'pmushroom': ctx.beginPath(); ctx.arc(x, y, s, Math.PI, 0); ctx.closePath(); fs('#d8c0a0', s * 0.15, '#7a5a3a'); rr(x - s * 0.28, y, s * 0.56, s * 0.6, s * 0.2); fs('#efe2cc', s * 0.12, '#7a5a3a'); break;
   }
 }
@@ -59,6 +63,25 @@ function drawTaco(o, x, base, k = 1) {
   ctx.beginPath(); ctx.moveTo(-48, -6); ctx.quadraticCurveTo(-50, 26, 0, 26); ctx.quadraticCurveTo(50, 26, 48, -6); ctx.quadraticCurveTo(0, 8, -48, -6); fs(glow(0, 10, 50, shell), 3, so);
   [[-26, 8], [-6, 14], [16, 12], [30, 4]].forEach(p => ell(p[0], p[1], 2.5, 1.6, 'rgba(160,100,20,.45)', 0));
   gloss(-26, 4, 8, 3, 0.4);
+  ctx.restore();
+}
+const PATTY = { patty: ['#d87a6a', '#6a3a22'], chickp: ['#f4d0b0', '#e0a050'], veggie: ['#a8c070', '#7a9a3a'] };
+function drawBurger(o, x, base, k = 1) {
+  ctx.save(); ctx.translate(x, base - 4 * k); ctx.scale(k, k);
+  ell(0, 2, 46, 7, 'rgba(0,0,0,.12)', 0);
+  rr(-40, -14, 80, 16, 8); fs(glow(-10, -10, 44, '#eaa858'), 2.5, '#8a5a20');
+  let y = -14;
+  if (o.choice) { const pc = PATTY[o.choice][1]; rr(-43, y - 12, 86, 14, 7); fs(glow(-10, y - 8, 46, pc), 2.5, shade(pc, -0.45)); if (o.choice === 'chickp') for (let i = -34; i <= 34; i += 9) circ(i, y - 6, 2, '#fff0c0', 0); else line(-30, y - 5, 30, y - 5, 2, 'rgba(0,0,0,.18)'); y -= 12; }
+  (o.tops || []).forEach(t => {
+    if (t === 'bcheese') { ctx.beginPath(); ctx.moveTo(-42, y - 4); ctx.lineTo(42, y - 4); ctx.lineTo(42, y + 1); [30, 12, -8, -26].forEach(d => { ctx.lineTo(d + 5, y + 1); ctx.lineTo(d, y + 9); ctx.lineTo(d - 5, y + 1); }); ctx.lineTo(-42, y + 1); ctx.closePath(); fs('#ffd23d', 2, '#c89a10'); y -= 5; }
+    else if (t === 'lettuce') { ctx.beginPath(); ctx.moveTo(-46, y); for (let i = 0; i <= 12; i++) ctx.lineTo(-46 + i * 7.66, y - (i % 2 ? 9 : 2)); ctx.lineTo(46, y + 3); ctx.lineTo(-46, y + 3); ctx.closePath(); fs(glow(0, y - 4, 40, '#7fd05a'), 2, '#3a8a2a'); y -= 7; }
+    else if (t === 'btomato') { [-22, 0, 22].forEach(d => ell(d, y - 3, 14, 4.5, glow(d, y - 4, 14, '#ff5a4a'), 2, '#9a1a10')); y -= 6; }
+    else if (t === 'pickle') { [-24, -6, 12, 28].forEach(d => ell(d, y - 2, 8, 3.5, '#8ab84a', 2, '#4a7a1a')); y -= 5; }
+    else if (t === 'onion') { [-20, 4, 24].forEach(d => { ell(d, y - 2, 11, 3.5, 'rgba(255,255,255,.7)', 2, '#c890c8'); }); y -= 5; }
+  });
+  ctx.beginPath(); ctx.moveTo(-41, y); ctx.quadraticCurveTo(-42, y - 34, 0, y - 36); ctx.quadraticCurveTo(42, y - 34, 41, y); ctx.closePath(); fs(glow(-12, y - 24, 46, '#f2b462'), 2.5, '#8a5a20');
+  [[-22, -14], [-6, -24], [10, -18], [24, -10], [-12, -8], [4, -9], [28, -22]].forEach(([a, b]) => { ctx.save(); ctx.translate(a, y + b); ctx.rotate(a * 0.05); ell(0, 0, 3, 1.6, '#fff6dc', 0); ctx.restore(); });
+  gloss(-16, y - 24, 10, 4, 0.45);
   ctx.restore();
 }
 function drawPasta(o, x, base, k = 1) {
@@ -102,10 +125,18 @@ const SHOPS = {
     fruit: { key: 'p', c: '#a85ad8', oc: '#5a2a8a', drink: ['#e2b8f4', '#a85ad8'], name: 'Grape soda', grape: true },
     pal: { wall: ['#f0f6ff', '#dce8fa'], wains: ['#5a8ad8', '#3f6ab8'], counter: ['#ffffff', '#e2e8f0'], trim: '#3f6ab8', awn: ['#3fae4a', '#ffffff'], awnEdge: '#1f6a2a', bar: '#e8432f', body: ['#f6efe4', '#e8d8c0'], edge: '#7a5a3a', door: ['#e8432f', '#b8301f'], doorEdge: '#6a1a10' },
     draw: drawPasta, baseName: 'Spaghetti'
+  },
+  burger: {
+    id: 'burger', name: 'Burger Bar', main: 'Burger', mode: 'fill', cooker: 'grill', price: 11,
+    choices: [{ id: 'patty', name: 'Beef patty', c: '#6a3a22' }, { id: 'chickp', name: 'Crispy chicken', c: '#e0a050' }, { id: 'veggie', name: 'Veggie patty', c: '#7a9a3a' }],
+    tops: [{ id: 'bcheese', name: 'Cheese' }, { id: 'lettuce', name: 'Lettuce' }, { id: 'btomato', name: 'Tomato' }, { id: 'pickle', name: 'Pickles' }, { id: 'onion', name: 'Onion' }],
+    fruit: { key: 's', c: '#ff5a6a', oc: '#9a1a2a', drink: ['#ffd0dc', '#ff8aa0'], name: 'Strawberry shake' },
+    pal: { wall: ['#eaf8ff', '#cdeefa'], wains: ['#e8432f', '#b8301f'], counter: ['#ffffff', '#e4eef4'], trim: '#e8432f', awn: ['#3fb8e8', '#ffffff'], awnEdge: '#1a6a9a', bar: '#ffd23d', body: ['#fff2f2', '#f8d4d4'], edge: '#8a2a2a', door: ['#3fb8e8', '#2a90c0'], doorEdge: '#1a5a7a' },
+    draw: drawBurger, baseName: 'Burger buns'
   }
 };
-const SHOP_LIST = ['bakery', 'pizza', 'taco', 'pasta'];
-const SHOP_COST = { pizza: 250, taco: 500, pasta: 800 };
+const SHOP_LIST = ['bakery', 'pizza', 'taco', 'pasta', 'burger'];
+const SHOP_COST = { pizza: 250, taco: 500, pasta: 800, burger: 1200 };
 const SHOP_NAME = id => (id === 'bakery' ? 'Pocket Café' : SHOPS[id].name);
 const levelsOf = id => (id === 'bakery' ? save.levels : (save.lv[id] = save.lv[id] || {}));
 const shopStars = id => Object.values(levelsOf(id)).reduce((a, b) => a + (b || 0), 0);
@@ -324,11 +355,13 @@ function drawGIcon(kind, x, y, k) {
   if (kind === 'base') {
     if (g.id === 'pizza') { rr(-40, 10, 80, 16, 6); fs('#d9a070', 3, '#8a5a3a'); ell(0, 2, 32, 16, glow(0, -2, 32, '#f6dfb2'), 3, '#c8a070'); gloss(-10, -4, 9, 4, 0.5); }
     else if (g.id === 'taco') { ctx.beginPath(); ctx.moveTo(-40, -4); ctx.lineTo(40, -4); ctx.lineTo(32, 24); ctx.lineTo(-32, 24); ctx.closePath(); fs('#e8432f', 3, '#8a1a10'); for (let i = 0; i < 4; i++) ell(0, -4 - i * 5, 36, 8, i % 2 ? '#f4cf6a' : '#f8dc8a', 2, '#b8861a'); line(-32, 10, 32, 10, 3, '#ffd24d'); }
+    else if (g.id === 'burger') { rr(-40, 2, 80, 24, 8); fs('#e8432f', 3, '#8a1a10'); for (let i = 0; i < 3; i++) { const bx = -24 + i * 24; ctx.beginPath(); ctx.moveTo(bx - 16, 2); ctx.quadraticCurveTo(bx - 16, -22, bx, -22); ctx.quadraticCurveTo(bx + 16, -22, bx + 16, 2); ctx.closePath(); fs(glow(bx - 4, -14, 18, '#f2b462'), 2.5, '#8a5a20'); ell(bx - 4, -12, 2, 1, '#fff6dc', 0); ell(bx + 5, -16, 2, 1, '#fff6dc', 0); } line(-36, 14, 36, 14, 3, '#ffd24d'); }
     else { rr(-30, -26, 60, 52, 8); fs('#3f6ab8', 3, '#1f3a7a'); rr(-20, -16, 40, 22, 4); fs('#fff6d8', 2, '#1f3a7a'); for (let i = 0; i < 6; i++) line(-16 + i * 6, -14, -16 + i * 6, 4, 2, '#e8b040'); rr(-24, 12, 48, 8, 3); fs('#e8432f', 0); }
   }
   ctx.restore();
 }
 function drawFillPile(id, x, y, k, cooked) {
+  if (PATTY[id]) { const pc = PATTY[id][cooked ? 1 : 0]; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); [[-16, 2], [16, 2], [0, -8]].forEach(([a, b]) => { ell(a, b, 18, 7, glow(a, b - 2, 18, pc), 2, shade(pc, -0.45)); if (cooked) line(a - 10, b, a + 10, b, 1.5, 'rgba(0,0,0,.25)'); }); ctx.restore(); return; }
   const fc = cooked ? { beef: '#7a4428', chicken: '#e2a868', beans: '#7a2f2a' }[id] : { beef: '#c8605a', chicken: '#f4cfb0', beans: '#8a3a30' }[id];
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); for (let i = 0; i < 8; i++) circ(-20 + (i % 4) * 13, -4 - ((i / 4) | 0) * 9, 9, glow(-20 + (i % 4) * 13, -6, 9, fc), 2, shade(fc, -0.4)); ctx.restore();
 }
@@ -336,7 +369,7 @@ function choiceBinSprite(g, ci) {
   const ch = g.choices[ci];
   return sprite('gch|' + g.id + '|' + ci, 110, 120, (cx, cy) => {
     shadowOn(8, 5, 0.22);
-    if (g.id === 'taco') { rr(cx - 42, cy - 6, 84, 44, 10); fs(vgrad(cy - 6, cy + 38, '#e2e8ee', '#b8c4d0'), 3.5, '#5a6a7a'); shadowOff(); ctx.save(); ctx.translate(cx, cy + 12); drawFillPile(ch.id, 0, 0, 1, false); ctx.restore(); }
+    if (g.mode === 'fill') { rr(cx - 42, cy - 6, 84, 44, 10); fs(vgrad(cy - 6, cy + 38, '#e2e8ee', '#b8c4d0'), 3.5, '#5a6a7a'); shadowOff(); ctx.save(); ctx.translate(cx, cy + 12); drawFillPile(ch.id, 0, 0, 1, false); ctx.restore(); }
     else { ctx.beginPath(); ctx.moveTo(cx - 34, cy - 20); ctx.lineTo(cx + 34, cy - 20); ctx.lineTo(cx + 28, cy + 40); ctx.quadraticCurveTo(cx, cy + 46, cx - 28, cy + 40); ctx.closePath(); fs(vgrad(cy - 20, cy + 44, '#ffffff', '#e8eef4'), 3.5, '#6f8fa8'); shadowOff();
       ctx.save(); ctx.beginPath(); ctx.moveTo(cx - 32, cy - 6); ctx.lineTo(cx + 32, cy - 6); ctx.lineTo(cx + 28, cy + 40); ctx.quadraticCurveTo(cx, cy + 46, cx - 28, cy + 40); ctx.closePath(); ctx.fillStyle = glow(cx, cy + 14, 36, ch.c); ctx.fill(); ctx.restore();
       ell(cx, cy - 20, 34, 8, ch.c, 3, '#6f8fa8'); line(cx + 8, cy - 18, cx + 30, cy - 52, 6, '#b8c4d0'); circ(cx + 6, cy - 14, 8, '#d6dee6', 2.5, '#6a7a8a'); gloss(cx - 20, cy + 8, 5, 12, 0.5); }
@@ -385,6 +418,7 @@ function crateSprite() {
 function drawFruit(x, y, k) {
   const f = FRUIT();
   if (f.grape) { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); [[-7, -8], [7, -8], [0, -2], [-10, 2], [10, 2], [-4, 8], [4, 8], [0, 14]].forEach(p => circ(p[0], p[1], 6.5, glow(p[0], p[1], 6.5, f.c), 2, f.oc)); leafPath(4, -16, 6, 0.8); fs('#5fbf5a', 2, '#2f7a2a'); ctx.restore(); return; }
+  if (f.key === 's') { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.beginPath(); ctx.moveTo(0, 18); ctx.bezierCurveTo(-20, 6, -18, -14, 0, -12); ctx.bezierCurveTo(18, -14, 20, 6, 0, 18); ctx.closePath(); fs(glow(-4, -2, 18, f.c), 3, f.oc); [[-7, -2], [6, -4], [0, 5], [-4, 10], [5, 9], [-9, 4], [9, 2]].forEach(p => ell(p[0], p[1], 1.4, 2, '#ffe680', 0)); leafPath(0, -15, 7, 1.57); fs('#5fbf5a', 2, '#2f7a2a'); ctx.restore(); return; }
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.beginPath(); ctx.ellipse(0, 0, f.key === 'l' ? 19 : 17, f.key === 'l' ? 15 : 17, 0, 0, TAU); fs(glow(0, 0, 18, f.c), 3, f.oc); leafPath(6, -16, 7, 0.8); fs('#5fbf5a', 2, '#2f7a2a'); gloss(-6, -6, 5, 3, 0.6); ctx.restore();
 }
 function drawStationsG(L, dim) {

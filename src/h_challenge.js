@@ -104,7 +104,7 @@ STICKERS.push(
   { id: 'chal_50', name: 'Legend', how: 'Serve 50 in a Chef Challenge', bg: '#ffd0a0', draw: r => { starPath(0, 0, r * 0.66, 10, 0.75); fs('#fff1a8', 0); trophyIcon(0, 0, r / 40); txt('50', r * 0.4, r * 0.42, r * 0.34, '#9a5a0a', 'center', 700, true, '#ffffff'); } },
   ...[1, 2, 3, 4].map(i => ({ id: 'rank_' + i, name: RANKS[i][1], how: `Earn ${RANKS[i][0]} stars across Food Street`, bg: ['', '#d4f2ea', '#fff0c8', '#dce8fa', '#ece0ff'][i], draw: r => chefHat(0, 4, r / 34, ['', '#7fd6c2', '#ffb03a', '#8fc3ff', '#c3a2f2'][i]) })),
   { id: 'loaded', name: 'Loaded!', how: 'Serve a dish with 4 toppings (Hard)', bg: '#ffe2c4', draw: stkShopDish('pizza', { choice: 'tomato', tops: ['cheese', 'mushroom', 'olive', 'pepper'] }) },
-  { id: 'street_star', name: 'Whole street', how: 'Open all four shops', bg: '#d8ecff', draw: r => { blit(shopMini('taco'), -r * 0.22, -r * 0.08, 300, 230, r / 190); blit(shopMini('pizza'), r * 0.22, r * 0.12, 300, 230, r / 190); } },
+  { id: 'street_star', name: 'Whole street', how: 'Open every shop on Food Street', bg: '#d8ecff', draw: r => { blit(shopMini('taco'), -r * 0.22, -r * 0.08, 300, 230, r / 190); blit(shopMini('pizza'), r * 0.22, r * 0.12, 300, 230, r / 190); } },
   { id: 'smiles_250', name: '250 smiles', how: 'Serve 250 customers', bg: '#d6f4e2', draw: r => { drawMoodFace(0, -4, 1, r * 0.42); txt('250', 0, r * 0.52, r * 0.3, '#2f7a4a', 'center', 700, true, '#ffffff'); } },
   { id: 'combo5', name: 'Super combo', how: 'Get a ×5 combo', bg: '#ffd8a8', draw: r => { starPath(0, 0, r * 0.66, 10, 0.6); fs(glow(0, 0, r * 0.6, '#ff8a3a'), 3, '#9a3a0a'); txt('×5', 0, 2, r * 0.42, '#ffffff', 'center', 700, true, '#9a3a0a'); } },
   { id: 'rich', name: 'Piggy bank', how: 'Have 1,000 coins at once', bg: '#fff1a8', draw: r => { [[-0.3, 0.25], [0.3, 0.25], [0, -0.05], [-0.15, -0.35], [0.18, -0.38]].forEach(([a, b]) => coinIcon(a * r, b * r, r * 0.3)); } }
@@ -114,7 +114,7 @@ const STK_PAGE = 30;
 function stickersAfterLevel(stars) {
   const hk = Object.keys(save.hard || {}); if (hk.length >= 1) award('hard_win'); if (hk.length >= 5) award('hard_five');
   if (SHOP_LIST.some(id => hk.filter(k => k.startsWith(id + ':')).length >= LEVEL_N)) award('hard_all');
-  ['pizza', 'taco', 'pasta'].forEach(id => { if (Object.keys(levelsOf(id)).filter(k => levelsOf(id)[k] > 0).length >= LEVEL_N) award('champ_' + id); });
+  ['pizza', 'taco', 'pasta', 'burger'].forEach(id => { if (Object.keys(levelsOf(id)).filter(k => levelsOf(id)[k] > 0).length >= LEVEL_N) award('champ_' + id); });
   if (save.coins >= 1000) award('rich'); checkRanks();
 }
 function stickersFreeFed() {
@@ -122,3 +122,17 @@ function stickersFreeFed() {
   if (id !== 'bakery' && st.free[id] >= 10) award('free_' + id);
   if (Object.values(st.free).reduce((a, b) => a + b, 0) >= 100) award('free_100');
 }
+
+// which shop's music to play: the shop being played, or the one picked on the map
+function musicShop() { if (screenName === 'play' && P && P.shop) return P.shop; if (screenName === 'map') return curShop; return 'bakery'; }
+
+/* ---------- sticker book, page 3: Burger Bar and new friends ---------- */
+STICKERS.push(
+  { id: 'open_burger', name: 'Burger Bar', how: 'Open the Burger Bar', bg: '#d8f0ff', draw: r => blit(shopMini('burger'), 0, 4, 300, 230, r / 150) },
+  { id: 'first_burger', name: 'First burger', how: 'Serve a burger', bg: '#ffe8c8', draw: stkShopDish('burger', { choice: 'patty', tops: ['bcheese', 'lettuce'] }) },
+  { id: 'first_fries', name: 'Fries', how: 'Serve fries', bg: '#fff3b8', draw: stkSide('fries') },
+  { id: 'first_sundae', name: 'Sundaes', how: 'Serve a sundae', bg: '#ffe0ea', draw: stkSide('sundae') },
+  { id: 'champ_burger', name: 'Burger champion', how: 'Finish all 15 Burger Bar levels', bg: '#d8f0ff', draw: stkShopDish('burger', { choice: 'chickp', tops: ['bcheese', 'btomato', 'lettuce', 'pickle'] }) },
+  { id: 'free_burger', name: 'Burger party', how: 'Feed 10 friends in the Free Kitchen burger shop', bg: '#ffe0d6', draw: r => { stkShopDish('burger', { choice: 'veggie', tops: ['lettuce'] })(r * 0.85); heartIcon(r * 0.42, -r * 0.42, r * 0.2, true); } },
+  ...['cat', 'panda', 'fox', 'penguin'].map(k => ({ id: 'meet_' + k, name: k[0].toUpperCase() + k.slice(1) + ' friend', how: 'Serve a ' + k, bg: { cat: '#ffe8d0', panda: '#eef0f4', fox: '#ffe0c8', penguin: '#dce8fa' }[k], draw: critStk(k) }))
+);
