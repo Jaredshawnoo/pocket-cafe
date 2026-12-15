@@ -35,12 +35,43 @@ const PIECE_W = { pepperoni: 2.3, mushroom: 2.5, pmushroom: 2.5, olive: 2.1, pep
     ctx.save(); ctx.translate(x, y); if (!round && PIECE_W[id] < 3) ctx.rotate(r); pic(n, 0, 0, s * PIECE_W[id]); ctx.restore();
   };
 }
-// spread pieces evenly over a flat oval (pizza, pasta): a sunflower pattern, toppings take turns so pieces never pile up
-function spreadPts(n) { const out = []; for (let i = 0; i < n; i++) { const r = Math.sqrt((i + 0.6) / n), a = i * 2.39996 + 0.4; out.push([Math.cos(a) * r, Math.sin(a) * r]); } return out; }
-function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
-  const list = (tops || []).filter(t => !(skip && skip(t))); if (!list.length) return;
-  const per = list.length <= 2 ? 4 : list.length === 3 ? 3 : 2, n = Math.max(per * list.length, 6), pts = spreadPts(n);
-  for (let i = 0; i < n; i++) { const t = list[i % list.length], [u, v] = pts[i]; ctx.save(); ctx.translate(cx + u * rx, cy + v * ry); ctx.scale(1, 0.82); topBit(t, 0, 0, t === 'meatball' ? s * 1.05 : s, cooked); ctx.restore(); }
+// Fixed positions keep each ingredient in place as the player adds the others.
+// Each cut is [x, y, width, height, rotation] relative to the sauce.
+const PIZZA_CUTS = {
+  pepperoni: [[-25,-8,15,11,0],[0,-14,15,10,0],[25,-8,15,11,0],
+    [-10,0,16,11,0],[12,1,15,11,0],[-20,11,15,10,0],[6,13,16,11,0]],
+  mushroom: [[-14,-12,12,10,-0.6],[5,-5,11,9,0.35],[-6,13,12,9,0.3],
+    [29,2,12,10,0.85],[-31,2,12,10,-0.45]],
+  olive: [[-20,0,8,6,0.1],[12,-13,8,6,-0.25],[18,10,9,6,-0.1],[-13,7,8,6,0.2],[0,2,8,6,-0.1]],
+  pepper: [[-23,6,10,5,-0.42],[-5,-7,11,6,0.18],[26,9,11,5,2.45],[19,-3,11,6,1.3],[3,7,12,5,2.8]]
+};
+const PASTA_CUTS = {
+  meatball: [[0,-9,22,21,0.25],[-18,0,20,20,-0.18],[15,3,21,20,0.08]],
+  pmushroom: [[-21,-9,16,13,-0.4],[21,-8,17,13,0.6],[-5,7,15,12,0.2],[29,6,13,11,-0.55]],
+  basil: [[-9,-11,13,17,-0.85],[2,-14,10,15,0.65],[6,7,11,15,0.96],[-25,5,10,14,-0.65]],
+  peas: [[-29,-3,7,7,0],[-18,9,7,7,0],[-12,11,6,6,0],[0,1,7,7,0],
+    [11,-7,7,7,0],[24,1,6,6,0],[19,10,7,7,0],[26,8,6,6,0]]
+};
+function dishCuts(layout, tops, cy = 0) {
+  for (const id in layout) {
+    if (!tops.includes(id)) continue;
+    for (const [x, y, w, h, angle] of layout[id]) {
+      ctx.save(); ctx.translate(x, cy + y); ctx.rotate(angle);
+      ell(0, h * 0.32, w * 0.48, h * 0.24, 'rgba(76,30,6,.21)', 0);
+      if (id === 'pepper') {
+        ctx.scale(w / 14, h / 7);
+        ctx.beginPath(); ctx.moveTo(-6, 2); ctx.quadraticCurveTo(-5, -4, 0, -2);
+        ctx.quadraticCurveTo(4, -3, 6, 1); ctx.lineCap = 'round';
+        for (const [width, color] of [[4.6,'#384a13'],[3,'#69ab1a'],[1,'#b0e24a']]) {
+          ctx.lineWidth = width; ctx.strokeStyle = color; ctx.stroke();
+        }
+      } else if (id === 'peas') {
+        circ(0, 0, w * 0.46, glow(-1, -1, w * 0.7, '#82ca22'), 0.95, '#39530b');
+        gloss(-1, -1, 1.2, 0.8);
+      } else if (!pic('pc_' + id, 0, 0, w, h)) topBit(id, 0, 0, w / 2.5, true);
+      ctx.restore();
+    }
+  }
 }
 
 /* ---------- pizza: dough or crust, sauce, melted cheese, toppings ---------- */
@@ -53,8 +84,15 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
     if (!o.burnt) {
       if (o.choice) pic('sauce_' + (o.choice === 'tomato' ? 'tomato' : o.choice === 'pesto' ? 'pesto' : 'white'), 0, 0, 84);
       const tops = o.tops || [];
-      if (tops.includes('cheese') && o.cooked) { ctx.globalAlpha = 0.92; pic('cheese_melt', 0, -1, 76); ctx.globalAlpha = 1; }
-      scatterTops(tops, 0, 0, 27, 13, 7.4, o.cooked, t => t === 'cheese' && o.cooked);
+      if (tops.includes('cheese')) {
+        if (o.cooked) {
+          ctx.save(); ctx.globalAlpha *= 0.94;
+          pic('cheese_melt', 0, -1, 76); ctx.restore();
+        } else {
+          for (const [u, v] of PIZZA_CUTS.pepperoni) pic('pc_mozz', u, v, 17, 11);
+        }
+      }
+      dishCuts(PIZZA_CUTS, tops);
     }
     ctx.restore();
   };
@@ -81,13 +119,20 @@ function tacoHeight(choice) {
   return 100 * a.h / a.w;
 }
 // Cache the individual cuts, not the assembled dish. The same art travels from the bowl.
-function tacoCut(id) {
-  const key = 'tacoCut:' + id;
+function cachedFoodArt(key, w, h, draw) {
   if (spriteCache.has(key)) return spriteCache.get(key);
   const cut = document.createElement('canvas');
-  cut.width = 96; cut.height = 64;
+  cut.width = w * 4; cut.height = h * 4;
   withCtx(cut.getContext('2d', { willReadFrequently: true }), () => {
-    ctx.translate(48, 32); ctx.scale(4, 4); ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.translate(cut.width / 2, cut.height / 2); ctx.scale(4, 4);
+    draw();
+  });
+  spriteCache.set(key, cut);
+  return cut;
+}
+function tacoCut(id) {
+  return cachedFoodArt('tacoCut:' + id, 24, 16, () => {
+    ctx.lineJoin = ctx.lineCap = 'round';
     const shape = (d, color, edge, width = 1) => {
       const path = new Path2D(d);
       ctx.fillStyle = color; ctx.fill(path);
@@ -115,8 +160,6 @@ function tacoCut(id) {
       ell(-1, -1, 7, 3.7, '#ffe74a', 0); ell(-3, -2, 3.5, 1.4, '#fffbc4', 0);
     }
   });
-  spriteCache.set(key, cut);
-  return cut;
 }
 function tacoPiece(id, x, y, w, h, angle) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
@@ -148,28 +191,62 @@ function tacoPiece(id, x, y, w, h, angle) {
 /* ---------- burger: stacked side-view layers ---------- */
 // Each step is the exposed front edge of a layer. The rest overlaps the food below.
 // Keep assembly order independent of the alphabetic order used to match tickets.
-const BURGER_LAYERS = [
-  ['bcheese', 92, 9, 10], ['lettuce', 96, 10, 4], ['btomato', 84, 10, 0],
-  ['pickle', 82, 8, 0], ['onion', 82, 9, 0]
-];
+const BURGER_LAYERS = [['bcheese', 6], ['btomato', 10], ['pickle', 7], ['onion', 4]];
+function burgerLayer(id, y) {
+  ctx.save(); ctx.translate(0, y);
+  if (id === 'bcheese') {
+    // Two cheddar corners hang over the patty.
+    ctx.beginPath(); ctx.moveTo(-44, -6);
+    ctx.quadraticCurveTo(-42, -20, 0, -20); ctx.quadraticCurveTo(42, -19, 44, -6);
+    ctx.lineTo(36, 8); ctx.quadraticCurveTo(34, 13, 29, 8);
+    ctx.bezierCurveTo(13, -3, -8, -4, -26, 10);
+    ctx.quadraticCurveTo(-31, 15, -34, 10); ctx.closePath();
+    const cheddar = ctx.createLinearGradient(0, -8, 0, 11);
+    cheddar.addColorStop(0, '#ff9b0a'); cheddar.addColorStop(0.46, '#ffdf40'); cheddar.addColorStop(1, '#ffad0b');
+    fs(cheddar, 2, '#743909');
+    gloss(-29, 3, 3, 1.3, 0.75); gloss(27, 2, 4, 1.1, 0.7);
+  } else if (id === 'btomato') {
+    for (const x of [-19, 18]) {
+      ell(x, -8, 23, 10, '#c82c12', 1.8, '#78240f');
+      ell(x, -11, 23, 8, glow(x, -8, 20, '#ff4626'), 1.3, '#96220f');
+      gloss(x - 6, -5, 5, 1);
+    }
+  } else if (id === 'pickle') {
+    for (const x of [-27, 26, 1]) {
+      ctx.save(); ctx.translate(x, -6); ctx.rotate(x * 0.005);
+      ell(0, 0, 16, 6, '#59931d', 1.6, '#364612');
+      ell(0, -3, 16, 5.5, glow(0, -3, 14, '#9cce39'), 1.4, '#4f6813');
+      for (const u of [-9, -4, 2, 7]) ell(u, -1.5, 1.6, 0.8, '#eef8a0', 0);
+      for (let i = -10; i <= 10; i += 5) line(i, 2, i, 4, 1, '#38560f');
+      ctx.restore();
+    }
+  } else {
+    // The back halves tuck beneath the bun.
+    ell(0, -8, 39, 6, '#8a3263', 1.4, '#54213f');
+    for (const x of [-14, 14]) {
+      ell(x, -9, 25, 6, null, 6.5, '#612454');
+      ell(x, -9, 25, 6, null, 4.5, '#c958a5');
+      ell(x, -10, 25, 6, null, 2.4, '#ffcfec');
+    }
+  }
+  ctx.restore();
+}
 { const fallback = drawBurger;
   drawBurger = function (o, x, base, k = 1) {
     const layers = BURGER_LAYERS.filter(([id]) => o.tops?.includes(id));
-    if (!artOK('bun_bot', 'bun_top') || (o.choice && !artOK('pat_' + o.choice)) ||
-        layers.some(([id]) => !artOK('ly_' + id))) return fallback(o, x, base, k);
-    const depth = layers.reduce((sum, layer) => sum + layer[2], 0);
-    const bunY = o.choice ? -33 : -14;
+    const greens = o.tops?.includes('lettuce') ? 9 : 0;
+    if (!artOK('bun_bot', 'bun_top', 'ly_lettuce') || (o.choice && !artOK('pat_' + o.choice))) return fallback(o, x, base, k);
+    const depth = layers.reduce((sum, layer) => sum + layer[1], 0);
+    const bunY = (o.choice ? -33 : -14) - greens;
     const h = depth - bunY + 86 * ART.bun_top.h / ART.bun_top.w;
     const fit = Math.min(1, 100 / h);
     ctx.save(); ctx.translate(x, base); ctx.scale(k * Math.sqrt(fit), k * fit);
     ell(0, 0, 44, 6, 'rgba(72,34,13,.16)', 0);
     picB('bun_bot', 0, 2, 84);
-    if (o.choice) picB('pat_' + o.choice, 0, -13, 88);
+    if (greens) picB('ly_lettuce', 0, -10, 96);
+    if (o.choice) picB('pat_' + o.choice, 0, -13 - greens, 88);
     let y = bunY;
-    for (const [id, width, step, drape] of layers) {
-      picB('ly_' + id, 0, y + drape, width);
-      y -= step;
-    }
+    for (const [id, step] of layers) { burgerLayer(id, y); y -= step; }
     picB('bun_top', 0, y, 86);
     ctx.restore();
   };
@@ -182,11 +259,32 @@ const BURGER_LAYERS = [
     ctx.save(); ctx.translate(x, base - 16 * k); ctx.scale(k, k);
     ell(0, 24, 44, 7, 'rgba(0,0,0,.12)', 0);
     const W = 104, H = picB('pasta_bowl', 0, 28, W), cy = 28 - H * 0.66;
-    if (o.choice) pic('sauce_' + (o.choice === 'tomato' ? 'tomato' : o.choice === 'pesto' ? 'pesto' : 'white'), 0, cy, 62);
-    // grated parmesan is a snowy sprinkle cut from its bowl picture, like on the counter
+    // Expose looping strands around the sauce, inside the lip of the bowl.
+    blit(cachedFoodArt('spaghettiStrands', 86, 38, () => {
+      ctx.beginPath(); ctx.ellipse(0, 0, 42, 18, 0, 0, TAU); ctx.clip();
+      for (let i = 0; i < 12; i++) {
+        const a = i * TAU / 12;
+        ctx.beginPath(); ctx.ellipse(Math.cos(a) * 26, Math.sin(a) * 9, 15, 6, Math.sin(a * 2) * 0.42, 0, TAU);
+        ctx.strokeStyle = '#cc7518'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.strokeStyle = '#ffda63'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.strokeStyle = '#fff3a3'; ctx.lineWidth = 0.8; ctx.stroke();
+      }
+    }), 0, cy + 2, 86, 38);
+    if (o.choice) pic('sauce_' + (o.choice === 'tomato' ? 'tomato' : o.choice === 'pesto' ? 'pesto' : 'white'), 0, cy - 1, 67, 30);
     const tops = o.tops || [];
-    if (tops.includes('parmesan') && artOK('bin_parmesan')) { const a = ART.bin_parmesan; ctx.save(); ctx.beginPath(); for (let i = 0; i <= 14; i++) { const t = i / 14 * TAU, r = (i % 2 ? 1 : 0.8); ctx.lineTo(Math.cos(t) * 26 * r, cy - 3 + Math.sin(t) * 9 * r); } ctx.closePath(); ctx.clip(); ctx.drawImage(a.im, 50, 20, 150, 60, -30, cy - 14, 60, 22); ctx.restore(); }
-    scatterTops(tops, 0, cy - 1, 21, 7, 6.2, true, t => t === 'parmesan');
+    dishCuts(PASTA_CUTS, tops, cy);
+    if (tops.includes('parmesan')) blit(cachedFoodArt('parmesanShavings', 62, 32, () => {
+      // Fine curls fall over the finished dish, including the tops of meatballs.
+      for (let i = 0; i < 68; i++) {
+        const a = i * 2.4, r = Math.sqrt((i + 1) / 68);
+        const u = 28 * r * Math.cos(a), v = 13 * r * Math.sin(a);
+        ctx.save(); ctx.translate(u, v); ctx.rotate(i * 0.78);
+        const length = 1 + (i % 5) * 0.57;
+        ctx.beginPath(); ctx.moveTo(-length / 2, 0.25); ctx.lineTo(length / 2, -0.7);
+        ctx.lineTo(length * 0.38, 0.5); ctx.lineTo(-length * 0.32, 0.9); ctx.closePath();
+        fs(i % 3 ? '#fffde6' : '#ffe9a3', 0.24, '#cca259'); ctx.restore();
+      }
+    }), 0, cy - 3, 62, 32);
     ctx.restore();
   };
 }
