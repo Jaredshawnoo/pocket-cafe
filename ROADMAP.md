@@ -74,6 +74,11 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Tested:
     - Pizza on Normal and bakery on Hard (expert bot): 3 stars on all 15 levels
     - Monkey test: 0 errors
+- [x] **v0.19 Colourblind-friendly food** (Dec 15, ~12:30am)
+  - Sauces differ by texture: pesto has leaf flecks, white/cream sauce has pepper dots, tomato is smooth and glossy (on dishes and buckets)
+  - Taco fillings differ by shape: beef crumbles, chicken strips, beans
+  - Veggie patties have seeds
+  - Checked with a deuteranopia simulation
 - [ ] **Next ideas**
   - Same-iPad battle mode (waiting for Jared's answer on the mockup)
   - Seasonal looks beyond Christmas

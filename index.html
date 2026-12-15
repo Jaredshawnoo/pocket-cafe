@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.18 (window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.19 (colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -1726,13 +1726,20 @@ function topBit(id, x, y, s, cooked) {
 const SPOTS = [[-0.5, -0.1], [0.45, -0.2], [0, 0.25], [-0.15, -0.45], [0.35, 0.35], [-0.42, 0.38], [0.6, 0.1]];
 
 /* ---------- the three dishes: drawn sitting on a spot (x, base) at scale k ---------- */
+// sauces differ by texture as well as colour (colourblind-friendly): pesto has leaf flecks, white/cream sauce has pepper dots, tomato is smooth and glossy
+function sauceTex(id, rx, ry, cy) {
+  const pts = [[-0.55, -0.2], [-0.2, 0.35], [0.15, -0.45], [0.5, 0.15], [-0.35, -0.55], [0.3, 0.5], [0.62, -0.3], [-0.65, 0.3], [0, 0.05]];
+  if (id === 'pesto') pts.forEach(([a, b], i) => { ctx.save(); ctx.translate(a * rx, cy + b * ry); ctx.rotate(i * 1.3); ell(0, 0, Math.max(2, rx * 0.07), Math.max(1.2, rx * 0.035), '#2f6a22', 0); ctx.restore(); });
+  else if (id === 'white' || id === 'cream') pts.forEach(([a, b]) => circ(a * rx, cy + b * ry, Math.max(1, rx * 0.03), '#5a4a3a', 0));
+  else if (id === 'tomato') { ell(-rx * 0.3, cy - ry * 0.3, rx * 0.18, ry * 0.12, 'rgba(255,255,255,.35)', 0); ell(rx * 0.35, cy + ry * 0.2, rx * 0.1, ry * 0.08, 'rgba(255,255,255,.25)', 0); }
+}
 function drawPizza(o, x, base, k = 1) {
   ctx.save(); ctx.translate(x, base - 14 * k); ctx.scale(k, k);
   const burnt = o.burnt, cooked = o.cooked;
   ell(0, 4, 50, 28, 'rgba(0,0,0,.12)', 0);
   ctx.beginPath(); ctx.ellipse(0, 0, 48, 27, 0, 0, TAU); ctx.fillStyle = glow(0, -4, 48, burnt ? '#4a2c24' : cooked ? '#e6a24e' : '#f6dfb2'); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = burnt ? '#1a0a08' : cooked ? '#9a5a1a' : '#c8a070'; ctx.stroke();
   if (cooked && !burnt) [[-30, -8], [26, 10], [10, -18], [-14, 16]].forEach(p => ell(p[0], p[1], 4, 2.5, 'rgba(140,70,20,.35)', 0));
-  if (o.choice && !burnt) { const sc = { tomato: '#e8432f', pesto: '#5ea84a', white: '#fff3dc' }[o.choice]; ctx.beginPath(); ctx.ellipse(0, -1, 39, 21, 0, 0, TAU); fs(glow(0, -4, 39, sc), 2, shade(sc, -0.3)); }
+  if (o.choice && !burnt) { const sc = { tomato: '#e8432f', pesto: '#5ea84a', white: '#fff3dc' }[o.choice]; ctx.beginPath(); ctx.ellipse(0, -1, 39, 21, 0, 0, TAU); fs(glow(0, -4, 39, sc), 2, shade(sc, -0.3)); sauceTex(o.choice, 34, 17, -1); }
   if (!burnt) (o.tops || []).forEach((t, ti) => { const n = t === 'cheese' ? 7 : 5; for (let i = 0; i < n; i++) { const sp = SPOTS[(i + ti * 2) % SPOTS.length]; topBit(t, sp[0] * 34 + (t === 'cheese' ? 0 : ti * 3), sp[1] * 18 - (t === 'cheese' ? 0 : 2), t === 'cheese' ? 6 : 5, cooked); } });
   gloss(-18, -12, 10, 4, 0.35);
   ctx.restore();
@@ -1744,7 +1751,7 @@ function drawTaco(o, x, base, k = 1) {
   // back of the shell
   ctx.beginPath(); ctx.moveTo(-46, -6); ctx.quadraticCurveTo(0, -30, 46, -6); ctx.lineTo(40, 4); ctx.quadraticCurveTo(0, -18, -40, 4); ctx.closePath(); fs(shade(shell, -0.08), 2.5, so);
   // filling and toppings poke out of the top
-  if (o.choice) { const fc = { beef: '#7a4428', chicken: '#e2a868', beans: '#7a2f2a' }[o.choice]; for (let i = 0; i < 7; i++) circ(-30 + i * 10, -10 + (i % 2) * 4, 8, glow(-30 + i * 10, -12, 8, fc), 1.5, shade(fc, -0.4)); }
+  if (o.choice) { const fc = { beef: '#7a4428', chicken: '#e2a868', beans: '#7a2f2a' }[o.choice]; for (let i = 0; i < 7; i++) fillBit(o.choice, -30 + i * 10, -10 + (i % 2) * 4, 8, fc, i); }
   (o.tops || []).forEach((t, ti) => { for (let i = 0; i < 3; i++) topBit(t, -22 + i * 22 + ti * 3, -16 - ti * 3, 6, true); });
   // front of the shell (a U shape)
   ctx.beginPath(); ctx.moveTo(-48, -6); ctx.quadraticCurveTo(-50, 26, 0, 26); ctx.quadraticCurveTo(50, 26, 48, -6); ctx.quadraticCurveTo(0, 8, -48, -6); fs(glow(0, 10, 50, shell), 3, so);
@@ -1758,7 +1765,7 @@ function drawBurger(o, x, base, k = 1) {
   ell(0, 2, 46, 7, 'rgba(0,0,0,.12)', 0);
   rr(-40, -14, 80, 16, 8); fs(glow(-10, -10, 44, '#eaa858'), 2.5, '#8a5a20');
   let y = -14;
-  if (o.choice) { const pc = PATTY[o.choice][1]; rr(-43, y - 12, 86, 14, 7); fs(glow(-10, y - 8, 46, pc), 2.5, shade(pc, -0.45)); if (o.choice === 'chickp') for (let i = -34; i <= 34; i += 9) circ(i, y - 6, 2, '#fff0c0', 0); else line(-30, y - 5, 30, y - 5, 2, 'rgba(0,0,0,.18)'); y -= 12; }
+  if (o.choice) { const pc = PATTY[o.choice][1]; rr(-43, y - 12, 86, 14, 7); fs(glow(-10, y - 8, 46, pc), 2.5, shade(pc, -0.45)); if (o.choice === 'chickp') for (let i = -34; i <= 34; i += 9) circ(i, y - 6, 2, '#fff0c0', 0); else if (o.choice === 'veggie') for (let i = -32; i <= 32; i += 11) { ell(i, y - 6 + (i % 2), 3, 1.6, '#e8f0a0', 0); circ(i + 5, y - 3, 1.4, '#3a5a1a', 0); } else line(-30, y - 5, 30, y - 5, 2, 'rgba(0,0,0,.18)'); y -= 12; }
   (o.tops || []).forEach(t => {
     if (t === 'bcheese') { ctx.beginPath(); ctx.moveTo(-42, y - 4); ctx.lineTo(42, y - 4); ctx.lineTo(42, y + 1); [30, 12, -8, -26].forEach(d => { ctx.lineTo(d + 5, y + 1); ctx.lineTo(d, y + 9); ctx.lineTo(d - 5, y + 1); }); ctx.lineTo(-42, y + 1); ctx.closePath(); fs('#ffd23d', 2, '#c89a10'); y -= 5; }
     else if (t === 'lettuce') { ctx.beginPath(); ctx.moveTo(-46, y); for (let i = 0; i <= 12; i++) ctx.lineTo(-46 + i * 7.66, y - (i % 2 ? 9 : 2)); ctx.lineTo(46, y + 3); ctx.lineTo(-46, y + 3); ctx.closePath(); fs(glow(0, y - 4, 40, '#7fd05a'), 2, '#3a8a2a'); y -= 7; }
@@ -1781,7 +1788,7 @@ function drawPasta(o, x, base, k = 1) {
   ctx.lineWidth = 3; ctx.strokeStyle = '#f2cf6a'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.ellipse(-20 + (i % 5) * 10, -12 + ((i / 5) | 0) * 6, 16, 6, i * 0.7, 0, TAU); ctx.stroke(); }
   ctx.restore();
   ctx.beginPath(); ctx.ellipse(0, -10, 40, 12, 0, Math.PI, 0); ctx.lineWidth = 2; ctx.strokeStyle = '#d8a840'; ctx.stroke();
-  if (o.choice) { const sc = { tomato: '#e0402c', cream: '#fff4dc', pesto: '#5ea84a' }[o.choice]; ctx.beginPath(); ctx.ellipse(0, -14, 26, 9, 0, 0, TAU); fs(glow(0, -16, 26, sc), 2, shade(sc, -0.3)); }
+  if (o.choice) { const sc = { tomato: '#e0402c', cream: '#fff4dc', pesto: '#5ea84a' }[o.choice]; ctx.beginPath(); ctx.ellipse(0, -14, 26, 9, 0, 0, TAU); fs(glow(0, -16, 26, sc), 2, shade(sc, -0.3)); sauceTex(o.choice, 22, 7, -14); }
   (o.tops || []).forEach((t, ti) => { for (let i = 0; i < 3; i++) topBit(t, -16 + i * 16 + ti * 2, -16 - (i % 2) * 5 - ti * 2, t === 'meatball' ? 7 : 6, true); });
   gloss(-30, 6, 6, 3, 0.5);
   ctx.restore();
@@ -2055,10 +2062,16 @@ function drawGIcon(kind, x, y, k) {
   }
   ctx.restore();
 }
+// taco fillings differ by shape too: beef crumbles, chicken strips, beans
+function fillBit(id, x, y, s, fc, i) {
+  if (id === 'chicken') { ctx.save(); ctx.translate(x, y); ctx.rotate((i % 3 - 1) * 0.5); rr(-s * 1.1, -s * 0.45, s * 2.2, s * 0.9, s * 0.4); fs(glow(0, -2, s, fc), 1.5, shade(fc, -0.4)); ctx.restore(); }
+  else if (id === 'beans') { ctx.save(); ctx.translate(x, y); ctx.rotate(i * 0.9); ell(0, 0, s * 0.95, s * 0.6, glow(0, -2, s, fc), 1.5, shade(fc, -0.45)); ell(-s * 0.25, -s * 0.2, s * 0.25, s * 0.12, 'rgba(255,255,255,.4)', 0); ctx.restore(); }
+  else { ctx.beginPath(); for (let a = 0; a < 7; a++) { const r = s * (a % 2 ? 0.7 : 1); ctx.lineTo(x + Math.cos(a * 0.9 + i) * r, y + Math.sin(a * 0.9 + i) * r); } ctx.closePath(); fs(glow(x, y - 2, s, fc), 1.5, shade(fc, -0.4)); }
+}
 function drawFillPile(id, x, y, k, cooked) {
   if (PATTY[id]) { const pc = PATTY[id][cooked ? 1 : 0]; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); [[-16, 2], [16, 2], [0, -8]].forEach(([a, b]) => { ell(a, b, 18, 7, glow(a, b - 2, 18, pc), 2, shade(pc, -0.45)); if (cooked) line(a - 10, b, a + 10, b, 1.5, 'rgba(0,0,0,.25)'); }); ctx.restore(); return; }
   const fc = cooked ? { beef: '#7a4428', chicken: '#e2a868', beans: '#7a2f2a' }[id] : { beef: '#c8605a', chicken: '#f4cfb0', beans: '#8a3a30' }[id];
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); for (let i = 0; i < 8; i++) circ(-20 + (i % 4) * 13, -4 - ((i / 4) | 0) * 9, 9, glow(-20 + (i % 4) * 13, -6, 9, fc), 2, shade(fc, -0.4)); ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); for (let i = 0; i < 8; i++) fillBit(id, -20 + (i % 4) * 13, -4 - ((i / 4) | 0) * 9, 9, fc, i); ctx.restore();
 }
 function choiceBinSprite(g, ci) {
   const ch = g.choices[ci];
@@ -2067,7 +2080,7 @@ function choiceBinSprite(g, ci) {
     if (g.mode === 'fill') { rr(cx - 42, cy - 6, 84, 44, 10); fs(vgrad(cy - 6, cy + 38, '#e2e8ee', '#b8c4d0'), 3.5, '#5a6a7a'); shadowOff(); ctx.save(); ctx.translate(cx, cy + 12); drawFillPile(ch.id, 0, 0, 1, false); ctx.restore(); }
     else { ctx.beginPath(); ctx.moveTo(cx - 34, cy - 20); ctx.lineTo(cx + 34, cy - 20); ctx.lineTo(cx + 28, cy + 40); ctx.quadraticCurveTo(cx, cy + 46, cx - 28, cy + 40); ctx.closePath(); fs(vgrad(cy - 20, cy + 44, '#ffffff', '#e8eef4'), 3.5, '#6f8fa8'); shadowOff();
       ctx.save(); ctx.beginPath(); ctx.moveTo(cx - 32, cy - 6); ctx.lineTo(cx + 32, cy - 6); ctx.lineTo(cx + 28, cy + 40); ctx.quadraticCurveTo(cx, cy + 46, cx - 28, cy + 40); ctx.closePath(); ctx.fillStyle = glow(cx, cy + 14, 36, ch.c); ctx.fill(); ctx.restore();
-      ell(cx, cy - 20, 34, 8, ch.c, 3, '#6f8fa8'); line(cx + 8, cy - 18, cx + 30, cy - 52, 6, '#b8c4d0'); circ(cx + 6, cy - 14, 8, '#d6dee6', 2.5, '#6a7a8a'); gloss(cx - 20, cy + 8, 5, 12, 0.5); }
+      ell(cx, cy - 20, 34, 8, ch.c, 3, '#6f8fa8'); ctx.save(); ctx.translate(cx, 0); sauceTex(ch.id, 28, 6, cy - 20); ctx.restore(); line(cx + 8, cy - 18, cx + 30, cy - 52, 6, '#b8c4d0'); circ(cx + 6, cy - 14, 8, '#d6dee6', 2.5, '#6a7a8a'); gloss(cx - 20, cy + 8, 5, 12, 0.5); }
   });
 }
 function topBinSprite(g, ti) {

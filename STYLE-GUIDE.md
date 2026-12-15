@@ -24,6 +24,7 @@ Read this before you change art, layout or game rules. It records how the game i
 - Relaxed mode has no timers at all. It's for the little ones.
 - Big targets (75px goal), icons over text, and colours that work for colourblind players.
   - Never use colour as the only signal; add a shape or icon.
+  - Sauces use `sauceTex()` and fillings use `fillBit()` shapes.
 - Every tap does something: a wiggle plus a soft sound when it can't act. No dead taps.
 - Hints show only after the light bulb is tapped.
 - Apple Kids Category, Google Play Families, COPPA and Canadian privacy rules all apply. If unsure about a rule, check the official source; don't guess.
