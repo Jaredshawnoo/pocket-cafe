@@ -16,6 +16,7 @@ sheets = {
  's7_bases2.png':(3,2,'taco_side pasta_box dough_board bun_basket pasta_pot taco_rack',300),
  's8_bakery.png':(4,3,'ing_flour ing_eggs ing_sugar ing_milk ing_choc mix_bowl jar_sprinkles bowl_cherries disp_straw disp_choc disp_vanilla trash',260),
  's9_appl.png':(3,2,'ap_oven ap_pizza ap_grill ap_stove ap_juicer ap_toaster',360),
+ 't1_tacos.png':(2,2,'tc_empty tc_beef tc_chicken tc_beans',300),  # grey background, cut by flood fill
  'd2_drinks.png':(2,2,'dr_l dr_g dr_p taco_shell',280),
 }
 

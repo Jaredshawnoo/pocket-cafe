@@ -60,26 +60,18 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
   };
 }
 
-/* ---------- taco: a classic folded taco seen from the side, fold at the bottom, filling poking out of the top ---------- */
+/* ---------- taco: the sticker taco pictures (tc_*, Figma), toppings along the open edge ---------- */
 { const dtA = drawTaco;
+  const TOP_PTS = [[0.30, 0.10], [0.45, 0.03], [0.60, 0.07], [0.73, 0.18], [0.84, 0.35], [0.91, 0.55]];
   drawTaco = function (o, x, base, k = 1) {
-    if (!artOK('fill_beef', 'fill_chicken', 'fill_beans')) return dtA(o, x, base, k);
-    ctx.save(); ctx.translate(x, base - 26 * k); ctx.scale(k, k);
-    ell(0, 27, 44, 6, 'rgba(0,0,0,.13)', 0);
-    ctx.rotate(-0.13);
-    // a half-moon: straight open edge on top, round fold underneath
-    const half = (dx, dy, w, h) => { ctx.beginPath(); ctx.moveTo(dx - w, dy); ctx.ellipse(dx, dy, w, h, 0, Math.PI, 0, true); ctx.closePath(); };
-    // the back half of the tortilla peeks out above and behind
-    half(5, -10, 46, 34); fs(vgrad(-10, 24, '#f0bd4c', '#d4952a'), 3.5, INK);
-    // the filling and toppings sit between the two halves and poke out of the top
-    if (o.choice) [[-32, -6], [-17, -10], [-1, -11], [15, -10], [31, -7]].forEach(([u, v]) => pic('fill_' + o.choice, u, v, 27));
+    const n = 'tc_' + (o.choice || 'empty');
+    if (!artOK(n)) return dtA(o, x, base, k);
+    ctx.save(); ctx.translate(x, base); ctx.scale(k, k);
+    ell(0, -1, 44, 6, 'rgba(0,0,0,.13)', 0);
+    const a = ART[n], W = 100, H = W * a.h / a.w, L = -W / 2, T = -H + 2;
+    ctx.drawImage(a.im, L, T, W, H);
     const tops = o.tops || [];
-    if (tops.length) { const n = Math.max(4, Math.min(6, tops.length * 2)); for (let i = 0; i < n; i++) { const u = -32 + i * 64 / (n - 1), t = tops[i % tops.length]; topBit(t, u, -17 + Math.pow(u / 36, 2) * 4 - (i % 2) * 3, 6.6, true); } }
-    // the front half
-    half(0, -4, 48, 33); fs(glow(-16, 4, 60, '#ffd04f'), 3.5, INK);
-    ctx.save(); half(0, -4, 48, 33); ctx.clip(); line(-48, -2, 48, -2, 4, 'rgba(255,244,200,.85)'); ctx.restore();
-    [[-28, 6], [-12, 16], [6, 10], [22, 18], [33, 4], [-2, 24], [-22, 20]].forEach(([u, v]) => ell(u, v, 2.6, 1.7, 'rgba(176,110,24,.5)', 0));
-    gloss(-26, 2, 9, 3.5, 0.6);
+    if (tops.length) TOP_PTS.forEach(([u, v], i) => topBit(tops[i % tops.length], L + u * W, T + v * H - 3, 6.4, true));
     ctx.restore();
   };
 }
