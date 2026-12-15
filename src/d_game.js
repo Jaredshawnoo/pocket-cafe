@@ -256,6 +256,7 @@ function tapOven() {
 }
 function updateCooking(dt) {
   const L = CL(), n = P.oven.length;
+  if (P.oven.some(o => o && o.st === 'bake')) { P.ambT = (P.ambT || 0) - dt; if (P.ambT <= 0) { const ck = P.g ? P.g.cooker : 'oven'; P.ambT = ck === 'pot' ? rnd(0.18, 0.4) : ck === 'grill' ? rnd(0.3, 0.5) : rnd(0.25, 0.7); (ck === 'grill' ? sfx.sizzle : ck === 'pot' ? sfx.bubble : sfx.crackle)(); } }
   P.oven.forEach((o, i) => {
     if (!o || o.st === 'fly') return; o.t += dt;
     if (o.st === 'bake' && o.t >= P.bakeTime) { o.st = 'done'; o.t = 0; sfx.ding(); const sp = ovenSlotPos(L, i, n); burst(sp.x, sp.y - 34, 8, { shape: 'star', color: '#fff3a8', speed: 160, g: 100, size: 9, life: 0.6 }); }

@@ -56,7 +56,15 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
     - Expert pizza on Normal (expert pace): 3 stars once upgraded
     - Expert bakery on Hard at adult pace: 1–2 stars, very hard
     - Monkey test: 0 errors
-- [ ] **v0.17 Look & feel**
+- [x] **v0.17 Family** (Dec 15, ~1:45am)
+  - Chef profiles: up to 4 chefs per device, each picked by a critter face, each with their own coins, levels and stickers
+    - Jared's wife's existing save stays as chef 1
+    - Settings are shared across chefs
+  - The title shows the current chef's face; the chef in the shop door matches it
+  - Cooking sounds: grills sizzle, pots bubble, ovens crackle
+  - Critters stroll along the sidewalk on the title screen
+  - The parent reset only clears the current chef
+- [ ] **v0.18 Look & feel**
   - Makeovers and music for each shop
   - Animation polish
   - Screen-by-screen styling pass

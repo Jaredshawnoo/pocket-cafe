@@ -23,7 +23,13 @@ const shade = (c, t) => (t < 0 ? mixHex(c, '#2a1410', -t) : mixHex(c, '#ffffff',
 /* =====================================================================
    1. SAVE DATA - stays in this browser only
    ===================================================================== */
-const SAVE_KEY = 'pocketcafe.v1';
+// Family chefs: up to 4 players on one device, each with their own save. Chef 0 keeps the original save key.
+const SAVE_BASE = 'pocketcafe.v1', PROF_KEY = 'pocketcafe.profiles';
+function loadProfiles() { try { const p = JSON.parse(localStorage.getItem(PROF_KEY)); if (p && Array.isArray(p.list) && p.list.length) return { cur: clamp(p.cur | 0, 0, p.list.length - 1), list: p.list }; } catch (e) {} return { cur: 0, list: [{ id: 0, kind: 'bunny', col: '#fff3f6' }] }; }
+let PROF = loadProfiles();
+const profKey = id => (id === 0 ? SAVE_BASE : SAVE_BASE + '.p' + id);
+let SAVE_KEY = profKey(PROF.list[PROF.cur].id);
+function saveProfiles() { try { localStorage.setItem(PROF_KEY, JSON.stringify(PROF)); } catch (e) {} }
 function defaultSave() {
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   return { settings: { music: 0.35, sfx: 0.85, reduceMotion: !!reduce, leftHand: false, sleepyMin: 0, holiday: 'auto' },
@@ -136,6 +142,10 @@ const sfx = {
   plop: () => { tone(320, 0.12, { slide: 140, vol: 0.32 }); noise(0.05, { f: 900, vol: 0.06 }); },
   oven: () => { tone(220, 0.06, { type: 'square', lp: 1200, vol: 0.1 }); noise(0.4, { f: 300, f2: 900, q: 1, vol: 0.08, attack: 0.1 }); },
   ding: () => { tone(1318, 0.8, { vol: 0.18 }); tone(1976, 0.6, { vol: 0.07 }); },
+  // soft cooking sounds while something cooks: a grill sizzles, pots bubble, ovens crackle
+  sizzle: () => noise(0.22, { f: 5200, f2: 3800, q: 0.6, vol: 0.035, attack: 0.04, ftype: 'highpass' }),
+  bubble: () => tone(rnd(180, 320), 0.09, { slide: rnd(380, 520), vol: 0.05, type: 'sine' }),
+  crackle: () => noise(0.03, { f: rnd(1800, 3200), q: 4, vol: 0.05 }),
   burn: () => noise(0.6, { f: 800, f2: 300, q: 0.7, vol: 0.12, attack: 0.1 }),
   pour: () => noise(0.35, { f: 600, f2: 1400, q: 2, vol: 0.12, attack: 0.05 }),
   whoosh: () => noise(0.3, { f: 300, f2: 2500, q: 1.5, vol: 0.18, attack: 0.08 }),

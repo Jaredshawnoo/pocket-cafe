@@ -14,6 +14,7 @@ Read this before you change art, layout or game rules. It records how the game i
 ## 2. Rules that never bend (kid safety)
 - No ads, analytics, accounts, chat, outside links or purchases.
   - Anything for grown-ups sits behind the parent gate.
+- Each chef profile saves under its own localStorage key (`profKey(id)`); chef 0 uses the original key so old saves carry over.
 - Works offline. The font is built in as base64 and there are no outside requests at all.
 - No dark patterns:
   - no streaks or daily-login pressure
@@ -101,6 +102,7 @@ Read this before you change art, layout or game rules. It records how the game i
 | `f_shops.js` | pizza/taco/pasta: `SHOPS` data, toppings art, dishes, `levelSpecG`, `genCustomersG`, taps, `suggestG`, layout `CLG` |
 | `g_sides.js` | side and dessert counter stations (`SIDES`, `SIDE_OF`), their art and hints |
 | `h_challenge.js` | Chef Challenge, chef ranks, sticker pages 2–3, `musicShop()` |
+| `j_family.js` | family chefs (profiles): `PROF`, `switchChef`, the "Who's cooking?" screen; built last |
 | `e_screens.js` | screens: title, Food Street (`town`), map, play, results, shop, sticker book; HUD; intro cards |
 
 Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.py` adds the home-screen bits for GitHub Pages (`index.html`).

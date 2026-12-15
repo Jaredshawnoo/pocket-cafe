@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.16 (Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.17 (family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -95,9 +95,9 @@
     <div class="btns"><button class="btn" id="copyCode">Copy save code</button><button class="btn" id="loadCode">Restore from code</button></div>
     <p class="fine" id="codeMsg" aria-live="polite"></p>
     <h3>Privacy</h3>
-    <p class="fine">Pocket Café collects nothing: no accounts, ads, tracking or purchases. Coins are earned only by playing. Progress is saved only on this device.</p>
+    <p class="fine">Pocket Café collects nothing: no accounts, ads, tracking or purchases. Coins are earned only by playing. Progress is saved only on this device. Each chef (tap the face on the title screen) has their own save.</p>
     <div class="btns">
-      <button class="btn warn" id="resetBtn">Reset progress</button>
+      <button class="btn warn" id="resetBtn">Reset this chef's progress</button>
       <button class="btn primary" id="doneBtn">Done</button>
     </div>
     <p class="fine" style="margin-top:12px">Tip: on iPhone and iPad, Guided Access (Settings &gt; Accessibility) keeps little ones inside the game.</p>
@@ -131,7 +131,13 @@ const shade = (c, t) => (t < 0 ? mixHex(c, '#2a1410', -t) : mixHex(c, '#ffffff',
 /* =====================================================================
    1. SAVE DATA - stays in this browser only
    ===================================================================== */
-const SAVE_KEY = 'pocketcafe.v1';
+// Family chefs: up to 4 players on one device, each with their own save. Chef 0 keeps the original save key.
+const SAVE_BASE = 'pocketcafe.v1', PROF_KEY = 'pocketcafe.profiles';
+function loadProfiles() { try { const p = JSON.parse(localStorage.getItem(PROF_KEY)); if (p && Array.isArray(p.list) && p.list.length) return { cur: clamp(p.cur | 0, 0, p.list.length - 1), list: p.list }; } catch (e) {} return { cur: 0, list: [{ id: 0, kind: 'bunny', col: '#fff3f6' }] }; }
+let PROF = loadProfiles();
+const profKey = id => (id === 0 ? SAVE_BASE : SAVE_BASE + '.p' + id);
+let SAVE_KEY = profKey(PROF.list[PROF.cur].id);
+function saveProfiles() { try { localStorage.setItem(PROF_KEY, JSON.stringify(PROF)); } catch (e) {} }
 function defaultSave() {
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   return { settings: { music: 0.35, sfx: 0.85, reduceMotion: !!reduce, leftHand: false, sleepyMin: 0, holiday: 'auto' },
@@ -244,6 +250,10 @@ const sfx = {
   plop: () => { tone(320, 0.12, { slide: 140, vol: 0.32 }); noise(0.05, { f: 900, vol: 0.06 }); },
   oven: () => { tone(220, 0.06, { type: 'square', lp: 1200, vol: 0.1 }); noise(0.4, { f: 300, f2: 900, q: 1, vol: 0.08, attack: 0.1 }); },
   ding: () => { tone(1318, 0.8, { vol: 0.18 }); tone(1976, 0.6, { vol: 0.07 }); },
+  // soft cooking sounds while something cooks: a grill sizzles, pots bubble, ovens crackle
+  sizzle: () => noise(0.22, { f: 5200, f2: 3800, q: 0.6, vol: 0.035, attack: 0.04, ftype: 'highpass' }),
+  bubble: () => tone(rnd(180, 320), 0.09, { slide: rnd(380, 520), vol: 0.05, type: 'sine' }),
+  crackle: () => noise(0.03, { f: rnd(1800, 3200), q: 4, vol: 0.05 }),
   burn: () => noise(0.6, { f: 800, f2: 300, q: 0.7, vol: 0.12, attack: 0.1 }),
   pour: () => noise(0.35, { f: 600, f2: 1400, q: 2, vol: 0.12, attack: 0.05 }),
   whoosh: () => noise(0.3, { f: 300, f2: 2500, q: 1.5, vol: 0.18, attack: 0.08 }),
@@ -1437,6 +1447,7 @@ function tapOven() {
 }
 function updateCooking(dt) {
   const L = CL(), n = P.oven.length;
+  if (P.oven.some(o => o && o.st === 'bake')) { P.ambT = (P.ambT || 0) - dt; if (P.ambT <= 0) { const ck = P.g ? P.g.cooker : 'oven'; P.ambT = ck === 'pot' ? rnd(0.18, 0.4) : ck === 'grill' ? rnd(0.3, 0.5) : rnd(0.25, 0.7); (ck === 'grill' ? sfx.sizzle : ck === 'pot' ? sfx.bubble : sfx.crackle)(); } }
   P.oven.forEach((o, i) => {
     if (!o || o.st === 'fly') return; o.t += dt;
     if (o.st === 'bake' && o.t >= P.bakeTime) { o.st = 'done'; o.t = 0; sfx.ding(); const sp = ovenSlotPos(L, i, n); burst(sp.x, sp.y - 34, 8, { shape: 'star', color: '#fff3a8', speed: 160, g: 100, size: 9, life: 0.6 }); }
@@ -2501,8 +2512,13 @@ const inBox = (s, x, y, w, h) => Math.abs(s.x - x) < w / 2 && Math.abs(s.y - y) 
 /* ---------- title ---------- */
 const chef = { kind: 'bunny', col: '#fff3f6', acc: 'none', mood: 'happy', blink: 0 };
 screens.title = {
+  walkers: [],
   enter() { Snd.setMood('menu'); },
-  update(dt) { bS('play').update(dt); bS('free').update(dt); chef.blink = Math.sin(T * 0.9) > 0.97 ? 1 : 0; if (Math.random() < dt * 1.5) burst(rnd(200, 800), VY1 + 15, 1, { shape: 'confetti', colors: CONFETTI, speed: 40, g: -60, size: 10, life: 4, drag: 0.995 }); },
+  update(dt) {
+    // critters stroll along the sidewalk now and then
+    if (!S().reduceMotion) { this.walkT = (this.walkT ?? 1.5) - dt; if (this.walkT <= 0 && this.walkers.length < 3) { const kd = pick(KINDS), d = Math.random() < 0.5 ? 1 : -1; this.walkers.push({ kind: kd.kind, col: pick(kd.cols), acc: pick(ACCS), mood: 'happy', blink: 0, arr: (Math.random() * 99) | 0, x: d > 0 ? VX0 - 40 : VX1 + 40, d, sp: rnd(55, 85) }); this.walkT = rnd(3, 6); }
+      this.walkers.forEach(w => (w.x += w.d * w.sp * dt)); this.walkers = this.walkers.filter(w => w.x > VX0 - 60 && w.x < VX1 + 60); }
+    bS('play').update(dt); bS('free').update(dt); chef.blink = Math.sin(T * 0.9) > 0.97 ? 1 : 0; if (Math.random() < dt * 1.5) burst(rnd(200, 800), VY1 + 15, 1, { shape: 'confetti', colors: CONFETTI, speed: 40, g: -60, size: 10, life: 4, drag: 0.995 }); },
   draw() {
     bgLayer('title' + cafeTier() + (xmas() ? 'x' : ''), () => {
       ctx.fillStyle = vgrad(VY0, 560, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 570 - VY0);
@@ -2524,6 +2540,7 @@ screens.title = {
     const cy = 401 + (S().reduceMotion ? 0 : Math.abs(Math.sin(T * 2.2)) * -8);
     drawCritter(chef, 682, cy - 32, 32); ctx.beginPath(); ctx.ellipse(682, cy - 82, 26, 13, 0, 0, TAU); fs('#ffffff', 3.5, '#9aa8b4'); rr(663, cy - 79, 38, 16, 5); fs('#ffffff', 3.5, '#9aa8b4');
     ctx.restore();
+    this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 6; ell(w.x, 524, 18, 5, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, 500 - hop, 22); });
     if (xmas()) drawSnow(VX0, VY0, VX1 - VX0, VY1 - VY0, 60, 3.2);
     const k = bS('play').v * (1 + (S().reduceMotion ? 0 : Math.sin(T * 3) * 0.03));
     ctx.save(); ctx.translate(372, 556); ctx.scale(k, k); button(0, 0, 230, 100, '#4fcf7a'); playIcon(-52, -4, 40); txt('Play', 28, -4, 46, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore();
@@ -3118,7 +3135,8 @@ function pauseDown(p) {
 const hudS = {}; const hudSpring = id => hudS[id] || (hudS[id] = new Spring(1));
 function hudButtons() {
   const B = Math.min(78, H * 0.2), m = 14, Lx = safe.l + m, Rx = W - safe.r - m - B, Ty = safe.t + 10;
-  if (screenName === 'title') { const g = 56; return [{ id: 'gear', x: W - safe.r - g - 10, y: safe.t + 10, w: g, h: g, tap: openGate }]; }
+  if (screenName === 'title') { const g = 56; return [{ id: 'chefs', x: Lx, y: Ty, w: B, h: B, tap: () => go('chefs') }, { id: 'gear', x: W - safe.r - g - 10, y: safe.t + 10, w: g, h: g, tap: openGate }]; }
+  if (screenName === 'chefs') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { chefPick = false; go('title'); } }];
   if (screenName === 'town' && townFree) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }];
   if (screenName === 'town') return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }, { id: 'book', x: Rx - B - 12, y: Ty, w: B, h: B, tap: () => go('book') }, { id: 'shop', x: Rx, y: Ty, w: B, h: B, tap: () => go('shop') }];
   if (screenName === 'map') return [{ id: 'street', x: Lx, y: Ty, w: B, h: B, tap: () => go('town') }, { id: 'book', x: Rx - B - 12, y: Ty, w: B, h: B, tap: () => go('book') }, { id: 'shop', x: Rx, y: Ty, w: B, h: B, tap: () => go('shop') }];
@@ -3158,11 +3176,12 @@ function drawHud(dt) {
     const sp = hudSpring(b.id); sp.update(dt);
     ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h / 2); ctx.scale((2 - sp.v) * b.w / 100, sp.v * b.w / 100);
     if (b.id === 'gear') { ctx.globalAlpha = 0.6; starPath(0, 0, 34, 8, 0.72, 0); fs('#ffffff', 4, '#a08070'); circ(0, 0, 12, '#f0e0d8', 4, '#a08070'); ctx.restore(); ctx.globalAlpha = 1; continue; }
-    const col = { street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2' }[b.id];
+    const col = { street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
     circ(0, 4, 46, shade(col, -0.35), 0); circ(0, 0, 46, glow(0, 0, 46, col), 4.5, shade(col, -0.5)); gloss(-14, -22, 18, 8, 0.45);
     if (b.id === 'book') { bookIcon(0, 0); if (save.newSticker) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 14, '#ff5a5a', 4, '#ffffff'); } }
     else if (b.id === 'street') { ctx.save(); rr(-26, -10, 52, 36, 6); fs('#ffffff', 3.5); rr(-8, 4, 16, 22, 4); fs(shade(col, -0.25), 3); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-30 + i * 15, -22); ctx.lineTo(-15 + i * 15, -22); ctx.lineTo(-15 + i * 15, -10); ctx.arc(-22.5 + i * 15, -10, 7.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? '#ffffff' : '#ffd23d', 3); } ctx.restore(); }
     else if (b.id === 'home') homeIcon(0, 0, col);
+    else if (b.id === 'chefs') { const pr = PROF.list[PROF.cur]; drawCritter({ kind: pr.kind, col: pr.col, acc: 'none', mood: 'happy', blink: 0 }, 0, 4, 28); { circ(32, 32, 15, '#ffffff', 3.5, '#9a6a0a'); line(25, 32, 39, 32, 3.5, '#9a6a0a'); line(32, 25, 32, 39, 3.5, '#9a6a0a'); } }
     else if (b.id === 'shop') { shopIcon(0, 0, col);
       if (anyAffordable()) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 16, '#ff5a5a', 4, '#ffffff'); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); } }
     else if (b.id === 'back') { ctx.beginPath(); ctx.moveTo(14, -24); ctx.lineTo(-16, 0); ctx.lineTo(14, 24); ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.stroke(); }
@@ -3214,7 +3233,7 @@ let resetArmed = false;
 function openParent() {
   const s = S(); document.getElementById('musVol').value = s.music; document.getElementById('sfxVol').value = s.sfx;
   document.getElementById('optReduce').checked = s.reduceMotion; document.getElementById('optLeft').checked = s.leftHand; document.getElementById('optSleepy').value = String(s.sleepyMin); document.getElementById('optHoliday').value = s.holiday || 'auto';
-  resetArmed = false; restoreArmed = false; document.getElementById('resetBtn').textContent = 'Reset progress'; document.getElementById('saveCode').value = saveCodeOf(); document.getElementById('codeMsg').textContent = ''; parentEl.classList.remove('hidden');
+  resetArmed = false; restoreArmed = false; document.getElementById('resetBtn').textContent = "Reset this chef's progress"; document.getElementById('saveCode').value = saveCodeOf(); document.getElementById('codeMsg').textContent = ''; parentEl.classList.remove('hidden');
 }
 document.getElementById('musVol').addEventListener('input', e => { S().music = +e.target.value; Snd.setVolumes(); });
 document.getElementById('sfxVol').addEventListener('input', e => { S().sfx = +e.target.value; Snd.setVolumes(); sfx.pop(); });
@@ -3239,7 +3258,7 @@ document.getElementById('loadCode').addEventListener('click', () => {
   curShop = 'bakery'; restoreArmed = false; msg.textContent = 'Progress restored!';
 });
 document.getElementById('resetBtn').addEventListener('click', () => {
-  if (!resetArmed) { resetArmed = true; document.getElementById('resetBtn').textContent = 'Tap again to erase coins, stars and upgrades'; return; }
+  if (!resetArmed) { resetArmed = true; document.getElementById('resetBtn').textContent = "Tap again to erase this chef's coins, stars and upgrades"; return; }
   const keep = save.settings; save = defaultSave(); save.settings = keep; persist(); document.getElementById('resetBtn').textContent = 'Progress erased';
 });
 document.getElementById('doneBtn').addEventListener('click', () => {
@@ -3272,6 +3291,71 @@ if (document.fonts && document.fonts.load) document.fonts.load(`700 40px Fredoka
 if (screen().enter) screen().enter();
 requestAnimationFrame(frame);
 
+
+/* ---------- Family chefs: "Who's cooking?" ----------
+   Up to 4 chefs, each picked by a critter face (no names or typing needed), each with their own coins, levels and stickers.
+   Settings (sound, comfort, Christmas look) stay the same for everyone on the device. */
+let chefPick = false; // choosing a face for a new chef
+const MAX_CHEFS = 4;
+function useChefLook() { const pr = PROF.list[PROF.cur]; chef.kind = pr.kind; chef.col = pr.col; }
+function switchChef(i) {
+  persist(); const keep = save.settings;
+  PROF.cur = i; saveProfiles(); SAVE_KEY = profKey(PROF.list[i].id);
+  save = loadSave(); save.settings = keep; persist();
+  curShop = 'bakery'; townFree = false; bgCache.clear(); useChefLook();
+}
+function addChef(kind, col) { const id = Math.max(...PROF.list.map(p => p.id)) + 1; PROF.list.push({ id, kind, col }); switchChef(PROF.list.length - 1); }
+function chefStars(p) {
+  try { const s = p.id === PROF.list[PROF.cur].id ? save : JSON.parse(localStorage.getItem(profKey(p.id)) || '{}'); let n = 0;
+    Object.values(s.levels || {}).forEach(v => (n += v || 0)); Object.values(s.lv || {}).forEach(o => Object.values(o || {}).forEach(v => (n += v || 0))); return n; } catch (e) { return 0; }
+}
+const chefPos = i => ({ x: 500 + (i - 1.5) * 210, y: 330 });
+const pickPos = i => ({ x: 500 + ((i % 5) - 2) * 150, y: 268 + ((i / 5) | 0) * 160 });
+screens.chefs = {
+  enter() { Snd.setMood('menu'); chefPick = false; },
+  update(dt) { for (let i = 0; i < 10; i++) bS('ch' + i).update(dt); },
+  draw() {
+    drawMapBg(false);
+    rr(320, 66, 360, 58, 29); fs('#fff8ee', 4, '#c98b6a'); txt(chefPick ? 'Pick your face' : "Who's cooking?", 500, 96, 32, '#ff5a7a', 'center', 700);
+    if (chefPick) {
+      KINDS.forEach((kd, i) => { const p = pickPos(i), k = bS('ch' + i).v; ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k); circ(0, 0, 62, '#ffffff', 4, '#e0c0b0'); drawCritter({ kind: kd.kind, col: kd.cols[0], acc: 'none', mood: 'happy', blink: 0, arr: i }, 0, 4, 44); ctx.restore(); });
+      drawParts(); return;
+    }
+    for (let i = 0; i < MAX_CHEFS; i++) {
+      const p = chefPos(i), pr = PROF.list[i], k = bS('ch' + i).v, on = i === PROF.cur;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
+      if (pr) {
+        shadowOn(12, 6, 0.25); rr(-90, -130, 180, 260, 30); fs(on ? '#fff1c8' : '#ffffff', on ? 6 : 4, on ? '#ffb020' : '#c98b6a'); shadowOff();
+        drawCritter({ kind: pr.kind, col: pr.col, acc: 'chefhat', mood: on ? 'happy' : 'idle', blink: 0, arr: i }, 0, -22, 58);
+        starIcon(-22, 76, 13, true); txt(String(chefStars(pr)), 14, 77, 24, INK, 'center', 700);
+        if (on) { rr(-56, 98, 112, 34, 17); fs('#ffb020', 0); txt('Playing', 0, 115, 18, '#ffffff', 'center', 700); }
+      } else if (i === PROF.list.length) {
+        ctx.save(); ctx.setLineDash([10, 10]); rr(-90, -130, 180, 260, 30); fs('rgba(255,255,255,.5)', 4, '#d8b8a4'); ctx.restore();
+        circ(0, -10, 46, glow(0, -10, 46, '#7fd6c2'), 4, '#2c6f62'); line(-20, -10, 20, -10, 9, '#ffffff'); line(0, -30, 0, 10, 9, '#ffffff');
+        txt('New chef', 0, 74, 24, '#8a5a4a', 'center', 700);
+      }
+      ctx.restore();
+    }
+    txt('Each chef has their own coins, levels and stickers', 500, 520, 20, '#8a5a4a', 'center', 600);
+    drawParts();
+  },
+  down(p) {
+    if (chefPick) {
+      for (let i = 0; i < KINDS.length; i++) { const q = pickPos(i); if (dist(p.s.x, p.s.y, q.x, q.y) < 66) { bS('ch' + i).kick(-5); sfx.fanfare(); const kd = KINDS[i]; later(0.2, () => { addChef(kd.kind, kd.cols[0]); chefPick = false; go('title'); }); return true; } }
+      return false;
+    }
+    for (let i = 0; i < MAX_CHEFS; i++) {
+      const q = chefPos(i); if (!inBox(p.s, q.x, q.y, 190, 270)) continue;
+      bS('ch' + i).kick(-5);
+      if (PROF.list[i]) { sfx.pop(1.1); buzz(); if (i !== PROF.cur) switchChef(i); later(0.2, () => go('title')); return true; }
+      if (i === PROF.list.length) { sfx.pop(); chefPick = true; return true; }
+      sfx.no(); return true;
+    }
+    return false;
+  },
+  hint() { const q = chefPos(PROF.cur); showHint({ type: 'tap', x: q.x, y: q.y }); }
+};
+useChefLook();
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
