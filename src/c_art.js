@@ -172,7 +172,7 @@ const KINDS = [
   { kind: 'bunny', cols: ['#fff3f6', '#e9dccf'] }, { kind: 'bear', cols: ['#c8915f', '#9a7058'] }, { kind: 'chick', cols: ['#ffd84d', '#ffe58a'] },
   { kind: 'frog', cols: ['#8ad47a', '#6fc6a8'] }, { kind: 'cloud', cols: ['#f6f3ff', '#e6f3ff'] }, { kind: 'hedgehog', cols: ['#c99a6b', '#b48a6a'] },
   { kind: 'cat', cols: ['#ffb36b', '#cfcfd8'] }, { kind: 'panda', cols: ['#ffffff', '#f6f2ee'] }, { kind: 'fox', cols: ['#ff9a4a', '#f08a5a'] }, { kind: 'penguin', cols: ['#4a5a7a', '#5a6a8a'] }];
-const ACCS = ['none', 'bow', 'glasses', 'beanie', 'flower', 'none'];
+const ACCS = ['none', 'bow', 'glasses', 'beanie', 'flower', 'none', 'chefhat', 'shades', 'scarf', 'phones'];
 // where the last tap was (critters' eyes follow it a little)
 let LOOK = { x: 500, y: 420 };
 // kawaii face: big shiny eyes, eyebrows that show feelings, rosy cheeks
@@ -295,10 +295,14 @@ function drawCritter(c, x, y, r, sq = 1) {
   gloss(-r * 0.4, -r * 0.5, r * 0.24, r * 0.12, 0.5);
   drawFace(0, -r * 0.08, r, c.mood, c.blink, { ...face, look });
   // accessories make every visitor a little different
-  const acc = c.kind === 'frog' && ['glasses', 'beanie', 'santa'].includes(c.acc) ? 'none' : c.acc; // a frog's eyes sit on top of its head
+  const acc = c.kind === 'frog' && ['glasses', 'beanie', 'santa', 'shades', 'chefhat', 'phones'].includes(c.acc) ? 'none' : c.acc; // a frog's eyes sit on top of its head
   if (acc === 'bow') { ctx.save(); ctx.translate(r * 0.55, -r * 0.62); ctx.rotate(0.3); ell(-12, 0, 13, 9, '#ff5a8a', 3, '#9a1a4a'); ell(12, 0, 13, 9, '#ff5a8a', 3, '#9a1a4a'); circ(0, 0, 6, '#ff8fb0', 3, '#9a1a4a'); ctx.restore(); }
   else if (acc === 'glasses') { for (const sg of [-1, 1]) circ(sg * r * 0.3, -r * 0.14, r * 0.2, 'rgba(255,255,255,.15)', 3.5, '#3a3a5a'); line(-r * 0.1, -r * 0.16, r * 0.1, -r * 0.16, 3.5, '#3a3a5a'); }
   else if (acc === 'beanie') { ctx.beginPath(); ctx.arc(0, -r * 0.58, r * 0.62, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); fs(glow(0, -r * 0.8, r * 0.6, '#6fb4ff'), 4, '#2a5a9a'); rr(-r * 0.62, -r * 0.66, r * 1.24, r * 0.18, r * 0.09); fs('#4f94e0', 3.5, '#2a5a9a'); circ(0, -r * 1.22, r * 0.12, '#ffffff', 3, '#2a5a9a'); }
+  else if (acc === 'chefhat') { ctx.save(); ctx.translate(r * 0.08, -r * 0.82); ctx.rotate(0.12); [[-0.22, -0.2, 0.2], [0, -0.3, 0.24], [0.22, -0.2, 0.2]].forEach(([a, b, q]) => circ(a * r, b * r, q * r, '#ffffff', 3, '#b8a49a')); rr(-r * 0.32, -r * 0.18, r * 0.64, r * 0.26, 6); fs('#ffffff', 3, '#b8a49a'); ctx.restore(); }
+  else if (acc === 'shades') { for (const sg of [-1, 1]) { rr(sg * r * 0.3 - r * 0.2, -r * 0.26, r * 0.4, r * 0.24, r * 0.1); fs('#2a2a3a', 3, '#1a1a24'); gloss(sg * r * 0.3 - r * 0.08, -r * 0.2, r * 0.07, r * 0.03, 0.6); } line(-r * 0.1, -r * 0.18, r * 0.1, -r * 0.18, 3.5, '#1a1a24'); }
+  else if (acc === 'scarf') { ctx.save(); ctx.beginPath(); ctx.ellipse(0, r * 0.66, r * 0.66, r * 0.17, 0, 0, TAU); fs(glow(0, r * 0.62, r * 0.6, '#ff6a6a'), 3, '#9a1a2a'); for (let i = -2; i <= 2; i++) line(i * r * 0.22, r * 0.52, i * r * 0.22, r * 0.8, 3, 'rgba(255,255,255,.55)'); rr(r * 0.28, r * 0.66, r * 0.2, r * 0.36, 5); fs('#ff6a6a', 3, '#9a1a2a'); ctx.restore(); }
+  else if (acc === 'phones') { ctx.beginPath(); ctx.arc(0, -r * 0.2, r * 0.86, Math.PI * 1.1, Math.PI * 1.9); ctx.lineWidth = r * 0.1; ctx.strokeStyle = '#5a6ad8'; ctx.lineCap = 'round'; ctx.stroke(); for (const sg of [-1, 1]) { rr(sg * r * 0.86 - r * 0.13, -r * 0.42, r * 0.26, r * 0.38, r * 0.1); fs(glow(sg * r * 0.86, -r * 0.3, r * 0.2, '#7a8af0'), 3, '#2a3a9a'); } }
   else if (acc === 'flower') { ctx.save(); ctx.translate(-r * 0.6, -r * 0.62); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; circ(Math.cos(a) * 8, Math.sin(a) * 8, 7, '#ffd34d', 2.5, '#a8800a'); } circ(0, 0, 5, '#ff7a3a', 2, '#a84a0a'); ctx.restore(); }
   else if (acc === 'santa') { ctx.save(); ctx.translate(0, -r * 0.7); ctx.beginPath(); ctx.moveTo(-r * 0.55, 0); ctx.quadraticCurveTo(-r * 0.1, -r * 0.75, r * 0.45, -r * 0.62); ctx.quadraticCurveTo(r * 0.35, -r * 0.3, r * 0.55, 0); ctx.closePath(); fs(glow(0, -r * 0.3, r * 0.6, '#ff3a4a'), 3.5, '#8a1428'); rr(-r * 0.62, -r * 0.08, r * 1.24, r * 0.22, r * 0.11); fs('#ffffff', 3, '#b8c4d0'); circ(r * 0.5, -r * 0.62, r * 0.13, '#ffffff', 3, '#b8c4d0'); ctx.restore(); }
   // a star guest wears a little gold crown

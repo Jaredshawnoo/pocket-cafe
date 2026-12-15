@@ -50,9 +50,9 @@ function drawChalIntro() {
   txt(SHOP_NAME(P.chal.shop), 500, 206, 26, INK, 'center', 700);
   trophyIcon(500, 278, 1.9);
   txt('Customers keep coming, faster and faster!', 500, 350, 22, '#8a5a4a', 'center', 600);
-  for (let i = 0; i < 3; i++) heartIcon(426 + i * 34, 392, 13, true);
-  txt('3 misses and the day ends', 560, 393, 20, '#8a5a4a', 'left', 600);
-  if (P.chal.best) txt(`Best: ${P.chal.best}`, 690, 158, 20, '#9a6a0a', 'center', 700);
+  for (let i = 0; i < 3; i++) heartIcon(326 + i * 30, 392, 12, true);
+  txt('3 misses and the day ends', 416, 393, 20, '#8a5a4a', 'left', 600);
+  if (P.chal.best) { rr(612, 260, 116, 40, 20); fs('#fff1c8', 3, '#e8b04a'); txt(`Best: ${P.chal.best}`, 670, 281, 20, '#9a6a0a', 'center', 700); }
 }
 function drawChalResult() {
   const r = P.result; txt(r.newBest ? 'New best!' : 'Great shift!', 500, 158, 46, r.newBest ? '#ff8a3a' : '#ff5a7a', 'center', 700, true, '#8a3a2e');
@@ -88,7 +88,7 @@ const stkSide = id => r => drawSide(id, 0, 4, r / 40);
 const stkShopDish = (shop, o) => r => { const sv = P; P = { g: SHOPS[shop] }; SHOPS[shop].draw({ k: 'g', cooked: true, ...o }, 0, 14, r / 52); P = sv; };
 const stkChilis = n => r => { for (let i = 0; i < n; i++) drawChili((i - (n - 1) / 2) * r * 0.36, 2, r / 34); };
 STICKERS.push(
-  ...Object.keys(SIDES).map(id => ({ id: 'first_' + id, name: SIDES[id].name, how: `Serve ${SIDES[id].name.toLowerCase()}`, bg: { donut: '#ffd6e2', cocoa: '#dce8fa', gbread: '#fff0c4', cone: '#ffe0ea', churro: '#ffe7c4', nachos: '#fff3b8', bstick: '#f6e6cc', gelato: '#d6f4e2' }[id], draw: stkSide(id) })),
+  ...Object.keys(SIDES).filter(id => SIDES[id].shop !== 'burger').map(id => ({ id: 'first_' + id, name: SIDES[id].name, how: `Serve ${SIDES[id].name.toLowerCase()}`, bg: { donut: '#ffd6e2', cocoa: '#dce8fa', gbread: '#fff0c4', cone: '#ffe0ea', churro: '#ffe7c4', nachos: '#fff3b8', bstick: '#f6e6cc', gelato: '#d6f4e2' }[id], draw: stkSide(id) })),
   { id: 'hard_win', name: 'Spicy!', how: 'Win a level on Hard', bg: '#ffd6cc', draw: stkChilis(1) },
   { id: 'hard_five', name: 'Hot streak', how: 'Win 5 levels on Hard', bg: '#ffc8b8', draw: stkChilis(2) },
   { id: 'hard_all', name: 'Fire chef', how: 'Win all 15 levels of one shop on Hard', bg: '#ffb8a8', draw: stkChilis(3) },

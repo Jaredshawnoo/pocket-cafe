@@ -71,9 +71,11 @@ screens.map = {
   update(dt) { for (let i = 0; i < LEVEL_N; i++) bS('n' + i).update(dt); DIFF_UI.forEach(d => bS(d[0]).update(dt)); },
   draw() { drawMapBg(true); if (xmas()) drawSnow(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6); this.drawFg(); },
   _bg() {
-    bgLayer('map', () => {
-      fillView('#ffe3d3');
-      for (let y = Math.floor(VY0 / 50) * 50; y < VY1; y += 50) for (let x = Math.floor(VX0 / 50) * 50; x < VX1; x += 50) if (((x + y) / 50) % 2 === 0) { ctx.fillStyle = '#ffd9c6'; ctx.fillRect(x, y, 50, 50); }
+    // each shop's map takes the colours of that shop's walls
+    const mc = curShop === 'bakery' ? ['#ffe3d3', '#ffd9c6'] : [SHOPS[curShop].pal.wall[0], SHOPS[curShop].pal.wall[1]];
+    bgLayer('map|' + curShop, () => {
+      fillView(mc[0]);
+      for (let y = Math.floor(VY0 / 50) * 50; y < VY1; y += 50) for (let x = Math.floor(VX0 / 50) * 50; x < VX1; x += 50) if (((x + y) / 50) % 2 === 0) { ctx.fillStyle = mc[1]; ctx.fillRect(x, y, 50, 50); }
       shadowOn(18, 8, 0.25); rr(60, 150, 880, 450, 40); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
       ctx.beginPath(); for (let i = 0; i < LEVEL_N; i++) { const p = nodePos(i); if (i === 0) ctx.moveTo(p.x, p.y); else { const q = nodePos(i - 1); if (q.y !== p.y) ctx.bezierCurveTo(q.x + (q.x > 500 ? 90 : -90), q.y, p.x + (p.x > 500 ? 90 : -90), p.y, p.x, p.y); else ctx.lineTo(p.x, p.y); } }
       ctx.lineWidth = 26; ctx.strokeStyle = '#f3d3c0'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([2, 22]); ctx.lineWidth = 9; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.setLineDash([]);

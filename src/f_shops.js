@@ -153,6 +153,7 @@ function newInfo(ni) {
   if (!ni.includes(':')) return NEW_INFO[ni];
   const [shop, id] = ni.split(':'), g = SHOPS[shop];
   if (id === 'drink') return g.fruit.name;
+  if (typeof SIDES !== 'undefined' && SIDES[id]) return SIDES[id].name;
   const it = g.choices.find(c => c.id === id) || g.tops.find(t => t.id === id); return it ? it.name : id;
 }
 function genCustomersG(sp) {

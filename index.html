@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.14 (Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.15 (polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -537,7 +537,7 @@ const KINDS = [
   { kind: 'bunny', cols: ['#fff3f6', '#e9dccf'] }, { kind: 'bear', cols: ['#c8915f', '#9a7058'] }, { kind: 'chick', cols: ['#ffd84d', '#ffe58a'] },
   { kind: 'frog', cols: ['#8ad47a', '#6fc6a8'] }, { kind: 'cloud', cols: ['#f6f3ff', '#e6f3ff'] }, { kind: 'hedgehog', cols: ['#c99a6b', '#b48a6a'] },
   { kind: 'cat', cols: ['#ffb36b', '#cfcfd8'] }, { kind: 'panda', cols: ['#ffffff', '#f6f2ee'] }, { kind: 'fox', cols: ['#ff9a4a', '#f08a5a'] }, { kind: 'penguin', cols: ['#4a5a7a', '#5a6a8a'] }];
-const ACCS = ['none', 'bow', 'glasses', 'beanie', 'flower', 'none'];
+const ACCS = ['none', 'bow', 'glasses', 'beanie', 'flower', 'none', 'chefhat', 'shades', 'scarf', 'phones'];
 // where the last tap was (critters' eyes follow it a little)
 let LOOK = { x: 500, y: 420 };
 // kawaii face: big shiny eyes, eyebrows that show feelings, rosy cheeks
@@ -660,10 +660,14 @@ function drawCritter(c, x, y, r, sq = 1) {
   gloss(-r * 0.4, -r * 0.5, r * 0.24, r * 0.12, 0.5);
   drawFace(0, -r * 0.08, r, c.mood, c.blink, { ...face, look });
   // accessories make every visitor a little different
-  const acc = c.kind === 'frog' && ['glasses', 'beanie', 'santa'].includes(c.acc) ? 'none' : c.acc; // a frog's eyes sit on top of its head
+  const acc = c.kind === 'frog' && ['glasses', 'beanie', 'santa', 'shades', 'chefhat', 'phones'].includes(c.acc) ? 'none' : c.acc; // a frog's eyes sit on top of its head
   if (acc === 'bow') { ctx.save(); ctx.translate(r * 0.55, -r * 0.62); ctx.rotate(0.3); ell(-12, 0, 13, 9, '#ff5a8a', 3, '#9a1a4a'); ell(12, 0, 13, 9, '#ff5a8a', 3, '#9a1a4a'); circ(0, 0, 6, '#ff8fb0', 3, '#9a1a4a'); ctx.restore(); }
   else if (acc === 'glasses') { for (const sg of [-1, 1]) circ(sg * r * 0.3, -r * 0.14, r * 0.2, 'rgba(255,255,255,.15)', 3.5, '#3a3a5a'); line(-r * 0.1, -r * 0.16, r * 0.1, -r * 0.16, 3.5, '#3a3a5a'); }
   else if (acc === 'beanie') { ctx.beginPath(); ctx.arc(0, -r * 0.58, r * 0.62, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); fs(glow(0, -r * 0.8, r * 0.6, '#6fb4ff'), 4, '#2a5a9a'); rr(-r * 0.62, -r * 0.66, r * 1.24, r * 0.18, r * 0.09); fs('#4f94e0', 3.5, '#2a5a9a'); circ(0, -r * 1.22, r * 0.12, '#ffffff', 3, '#2a5a9a'); }
+  else if (acc === 'chefhat') { ctx.save(); ctx.translate(r * 0.08, -r * 0.82); ctx.rotate(0.12); [[-0.22, -0.2, 0.2], [0, -0.3, 0.24], [0.22, -0.2, 0.2]].forEach(([a, b, q]) => circ(a * r, b * r, q * r, '#ffffff', 3, '#b8a49a')); rr(-r * 0.32, -r * 0.18, r * 0.64, r * 0.26, 6); fs('#ffffff', 3, '#b8a49a'); ctx.restore(); }
+  else if (acc === 'shades') { for (const sg of [-1, 1]) { rr(sg * r * 0.3 - r * 0.2, -r * 0.26, r * 0.4, r * 0.24, r * 0.1); fs('#2a2a3a', 3, '#1a1a24'); gloss(sg * r * 0.3 - r * 0.08, -r * 0.2, r * 0.07, r * 0.03, 0.6); } line(-r * 0.1, -r * 0.18, r * 0.1, -r * 0.18, 3.5, '#1a1a24'); }
+  else if (acc === 'scarf') { ctx.save(); ctx.beginPath(); ctx.ellipse(0, r * 0.66, r * 0.66, r * 0.17, 0, 0, TAU); fs(glow(0, r * 0.62, r * 0.6, '#ff6a6a'), 3, '#9a1a2a'); for (let i = -2; i <= 2; i++) line(i * r * 0.22, r * 0.52, i * r * 0.22, r * 0.8, 3, 'rgba(255,255,255,.55)'); rr(r * 0.28, r * 0.66, r * 0.2, r * 0.36, 5); fs('#ff6a6a', 3, '#9a1a2a'); ctx.restore(); }
+  else if (acc === 'phones') { ctx.beginPath(); ctx.arc(0, -r * 0.2, r * 0.86, Math.PI * 1.1, Math.PI * 1.9); ctx.lineWidth = r * 0.1; ctx.strokeStyle = '#5a6ad8'; ctx.lineCap = 'round'; ctx.stroke(); for (const sg of [-1, 1]) { rr(sg * r * 0.86 - r * 0.13, -r * 0.42, r * 0.26, r * 0.38, r * 0.1); fs(glow(sg * r * 0.86, -r * 0.3, r * 0.2, '#7a8af0'), 3, '#2a3a9a'); } }
   else if (acc === 'flower') { ctx.save(); ctx.translate(-r * 0.6, -r * 0.62); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; circ(Math.cos(a) * 8, Math.sin(a) * 8, 7, '#ffd34d', 2.5, '#a8800a'); } circ(0, 0, 5, '#ff7a3a', 2, '#a84a0a'); ctx.restore(); }
   else if (acc === 'santa') { ctx.save(); ctx.translate(0, -r * 0.7); ctx.beginPath(); ctx.moveTo(-r * 0.55, 0); ctx.quadraticCurveTo(-r * 0.1, -r * 0.75, r * 0.45, -r * 0.62); ctx.quadraticCurveTo(r * 0.35, -r * 0.3, r * 0.55, 0); ctx.closePath(); fs(glow(0, -r * 0.3, r * 0.6, '#ff3a4a'), 3.5, '#8a1428'); rr(-r * 0.62, -r * 0.08, r * 1.24, r * 0.22, r * 0.11); fs('#ffffff', 3, '#b8c4d0'); circ(r * 0.5, -r * 0.62, r * 0.13, '#ffffff', 3, '#b8c4d0'); ctx.restore(); }
   // a star guest wears a little gold crown
@@ -1807,6 +1811,7 @@ function newInfo(ni) {
   if (!ni.includes(':')) return NEW_INFO[ni];
   const [shop, id] = ni.split(':'), g = SHOPS[shop];
   if (id === 'drink') return g.fruit.name;
+  if (typeof SIDES !== 'undefined' && SIDES[id]) return SIDES[id].name;
   const it = g.choices.find(c => c.id === id) || g.tops.find(t => t.id === id); return it ? it.name : id;
 }
 function genCustomersG(sp) {
@@ -2359,9 +2364,9 @@ function drawChalIntro() {
   txt(SHOP_NAME(P.chal.shop), 500, 206, 26, INK, 'center', 700);
   trophyIcon(500, 278, 1.9);
   txt('Customers keep coming, faster and faster!', 500, 350, 22, '#8a5a4a', 'center', 600);
-  for (let i = 0; i < 3; i++) heartIcon(426 + i * 34, 392, 13, true);
-  txt('3 misses and the day ends', 560, 393, 20, '#8a5a4a', 'left', 600);
-  if (P.chal.best) txt(`Best: ${P.chal.best}`, 690, 158, 20, '#9a6a0a', 'center', 700);
+  for (let i = 0; i < 3; i++) heartIcon(326 + i * 30, 392, 12, true);
+  txt('3 misses and the day ends', 416, 393, 20, '#8a5a4a', 'left', 600);
+  if (P.chal.best) { rr(612, 260, 116, 40, 20); fs('#fff1c8', 3, '#e8b04a'); txt(`Best: ${P.chal.best}`, 670, 281, 20, '#9a6a0a', 'center', 700); }
 }
 function drawChalResult() {
   const r = P.result; txt(r.newBest ? 'New best!' : 'Great shift!', 500, 158, 46, r.newBest ? '#ff8a3a' : '#ff5a7a', 'center', 700, true, '#8a3a2e');
@@ -2397,7 +2402,7 @@ const stkSide = id => r => drawSide(id, 0, 4, r / 40);
 const stkShopDish = (shop, o) => r => { const sv = P; P = { g: SHOPS[shop] }; SHOPS[shop].draw({ k: 'g', cooked: true, ...o }, 0, 14, r / 52); P = sv; };
 const stkChilis = n => r => { for (let i = 0; i < n; i++) drawChili((i - (n - 1) / 2) * r * 0.36, 2, r / 34); };
 STICKERS.push(
-  ...Object.keys(SIDES).map(id => ({ id: 'first_' + id, name: SIDES[id].name, how: `Serve ${SIDES[id].name.toLowerCase()}`, bg: { donut: '#ffd6e2', cocoa: '#dce8fa', gbread: '#fff0c4', cone: '#ffe0ea', churro: '#ffe7c4', nachos: '#fff3b8', bstick: '#f6e6cc', gelato: '#d6f4e2' }[id], draw: stkSide(id) })),
+  ...Object.keys(SIDES).filter(id => SIDES[id].shop !== 'burger').map(id => ({ id: 'first_' + id, name: SIDES[id].name, how: `Serve ${SIDES[id].name.toLowerCase()}`, bg: { donut: '#ffd6e2', cocoa: '#dce8fa', gbread: '#fff0c4', cone: '#ffe0ea', churro: '#ffe7c4', nachos: '#fff3b8', bstick: '#f6e6cc', gelato: '#d6f4e2' }[id], draw: stkSide(id) })),
   { id: 'hard_win', name: 'Spicy!', how: 'Win a level on Hard', bg: '#ffd6cc', draw: stkChilis(1) },
   { id: 'hard_five', name: 'Hot streak', how: 'Win 5 levels on Hard', bg: '#ffc8b8', draw: stkChilis(2) },
   { id: 'hard_all', name: 'Fire chef', how: 'Win all 15 levels of one shop on Hard', bg: '#ffb8a8', draw: stkChilis(3) },
@@ -2519,9 +2524,11 @@ screens.map = {
   update(dt) { for (let i = 0; i < LEVEL_N; i++) bS('n' + i).update(dt); DIFF_UI.forEach(d => bS(d[0]).update(dt)); },
   draw() { drawMapBg(true); if (xmas()) drawSnow(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6); this.drawFg(); },
   _bg() {
-    bgLayer('map', () => {
-      fillView('#ffe3d3');
-      for (let y = Math.floor(VY0 / 50) * 50; y < VY1; y += 50) for (let x = Math.floor(VX0 / 50) * 50; x < VX1; x += 50) if (((x + y) / 50) % 2 === 0) { ctx.fillStyle = '#ffd9c6'; ctx.fillRect(x, y, 50, 50); }
+    // each shop's map takes the colours of that shop's walls
+    const mc = curShop === 'bakery' ? ['#ffe3d3', '#ffd9c6'] : [SHOPS[curShop].pal.wall[0], SHOPS[curShop].pal.wall[1]];
+    bgLayer('map|' + curShop, () => {
+      fillView(mc[0]);
+      for (let y = Math.floor(VY0 / 50) * 50; y < VY1; y += 50) for (let x = Math.floor(VX0 / 50) * 50; x < VX1; x += 50) if (((x + y) / 50) % 2 === 0) { ctx.fillStyle = mc[1]; ctx.fillRect(x, y, 50, 50); }
       shadowOn(18, 8, 0.25); rr(60, 150, 880, 450, 40); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
       ctx.beginPath(); for (let i = 0; i < LEVEL_N; i++) { const p = nodePos(i); if (i === 0) ctx.moveTo(p.x, p.y); else { const q = nodePos(i - 1); if (q.y !== p.y) ctx.bezierCurveTo(q.x + (q.x > 500 ? 90 : -90), q.y, p.x + (p.x > 500 ? 90 : -90), p.y, p.x, p.y); else ctx.lineTo(p.x, p.y); } }
       ctx.lineWidth = 26; ctx.strokeStyle = '#f3d3c0'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([2, 22]); ctx.lineWidth = 9; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.setLineDash([]);

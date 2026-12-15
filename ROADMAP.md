@@ -36,6 +36,11 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
     - Audit: clean
     - Free Kitchen: works in all 5 shops
   - Known limit: tap targets are about 60px on iPhone SE / 360px-tall Android, because the kitchen grid is full
+- [x] **v0.15 Polish** (Dec 15, ~12:15am)
+  - Every screen screenshotted on iPhone and iPad
+  - Fixed: side and dessert names on level cards, the Challenge card layout, duplicate stickers (70 stickers now)
+  - 4 new accessories: chef hat, sunglasses, scarf, headphones
+  - Each shop's level map uses that shop's colours
 - [ ] **v0.16 Look & feel**
   - Makeovers and music for each shop
   - Animation polish
