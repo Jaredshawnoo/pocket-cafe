@@ -106,7 +106,14 @@ function findCustomer(it, only) {
 }
 // Food Street dishes get a wider slot so they can be drawn bigger (easier to see which filling and toppings)
 function bubbleLayout(c) {
-  const big = typeof P !== 'undefined' && P && P.g, ws = c.items.map(it => (big && it.t === 'main' ? 84 : big ? 58 : 66)), tot = ws.reduce((a, b) => a + b, 0), w = 34 + tot, bx = c.x, by = c.y - 136;
+  const big = typeof P !== 'undefined' && P && P.g, ws = c.items.map(it => (big && it.t === 'main' ? 84 : big ? 58 : 66)), tot = ws.reduce((a, b) => a + b, 0), w = 34 + tot, by = c.y - 136;
+  let bx = c.x;
+  // keep the bubble clear of the corner buttons (pause, hint) on every screen shape
+  if (typeof hudButtons === 'function' && typeof screenName !== 'undefined' && screenName === 'play') for (const hb of hudButtons()) {
+    const x0 = (hb.x - OX) / SC - 6, x1 = (hb.x + hb.w - OX) / SC + 6, y1 = (hb.y + hb.h - OY) / SC + 6;
+    if (by - 42 > y1) continue;
+    if (x1 < 500 && bx - w / 2 < x1) bx = x1 + w / 2; else if (x0 > 500 && bx + w / 2 > x0) bx = x0 - w / 2;
+  }
   return { bx, by, w, h: 84, icon: i => { let x = bx - tot / 2; for (let j = 0; j < i; j++) x += ws[j]; return { x: x + ws[i] / 2, y: by + 2 }; } };
 }
 

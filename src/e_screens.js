@@ -161,9 +161,23 @@ function upIcon(id, x, y) {
   else if (id === 'wallpaper') { rr(-30, -32, 60, 64, 8); fs('#e3f6ef', 3, '#5aa890'); ctx.save(); rr(-30, -32, 60, 64, 8); ctx.clip(); for (let k = -30; k < 30; k += 16) { ctx.fillStyle = '#c4ecdd'; ctx.fillRect(k, -32, 8, 64); } ctx.restore(); rr(-30, -32, 60, 64, 8); fs(null, 3, '#5aa890'); }
   ctx.restore();
 }
+// Café tab: one pill per shop, so any shop's makeover can be bought from anywhere
+const MK_PILL = { bakery: 'Café', pizza: 'Pizza', taco: 'Taco', pasta: 'Pasta', burger: 'Burger' };
+const mkPillX = i => 500 + (i - 2) * 152;
+function mkPillAt(q) { for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(q, mkPillX(i), 152, 146, 50)) return SHOP_LIST[i]; return null; }
+function drawMkPills() {
+  SHOP_LIST.forEach((id, i) => {
+    const open = save.open[id], on = id === mkShop, k = bS('pill' + id).v, u = UPS.find(q => q.id === mkId(id));
+    ctx.save(); ctx.translate(mkPillX(i), 152); ctx.scale(k, k);
+    if (on) { rr(-68, -21, 136, 42, 21); fs('#ff8fb3', 3.5, '#b8406a'); } else { rr(-68, -21, 136, 42, 21); fs(open ? '#ffffff' : 'rgba(255,255,255,.55)', 3, open ? '#e0c0b0' : '#e8d8d0'); }
+    txt(MK_PILL[id], open ? 0 : 10, -1, 22, on ? '#ffffff' : open ? '#b08070' : '#cdbdb2', 'center', 700, on, '#8a2a4a');
+    if (!open) lockIcon(-40, 2, 0.5); else if (!on && canBuy(u)) circ(60, -16, 8, '#ff5a5a', 3, '#ffffff');
+    ctx.restore();
+  });
+}
 screens.shop = {
   enter() { Snd.setMood('menu'); mkShop = save.open[curShop] ? curShop : 'bakery'; },
-  update(dt) { UPS.forEach(u => bS('u' + u.id).update(dt)); SHOP_TABS.forEach(t => bS('tab' + t[0]).update(dt)); bS('makeover').update(dt); bS('mk-1').update(dt); bS('mk1').update(dt); },
+  update(dt) { UPS.forEach(u => bS('u' + u.id).update(dt)); SHOP_TABS.forEach(t => bS('tab' + t[0]).update(dt)); bS('makeover').update(dt); bS('mk-1').update(dt); bS('mk1').update(dt); SHOP_LIST.forEach(id => bS('pill' + id).update(dt)); },
   draw() {
     drawMapBg(false);
     // coins + Kitchen/Decor tabs, centred as one group (same as the map's top bar)
@@ -176,7 +190,7 @@ screens.shop = {
       if (!on && UPS.some(u => u.tab === t[0] && canBuy(u))) circ(64, -28, 9, '#ff5a5a', 3, '#ffffff');
       ctx.restore();
     });
-    if (shopTab === 2) { this.drawCafeTab(); drawParts(); return; }
+    if (shopTab === 2) { drawMkPills(); ctx.save(); ctx.translate(500, 338); ctx.scale(0.94, 0.94); ctx.translate(-500, -318); this.drawCafeTab(); ctx.restore(); drawParts(); return; }
     tabUps().forEach((u, i) => {
       const p = shopPos(i), lv = save.up[u.id], maxed = lv >= u.max, cost = maxed ? 0 : u.cost[lv], can = !maxed && save.coins >= cost, k = bS('u' + u.id).v;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
@@ -220,6 +234,8 @@ screens.shop = {
   down(p) {
     for (const t of SHOP_TABS) if (inBox(p.s, t[1], 95, 156, 80)) { pressBtn('tab' + t[0]); shopTab = t[0]; return true; }
     if (shopTab === 2) {
+      const pi = mkPillAt(p.s); if (pi) { if (save.open[pi]) { mkShop = pi; bS('pill' + pi).kick(-5); sfx.pop(); } else { bS('pill' + pi).kick(-4); sfx.no(); } return true; }
+      p = { ...p, s: { x: (p.s.x - 500) / 0.94 + 500, y: (p.s.y - 338) / 0.94 + 318 } };
       if (mkOpen().length > 1) for (const [d, x] of [[-1, 70], [1, 930]]) if (dist(p.s.x, p.s.y, x, 318) < 48) { const L = mkOpen(), i = Math.max(0, L.indexOf(mkShop)); mkShop = L[(i + d + L.length) % L.length]; bS('mk' + d).kick(-5); sfx.pop(); return true; }
       const u = UPS.find(q => q.id === mkId(mkShop)), lv = save.up[u.id] || 0;
       if (lv < u.max && (inBox(p.s, 500, 522, 300, 90) || inBox(p.s, 710, 300, 300, 200))) {
@@ -241,7 +257,7 @@ screens.shop = {
     }
     return false;
   },
-  hint() { if (shopTab === 2 && canBuy(UPS.find(q => q.id === mkId(mkShop)))) { showHint({ type: 'tap', x: 500, y: 522 }); return; } const list = tabUps(), i = list.findIndex(canBuy); if (i < 0 && UPS.some(canBuy)) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && canBuy(u))); showHint({ type: 'tap', x: t[1], y: 95 }); return; } if (shopTab === 2) return; const c = shopPos(Math.max(0, i)); showHint({ type: 'tap', x: c.x + 46, y: c.y + 38 }); }
+  hint() { if (shopTab === 2 && canBuy(UPS.find(q => q.id === mkId(mkShop)))) { showHint({ type: 'tap', x: 500, y: 541 }); return; } const list = tabUps(), i = list.findIndex(canBuy); if (i < 0 && UPS.some(canBuy)) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && canBuy(u))); showHint({ type: 'tap', x: t[1], y: 95 }); return; } if (shopTab === 2) return; const c = shopPos(Math.max(0, i)); showHint({ type: 'tap', x: c.x + 46, y: c.y + 38 }); }
 };
 
 /* ---------- Food Street: the four shops you can run ---------- */
@@ -405,6 +421,8 @@ screens.play = {
     });
     }
     if (!P.cs) initSides(); drawSides(L, dim);
+    // the top bar goes under the order bubbles, so an order is never hidden
+    drawPlayHud();
     for (const c of P.slots) if (c && c.state !== 'enter') drawBubble(c);
     // glow on the next useful thing
     // hints show only after the light-bulb button is tapped (for a few seconds)
@@ -429,7 +447,6 @@ screens.play = {
       if (f.kind === 'coin') coinIcon(x, y, 13); else f.draw(x, y);
     }
     drawParts();
-    drawPlayHud();
     if (P.intro) drawIntro(); else if (P.result) drawResult(); else if (P.paused) drawPause();
   },
   // every tap target on the play screen, in the order they are checked (also used by the layout test)

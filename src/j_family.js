@@ -124,17 +124,17 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.28', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.30', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
-  ['Bigger orders', 'See every filling and topping', (x, y) => { const sv = P; P = { g: SHOPS.taco }; drawTaco({ k: 'g', choice: 'beans', tops: ['lettuce', 'tcheese'] }, x, y + 14, 0.5); P = sv; }],
-  ['Tell-apart labels', 'Sauces, patties, drinks', (x, y) => sauceLabel('tomato', x, y)],
-  ['Clearer toppings', 'In real jars, boards and bowls', (x, y) => { ctx.save(); ctx.translate(x, y + 2); ctx.scale(0.4, 0.4); PILE.pickle(); ctx.restore(); }],
+  ['All-new food art', 'Cute, detailed food in every shop', (x, y) => { const sv = P; P = { g: SHOPS.burger }; drawBurger({ k: 'g', choice: 'patty', tops: ['bcheese', 'lettuce', 'btomato'] }, x, y + 16, 0.36); P = sv; }],
+  ['Real containers', 'Bowls, jars, boards and pots', (x, y) => { const g = SHOPS.pizza; blit(topBinSprite(g, 1), x, y, 120, 120, 0.36); }],
+  ['Yummier treats', 'New cupcakes, sides and drinks', (x, y) => drawCupcake({ frost: 'straw', spr: true, cherry: true }, x, y + 4, 0.3)],
+  ['Orders stay in view', 'The top bar never hides them', (x, y) => { rr(x - 20, y - 14, 40, 28, 10); fs('#ffffff', 2.5, '#c9a896'); }],
+  ['Upgrade any shop', 'Pick a shop on the Café tab', (x, y) => { rr(x - 22, y - 10, 44, 20, 10); fs('#ff8fb3', 2.5, '#b8406a'); }],
   ['Easy-to-spot plate', 'A glow shows where food goes', (x, y) => { selMark(x, y - 8, 0.42); }],
-  ['Snack Time', 'For little ones in Kids mode', (x, y) => { drawCritter({ kind: 'bear', col: '#c98a5a', acc: 'none', mood: 'wow', blink: 0, arr: 3 }, x - 4, y - 2, 18); drawCookie(x + 14, y + 14, 0.26); }],
-  ['Biscuit the puppy', 'Tap Biscuit for tricks', (x, y) => drawPuppy(x - 4, y - 2, 17, {})],
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = easeOutBack(Math.min(1, wnT * 3));

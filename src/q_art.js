@@ -1,0 +1,200 @@
+/* =====================================================================
+   v0.30 FOOD ART - cute sticker pictures (made in Figma, embedded in
+   o_artdata.js so the game stays offline). Every dish is still built
+   layer by layer (base, sauce or filling, each topping), so orders and
+   plates show exactly what was added. If a picture can't load, the old
+   drawn art is used instead.
+   ===================================================================== */
+const ART = {};
+{ let left = 0;
+  for (const n in ART_SRC) {
+    const [w, h, b] = ART_SRC[n], im = new Image(); left++;
+    im.onload = () => { if (--left === 0) { spriteCache.clear(); bgCache.clear(); } };
+    im.src = 'data:image/webp;base64,' + b; ART[n] = { im, w, h };
+  }
+}
+const artOK = (...ns) => ns.every(n => { const a = ART[n]; return a && a.im.complete && a.im.naturalWidth > 0; });
+// draw a picture centred on (x, y), w wide (height keeps the picture's shape)
+function pic(n, x, y, w, h) { if (!artOK(n)) return false; const a = ART[n]; h = h || w * a.h / a.w; ctx.drawImage(a.im, x - w / 2, y - h / 2, w, h); return true; }
+// draw a picture whose bottom sits on y; returns its drawn height
+function picB(n, x, y, w) { const a = ART[n]; const h = w * a.h / a.w; ctx.drawImage(a.im, x - w / 2, y - h, w, h); return h; }
+// fit a picture inside a w x h box, bottom on y
+function picFit(n, x, y, w, h) { const a = ART[n], s = Math.min(w / a.w, h / a.h); ctx.drawImage(a.im, x - a.w * s / 2, y - a.h * s, a.w * s, a.h * s); }
+const ahash = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return (s - Math.floor(s)) * 2 - 1; };
+
+/* ---------- toppings: one picture per piece ---------- */
+const PIECE = { pepperoni: 'pc_pepperoni', mushroom: 'pc_mushroom', pmushroom: 'pc_pmushroom', olive: 'pc_olive', pepper: 'pc_pepper', cheese: 'pc_mozz',
+  lettuce: 'pc_lettuce', tcheese: 'pc_tcheese', salsa: 'pc_salsa', guac: 'pc_guac', corn: 'pc_corn', meatball: 'pc_meatball', parmesan: 'pc_parmesan',
+  basil: 'pc_basil', peas: 'pc_peas', bcheese: 'pc_cheesetri', btomato: 'ly_btomato', pickle: 'ly_pickle', onion: 'ly_onion' };
+const PIECE_W = { pepperoni: 2.3, mushroom: 2.5, pmushroom: 2.5, olive: 2.1, pepper: 2.4, cheese: 2.6, lettuce: 2.8, tcheese: 2.8, salsa: 2.6, guac: 2.6, corn: 2.5,
+  meatball: 2.3, parmesan: 2.6, basil: 2.6, peas: 2.5, bcheese: 2.4, btomato: 4, pickle: 4, onion: 4 };
+{ const tbA = topBit;
+  topBit = function (id, x, y, s, cooked) {
+    const n = PIECE[id]; if (!n || !artOK(n)) return tbA(id, x, y, s, cooked);
+    const r = ahash(x, y) * 0.6, round = id === 'pepperoni' || id === 'olive' || id === 'meatball' || id === 'peas';
+    ctx.save(); ctx.translate(x, y); if (!round && PIECE_W[id] < 3) ctx.rotate(r); pic(n, 0, 0, s * PIECE_W[id]); ctx.restore();
+  };
+}
+// scatter pieces over a flat oval (pizza, pasta, taco top), seen a little from above
+function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
+  (tops || []).forEach((t, ti) => {
+    if (skip && skip(t)) return;
+    const n = t === 'meatball' ? 3 : 5;
+    for (let i = 0; i < n; i++) { const sp = SPOTS[(i * 2 + ti * 3) % SPOTS.length]; ctx.save(); ctx.translate(cx + sp[0] * rx + ti * 2, cy + sp[1] * ry); ctx.scale(1, 0.82); topBit(t, 0, 0, s, cooked); ctx.restore(); }
+  });
+}
+
+/* ---------- pizza: dough or crust, sauce, melted cheese, toppings ---------- */
+{ const dpA = drawPizza;
+  drawPizza = function (o, x, base, k = 1) {
+    if (!artOK('dough_raw', 'crust_cooked', 'crust_burnt', 'sauce_tomato', 'cheese_melt')) return dpA(o, x, base, k);
+    ctx.save(); ctx.translate(x, base - 14 * k); ctx.scale(k, k);
+    ell(0, 8, 50, 14, 'rgba(0,0,0,.12)', 0);
+    pic(o.burnt ? 'crust_burnt' : o.cooked ? 'crust_cooked' : 'dough_raw', 0, 2, 108);
+    if (!o.burnt) {
+      if (o.choice) pic('sauce_' + (o.choice === 'tomato' ? 'tomato' : o.choice === 'pesto' ? 'pesto' : 'white'), 0, 0, 84);
+      const tops = o.tops || [];
+      if (tops.includes('cheese') && o.cooked) { ctx.globalAlpha = 0.92; pic('cheese_melt', 0, -1, 76); ctx.globalAlpha = 1; }
+      scatterTops(tops, 0, -1, 32, 17, 6, o.cooked, t => t === 'cheese' && o.cooked);
+    }
+    ctx.restore();
+  };
+}
+
+/* ---------- taco: back of the shell, filling, toppings, then the front lip ---------- */
+{ const dtA = drawTaco;
+  drawTaco = function (o, x, base, k = 1) {
+    if (!artOK('taco_shell', 'fill_beef', 'fill_chicken', 'fill_beans')) return dtA(o, x, base, k);
+    ctx.save(); ctx.translate(x, base - 26 * k); ctx.scale(k, k);
+    ell(0, 26, 46, 7, 'rgba(0,0,0,.12)', 0);
+    const W = 104, H = W * ART.taco_shell.h / ART.taco_shell.w, top = 28 - H; // shell bottom sits at y = 28
+    picB('taco_shell', 0, 28, W);
+    if (o.choice) for (let i = -1; i <= 1; i++) pic('fill_' + o.choice, i * 24, top + H * 0.3 - (i ? 0 : 4), 40);
+    (o.tops || []).forEach((t, ti) => { for (let i = 0; i < 3; i++) topBit(t, -22 + i * 22 + ti * 3, top + H * 0.2 - ti * 3 - (i === 1 ? 3 : 0), 6, true); });
+    // redraw just the front lip of the shell so the filling sits inside it
+    ctx.save(); ctx.beginPath(); ctx.moveTo(-W / 2, top + H * 0.08); ctx.quadraticCurveTo(0, top + H * 0.62, W / 2, top + H * 0.08); ctx.lineTo(W / 2, 40); ctx.lineTo(-W / 2, 40); ctx.closePath(); ctx.clip();
+    picB('taco_shell', 0, 28, W); ctx.restore();
+    ctx.restore();
+  };
+}
+
+/* ---------- burger: stacked side-view layers ---------- */
+const BLAYER = { bcheese: ['ly_bcheese', 88, 0.3], lettuce: ['ly_lettuce', 96, 0.3], btomato: ['ly_btomato', 84, 0.42], pickle: ['ly_pickle', 80, 0.42], onion: ['ly_onion', 80, 0.42] };
+const bh = (n, w) => w * ART[n].h / ART[n].w;
+{ const dbA = drawBurger;
+  drawBurger = function (o, x, base, k = 1) {
+    if (!artOK('bun_bot', 'bun_top', 'pat_patty', 'pat_chickp', 'pat_veggie', 'ly_bcheese', 'ly_lettuce', 'ly_btomato', 'ly_pickle', 'ly_onion')) return dbA(o, x, base, k);
+    const tops = (o.tops || []).filter(t => BLAYER[t]);
+    // tall burgers shrink a little so they still fit in order bubbles and on plates
+    let total = bh('bun_bot', 84) * 0.5 + (o.choice ? bh('pat_' + o.choice, 88) * 0.55 : 0) + tops.reduce((a, t) => a + bh(BLAYER[t][0], BLAYER[t][1]) * BLAYER[t][2], 0) + bh('bun_top', 86) - 6;
+    const f = Math.min(1, 100 / total);
+    ctx.save(); ctx.translate(x, base - 4 * k); ctx.scale(k, k);
+    ell(0, 3, 44, 7, 'rgba(0,0,0,.12)', 0);
+    ctx.scale(f, f);
+    let y = 6; y -= picB('bun_bot', 0, y, 84) * 0.5;
+    if (o.choice) y -= picB('pat_' + o.choice, 0, y, 88) * 0.55;
+    tops.forEach(t => { const L = BLAYER[t]; y -= picB(L[0], 0, y + 2, L[1]) * L[2]; });
+    picB('bun_top', 0, y + 6, 86);
+    ctx.restore();
+  };
+}
+
+/* ---------- pasta: bowl of spaghetti, sauce, toppings ---------- */
+{ const dpaA = drawPasta;
+  drawPasta = function (o, x, base, k = 1) {
+    if (!artOK('pasta_bowl', 'sauce_tomato', 'sauce_pesto', 'sauce_white')) return dpaA(o, x, base, k);
+    ctx.save(); ctx.translate(x, base - 16 * k); ctx.scale(k, k);
+    ell(0, 24, 44, 7, 'rgba(0,0,0,.12)', 0);
+    const W = 104, H = picB('pasta_bowl', 0, 28, W), cy = 28 - H * 0.66;
+    if (o.choice) pic('sauce_' + (o.choice === 'tomato' ? 'tomato' : o.choice === 'pesto' ? 'pesto' : 'white'), 0, cy, 62);
+    scatterTops(o.tops, 0, cy - 2, 24, 9, 5.4, true);
+    ctx.restore();
+  };
+}
+
+/* ---------- raw and cooked fillings / patties (grill, flyers) ---------- */
+function tintSprite(n, col) { // a paler "raw" copy of a picture
+  const a = ART[n];
+  return sprite('tint|' + n + '|' + col, a.w / 2, a.h / 2, (cx, cy) => { ctx.drawImage(a.im, cx - a.w / 4, cy - a.h / 4, a.w / 2, a.h / 2); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = col; ctx.fillRect(0, 0, a.w, a.h); ctx.globalCompositeOperation = 'source-over'; });
+}
+{ const dfA = drawFillPile;
+  drawFillPile = function (id, x, y, k, cooked) {
+    if (PATTY[id]) {
+      if (!artOK('pat_' + id, 'pat_raw')) return dfA(id, x, y, k, cooked);
+      ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+      const one = (a, b) => { if (id === 'patty') { picB(cooked ? 'pat_patty' : 'pat_raw', a, b + 8, 48); return; }
+        if (cooked) { picB('pat_' + id, a, b + 8, 48); return; }
+        const c = tintSprite('pat_' + id, 'rgba(255,236,220,.45)'), h = 40 * ART['pat_' + id].h / ART['pat_' + id].w; ctx.drawImage(c, a - 24, b + 8 - h * 1.2, 48, h * 1.2); };
+      one(0, -10); one(-20, 2); one(20, 2);
+      ctx.restore(); return;
+    }
+    const n = (cooked ? 'fill_' : 'rawf_') + id; if (!artOK(n)) return dfA(id, x, y, k, cooked);
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); pic(n, -14, -4, 40); pic(n, 14, -4, 40); pic(n, 0, -12, 42); ctx.restore();
+  };
+}
+
+/* ---------- containers on the counter ---------- */
+{ const tbsA = topBinSprite;
+  topBinSprite = function (g, ti) {
+    const id = g.tops[ti].id, n = id === 'lettuce' ? (g.id === 'burger' ? 'bin_lettuce_b' : 'bin_lettuce_t') : 'bin_' + id;
+    if (!artOK(n)) return tbsA(g, ti);
+    return sprite('gtopA|' + g.id + '|' + ti, 120, 120, (cx, cy) => { shadowOn(8, 5, 0.2); picFit(n, cx, cy + 50, 112, 104); shadowOff(); });
+  };
+}
+{ const cbsA = choiceBinSprite;
+  choiceBinSprite = function (g, ci) {
+    const ch = g.choices[ci], fill = g.mode === 'fill';
+    const n = fill ? 'raw_' + ch.id : 'pot_' + (ch.id === 'tomato' ? 'tomato' : ch.id === 'pesto' ? 'pesto' : 'white');
+    if (!artOK(n)) return cbsA(g, ci);
+    return sprite('gchA|' + g.id + '|' + ci, 120, 120, (cx, cy) => {
+      shadowOn(8, 5, 0.2); picFit(n, cx, cy + 50, 114, fill ? 96 : 104); shadowOff();
+      if (!fill) sauceLabel(ch.id, cx - 30, cy + 30);
+    });
+  };
+}
+
+/* ---------- drinks, sides, cupcakes, cookies ---------- */
+const DRINK_PIC = { o: 'dr_o', l: 'dr_l', g: 'dr_g', p: 'dr_p', s: 'dr_s' };
+{ const dgA = drawGlass;
+  drawGlass = function (x, y, fill, k = 1) {
+    const f = FRUIT(), n = f && DRINK_PIC[f.key];
+    if (!(fill >= 1) || !n || !artOK(n)) return dgA(x, y, fill, k);
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picB(n, n === 'dr_l' || n === 'dr_g' ? -6 : 0, 34, n === 'dr_l' || n === 'dr_g' ? 66 : n === 'dr_p' ? 52 : 46); ctx.restore();
+  };
+}
+{ const dsA = drawSide;
+  drawSide = function (id, x, y, k = 1) {
+    const n = 'sd_' + id; if (!artOK(n)) return dsA(id, x, y, k);
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picFit(n, 0, 30, 64, 62); ctx.restore();
+  };
+}
+const CUP_PIC = { liner: 'cup_liner', raw: 'cup_raw', half: 'cup_half', baked: 'cup_baked', burnt: 'cup_burnt' };
+const FROST_PIC = { vanilla: 'fr_vanilla', straw: 'fr_straw', choc: 'fr_choc' };
+{ const csA = cupcakeSprite;
+  cupcakeSprite = function (o, k = 1) {
+    const st = o.state || 'baked';
+    if (!artOK(CUP_PIC[st], 'fr_vanilla', 'fr_straw', 'fr_choc', 'sprinkles', 'pc_cherry')) return csA(o, k);
+    const key = `cupA|${o.tf ? o.tf.join('') : ''}|${o.frost || '-'}|${o.tiers == null ? 3 : o.tiers}|${o.spr ? 1 : 0}|${o.cherry ? 1 : 0}|${st}`;
+    return sprite(key, 110, 150, (cx, cy) => {
+      const x = cx, y = cy + 22;
+      shadowOn(6, 4, 0.2); picB(CUP_PIC[st], x, y + 46, 92); shadowOff();
+      if (!o.frost || st === 'liner') return;
+      const tiers = o.tiers == null ? 3 : o.tiers, W = 86, H = W * ART.fr_vanilla.h / ART.fr_vanilla.w, bot = y + 4, cuts = [0, 0.4, 0.7, 1];
+      for (let ti = 0; ti < tiers; ti++) {
+        const fl = (o.tf && o.tf[ti]) || o.frost, y0 = bot - cuts[ti + 1] * H - (ti === 2 ? 2 : 0), y1 = bot - cuts[ti] * H + 0.5;
+        ctx.save(); ctx.beginPath(); ctx.rect(x - W, y0, W * 2, y1 - y0); ctx.clip(); picB(FROST_PIC[fl], x, bot, W); ctx.restore();
+      }
+      if (tiers < 3) return;
+      if (o.spr) pic('sprinkles', x, bot - H * 0.45, 62);
+      if (o.cherry) pic('pc_cherry', x + 3, bot - H - 6, 26);
+    });
+  };
+}
+{ const dcA = drawCookie;
+  drawCookie = function (x, y, k = 1) {
+    if (xmas() || !artOK('cookie')) return dcA(x, y, k);
+    blit(sprite('cookieA', 90, 90, (cx, cy) => { shadowOn(6, 4, 0.2); pic('cookie', cx, cy, 74); shadowOff(); }), x, y, 90, 90, k);
+  };
+}
+// the shop list kept the old drawing functions, so point it at the new ones
+SHOPS.pizza.draw = drawPizza; SHOPS.taco.draw = drawTaco; SHOPS.pasta.draw = drawPasta; SHOPS.burger.draw = drawBurger;

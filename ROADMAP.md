@@ -150,6 +150,15 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - If the friend leaves the lobby: "Your friend left. Make a new code to play again!"
   - Server: a linked pair now lasts 3 hours instead of 45 minutes. This needs a redeploy on Fly to take effect (`fly deploy --ha=false` in `server/`); until then the game still works, but long sessions end after 45 minutes
   - Tested with a local copy of the relay and two browser windows: battle, Lobby, new arena, guest Lobby then host Play again, host Done: all worked, 0 errors
+- [x] **v0.30 All-new food art** (Dec 15; Jared: keep the cute look, redo all 5 shops at once, high quality)
+  - 100 cute sticker pictures made with Figma's image tool (13 sheets), cut out and embedded in the game as WebP (`src/o_artdata.js`), so it still works offline
+  - Every dish is still built layer by layer: pizza dough or crust, sauce, melted cheese, toppings; taco shell, filling, toppings, front lip; burger buns, patty and side-view layers (tall burgers shrink to fit); pasta bowl, sauce, toppings
+  - New containers for every topping and sauce (bowls, jars, boards, baskets, pots, steel trays), new cupcakes (liner, batter, baked, burnt, frosting tiers, sprinkles, cherry), cookie, all 10 sides and all 5 drinks
+  - If a picture fails to load, the old drawn art is used (`src/q_art.js`)
+  - Order bubbles now draw above the top bar and move clear of the pause and hint buttons
+  - Café tab in the shop has a row of shop pills (Café, Pizza, Taco, Pasta, Burger) so any shop's makeover can be bought from anywhere
+  - Tests: 2,200 random taps in all 5 shops and 1,800 on the title and Snack Time, 0 errors; toppings-follow-plate flow test passed
+  - Source sheets are kept in the project files (`art/sheets/`), with the cut and embed scripts in `tools/art/`
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)

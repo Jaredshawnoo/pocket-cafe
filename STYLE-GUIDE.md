@@ -69,6 +69,11 @@ Read this before you change art, layout or game rules. It records how the game i
 - **Ingredients:** each topping sits in a real-life container (`PILE` in `p_items.js`, pieces in `IT`). New toppings need both a container and a matching piece in `topBit`.
 - **Working plate:** `P.sel` is set whenever something is added to a plate; `selMark()` draws the gold glow and arrow.
 
+### Food pictures (v0.30)
+- Food, containers, sides, drinks and cupcakes are pictures made in Figma in the same kawaii sticker style: thick warm dark-brown outlines, soft gradients, a white gloss at the top left, no faces, no text.
+- They live in `src/o_artdata.js` (WebP, base64). `src/q_art.js` draws them and falls back to the old canvas art if a picture can't load.
+- To add a picture: generate a sheet on a plain background, cut it with `tools/art/cut.py`, rebuild the data with `tools/art/mkdata.py`, then use `pic()` / `picB()` in `q_art.js`.
+
 ## 4. Layout (stage coordinates)
 - **Stage:** 1000×625 (`SW`, `SH`), scaled to fit (`SC`, `OX`, `OY`). Visible bounds are `VX0..VX1`, `VY0..VY1`.
   - Wide phones show more on the sides.
