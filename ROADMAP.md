@@ -202,7 +202,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - iPad split-screen plays instead of showing the rotate card; Kitchen Clash asks for the full screen when the bar can't fit both Rush buttons
   - Kitchen upgrades switch with the shop: pills on the Kitchen tab pick a shop; each shop has its own cooker speed, bigger cooker, drink speed and drink shelf (`pizza_ovenSpeed`...). Old saves keep their levels in every shop (a shop with no level of its own uses the old shared one). Music and tip jar stay café-wide; mixer, bowl and piping bag are bakery only
   - Appliances match the sticker art: the pizza oven and the juicer use their sticker pictures (the glass sits on the press's drip tray and the press comes down as you squeeze); the mixer, piping bag, music and tip jar upgrade icons are redrawn with ink outlines and gloss
-  - Tacos use new sticker pictures from Figma (`tc_empty`, `tc_beef`, `tc_chicken`, `tc_beans`; sheet t1_tacos), with toppings along the open edge
+  - Tacos use new sticker pictures from Figma (`tc_empty`, `tc_beef`, `tc_chicken`, `tc_beans`; sheet t1_tacos), with sticker topping pieces (`pc_*`) tucked into the filling, lettuce lowest; new sticker taco rack (sheet t2_taco_rack)
   - Layout test scripts in `tools/test/`
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared

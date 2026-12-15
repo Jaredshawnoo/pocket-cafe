@@ -62,7 +62,8 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
 
 /* ---------- taco: the sticker taco pictures (tc_*, Figma), toppings along the open edge ---------- */
 { const dtA = drawTaco;
-  const TOP_PTS = [[0.30, 0.10], [0.45, 0.03], [0.60, 0.07], [0.73, 0.18], [0.84, 0.35], [0.91, 0.55]];
+  const TOP_PTS = [[0.27, 0.13], [0.40, 0.05], [0.53, 0.05], [0.66, 0.12], [0.77, 0.24], [0.86, 0.40], [0.92, 0.58]];
+  const TACO_TOP_ORDER = ['lettuce', 'tcheese', 'salsa', 'guac', 'corn'], TACO_TOP_SIZE = { lettuce: 26, tcheese: 22, salsa: 20, guac: 20, corn: 17 };
   drawTaco = function (o, x, base, k = 1) {
     const n = 'tc_' + (o.choice || 'empty');
     if (!artOK(n)) return dtA(o, x, base, k);
@@ -70,8 +71,13 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
     ell(0, -1, 44, 6, 'rgba(0,0,0,.13)', 0);
     const a = ART[n], W = 100, H = W * a.h / a.w, L = -W / 2, T = -H + 2;
     ctx.drawImage(a.im, L, T, W, H);
-    const tops = o.tops || [];
-    if (tops.length) TOP_PTS.forEach(([u, v], i) => topBit(tops[i % tops.length], L + u * W, T + v * H - 3, 6.4, true));
+    // toppings: sticker pieces tucked into the filling along the open edge, lettuce lowest and the rest piled on top
+    const tops = TACO_TOP_ORDER.filter(t => (o.tops || []).includes(t));
+    tops.forEach((t, ti) => {
+      const pts = TOP_PTS.filter((_, i) => (i + ti) % Math.min(tops.length, 2) === 0 || tops.length === 1), sz = TACO_TOP_SIZE[t] || 22;
+      pts.forEach(([u, v], i) => { const px = L + u * W, py = T + v * H + 2 - ti * 1.5;
+        ctx.save(); ctx.translate(px, py); ctx.rotate((i % 2 ? -0.35 : 0.3) + u - 0.6); if (!pic('pc_' + t, 0, 0, sz)) topBit(t, 0, 0, 6.4, true); ctx.restore(); });
+    });
     ctx.restore();
   };
 }
@@ -204,7 +210,7 @@ const BASE_PIC = { pizza: 'dough_board', burger: 'bun_basket', taco: 'taco_rack'
   drawGIcon = function (kind, x, y, k) {
     const n = kind === 'base' && P && P.g && BASE_PIC[P.g.id];
     if (!n || !artOK(n)) return giA(kind, x, y, k);
-    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picFit(n, 0, 34, 96, n === 'pasta_box' ? 96 : 80); ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picFit(n, 0, 34, n === 'taco_rack' ? 108 : 96, n === 'pasta_box' ? 96 : 80); ctx.restore();
   };
 }
 
