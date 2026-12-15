@@ -94,14 +94,30 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Christmas look: the bakery's cookies become gingerbread people
 - [x] **v0.23 What's new** (Dec 15, ~3:20am)
   - Returning players see a one-time "What's new!" card on the title screen with the 6 biggest overnight additions; new players skip it
+- [x] **v0.24 Kids mode, 2 players and seasons** (Dec 15, morning; Jared's answers: Same iPad first, 5 hearts and 3 minutes, Team Cook yes, Kids mode per chef)
+  - Kids mode: a switch for each chef in the parent area. Two giant buttons on the title (Play goes to the Free Kitchen, plus Team Cook), hints show up by themselves after a few quiet seconds, every tap in the kitchen sparkles
+  - Spoken hints: the phone's own offline voice reads the hint out ("Add the flour!", "Put it in the oven!"). On in Kids mode; parents can set Always or Off
+  - 2 Players button on the title:
+    - Team Cook: two cooks share one kitchen, no timers, feed 8 (Little chefs) or 12 (Big chefs) friends together, then a "Team win!" card
+    - Kitchen Clash (iPad): split-screen battle, the top half turned around. 5 hearts each; a customer walking off or burnt food costs a heart. 3 minutes, then more hearts wins; if tied, sudden death (1 heart each, faster customers, 1 more minute)
+    - Serving fills a Rush meter. Tap it to send the other kitchen a surprise: flour cloud, sleepy oven, hungry crowd or flipped kitchen
+    - Power-ups float in: heart soup (+1 heart), freeze (customers wait), shield (blocks the next rush)
+    - Arenas: bakery (no twist), pizza (bakes and burns fast), taco (hungrier critters), pasta (customers come faster), burger (bigger orders)
+    - Win card with stats, Rematch, Arena and Home
+  - Seasonal looks: Halloween (October), Valentine's (Feb 1-14), spring and summer join Christmas. Falling leaves, hearts, petals or bubbles, a hat for visitors, decorations outside the shop and on the window sill. Parents can pick a season or switch them off
+  - Fireworks when you get 3 stars
+  - 6 new stickers (81 in all): Team chefs, Kitchen Clash, Pumpkin party, Sweetheart, Spring bloom, Sunny days
+  - "What's new" card updated for returning players
+  - Tested:
+    - Burger Bar on Normal (bot): 3 stars on all 15 levels, nothing lost
+    - Bot battle (fast vs slow, real taps): the fast player won on hearts at 2:44
+    - Battle monkey on 3 iPad sizes, all 5 arenas, through sudden death: 0 errors
+    - Monkey test on 5 screen sizes with the new screens mixed in: 0 errors
 - [ ] **Next ideas**
-  - Same-iPad battle mode (waiting for Jared's answer on the mockup)
-  - Seasonal looks beyond Christmas
-  - Makeovers and music for each shop
+  - Online battles by invite code (needs a server, plus a COPPA and Apple Kids Category check first)
+  - Seasonal music
   - Animation polish
   - Screen-by-screen styling pass
-- [ ] **v0.17 (stretch)**
-  - 5th shop on Food Street
 - [x] **Battle mode mockup** for Jared, due in the morning (Jared's idea, 10:05pm). Done: a design canvas called Kitchen Clash battle mode mockup
   - Invite a friend by code, pick an arena (cooking style), Guitar Hero-style heart battle; last one standing wins
   - Extras: combos send "rush attacks" to the other player, power-ups, sudden death

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.23 ("What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.24 (Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -79,14 +79,18 @@
 <div id="parent" class="ov hidden" role="dialog" aria-label="Parent area">
   <div class="card wide">
     <h2>Parent area</h2>
-    <p class="fine">Pick Relaxed or Rush on the level map. Relaxed has no timers, nothing burns and glowing hints show every next step, which suits little ones. Rush adds patience hearts, burning, combos and coin goals for 3 stars.</p>
+    <p class="fine">Pick a difficulty on the level map. Relaxed has no timers and nothing burns, which suits little ones. Easy, Normal and Hard (1 to 3 chili peppers) add patience, burning, combos and coin goals for 3 stars.</p>
+    <h3>Little ones</h3>
+    <div class="row"><label for="optKids">Kids mode for <span id="kidsWho">this chef</span></label><input type="checkbox" id="optKids"></div>
+    <p class="fine">Kids mode gives this chef two giant buttons (Free Kitchen and Team Cook), shows the next step by itself after a few quiet seconds and reads it out loud. Nothing can go wrong. Each chef has their own switch: tap the face on the title screen to pick a chef.</p>
+    <div class="row"><label for="optVoice">Spoken hints</label><select id="optVoice" style="font:inherit;padding:6px 10px;border-radius:12px;border:3px solid #5a3a33;background:#fff"><option value="kids">Kids mode only</option><option value="on">Always</option><option value="off">Off</option></select></div>
     <h3>Sound</h3>
     <div class="row"><label for="musVol">Music</label><input type="range" id="musVol" min="0" max="1" step="0.05"></div>
     <div class="row"><label for="sfxVol">Sound effects</label><input type="range" id="sfxVol" min="0" max="1" step="0.05"></div>
     <h3>Comfort</h3>
     <div class="row"><label for="optReduce">Reduce motion</label><input type="checkbox" id="optReduce"></div>
     <div class="row"><label for="optLeft">Left-hand layout (oven on the right)</label><input type="checkbox" id="optLeft"></div>
-    <div class="row"><label for="optHoliday">Christmas look</label><select id="optHoliday"><option value="auto">December only</option><option value="on">Always on</option><option value="off">Off</option></select></div>
+    <div class="row"><label for="optHoliday">Seasonal look</label><select id="optHoliday"><option value="auto">By the calendar</option><option value="xmas">Christmas</option><option value="halloween">Halloween</option><option value="valentine">Valentine's</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="off">Off</option></select></div>
     <div class="row"><label for="optSleepy">Play-time reminder</label>
       <select id="optSleepy" style="font:inherit;padding:6px 10px;border-radius:12px;border:3px solid #5a3a33;background:#fff"><option value="0">Off</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option></select></div>
     <h3>Back up progress</h3>
@@ -153,8 +157,21 @@ let save = loadSave();
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 const S = () => save.settings;
 // Christmas café: on by itself in December (parents can switch it on or off in the parent area)
-const xmas = () => S().holiday === 'on' || (S().holiday !== 'off' && new Date().getMonth() === 11);
-const relaxed = () => (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE();
+// Seasonal looks: Christmas (December), Halloween (October), Valentine's (Feb 1-14), spring (Mar 20 - May), summer (Jun 21 - Aug).
+// Parents can pick one, or switch them off, in the parent area. 'on' is the old "Christmas always" setting.
+const SEASONS = ['xmas', 'halloween', 'valentine', 'spring', 'summer'];
+let seasonMemo = { t: -1, v: null };
+function season() {
+  const h = S().holiday || 'auto'; if (h === 'off') return null; if (h === 'on') return 'xmas'; if (SEASONS.includes(h)) return h;
+  const tk = h + ((performance.now() / 5000) | 0); if (seasonMemo.t === tk) return seasonMemo.v; // the date is checked every few seconds, not every draw
+  const d = new Date(), m = d.getMonth(), day = d.getDate();
+  const v = m === 11 ? 'xmas' : m === 9 ? 'halloween' : m === 1 && day <= 14 ? 'valentine' : (m === 2 && day >= 20) || m === 3 || m === 4 ? 'spring' : (m === 5 && day >= 21) || m === 6 || m === 7 ? 'summer' : null;
+  seasonMemo = { t: tk, v }; return v;
+}
+const xmas = () => season() === 'xmas';
+// Kids mode: a per-chef switch (parent area) for the littlest chefs: a simple title, the Free Kitchen, Team Cook, spoken hints
+const isKids = () => !!(PROF.list[PROF.cur] || {}).kids;
+const relaxed = () => (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
 // Difficulty: Relaxed (no timers) for little kids, then Easy / Normal / Hard (1-3 chili peppers) for grown-ups who want a challenge.
 // pat = patience, gap = time between customers, items = order size change, more = extra customers, burn = seconds before food burns,
 // coin = coin bonus (goals scale with it too), tops = extra chance of each topping, maxTops = most toppings on one dish
@@ -162,8 +179,8 @@ const DIFFS = {
   easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 1,    tops: -0.08, maxTops: 2 },
   normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 1,    tops: 0,     maxTops: 3 },
   hard:   { pat: 0.78, gap: 0.8,  items: 1,  more: 2, burn: 5,  coin: 1.25, tops: 0.14,  maxTops: 4 } };
-const D = () => DIFFS[save.mode] || DIFFS.normal;
-const BURN = () => D().burn;
+const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[save.mode] || DIFFS.normal); // battles are always Normal, so it's fair
+const BURN = () => D().burn * ((typeof P !== 'undefined' && P && P.burnK) || 1);
 // Free Kitchen: the toddler sandbox (no customers to please, no timers, no coins)
 const FREE = () => typeof P !== 'undefined' && !!P && !!P.free;
 
@@ -331,7 +348,7 @@ window.addEventListener('resize', resize); window.addEventListener('orientationc
 /* =====================================================================
    4. JUICE: particles, pop-up numbers, tap ripples, delayed actions, hints
    ===================================================================== */
-const parts = [], rings = [], timers = [], popups = [];
+let parts = [], rings = [], timers = [], popups = []; // let: a battle swaps these per kitchen
 function later(sec, fn) { timers.push({ t: sec, fn }); }
 function burst(x, y, n, o = {}) {
   const rm = S().reduceMotion, cap = rm ? 80 : 260, k = rm ? Math.ceil(n / 2) : n;
@@ -677,7 +694,7 @@ function drawCritter(c, x, y, r, sq = 1) {
   gloss(-r * 0.4, -r * 0.5, r * 0.24, r * 0.12, 0.5);
   drawFace(0, -r * 0.08, r, c.mood, c.blink, { ...face, look });
   // accessories make every visitor a little different
-  const acc = c.kind === 'frog' && ['glasses', 'beanie', 'santa', 'shades', 'chefhat', 'phones'].includes(c.acc) ? 'none' : c.acc; // a frog's eyes sit on top of its head
+  const acc = c.kind === 'frog' && ['glasses', 'beanie', 'santa', 'shades', 'chefhat', 'phones', 'witch', 'hearts', 'flowercrown', 'sunhat'].includes(c.acc) ? 'none' : c.acc; // a frog's eyes sit on top of its head
   if (acc === 'bow') { ctx.save(); ctx.translate(r * 0.55, -r * 0.62); ctx.rotate(0.3); ell(-12, 0, 13, 9, '#ff5a8a', 3, '#9a1a4a'); ell(12, 0, 13, 9, '#ff5a8a', 3, '#9a1a4a'); circ(0, 0, 6, '#ff8fb0', 3, '#9a1a4a'); ctx.restore(); }
   else if (acc === 'glasses') { for (const sg of [-1, 1]) circ(sg * r * 0.3, -r * 0.14, r * 0.2, 'rgba(255,255,255,.15)', 3.5, '#3a3a5a'); line(-r * 0.1, -r * 0.16, r * 0.1, -r * 0.16, 3.5, '#3a3a5a'); }
   else if (acc === 'beanie') { ctx.beginPath(); ctx.arc(0, -r * 0.58, r * 0.62, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); fs(glow(0, -r * 0.8, r * 0.6, '#6fb4ff'), 4, '#2a5a9a'); rr(-r * 0.62, -r * 0.66, r * 1.24, r * 0.18, r * 0.09); fs('#4f94e0', 3.5, '#2a5a9a'); circ(0, -r * 1.22, r * 0.12, '#ffffff', 3, '#2a5a9a'); }
@@ -687,6 +704,7 @@ function drawCritter(c, x, y, r, sq = 1) {
   else if (acc === 'phones') { ctx.beginPath(); ctx.arc(0, -r * 0.2, r * 0.86, Math.PI * 1.1, Math.PI * 1.9); ctx.lineWidth = r * 0.1; ctx.strokeStyle = '#5a6ad8'; ctx.lineCap = 'round'; ctx.stroke(); for (const sg of [-1, 1]) { rr(sg * r * 0.86 - r * 0.13, -r * 0.42, r * 0.26, r * 0.38, r * 0.1); fs(glow(sg * r * 0.86, -r * 0.3, r * 0.2, '#7a8af0'), 3, '#2a3a9a'); } }
   else if (acc === 'flower') { ctx.save(); ctx.translate(-r * 0.6, -r * 0.62); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; circ(Math.cos(a) * 8, Math.sin(a) * 8, 7, '#ffd34d', 2.5, '#a8800a'); } circ(0, 0, 5, '#ff7a3a', 2, '#a84a0a'); ctx.restore(); }
   else if (acc === 'santa') { ctx.save(); ctx.translate(0, -r * 0.7); ctx.beginPath(); ctx.moveTo(-r * 0.55, 0); ctx.quadraticCurveTo(-r * 0.1, -r * 0.75, r * 0.45, -r * 0.62); ctx.quadraticCurveTo(r * 0.35, -r * 0.3, r * 0.55, 0); ctx.closePath(); fs(glow(0, -r * 0.3, r * 0.6, '#ff3a4a'), 3.5, '#8a1428'); rr(-r * 0.62, -r * 0.08, r * 1.24, r * 0.22, r * 0.11); fs('#ffffff', 3, '#b8c4d0'); circ(r * 0.5, -r * 0.62, r * 0.13, '#ffffff', 3, '#b8c4d0'); ctx.restore(); }
+  else if (acc && acc !== 'none') seasonAcc(acc, r);
   // a food critic wears a beret and a monocle
   if (c.critic) { const fr = c.kind === 'frog'; ctx.save(); ctx.translate(-r * 0.1, fr ? -r * 1.12 : -r * 0.8); ctx.rotate(-0.25); ell(0, 0, r * 0.58, r * 0.2, glow(0, -4, r * 0.5, '#7a3a8a'), 3, '#3a1a4a'); circ(0, -r * 0.18, r * 0.06, '#7a3a8a', 2.5, '#3a1a4a'); ctx.restore();
     if (!fr) circ(r * 0.3, -r * 0.12, r * 0.2, 'rgba(255,255,255,.18)', 3.5, '#c8a040'); if (!fr) { ctx.beginPath(); ctx.moveTo(r * 0.48, -r * 0.04); ctx.quadraticCurveTo(r * 0.62, r * 0.3, r * 0.46, r * 0.5); ctx.lineWidth = 2; ctx.strokeStyle = '#c8a040'; ctx.stroke(); } }
@@ -748,9 +766,11 @@ function mapIcon(x, y, s) {
 }
 
 /* ---------- café backgrounds (cached once per screen size) ---------- */
+let BGC = null; // a battle kitchen brings its own background cache (it draws into its own half-screen canvas)
 function bgLayer(key, draw) {
-  let c = bgCache.get(key);
-  if (!c) { c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); withCtx(g, draw); bgCache.set(key, c); }
+  const cache = BGC || bgCache, cw = ctx.canvas.width, ch = ctx.canvas.height;
+  let c = cache.get(key);
+  if (!c || c.width !== cw || c.height !== ch) { c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); withCtx(g, draw); cache.set(key, c); }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
 }
 function fillView(c) { ctx.fillStyle = c; ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, VY1 - VY0 + 4); }
@@ -1150,7 +1170,7 @@ function award(id) {
 function drawStickerToast(dt) {
   const q = stickerToasts[0]; if (!q) return;
   // during a level, new stickers wait for the end-of-level card so they never cover the orders
-  if (screenName === 'play' && P && !P.free && !P.result) return;
+  if (screenName === 'battle' || (screenName === 'play' && P && !P.free && !P.result && !P.team)) return;
   if (screenName === 'play' && P && P.result && P.result.t < 1.2) return;
   q.t += dt; if (q.t > 2.6) { stickerToasts.shift(); return; }
   const k = q.t < 0.35 ? easeOutBack(q.t / 0.35) : q.t > 2.2 ? 1 - (q.t - 2.2) / 0.4 : 1, y = (screenName === 'play' && P && P.result ? 62 : 92) + (1 - Math.min(1, k)) * -140;
@@ -1176,7 +1196,7 @@ function onFed(c, it, fancy) {
   stickerServed(it); award('meet_' + c.kind); if (typeof stickersFreeFed === 'function') stickersFreeFed();
   if (it.t === 'raw') award('silly');
   if (it.t === 'cup' && it.tf && new Set(it.tf).size >= 3) award('rainbow');
-  if (xmas()) award('snow');
+  seasonSticker();
 }
 
 // a little chili pepper (difficulty badges). s = size scale, col = body colour
@@ -1321,7 +1341,7 @@ function spawnCustomer() {
   const slot = pick(free), L = CL(), spec = P.queue[P.spawned++], fromLeft = L.spots[slot].x < 500;
   const c = { ...spec, items: spec.items.map(it => ({ ...it, done: false, pending: false })), slot, arr: P.arrN++, x: fromLeft ? -160 : 1160, y: L.spots[slot].y,
     state: 'enter', t: 0, patMax: P.sp.patience * (1 + 0.25 * save.up.patience + 0.05 * decorCount()), mood: 'idle', blink: 0, blinkT: rnd(1, 3), sq: new Spring(1), hop: 1, r: 64, sx: fromLeft ? -160 : 1160 };
-  if (xmas() && !c.vip && (c.arr % 3 !== 2)) c.acc = 'santa';
+  { const sa = seasonAccOf(); if (sa && !c.vip && (c.arr % 3 !== 2)) c.acc = sa; }
   if (c.critic) c.patMax *= 0.85;
   c.pat = c.patMax; P.slots[slot] = c; sfx.bell(); if (c.critic) later(0.5, () => { sfx.star(); popup(c.x, c.y + 24, 'Food critic!', '#c3a2f2', 30); }); else if (c.twin) later(0.5, () => popup(c.x, c.y + 24, 'Twins!', '#7fd6c2', 30)); if (c.vip) { later(0.5, () => { sfx.star(); popup(c.x, c.y + 24, 'Star guest!', '#ffd23d', 30); }); } return true;
 }
@@ -1623,7 +1643,7 @@ function spawnFreeCritter(slot) {
   const L = CL(), kd = pick(KINDS), fromLeft = L.spots[slot].x < 500;
   const c = { kind: kd.kind, col: pick(kd.cols), acc: pick(ACCS), items: [], free: true, fed: 0, slot, arr: P.arrN++, x: fromLeft ? -160 : 1160, y: L.spots[slot].y,
     state: 'enter', t: 0, patMax: 999, pat: 999, mood: 'idle', blink: 0, blinkT: rnd(1, 3), sq: new Spring(1), hop: 1, r: 64, sx: fromLeft ? -160 : 1160 };
-  if (xmas() && Math.random() < 0.6) c.acc = 'santa';
+  { const sa = seasonAccOf(); if (sa && Math.random() < 0.6) c.acc = sa; }
   P.slots[slot] = c; sfx.bell();
 }
 function updateFree(dt) {
@@ -1689,7 +1709,7 @@ function hintRing() {
   let best = null, bd = 1e9;
   for (const t of screens.play.targets()) { const dd = dist(sg.x, sg.y, t.x, t.y); if (dd < bd) { bd = dd; best = t; } }
   if (!best || bd > 120) return sg;
-  return { x: best.x, y: best.y, r: Math.max(46, Math.min(110, Math.max(best.w, best.h) * 0.56)) };
+  return { x: best.x, y: best.y, r: Math.max(46, Math.min(110, Math.max(best.w, best.h) * 0.56)), id: best.id };
 }
 
 /* =====================================================================
@@ -2397,6 +2417,7 @@ function chalTopUp() {
 }
 function chalServed() { P.sp.patience = Math.max(P.chal.pat0 * 0.55, P.sp.patience * 0.975); P.sp.gap = Math.max(3.2, P.sp.gap * 0.97); }
 function chalUpdate() {
+  if (P.battle) { chalTopUp(); return; } // battle hearts are counted by the battle itself
   P.chal.lives = Math.max(0, 3 - P.lost);
   chalTopUp();
   if (!P.ended && P.lost >= 3) { P.ended = true; later(0.9, finishLevel); }
@@ -2502,7 +2523,7 @@ function stickersFreeFed() {
 }
 
 // which shop's music to play: the shop being played, or the one picked on the map
-function musicShop() { if (screenName === 'play' && P && P.shop) return P.shop; if (screenName === 'map') return curShop; return 'bakery'; }
+function musicShop() { if (screenName === 'battle' && BATTLE.on) return BATTLE.shop; if (screenName === 'play' && P && P.shop) return P.shop; if (screenName === 'map') return curShop; return 'bakery'; }
 
 /* ---------- sticker book, page 3: Burger Bar and new friends ---------- */
 STICKERS.push(
@@ -2578,9 +2599,9 @@ screens.title = {
     // critters stroll along the sidewalk now and then
     if (!S().reduceMotion) { this.walkT = (this.walkT ?? 1.5) - dt; if (this.walkT <= 0 && this.walkers.length < 3) { const kd = pick(KINDS), d = Math.random() < 0.5 ? 1 : -1; this.walkers.push({ kind: kd.kind, col: pick(kd.cols), acc: pick(ACCS), mood: 'happy', blink: 0, arr: (Math.random() * 99) | 0, x: d > 0 ? VX0 - 40 : VX1 + 40, d, sp: rnd(55, 85) }); this.walkT = rnd(3, 6); }
       this.walkers.forEach(w => (w.x += w.d * w.sp * dt)); this.walkers = this.walkers.filter(w => w.x > VX0 - 60 && w.x < VX1 + 60); }
-    bS('play').update(dt); bS('free').update(dt); chef.blink = Math.sin(T * 0.9) > 0.97 ? 1 : 0; if (Math.random() < dt * 1.5) burst(rnd(200, 800), VY1 + 15, 1, { shape: 'confetti', colors: CONFETTI, speed: 40, g: -60, size: 10, life: 4, drag: 0.995 }); },
+    ['play', 'free', 'duo', 'team'].forEach(id => bS(id).update(dt)); this.walkers.forEach(w => { if (w.hopT > 0) w.hopT -= dt; }); chef.blink = Math.sin(T * 0.9) > 0.97 ? 1 : 0; if (Math.random() < dt * 1.5) burst(rnd(200, 800), VY1 + 15, 1, { shape: 'confetti', colors: CONFETTI, speed: 40, g: -60, size: 10, life: 4, drag: 0.995 }); },
   draw() {
-    bgLayer('title' + cafeTier() + (xmas() ? 'x' : ''), () => {
+    bgLayer('title' + cafeTier() + (season() || ''), () => {
       ctx.fillStyle = vgrad(VY0, 560, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 570 - VY0);
       [[140, 90, 1], [860, 70, 1.2], [700, 150, 0.8]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); });
       // sidewalk
@@ -2588,7 +2609,7 @@ screens.title = {
       for (let x = Math.floor(VX0 / 90) * 90; x < VX1; x += 90) line(x, 494, x - 40, VY1, 2, 'rgba(255,255,255,.35)');
       line(VX0, 488, VX1, 488, 4, '#9a90a4');
       drawStorefront(cafeTier());
-      if (xmas()) { drawStorefrontSnow(); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(VX0 - 2, 486, VX1 - VX0 + 4, 12); }
+      if (xmas()) { drawStorefrontSnow(); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(VX0 - 2, 486, VX1 - VX0 + 4, 12); } else drawSeasonFront();
     });
     // sign
     const bob = S().reduceMotion ? 0 : Math.sin(T * 1.5) * 4;
@@ -2600,15 +2621,13 @@ screens.title = {
     const cy = 401 + (S().reduceMotion ? 0 : Math.abs(Math.sin(T * 2.2)) * -8);
     drawCritter(chef, 682, cy - 32, 32); ctx.beginPath(); ctx.ellipse(682, cy - 82, 26, 13, 0, 0, TAU); fs('#ffffff', 3.5, '#9aa8b4'); rr(663, cy - 79, 38, 16, 5); fs('#ffffff', 3.5, '#9aa8b4');
     ctx.restore();
-    this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 6; ell(w.x, 524, 18, 5, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, 500 - hop, 22); });
-    if (xmas()) drawSnow(VX0, VY0, VX1 - VX0, VY1 - VY0, 60, 3.2);
-    const k = bS('play').v * (1 + (S().reduceMotion ? 0 : Math.sin(T * 3) * 0.03));
-    ctx.save(); ctx.translate(372, 556); ctx.scale(k, k); button(0, 0, 230, 100, '#4fcf7a'); playIcon(-52, -4, 40); txt('Play', 28, -4, 46, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore();
-    const fk = bS('free').v; ctx.save(); ctx.translate(632, 556); ctx.scale(fk, fk); button(0, 0, 270, 100, '#ff8fb3'); drawCupcake({ frost: 'straw', tf: ['vanilla', 'straw', 'choc'], spr: true, state: 'baked' }, -94, 10, 0.4); txt('Free', 16, -20, 32, '#ffffff', 'center', 700, true, '#9a3a5a'); txt('Kitchen', 16, 14, 32, '#ffffff', 'center', 700, true, '#9a3a5a'); ctx.restore();
+    this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 6 + (w.hopT > 0 ? Math.sin(w.hopT / 0.5 * Math.PI) * 40 : 0); ell(w.x, 524, 18, 5, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, 500 - hop, 22); });
+    drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 60, 3.2);
+    drawTitleButtons();
     drawParts();
   },
-  down(p) { if (inBox(p.s, 372, 556, 244, 112)) { pressBtn('play'); later(0.15, () => { townFree = false; go('town'); }); return true; } if (inBox(p.s, 632, 556, 284, 112)) { pressBtn('free'); later(0.15, () => { townFree = true; go('town'); }); return true; } return false; },
-  hint() { showHint({ type: 'tap', x: 372, y: 556 }); }
+  down(p) { return titleTap(p); },
+  hint() { const b = titleButtons()[0]; showHint({ type: 'tap', x: b.x, y: 556 }); }
 };
 
 /* ---------- level map ---------- */
@@ -2619,7 +2638,7 @@ const unlocked = (i, shop = curShop) => i === 0 || (levelsOf(shop)[i - 1] || 0) 
 screens.map = {
   enter() { Snd.setMood('menu'); },
   update(dt) { for (let i = 0; i < LEVEL_N; i++) bS('n' + i).update(dt); DIFF_UI.forEach(d => bS(d[0]).update(dt)); bS('menuR').update(dt); },
-  draw() { drawMapBg(true); if (xmas()) drawSnow(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6); this.drawFg(); },
+  draw() { drawMapBg(true); drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6); this.drawFg(); },
   _bg() {
     // each shop's map takes the colours of that shop's walls
     const mc = curShop === 'bakery' ? ['#ffe3d3', '#ffd9c6'] : [SHOPS[curShop].pal.wall[0], SHOPS[curShop].pal.wall[1]];
@@ -2799,7 +2818,7 @@ screens.town = {
       ctx.fillStyle = vgrad(440, VY1, '#c9c2cf', '#a9a0b0'); ctx.fillRect(VX0 - 2, 440, VX1 - VX0 + 4, VY1 - 440 + 2); line(VX0, 442, VX1, 442, 4, '#9a90a4');
       for (let x = Math.floor(VX0 / 90) * 90; x < VX1; x += 90) line(x, 450, x - 40, VY1, 2, 'rgba(255,255,255,.35)');
     });
-    if (xmas()) drawSnow(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6);
+    drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6);
     if (townFree) { rr(330, 66, 340, 58, 29); fs('#fff8ee', 4, '#c98b6a'); heartPath(380, 98, 14); fs('#ff7aa0', 2.5, '#9a1a3a'); txt('Free Kitchen', 515, 96, 32, '#ff5a7a', 'center', 700); }
     else { rr(232, 66, 170, 58, 29); fs('#ffffff', 4, '#c98b6a'); coinIcon(268, 95, 19); txt(String(save.coins), 336, 96, 32, INK, 'center', 700);
       rr(430, 66, 340, 58, 29); fs('#fff8ee', 4, '#c98b6a'); txt('Food Street', 600, 96, 32, '#ff5a7a', 'center', 700); drawRankBadge(170); }
@@ -2901,7 +2920,7 @@ screens.play = {
   draw() {
     if (!P) return;
     const L = CL();
-    drawWallBg(); if (xmas()) { ctx.save(); rr(392, 60, 216, 150, 18); ctx.clip(); drawSnow(392, 60, 216, 150, 26, 2.4); ctx.restore(); } drawLamps(); drawDecor();
+    drawWallBg(); if (season()) { ctx.save(); rr(392, 60, 216, 150, 18); ctx.clip(); drawSeasonFx(392, 60, 216, 150, 26, 2.4); ctx.restore(); } drawSeasonSill(); drawLamps(); drawDecor();
     for (const c of P.slots) if (c) { const hop = c.hop < 1 ? -Math.sin(c.hop * Math.PI) * 22 : 0, bob = S().reduceMotion ? 0 : Math.sin(T * 2 + c.arr) * 2; drawCritter(c, c.x, c.y + hop + bob, c.r, c.sq.v); if (c.twin) drawCritter({ ...c, acc: 'none', vip: false, arr: c.arr + 7 }, c.x + c.r * 0.92, c.y + c.r * 0.46 + hop * 0.7 - bob, c.r * 0.55, c.sq.v); if (c.state === 'eat') drawEating(c); }
     drawFrontBg();
     // paws on the counter (lifted to the mouth while eating)
@@ -3026,7 +3045,7 @@ screens.play = {
     sfx.no(); if (d.src === 'tray') stS('tray' + d.i).kick(3); else stS(d.src).kick(3);
   },
   hint() { if (!P) return; if (P.intro) { showHint({ type: 'tap', x: 500, y: 466 }); return; } if (P.result) { const b = resultButtons(); const n = b[b.length - 1]; showHint({ type: 'tap', x: n.x, y: n.y }); return; }
-    P.hintT = 4; const sg = hintRing(); if (sg) showHint({ type: 'tap', x: sg.x, y: sg.y + sg.r * 0.2, dur: 3 }); else { popup(500, 300, 'All good, keep going!', '#ffffff', 30); P.hintT = 0; } }
+    P.hintT = 4; const sg = hintRing(); if (sg) { showHint({ type: 'tap', x: sg.x, y: sg.y + sg.r * 0.2, dur: 3 }); sayHint(sg); } else { popup(500, 300, 'All good, keep going!', '#ffffff', 30); P.hintT = 0; } }
 };
 // a served customer munches the first thing they ordered
 function drawEating(c) {
@@ -3060,6 +3079,7 @@ function drawBubble(c) {
   ctx.restore();
 }
 function drawPlayHud() {
+  if (P.battle) return; if (P.team) return drawTeamHud();
   if (P.chal) return drawChalHud();
   if (P.free) { // Free Kitchen: just a friendly label and a count of treats shared
     rr(358, 10, 284, 54, 27); fs('rgba(255,255,255,.95)', 4, '#c9a896'); txt('Free Kitchen', 470, 38, 26, '#ff5a7a', 'center', 700);
@@ -3136,6 +3156,7 @@ function drawRecipeStrip(kind, cx, y) {
   if (kind === 'cup') { const bx = cx - 150, by = y + 82; circ(bx, by, 14, glow(bx, by, 14, '#7fd6c2'), 2.5, '#2c6f62'); circ(bx, by - 3, 6, '#fff6c8', 2); rr(bx - 3.5, by + 3, 7, 5, 2); fs('#ffffff', 2); txt('Stuck? Tap the light bulb for a hint', cx + 14, by, 18, '#8a5a4a', 'center', 600); }
 }
 function finishLevel() {
+  if (P.team) return finishTeam();
   if (P.chal) return finishChallenge();
   const rush = !relaxed();
   let stars = 3; if (rush) stars = P.goals.filter(g => P.coins >= g).length;
@@ -3144,17 +3165,18 @@ function finishLevel() {
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
   stickersAfterLevel(stars);
   save.coins += P.coins; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; persist();
-  if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (xmas() && P.served > 0) award('snow');
+  if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up
   const nextShop = SHOP_LIST.find((id, i) => !save.open[id] && (i === 0 || save.open[SHOP_LIST[i - 1]]));
   const unlock = stars > 0 && !prev && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!' : stars > 0 && !prev && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' : nextShop && save.coins >= SHOP_COST[nextShop] ? `You can open ${SHOP_NAME(nextShop)}!` : null;
   P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock };
   stickersExpert();
   if (stars > 0) { sfx.fanfare(); burst(500, 100, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); } else sfx.aww();
+  if (stars === 3) celebrate3();
 }
 function resultButtons() {
   const a = [{ id: 'map', c: '#c3a2f2' }, { id: 'retry', c: '#ffc23d' }];
-  if (P.chal) { a.forEach((b, i) => { b.x = 500 + (i - 0.5) * 140; b.y = 476; }); return a; }
+  if (P.chal || P.team) { a.forEach((b, i) => { b.x = 500 + (i - 0.5) * 140; b.y = 476; }); return a; }
   if (P.lvl < LEVEL_N - 1 && unlocked(P.lvl + 1, P.shop || 'bakery')) a.push({ id: 'next', c: '#4fcf7a' });
   if (anyAffordable()) a.splice(1, 0, { id: 'shop', c: '#ff9ab5' });
   a.forEach((b, i) => { b.x = 500 + (i - (a.length - 1) / 2) * 140; b.y = 466; });
@@ -3164,7 +3186,7 @@ function drawResult() {
   const r = P.result; dim(); const k = easeOutBack(Math.min(1, r.t * 3));
   ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
   drawCard(600, 420);
-  if (r.chal) { drawChalResult(); resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, 112, 92, b.c); if (b.id === 'map') mapIcon(0, -4, 44); else retryIcon(0, -4, 44); ctx.restore(); }); ctx.restore(); return; }
+  if (r.chal || r.team) { if (r.team) drawTeamResult(); else drawChalResult(); resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, 112, 92, b.c); if (b.id === 'map') mapIcon(0, -4, 44); else retryIcon(0, -4, 44); ctx.restore(); }); ctx.restore(); return; }
   txt(r.stars > 0 ? (r.stars === 3 ? 'Perfect day!' : 'Day complete!') : 'So close!', 500, 158, 46, r.stars > 0 ? '#ff5a7a' : '#8a6a5e', 'center', 700, true, '#8a3a2e');
   for (let i = 0; i < 3; i++) {
     const on = i < r.stars && r.t > 0.45 + i * 0.35, sk = on ? easeOutBack(Math.min(1, (r.t - 0.45 - i * 0.35) * 4)) : 1;
@@ -3182,7 +3204,7 @@ function resultDown(p) {
   if (P.result.t < 0.5) return true;
   for (const b of resultButtons()) if (inBox(p.s, b.x, b.y, 124, 104)) {
     stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).kick(-5); sfx.pop(1.1); buzz();
-    later(0.15, () => { if (b.id === 'map') { go(P.chal ? 'town' : 'map'); } else if (b.id === 'retry' && P.chal) { startChallenge(P.chal.shop); } else if (b.id === 'shop') { shopTab = [2, 0, 1].find(k => UPS.some(u => u.tab === k && canBuy(u))) ?? 0; go('shop'); } else if (b.id === 'retry') { startAny(P.shop || 'bakery', P.lvl); Snd.setMood(relaxed() ? 'calm' : 'rush'); } else { startAny(P.shop || 'bakery', P.lvl + 1); } });
+    later(0.15, () => { if (b.id === 'map') { go(P.team ? 'duo' : P.chal ? 'town' : 'map'); } else if (b.id === 'retry' && P.team) { startTeam(P.team.shop, P.team.size); } else if (b.id === 'retry' && P.chal) { startChallenge(P.chal.shop); } else if (b.id === 'shop') { shopTab = [2, 0, 1].find(k => UPS.some(u => u.tab === k && canBuy(u))) ?? 0; go('shop'); } else if (b.id === 'retry') { startAny(P.shop || 'bakery', P.lvl); Snd.setMood(relaxed() ? 'calm' : 'rush'); } else { startAny(P.shop || 'bakery', P.lvl + 1); } });
     return true;
   }
   return true;
@@ -3213,7 +3235,8 @@ function hudButtons() {
   if (screenName === 'map') return [{ id: 'street', x: Lx, y: Ty, w: B, h: B, tap: () => go('town') }, { id: 'book', x: Rx - B - 12, y: Ty, w: B, h: B, tap: () => go('book') }, { id: 'shop', x: Rx, y: Ty, w: B, h: B, tap: () => go('shop') }];
   if (screenName === 'book') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(backTo) }];
   if (screenName === 'shop') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(backTo) }];
-  if (screenName === 'play' && P && P.free) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
+  if (screenName === 'duo') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { if (duoPick && !isKids()) duoPick = null; else go('title'); } }];
+  if (screenName === 'play' && P && (P.free || P.team)) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
   if (screenName === 'play' && P && !P.intro && !P.result && !P.paused) return [{ id: 'pause', x: Lx, y: Ty, w: B, h: B, tap: () => { P.paused = true; } }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
   return [];
 }
@@ -3489,17 +3512,17 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.23', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.24', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
-  ['Burger Bar', 'A 5th shop on Food Street', (x, y) => { const sv = P; P = { g: SHOPS.burger }; SHOPS.burger.draw({ k: 'g', cooked: true, choice: 'patty', tops: ['bcheese', 'lettuce'] }, x, y + 22, 0.5); P = sv; }],
-  ['Expert levels', 'Levels 16-20 in every shop', (x, y) => { starPath(x, y, 22, 5, 0.5); fs(glow(x, y, 22, '#c3a2f2'), 3, '#4a2a8a'); }],
-  ['Pick a challenge', 'Relaxed, Easy, Normal or Hard', (x, y) => { [-1, 0, 1].forEach(k => drawChili(x + k * 15, y, 0.75)); }],
-  ['Chef Challenge', 'Endless mode after level 5', (x, y) => trophyIcon(x, y, 0.85)],
-  ['Who’s cooking?', 'Up to 4 chefs, own saves each', (x, y) => { drawCritter({ kind: PROF.list[0].kind, col: PROF.list[0].col, acc: 'chefhat', mood: 'happy', blink: 0 }, x, y + 4, 22); }],
-  ['Sides & desserts', 'Makeovers and a Menu book', (x, y) => drawSide('donut', x, y, 0.8)]
+  ['Kitchen Clash', 'Battle a friend on one iPad', (x, y) => { trophyIcon(x, y, 0.85); }],
+  ['Team Cook', 'Two cooks, one kitchen', (x, y) => { drawCritter({ kind: 'bunny', col: '#fff3f6', acc: 'none', mood: 'happy', blink: 0 }, x - 11, y + 4, 15); drawCritter({ kind: 'bear', col: '#c98a5a', acc: 'none', mood: 'happy', blink: 0, arr: 2 }, x + 12, y + 6, 15); }],
+  ['Kids mode', 'Giant buttons for little ones', (x, y) => { drawCupcake({ frost: 'straw', spr: true, state: 'baked' }, x, y + 16, 0.36); }],
+  ['Spoken hints', 'The hint reads itself out', (x, y) => { ctx.save(); ctx.translate(x - 6, y); rr(-14, -9, 12, 18, 3); fs('#ffffff', 3); ctx.beginPath(); ctx.moveTo(-2, -9); ctx.lineTo(10, -18); ctx.lineTo(10, 18); ctx.lineTo(-2, 9); ctx.closePath(); fs('#ffffff', 3); [16, 24].forEach(r => { ctx.beginPath(); ctx.arc(8, 0, r, -0.6, 0.6); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }); ctx.restore(); }],
+  ['Seasonal looks', 'Halloween, hearts, spring, summer', (x, y) => seasonThing('halloween', x, y + 22, 0.62)],
+  ['6 new stickers', 'Battles, teams, seasons', (x, y) => { starPath(x, y, 22, 5, 0.5); fs(glow(x, y, 22, '#ffd23d'), 3, '#9a6a0a'); }]
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = easeOutBack(Math.min(1, wnT * 3));
@@ -3517,6 +3540,622 @@ function drawWhatsNew() {
   screens.title.draw = function () { tDraw.call(this); if (wnShow) drawWhatsNew(); };
   screens.title.down = function (p) { if (wnShow) { if (inBox(p.s, 500, 510, 280, 90) || wnT > 1.5) { wnShow = false; sfx.pop(1.2); try { localStorage.setItem(WN_KEY, WN_VER); } catch (e) {} } return true; } return tDown.call(this, p); };
 }
+
+/* =====================================================================
+   KIDS MODE, SPOKEN HINTS AND SEASONAL LOOKS (v0.24)
+   ===================================================================== */
+
+/* ---------- spoken hints: the phone's own offline voice reads the hint out loud ----------
+   Only voices that live on the device are used (no network). On by default in Kids mode;
+   parents can switch it to Always or Off. */
+const Voice = (() => {
+  const ok = typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
+  let voice = null, unlocked = false, lastT = -9, lastTxt = '';
+  function pickVoice() {
+    if (!ok) return; let vs = []; try { vs = speechSynthesis.getVoices() || []; } catch (e) {}
+    vs = vs.filter(v => /^en/i.test(v.lang) && v.localService !== false);
+    voice = vs.find(v => /Samantha|Karen|Moira|Tessa|Fiona|Victoria|Nicky|Allison|Ava/i.test(v.name)) || vs.find(v => /en[-_](US|CA)/i.test(v.lang)) || vs[0] || null;
+  }
+  if (ok) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+  const mode = () => S().voice || 'kids';
+  const on = () => ok && S().sfx > 0 && (mode() === 'on' || (mode() === 'kids' && isKids()));
+  function say(t) {
+    if (!on() || !t) return; if (!voice) pickVoice(); if (!voice) return;
+    if (t === lastTxt && T - lastT < 3) return; lastTxt = t; lastT = T;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = voice; u.lang = voice.lang; u.rate = 0.92; u.pitch = 1.2; u.volume = clamp(S().sfx + 0.15, 0, 1); speechSynthesis.speak(u); } catch (e) {}
+  }
+  // iOS only lets a page talk after a tap: speak a silent word on the first tap
+  function unlock() { if (!ok || unlocked) return; unlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
+  function stop() { try { if (ok) speechSynthesis.cancel(); } catch (e) {} }
+  return { say, unlock, on, stop };
+})();
+cv.addEventListener('pointerdown', () => Voice.unlock(), { passive: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) Voice.stop(); });
+
+// what to say for each kind of hint (the hint ring points at a tap target)
+function hintWords(id) {
+  if (!id || !P) return null;
+  const g = P.g, n = s => s.toLowerCase();
+  if (id.startsWith('ing')) return { flour: 'Add the flour!', egg: 'Add an egg!', sugar: 'Add the sugar!', milk: 'Add the milk!', chips: 'Add chocolate chips!' }[id.slice(3)] || null;
+  if (id === 'bowl') return P.bowl && P.bowl.serv > 0 ? 'Tap the bowl to fill a cup!' : 'Tap the bowl to mix it up!';
+  if (id === 'oven') { const o = P.oven || []; if (o.some(q => q && q.st === 'burnt')) return 'Uh oh, it burned! Tap to throw it out.'; if (o.some(q => q && q.st === 'done')) return 'Ding! Tap to take it out.'; return g && g.cooker === 'pot' ? 'Tap the pot!' : g && g.cooker === 'grill' ? 'Tap the grill!' : 'Tap the oven!'; }
+  if (id.startsWith('tray')) { const q = P.trays[+id.slice(4)]; if (!g && q && typeof readyToBake === 'function' && readyToBake(q)) return 'Put it in the oven!'; return 'Tap it to give it to a friend!'; }
+  if (id.startsWith('disp')) return { straw: 'Add pink frosting!', choc: 'Add chocolate frosting!', vanilla: 'Add vanilla frosting!' }[id.slice(4)] || null;
+  if (id === 'spr') return 'Add sprinkles!';
+  if (id === 'cherry') return 'Add a cherry on top!';
+  if (id === 'juicer') return P.juicer && P.juicer.fill >= 1 ? 'The drink is ready! Tap it.' : 'Make a drink! Tap here.';
+  if (id === 'shelf') return 'Tap the drink to serve it!';
+  if (id === 'trash') return 'Throw it in the bin!';
+  if (id.startsWith('side')) { const c = P.cs && P.cs[+id.slice(4)]; return c ? `Tap the ${n(SIDES[c.id].name)}!` : null; }
+  if (id === 'gbase' && g) return `Start with the ${n(g.baseName)}!`;
+  if (id.startsWith('gch') && g) { const c = g.choices[+id.slice(3)]; return c ? `Add the ${n(c.name)}!` : null; }
+  if (id.startsWith('gtop') && g) { const t = g.tops[+id.slice(4)]; return t ? `Add ${n(t.name)}!` : null; }
+  return null;
+}
+function sayHint(sg) { if (sg) Voice.say(hintWords(sg.id)); }
+
+/* ---------- Kids mode ----------
+   A per-chef switch in the parent area. The title shows just two giant buttons (Free Kitchen and Team Cook),
+   hints come by themselves after a few quiet seconds (and are read out), and every tap in the kitchen
+   makes something happen. Grown-up chefs keep everything as it was. */
+let kidsHintT = 0;
+{ const pUpd = screens.play.update, pDown = screens.play.down;
+  screens.play.update = function (dt) {
+    pUpd.call(this, dt);
+    // little ones get the next step shown (and said) after 6 quiet seconds, then every 8 seconds
+    if (isKids() && P && !P.intro && !P.result && !P.paused && !hint && T - lastInteract > 6 && T - kidsHintT > 8 && !BATTLE.on) { kidsHintT = T; if (hintRing()) this.hint(); }
+  };
+  screens.play.down = function (p) {
+    const r = pDown.call(this, p); if (r) return r;
+    // Kids mode: a tap on nothing still makes a happy sparkle and a note
+    if (isKids() && P && !P.intro && !P.result && !P.paused) { burst(p.s.x, p.s.y, 10, { shape: pick(['star', 'heart']), colors: CONFETTI, speed: 260, g: 260, size: 13, life: 0.7 }); sfx.tap(rippleN++); return true; }
+    return false;
+  };
+}
+
+/* ---------- title screen: kids get two giant buttons, grown-ups get a third for 2 players ---------- */
+function titleButtons() {
+  if (isKids()) return [{ id: 'free', x: 350, w: 300, h: 112 }, { id: 'team', x: 670, w: 280, h: 112 }];
+  return [{ id: 'play', x: 252, w: 226, h: 100 }, { id: 'free', x: 500, w: 240, h: 100 }, { id: 'duo', x: 750, w: 236, h: 100 }];
+}
+function drawTitleButtons() {
+  const kids = isKids();
+  for (const b of titleButtons()) {
+    const sp = bS(b.id), k = sp.v * (b.id === titleButtons()[0].id && !S().reduceMotion ? 1 + Math.sin(T * 3) * 0.03 : 1);
+    ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k);
+    if (b.id === 'play') { button(0, 0, b.w, b.h, '#4fcf7a'); playIcon(-56, -4, 38); txt('Play', 26, -4, 44, '#ffffff', 'center', 700, true, '#1f7a3e'); }
+    else if (b.id === 'free') {
+      button(0, 0, b.w, b.h, kids ? '#4fcf7a' : '#ff8fb3'); const oc = kids ? '#1f7a3e' : '#9a3a5a';
+      drawCupcake({ frost: 'straw', tf: ['vanilla', 'straw', 'choc'], spr: true, state: 'baked' }, -b.w / 2 + 50, 12, kids ? 0.46 : 0.38);
+      if (kids) txt('Play!', 34, -4, 50, '#ffffff', 'center', 700, true, oc);
+      else { txt('Free', 22, -20, 30, '#ffffff', 'center', 700, true, oc); txt('Kitchen', 22, 14, 30, '#ffffff', 'center', 700, true, oc); }
+    } else {
+      const team = b.id === 'team'; button(0, 0, b.w, b.h, team ? '#ffb03a' : '#8fc3ff'); const oc = team ? '#9a5a0a' : '#2a5a9a';
+      // two little chefs side by side
+      drawCritter({ kind: 'bunny', col: '#fff3f6', acc: 'chefhat', mood: 'happy', blink: 0, arr: 1 }, -b.w / 2 + 40, 8, 19);
+      drawCritter({ kind: 'bear', col: '#c98a5a', acc: 'chefhat', mood: 'happy', blink: 0, arr: 2 }, -b.w / 2 + 76, 14, 19);
+      if (team) { txt('Team', 34, -20, 30, '#ffffff', 'center', 700, true, oc); txt('Cook', 34, 14, 30, '#ffffff', 'center', 700, true, oc); }
+      else { txt('2', 30, -20, 30, '#ffffff', 'center', 700, true, oc); txt('Players', 30, 14, 30, '#ffffff', 'center', 700, true, oc); }
+    }
+    ctx.restore();
+  }
+}
+function titleTap(p) {
+  for (const b of titleButtons()) if (inBox(p.s, b.x, 556, b.w + 8, b.h + 12)) {
+    pressBtn(b.id);
+    later(0.15, () => { if (b.id === 'play') { townFree = false; go('town'); } else if (b.id === 'free') { townFree = true; go('town'); } else if (b.id === 'team') { duoPick = 'team'; go('duo'); } else { duoPick = null; go('duo'); } });
+    return true;
+  }
+  // tap a critter strolling by: it hops and giggles
+  const w = screens.title.walkers.find(w => Math.abs(p.s.x - w.x) < 34 && p.s.y > 460 && p.s.y < 530);
+  if (w) { w.hopT = 0.5; sfx.giggle(1 + Math.random() * 0.3); burst(w.x, 470, 6, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 160, g: -60, size: 10, life: 0.7 }); return true; }
+  return false;
+}
+
+/* ---------- parent area: Kids mode, spoken hints, seasonal looks ---------- */
+{ const kidsBox = document.getElementById('optKids'), voiceSel = document.getElementById('optVoice'), hol = document.getElementById('optHoliday');
+  const fill = () => { kidsBox.checked = isKids(); voiceSel.value = S().voice || 'kids'; if (S().holiday === 'on') hol.value = 'xmas'; document.getElementById('kidsWho').textContent = 'chef ' + (PROF.cur + 1); };
+  const mo = new MutationObserver(() => { if (!parentEl.classList.contains('hidden')) fill(); });
+  mo.observe(parentEl, { attributes: true, attributeFilter: ['class'] });
+  document.getElementById('doneBtn').addEventListener('click', () => {
+    const pr = PROF.list[PROF.cur], was = !!pr.kids; pr.kids = kidsBox.checked; saveProfiles();
+    S().voice = voiceSel.value; persist(); spriteCache.clear(); bgCache.clear();
+    if (pr.kids !== was && screenName !== 'title') go('title');
+  });
+}
+
+/* =====================================================================
+   SEASONAL LOOKS: Halloween, Valentine's, spring and summer join Christmas.
+   Falling leaves / rising hearts / petals / bubbles, a hat for visitors,
+   decorations outside the shop and on the kitchen window sill.
+   ===================================================================== */
+function seasonAccOf() { return { xmas: 'santa', halloween: 'witch', valentine: 'hearts', spring: 'flowercrown', summer: 'sunhat' }[season()] || null; }
+// accessories drawn by drawCritter (r = critter radius, already translated to the critter's centre)
+function seasonAcc(acc, r) {
+  if (acc === 'witch') { ctx.save(); ctx.translate(r * 0.05, -r * 0.78); ctx.rotate(-0.12);
+    ell(0, 0, r * 0.78, r * 0.17, glow(0, -2, r * 0.7, '#8a5ad8'), 3.5, '#3a1a6a');
+    ctx.beginPath(); ctx.moveTo(-r * 0.4, -r * 0.04); ctx.quadraticCurveTo(-r * 0.1, -r * 0.6, r * 0.18, -r * 0.95); ctx.quadraticCurveTo(r * 0.1, -r * 0.5, r * 0.4, -r * 0.04); ctx.closePath(); fs(glow(0, -r * 0.4, r * 0.6, '#8a5ad8'), 3.5, '#3a1a6a');
+    rr(-r * 0.36, -r * 0.2, r * 0.72, r * 0.14, r * 0.06); fs('#ffb03a', 2.5, '#9a5a0a'); starPath(r * 0.02, -r * 0.48, r * 0.1, 5, 0.5); fs('#ffd23d', 2, '#9a6a0a'); ctx.restore(); }
+  else if (acc === 'hearts') { ctx.save(); ctx.beginPath(); ctx.arc(0, -r * 0.1, r * 0.82, Math.PI * 1.15, Math.PI * 1.85); ctx.lineWidth = r * 0.09; ctx.strokeStyle = '#ff5a8a'; ctx.lineCap = 'round'; ctx.stroke();
+    for (const sg of [-1, 1]) { ctx.save(); ctx.translate(sg * r * 0.46, -r * 1.02); line(0, r * 0.2, 0, 0, 2.5, '#c83a6a'); heartPath(0, -r * 0.02, r * 0.2); fs(glow(0, -4, r * 0.2, '#ff5a8a'), 2.5, '#9a1a4a'); ctx.restore(); } ctx.restore(); }
+  else if (acc === 'flowercrown') { ctx.save(); const cols = ['#ff8fb3', '#ffd34d', '#c3a2f2', '#ffffff', '#ff8fb3'];
+    for (let i = 0; i < 5; i++) { const a = Math.PI * (1.2 + i * 0.15), x = Math.cos(a) * r * 0.82, y = -r * 0.1 + Math.sin(a) * r * 0.82; ell(x + r * 0.06, y + r * 0.08, r * 0.1, r * 0.05, '#5ea84a', 0);
+      for (let k = 0; k < 5; k++) { const b = k * TAU / 5; circ(x + Math.cos(b) * r * 0.07, y + Math.sin(b) * r * 0.07, r * 0.065, cols[i], 2, shade(cols[i], -0.45)); } circ(x, y, r * 0.05, '#ffb03a', 0); }
+    ctx.restore(); }
+  else if (acc === 'sunhat') { ctx.save(); ctx.translate(0, -r * 0.74); ctx.rotate(0.08);
+    ell(0, 0, r * 0.96, r * 0.22, glow(0, -2, r * 0.8, '#ffe08a'), 3.5, '#9a7a2a'); ctx.beginPath(); ctx.ellipse(0, -r * 0.08, r * 0.5, r * 0.36, 0, Math.PI, TAU); ctx.closePath(); fs(glow(0, -r * 0.2, r * 0.5, '#ffe08a'), 3.5, '#9a7a2a');
+    rr(-r * 0.5, -r * 0.16, r * 1, r * 0.12, r * 0.05); fs('#ff8fb3', 2, '#9a3a5a'); for (let i = -3; i <= 3; i++) line(i * r * 0.12, -r * 0.02, i * r * 0.14, r * 0.12, 1.5, 'rgba(154,122,42,.4)'); ctx.restore(); }
+  else return false;
+  return true;
+}
+
+// falling and floating things for each season (like the Christmas snow); deterministic so nothing is allocated
+function drawSeasonFx(x0, y0, w, h, n, size = 3) {
+  const s = season(); if (!s) return; if (s === 'xmas') { drawSnow(x0, y0, w, h, n, size); return; }
+  if (S().reduceMotion) n = Math.round(n / 3);
+  const k = size / 3;
+  if (s === 'halloween') { const C = ['#ff8a2a', '#d8501a', '#a8601a', '#ffb03a']; n = Math.round(n * 0.45);
+    for (let i = 0; i < n; i++) { const sp = 22 + (i % 5) * 7, x = x0 + (((i * 137.3) + Math.sin(T * 1.1 + i) * 22) % w + w) % w, y = y0 + ((i * 89.7 + T * sp) % h);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(T * 2 + i) * 0.9); ctx.beginPath(); ctx.ellipse(0, 0, 7 * k, 3.6 * k, 0, 0, TAU); ctx.fillStyle = C[i % 4]; ctx.fill(); line(-7 * k, 0, 7 * k, 0, 1.2, 'rgba(90,40,10,.45)'); ctx.restore(); } }
+  else if (s === 'valentine') { n = Math.round(n * 0.4);
+    for (let i = 0; i < n; i++) { const sp = 16 + (i % 4) * 6, x = x0 + (((i * 151.1) + Math.sin(T * 1.3 + i) * 16) % w + w) % w, y = y0 + h - ((i * 97.3 + T * sp) % h);
+      ctx.globalAlpha = 0.85; heartPath(x, y, (5 + (i % 3) * 2) * k); ctx.fillStyle = i % 3 ? '#ff7aa0' : '#ff4a6a'; ctx.fill(); ctx.globalAlpha = 1; } }
+  else if (s === 'spring') { n = Math.round(n * 0.55);
+    for (let i = 0; i < n; i++) { const sp = 18 + (i % 5) * 6, x = x0 + (((i * 129.7) + Math.sin(T * 0.9 + i) * 26) % w + w) % w, y = y0 + ((i * 83.1 + T * sp) % h);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(T * (i % 2 ? 1.5 : -1.2) + i); ctx.beginPath(); ctx.ellipse(0, 0, 5 * k, 3 * k, 0, 0, TAU); ctx.fillStyle = i % 3 ? '#ffc4d8' : '#ffffff'; ctx.fill(); ctx.restore(); } }
+  else if (s === 'summer') { n = Math.round(n * 0.35);
+    for (let i = 0; i < n; i++) { const sp = 14 + (i % 4) * 6, x = x0 + (((i * 143.9) + Math.sin(T * 1.6 + i) * 12) % w + w) % w, y = y0 + h - ((i * 91.3 + T * sp) % h), r = (4 + (i % 3) * 2.5) * k;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke(); ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.25, 0, TAU); ctx.fillStyle = '#ffffff'; ctx.fill(); } }
+}
+
+// little seasonal things: a pumpkin, a heart, a flower pot, a beach ball
+function seasonThing(s, x, y, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  if (s === 'halloween') { // a smiling pumpkin
+    ell(0, 2, 30, 6, 'rgba(0,0,0,.15)', 0);
+    [[-14, 0.8], [14, 0.8], [0, 1]].forEach(([dx, w]) => { ctx.beginPath(); ctx.ellipse(dx, -20, 17 * w, 22, 0, 0, TAU); fs(glow(dx - 4, -26, 22, '#ff9a3a'), 3, '#9a4a0a'); });
+    rr(-4, -48, 8, 10, 3); fs('#5ea84a', 2.5, '#2a6a2a');
+    ctx.beginPath(); ctx.moveTo(-12, -26); ctx.lineTo(-6, -32); ctx.lineTo(-1, -26); ctx.closePath(); fs('#5a2a0a', 0); ctx.beginPath(); ctx.moveTo(12, -26); ctx.lineTo(6, -32); ctx.lineTo(1, -26); ctx.closePath(); fs('#5a2a0a', 0);
+    ctx.beginPath(); ctx.moveTo(-12, -16); ctx.quadraticCurveTo(0, -4, 12, -16); ctx.quadraticCurveTo(0, -10, -12, -16); fs('#5a2a0a', 0); gloss(-18, -32, 5, 3, 0.5); }
+  else if (s === 'valentine') { // a heart balloon on a string
+    line(0, 0, 2, -36, 2, '#c87a8a'); heartPath(2, -50, 18); fs(glow(-4, -58, 22, '#ff5a7a'), 3, '#9a1a3a'); gloss(-6, -60, 5, 3, 0.6); }
+  else if (s === 'spring') { // a pot of tulips
+    [[-12, -44, '#ff6a8a'], [0, -52, '#ffd34d'], [12, -44, '#c3a2f2']].forEach(([dx, dy, c]) => { line(dx * 0.4, -16, dx, dy + 8, 3, '#4a9a3a'); ctx.beginPath(); ctx.moveTo(dx - 8, dy); ctx.lineTo(dx - 8, dy + 10); ctx.quadraticCurveTo(dx, dy + 18, dx + 8, dy + 10); ctx.lineTo(dx + 8, dy); ctx.lineTo(dx + 4, dy + 5); ctx.lineTo(dx, dy - 2); ctx.lineTo(dx - 4, dy + 5); ctx.closePath(); fs(c, 2.5, shade(c, -0.45)); });
+    ctx.beginPath(); ctx.moveTo(-18, -18); ctx.lineTo(18, -18); ctx.lineTo(13, 0); ctx.lineTo(-13, 0); ctx.closePath(); fs(glow(-4, -12, 20, '#e8865a'), 3, '#8a3a1a'); rr(-20, -22, 40, 8, 3); fs('#d8764a', 2.5, '#8a3a1a'); }
+  else if (s === 'summer') { // a beach ball
+    ell(0, 2, 22, 5, 'rgba(0,0,0,.15)', 0); circ(0, -20, 22, '#ffffff', 3, '#5a6a8a');
+    ['#ff5a5a', '#ffd23d', '#4f94e0'].forEach((c, i) => { ctx.save(); ctx.beginPath(); ctx.arc(0, -20, 22, 0, TAU); ctx.clip(); ctx.translate(0, -20); ctx.rotate(i * TAU / 3 + 0.3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 23, -0.5, 0.5); ctx.closePath(); fs(c, 0); ctx.restore(); });
+    ctx.beginPath(); ctx.arc(0, -20, 22, 0, TAU); ctx.lineWidth = 3; ctx.strokeStyle = '#5a6a8a'; ctx.stroke(); circ(0, -20, 5, '#ffffff', 2, '#5a6a8a'); gloss(-8, -30, 6, 3, 0.6); }
+  ctx.restore();
+}
+// outside the shop on the title screen (drawn into the cached background)
+function drawSeasonFront() {
+  const s = season(); if (!s || s === 'xmas') return;
+  if (s === 'valentine') for (let x = 214; x < 800; x += 44) { const y = 266 + Math.sin((x - 214) / 586 * Math.PI) * 14; heartPath(x, y, 9); fs((x - 214) % 88 < 44 ? '#ff5a7a' : '#ff9ab5', 2, '#9a1a3a'); }
+  if (s === 'spring') for (let x = 214; x < 800; x += 36) { const y = 266 + Math.sin((x - 214) / 586 * Math.PI) * 14, c = ['#ff8fb3', '#ffd34d', '#c3a2f2', '#ffffff'][((x - 214) / 36) % 4]; for (let k = 0; k < 5; k++) { const b = k * TAU / 5; circ(x + Math.cos(b) * 5, y + Math.sin(b) * 5, 4.5, c, 1.5, shade(c, -0.4)); } circ(x, y, 3, '#ffb03a', 0); }
+  if (s === 'halloween') { for (let x = 214; x < 800; x += 40) { const y = 264 + Math.sin((x - 214) / 586 * Math.PI) * 14, i = ((x - 214) / 40) | 0; ctx.beginPath(); ctx.moveTo(x - 12, y - 6); ctx.lineTo(x + 12, y - 6); ctx.lineTo(x, y + 14); ctx.closePath(); fs(i % 2 ? '#8a5ad8' : '#ff9a3a', 2, i % 2 ? '#3a1a6a' : '#9a4a0a'); } }
+  if (s === 'summer') { ctx.save(); ctx.translate(150, 96); circ(0, 0, 34, glow(-6, -6, 34, '#ffe27a'), 3.5, '#d8a020'); for (let i = 0; i < 10; i++) { const a = i * TAU / 10; line(Math.cos(a) * 42, Math.sin(a) * 42, Math.cos(a) * 54, Math.sin(a) * 54, 5, '#ffd23d'); } drawFace(0, 2, 30, 'happy', 0, {}); ctx.restore(); }
+  seasonThing(s, 70, 490, 1.25); seasonThing(s, 930, 490, 1.25);
+}
+// on the kitchen window sill (both sides of the window)
+function drawSeasonSill() { const s = season(); if (!s || s === 'xmas') return; seasonThing(s, 408, 212, 0.5); seasonThing(s, 592, 212, 0.5); }
+// a sticker for playing in each season
+function seasonSticker() { const s = season(); if (s === 'xmas') award('snow'); else if (s) award('season_' + s); }
+STICKERS.push(
+  { id: 'season_halloween', name: 'Pumpkin party', how: 'Play in the Halloween café (October)', bg: '#ffe0c4', draw: r => seasonThing('halloween', 0, r * 0.5, r / 36) },
+  { id: 'season_valentine', name: 'Sweetheart', how: "Play in the Valentine's café (February)", bg: '#ffd6e2', draw: r => seasonThing('valentine', 0, r * 0.62, r / 40) },
+  { id: 'season_spring', name: 'Spring bloom', how: 'Play in the spring café', bg: '#e4f6d8', draw: r => seasonThing('spring', 0, r * 0.56, r / 38) },
+  { id: 'season_summer', name: 'Sunny days', how: 'Play in the summer café', bg: '#d6f0ff', draw: r => seasonThing('summer', 0, r * 0.5, r / 30) }
+);
+
+// a perfect day gets fireworks once the third star lands
+function celebrate3() {
+  [1.5, 1.8, 2.1, 2.45].forEach((t, i) => later(t, () => { if (!P || !P.result) return; const x = [300, 700, 420, 600][i], y = [150, 140, 100, 96][i];
+    burst(x, y, 26, { shape: i % 2 ? 'star' : 'heart', colors: ['#ffd23d', '#ff7aa0', '#7fd6c2', '#ffffff', '#c3a2f2'], speed: 380, g: 220, size: 12, life: 1.1 }); sfx.tap(3 + i); }));
+  later(1.6, () => Voice.say('Perfect!'));
+}
+
+/* =====================================================================
+   TWO PLAYERS (v0.25)
+   - Team Cook: two cooks share one kitchen (no timers, nothing to lose) and feed a line of friends together.
+   - Kitchen Clash: a same-iPad battle. The iPad lies flat between two players; each gets half the screen
+     (the top half is turned around). 5 hearts each, 3 minutes, then sudden death. Serving fills a Rush
+     meter: tap it to send a surprise to the other kitchen. Power-ups float in now and then.
+   Everything runs offline on one device. Online play is not built (it needs a server and a privacy check).
+   ===================================================================== */
+let duoPick = null, duoShop = 'bakery', duoSize = 'little', duoP2 = 0, teamBoot = false;
+const ARENA = { bakery: ['Sweet & steady', 'No twist', 1], pizza: ['Hot oven', 'Bakes and burns fast', 2], taco: ['Spicy rush', 'Hungrier critters', 2], pasta: ['Busy night', 'Customers come faster', 2], burger: ['Big orders', 'More on each order', 3] };
+const BATTLE_LVL = 7, BATTLE_TIME = 180, SUDDEN_TIME = 60, BATTLE_HP = 5;
+const capName = k => k[0].toUpperCase() + k.slice(1);
+function duoChefs() {
+  const pr = PROF.list[PROF.cur], others = KINDS.filter(k => k.kind !== pr.kind), k2 = others[duoP2 % others.length];
+  return [{ kind: pr.kind, col: pr.col }, { kind: k2.kind, col: k2.cols[0] }];
+}
+const barH = () => clamp(H * 0.1, 62, 84);
+// each player's half has to be big enough to tap: iPads yes, phones no
+const canBattle = () => Math.min(W / SW, (H - barH()) / 2 / (SH - 104)) >= 0.5;
+
+/* ---------- the 2-player menu ---------- */
+const duoCardX = i => 500 + (i - 2) * 178;
+screens.duo = {
+  enter() { Snd.setMood('menu'); if (isKids()) duoPick = 'team'; },
+  update(dt) { ['dBattle', 'dTeam', 'dGo', 'dLittle', 'dBig', 'dP2', ...SHOP_LIST.map(s => 'ds' + s)].forEach(id => bS(id).update(dt)); },
+  draw() {
+    drawMapBg(false);
+    const title = !duoPick ? '2 Players' : duoPick === 'battle' ? 'Pick an arena' : 'Team Cook';
+    rr(300, 66, 400, 58, 29); fs('#fff8ee', 4, '#c98b6a'); txt(title, 500, 96, 32, duoPick === 'battle' ? '#ff8a3a' : '#ff5a7a', 'center', 700);
+    const [c1, c2] = duoChefs();
+    if (!duoPick) {
+      const ok = canBattle();
+      [['dBattle', 290, 'Kitchen Clash', ok ? 'Battle on one iPad' : 'Needs an iPad-size screen', '#ffe2cc'], ['dTeam', 710, 'Team Cook', 'Cook together, win together', '#ffe4ee']].forEach(([id, x, t, sub, bg]) => {
+        const k = bS(id).v; ctx.save(); ctx.translate(x, 330); ctx.scale(k, k);
+        shadowOn(14, 6, 0.25); rr(-180, -170, 360, 340, 32); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
+        rr(-150, -144, 300, 190, 22); fs(bg, 0);
+        if (id === 'dBattle') {
+          ctx.save(); if (!ok) ctx.globalAlpha = 0.45;
+          rr(-112, -126, 224, 156, 18); fs('#2f2a3a', 5, '#5a4a5a'); rr(-100, -114, 200, 132, 10); fs(vgrad(-114, 18, '#ffe8dc', '#ffd0bc'), 0); line(-100, -48, 100, -48, 3, '#ffffff');
+          drawCritter({ ...c1, acc: 'chefhat', mood: 'happy', blink: 0, arr: 1 }, -44, -16, 26);
+          ctx.save(); ctx.translate(44, -82); ctx.rotate(Math.PI); drawCritter({ ...c2, acc: 'chefhat', mood: 'happy', blink: 0, arr: 2 }, 0, 0, 26); ctx.restore();
+          txt('VS', 0, -48, 24, '#ff5a7a', 'center', 700, true, '#ffffff'); ctx.restore();
+        } else {
+          drawCritter({ ...c1, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 1 }, -60, -36, 44); drawCritter({ ...c2, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 2 }, 60, -36, 44);
+          heartIcon(0, -96, 20, true);
+        }
+        txt(t, 0, 90, 34, INK, 'center', 700); txt(sub, 0, 128, 20, ok || id === 'dTeam' ? '#8a5a4a' : '#c0501a', 'center', 600);
+        ctx.restore();
+      });
+      txt('Two players share this screen', 500, 556, 20, '#8a5a4a', 'center', 600);
+      drawParts(); return;
+    }
+    // pick a shop
+    SHOP_LIST.forEach((id, i) => {
+      const x = duoCardX(i), sel = id === duoShop, k = bS('ds' + id).v, ar = ARENA[id];
+      ctx.save(); ctx.translate(x, 262); ctx.scale(k, k);
+      shadowOn(10, 5, 0.22); rr(-80, -104, 160, 208, 24); fs(sel ? '#fff1a8' : '#ffffff', sel ? 6 : 4, sel ? '#ffb020' : '#c98b6a'); shadowOff();
+      blit(shopMini(id), 0, -44, 300, 230, 0.44);
+      if (duoPick === 'battle') { txt(ar[0], 0, 30, 19, INK, 'center', 700); txt(ar[1], 0, 54, 14, '#8a5a4a', 'center', 600); for (let c = 0; c < ar[2]; c++) drawChili((c - (ar[2] - 1) / 2) * 20, 82, 0.62); }
+      else { const nm = SHOP_NAME(id).split(' '); txt(nm[0], 0, 36, 20, INK, 'center', 700); if (nm[1]) txt(nm.slice(1).join(' '), 0, 62, 20, INK, 'center', 700); }
+      ctx.restore();
+    });
+    if (duoPick === 'battle') {
+      // who sits where: player 1 at the bottom (this chef), player 2 at the top (tap to pick a face)
+      [[0, 300, c1, 'Bottom', '#3f8fd8'], [1, 700, c2, 'Top', '#ff7a3a']].forEach(([i, x, c, lab, col]) => {
+        const k = i ? bS('dP2').v : 1; ctx.save(); ctx.translate(x, 438); ctx.scale(k, k);
+        circ(0, 0, 40, '#ffffff', 5, col); drawCritter({ ...c, acc: 'chefhat', mood: 'happy', blink: 0, arr: i }, 0, 4, 28); ctx.restore();
+        txt(lab, x + (i ? -58 : 58), 430, 20, col, i ? 'right' : 'left', 700); if (i) { txt('Tap to change', x - 58, 454, 15, '#8a5a4a', 'right', 600); }
+      });
+      txt('VS', 500, 438, 30, '#ff5a7a', 'center', 700, true, '#ffffff');
+    } else {
+      [['dLittle', 380, 'little', 'Little chefs', 'Short orders'], ['dBig', 620, 'big', 'Big chefs', 'More to make']].forEach(([id, x, v, t, sub]) => {
+        const sel = duoSize === v, k = bS(id).v; ctx.save(); ctx.translate(x, 440); ctx.scale(k, k);
+        rr(-104, -38, 208, 76, 26); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3.5, sel ? '#ffb020' : '#c98b6a');
+        drawCupcake({ frost: 'straw', state: 'baked', tiers: 3, spr: v === 'big', cherry: v === 'big' }, -70, 20, v === 'big' ? 0.3 : 0.24);
+        txt(t, 14, -10, 22, INK, 'center', 700); txt(sub, 14, 16, 15, '#8a5a4a', 'center', 600); ctx.restore();
+      });
+    }
+    const gk = bS('dGo').v * (S().reduceMotion ? 1 : 1 + Math.sin(T * 3) * 0.03); ctx.save(); ctx.translate(500, 548); ctx.scale(gk, gk);
+    button(0, 0, 260, 80, '#4fcf7a'); txt(duoPick === 'battle' ? 'Battle!' : 'Cook!', 0, -4, 38, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore();
+    drawParts();
+  },
+  down(p) {
+    const s = p.s;
+    if (!duoPick) {
+      if (inBox(s, 290, 330, 360, 340)) { pressBtn('dBattle'); if (!canBattle()) { sfx.no(); popup(290, 300, 'Try it on an iPad!', '#ffffff', 28); return true; } duoPick = 'battle'; return true; }
+      if (inBox(s, 710, 330, 360, 340)) { pressBtn('dTeam'); duoPick = 'team'; return true; }
+      return false;
+    }
+    for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(s, duoCardX(i), 262, 168, 216)) { bS('ds' + SHOP_LIST[i]).kick(-5); sfx.pop(1.1); duoShop = SHOP_LIST[i]; return true; }
+    if (duoPick === 'battle' && inBox(s, 700, 438, 110, 100)) { bS('dP2').kick(-5); duoP2++; sfx.boing(1.2); return true; }
+    if (duoPick === 'team') { if (inBox(s, 380, 440, 220, 90)) { pressBtn('dLittle'); duoSize = 'little'; return true; } if (inBox(s, 620, 440, 220, 90)) { pressBtn('dBig'); duoSize = 'big'; return true; } }
+    if (inBox(s, 500, 548, 276, 96)) {
+      pressBtn('dGo');
+      if (duoPick === 'battle') { if (!canBattle()) { sfx.no(); return true; } later(0.15, () => go('battle')); }
+      else later(0.15, () => { startTeam(duoShop, duoSize); go('play'); });
+      return true;
+    }
+    return false;
+  },
+  hint() { showHint({ type: 'tap', x: duoPick ? 500 : 710, y: duoPick ? 548 : 330 }); }
+};
+
+/* ---------- Team Cook ---------- */
+function startTeam(shop, size) {
+  const N = size === 'big' ? 12 : 8;
+  teamBoot = true; try { startAny(shop, size === 'big' ? 6 : 1); } finally { teamBoot = false; }
+  P.team = { shop, size, n: N, friend: duoChefs()[1] };
+  const sp = { ...P.sp, n: N };
+  let guard = 0; while (P.queue.length < N && guard++ < 5) P.queue.push(...(P.g ? genCustomersG(sp) : genCustomers(sp)));
+  P.queue = P.queue.slice(0, N); P.sp = { ...P.sp, n: N, newItem: null }; P.goals = [1e9, 1e9, 1e9]; P.intro = false;
+  later(0.4, () => { popup(500, 300, `Feed ${N} friends together!`, '#ffffff', 36); Voice.say(`Let's cook together! Feed ${N} friends.`); });
+  Snd.setMood('calm');
+}
+function finishTeam() {
+  save.coins += P.coins; const st = save.stats; st.team = (st.team || 0) + 1; persist();
+  award('team_cook'); seasonSticker();
+  P.result = { t: 0, team: true, stars: 3, snd: [false, false, false] };
+  sfx.fanfare(); burst(500, 100, 50, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 });
+  Voice.say(pick(['Hooray! Great teamwork!', 'You did it together!', 'Super team!']));
+}
+function drawTeamHud() {
+  rr(318, 10, 364, 54, 27); fs('rgba(255,255,255,.95)', 4, '#c9a896');
+  const [a] = duoChefs(), b = P.team.friend;
+  drawCritter({ ...a, acc: 'none', mood: 'happy', blink: 0 }, 346, 40, 15); drawCritter({ ...b, acc: 'none', mood: 'happy', blink: 0, arr: 2 }, 378, 40, 15);
+  const bx = 404, bw = 262, n = P.sp.n, fr = Math.min(9, (bw - 18) / Math.max(1, n - 1) / 2.3);
+  for (let i = 0; i < n; i++) { const x = bx + 9 + (i * (bw - 18)) / Math.max(1, n - 1); if (i < P.served) heartIcon(x, 38, fr * 0.95, true); else miniFace(x, 37, fr, -1); }
+}
+function drawTeamResult() {
+  const r = P.result, [a] = duoChefs(), b = P.team.friend;
+  txt('Team win!', 500, 158, 46, '#ff8a3a', 'center', 700, true, '#8a3a2e');
+  const k = easeOutBack(Math.min(1, r.t * 2.5)), hop = S().reduceMotion ? 0 : Math.abs(Math.sin(r.t * 5)) * -10;
+  ctx.save(); ctx.translate(500, 262); ctx.scale(k, k);
+  drawCritter({ ...a, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 1 }, -76, hop, 48); drawCritter({ ...b, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 2 }, 76, -hop, 48);
+  heartIcon(0, -16, 22 + (S().reduceMotion ? 0 : Math.sin(r.t * 6) * 2), true); ctx.restore();
+  txt(`${P.served} friends fed together!`, 500, 346, 24, INK, 'center', 700);
+  if (P.coins > 0) { ctx.font = `700 30px ${FONT}`; const tw = ctx.measureText(`+${P.coins}`).width, x0 = 500 - (44 + tw) / 2; coinIcon(x0 + 18, 392, 17); txt(`+${P.coins}`, x0 + 44, 394, 30, INK, 'left', 700); }
+}
+
+/* =====================================================================
+   KITCHEN CLASH: two kitchens on one screen
+   ===================================================================== */
+const BATTLE = { on: false, halves: [], t: 0, state: 'count', count: 4, paused: false, winner: -1, shop: 'bakery', endT: 0, reason: '' };
+const ATTACKS = { flour: ['Flour cloud!', 6], sleepy: ['Sleepy oven!', 8], crowd: ['Hungry crowd!', 0.2], flip: ['Flipped kitchen!', 7] };
+const POWERS = { heart: 'Heart soup', freeze: 'Freeze!', shield: 'Shield' };
+function halfGeom(h) {
+  // the top of the room (lamps, shelves) is cropped off so the kitchen itself can be bigger
+  const bh = barH(), hh = Math.max(40, (H - bh) / 2), top = 104, sc = Math.min(W / SW, hh / (SH - top)), ox = (W - SW * sc) / 2, oy = (hh - (SH - top) * sc) / 2 - top * sc;
+  const cw = Math.round(W * DPR), ch = Math.round(hh * DPR);
+  if (!h.cv) h.cv = document.createElement('canvas');
+  if (h.cv.width !== cw || h.cv.height !== ch) { h.cv.width = cw; h.cv.height = ch; h.g = h.cv.getContext('2d'); h.bgc.clear(); }
+  h.geom = { W, H: hh, SC: sc, OX: ox, OY: oy, VX0: -ox / sc, VX1: (W - ox) / sc, VY0: -oy / sc, VY1: (hh - oy) / sc, RS: sc * DPR };
+}
+const MAINV = {};
+function swapIn(h) {
+  Object.assign(MAINV, { P, ctx, W, H, SC, OX, OY, VX0, VX1, VY0, VY1, RS, parts, rings, timers, popups, hint, lastInteract, screenName, left: S().leftHand, BGC });
+  const g = h.geom; P = h.P; ctx = h.g; W = g.W; H = g.H; SC = g.SC; OX = g.OX; OY = g.OY; VX0 = g.VX0; VX1 = g.VX1; VY0 = g.VY0; VY1 = g.VY1; RS = g.RS;
+  parts = h.parts; rings = h.rings; timers = h.timers; popups = h.popups; hint = h.hint; lastInteract = h.lastInteract; screenName = 'play'; BGC = h.bgc;
+  S().leftHand = h.flip ? !MAINV.left : MAINV.left;
+}
+function swapOut(h) {
+  h.P = P; h.hint = hint; h.lastInteract = lastInteract; h.parts = parts; h.timers = timers; h.popups = popups; h.rings = rings;
+  const m = MAINV; P = m.P; ctx = m.ctx; W = m.W; H = m.H; SC = m.SC; OX = m.OX; OY = m.OY; VX0 = m.VX0; VX1 = m.VX1; VY0 = m.VY0; VY1 = m.VY1; RS = m.RS;
+  parts = m.parts; rings = m.rings; timers = m.timers; popups = m.popups; hint = m.hint; lastInteract = m.lastInteract; screenName = m.screenName; S().leftHand = m.left; BGC = m.BGC;
+}
+function inHalf(h, fn) { swapIn(h); try { return fn(); } finally { swapOut(h); } }
+function newHalf(id, chefLook) {
+  const h = { id, chef: chefLook, P: null, cv: null, g: null, parts: [], rings: [], timers: [], popups: [], hint: null, lastInteract: T, bgc: new Map(),
+    hp: BATTLE_HP, seenLost: 0, seenServed: 0, combo: 0, best: 0, rush: 0, sent: 0, attack: null, shield: false, freeze: 0, flip: false,
+    power: null, powerT: rnd(14, 22), banner: null, hurt: 0, rk: new Spring(1) };
+  halfGeom(h);
+  inHalf(h, () => {
+    const shop = BATTLE.shop; chalBoot = true; try { startAny(shop, BATTLE_LVL); } finally { chalBoot = false; }
+    P.chal = { shop, best: 0, chunk: 0, pat0: P.sp.patience, lives: BATTLE_HP }; P.battle = { side: id };
+    P.sp = { ...P.sp, n: 1e9, newItem: null }; P.goals = [1e9, 1e9, 1e9]; P.intro = false; P.queue = P.queue.slice(0, 6);
+    // each arena's twist
+    P.sp.gap *= 0.75; P.nextSpawn = 0.3; // battles start busy
+    if (shop === 'pizza') { P.bakeTime *= 0.75; P.burnK = 0.7; }
+    if (shop === 'taco') P.sp.patience *= 0.85;
+    if (shop === 'pasta') P.sp.gap *= 0.82;
+    if (shop === 'burger') { P.sp.maxItems = Math.min(4, P.sp.maxItems + 1); P.queue = genCustomersG({ ...P.sp, n: 6 }); }
+    P.chal.pat0 = P.sp.patience;
+  });
+  return h;
+}
+function startBattle() {
+  const [c1, c2] = duoChefs();
+  Object.assign(BATTLE, { on: true, t: 0, state: 'count', count: 4, paused: false, winner: -1, endT: 0, reason: '', shop: duoShop, lastBeep: 4 });
+  BATTLE.halves = [newHalf(0, c1), newHalf(1, c2)];
+  P = null; Snd.setMood('rush'); spriteCache.clear();
+}
+function quitBattle(to) {
+  BATTLE.on = false; BATTLE.halves = []; P = null; spriteCache.clear(); bgCache.clear(); go(to);
+}
+
+/* ---------- attacks and power-ups ---------- */
+function banner(h, t, col = '#ff7a3a') { h.banner = { txt: t, t: 0, col }; }
+function sendRush(from) {
+  const to = BATTLE.halves[1 - from.id]; from.rush = 0; from.sent++; sfx.whoosh();
+  const kinds = Object.keys(ATTACKS).filter(k => !to.attack || to.attack.kind !== k), kind = pick(kinds);
+  banner(from, 'Rush sent!', '#3f8fd8');
+  if (to.shield) { to.shield = false; banner(to, 'Blocked!', '#7fd6c2'); sfx.boing(0.8); return; }
+  inHalf(to, () => startAttack(to, kind));
+}
+function startAttack(h, kind) {
+  if (h.attack) endAttack(h);
+  h.attack = { kind, t: 0, dur: ATTACKS[kind][1], blobs: Array.from({ length: 5 }, () => ({ x: rnd(180, 820), y: rnd(220, 560), r: rnd(110, 150), ph: rnd(0, 6) })) };
+  banner(h, ATTACKS[kind][0]); sfx.boing(0.7); buzz();
+  if (kind === 'sleepy') { h.bake0 = P.bakeTime; P.bakeTime *= 1.7; }
+  if (kind === 'crowd') { P.nextSpawn = P.t; P.slots.forEach(c => { if (c && c.state === 'wait') c.pat *= 0.8; }); }
+  if (kind === 'flip') h.flip = true;
+}
+function endAttack(h) {
+  const a = h.attack; if (!a) return;
+  if (a.kind === 'sleepy' && h.bake0) { h.P.bakeTime = h.bake0; h.bake0 = 0; }
+  if (a.kind === 'flip') h.flip = false;
+  h.attack = null;
+}
+function spawnPower(h) {
+  const kinds = Object.keys(POWERS).filter(k => !(k === 'heart' && (h.hp >= BATTLE_HP || BATTLE.state === 'sudden')));
+  h.power = { kind: pick(kinds), x: pick([150, 850]), y: 168, t: 0 }; h.powerT = rnd(18, 28); sfx.bell();
+}
+function takePower(h) {
+  const k = h.power.kind, px = h.power.x, py = h.power.y; h.power = null; sfx.star(); burst(px, py, 14, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#c3a2f2'], speed: 300, g: 300, size: 11 });
+  if (k === 'heart') { h.hp = Math.min(BATTLE_HP, h.hp + 1); banner(h, '+1 heart!', '#ff5a7a'); }
+  if (k === 'freeze') { h.freeze = 6; banner(h, 'Customers wait!', '#3fa0d8'); }
+  if (k === 'shield') { h.shield = true; banner(h, 'Shield on!', '#2fae8a'); }
+}
+
+/* ---------- each kitchen's own rules (runs inside that kitchen's context) ---------- */
+function halfLogic(h, dt) {
+  const hit = word => { h.hp--; h.combo = 0; h.hurt = 0.5; banner(h, word, '#ff4a4a'); buzz(); };
+  if (P.lost > h.seenLost) { for (let i = h.seenLost; i < P.lost; i++) hit('Missed!'); h.seenLost = P.lost; }
+  for (const o of P.oven) if (o && o.st === 'burnt' && !o.bcount) { o.bcount = true; hit('Burnt!'); }
+  if (P.served > h.seenServed) { const d = P.served - h.seenServed; h.seenServed = P.served; h.combo += d; h.best = Math.max(h.best, h.combo);
+    const was = h.rush; h.rush = Math.min(1, h.rush + d * (h.combo >= 3 ? 0.34 : 0.25)); if (was < 1 && h.rush >= 1) { h.rk.kick(-8); sfx.star(); banner(h, 'Rush ready!', '#ff8a3a'); } }
+  if (h.attack) { h.attack.t += dt; if (h.attack.t >= h.attack.dur) endAttack(h); }
+  if (h.freeze > 0) { h.freeze -= dt; P.slots.forEach(c => { if (c && c.state === 'wait') c.pat = Math.min(c.patMax, c.pat + dt); }); }
+  if (h.power) { h.power.t += dt; if (h.power.t > 8) h.power = null; } else { h.powerT -= dt; if (h.powerT <= 0) spawnPower(h); }
+  if (h.banner) { h.banner.t += dt; if (h.banner.t > 1.6) h.banner = null; }
+  if (h.hurt > 0) h.hurt -= dt;
+  if (BATTLE.state === 'sudden') h.hp = Math.min(h.hp, 1);
+}
+function endBattle(winner, reason) {
+  BATTLE.state = 'end'; BATTLE.winner = winner; BATTLE.reason = reason; BATTLE.endT = 0;
+  BATTLE.halves.forEach(h => { if (h.attack) inHalf(h, () => endAttack(h)); });
+  const st = save.stats; st.battles = (st.battles || 0) + 1; persist(); award('battle_play'); seasonSticker();
+  sfx.fanfare(); burst(500, 120, 50, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 });
+}
+screens.battle = {
+  enter() { startBattle(); },
+  update(dt) {
+    const B = BATTLE; if (!B.on) return;
+    B.halves.forEach(h => { halfGeom(h); h.rk.update(dt); });
+    ['bRe', 'bArena', 'bHome', 'bRes', 'bQuit'].forEach(id => bS(id).update(dt));
+    if (B.state === 'end') { B.endT += dt; return; }
+    if (B.paused) return;
+    if (B.state === 'count') { B.count -= dt; const n = Math.ceil(B.count - 1); if (n < B.lastBeep && n > 0) { B.lastBeep = n; sfx.tap(n); } if (B.count > 1) return; B.state = 'play'; sfx.bell(); B.halves.forEach(h => banner(h, 'Cook!', '#4fcf7a')); }
+    B.t += dt;
+    for (const h of B.halves) inHalf(h, () => { updateFx(dt); screens.play.update(dt); halfLogic(h, dt); });
+    const [a, b] = B.halves;
+    if (a.hp <= 0 || b.hp <= 0) { endBattle(a.hp <= 0 && b.hp <= 0 ? (a.seenServed === b.seenServed ? -1 : a.seenServed > b.seenServed ? 0 : 1) : a.hp <= 0 ? 1 : 0, 'hearts'); return; }
+    if (B.state === 'play' && B.t >= BATTLE_TIME) {
+      if (a.hp !== b.hp) { endBattle(a.hp > b.hp ? 0 : 1, 'time'); return; }
+      B.state = 'sudden'; sfx.boing(0.6); B.halves.forEach(h => { h.hp = 1; banner(h, 'Sudden death!', '#ff3a3a'); h.P.sp.patience *= 0.8; h.P.sp.gap *= 0.8; });
+    }
+    if (B.state === 'sudden' && B.t >= BATTLE_TIME + SUDDEN_TIME) endBattle(a.seenServed === b.seenServed ? -1 : a.seenServed > b.seenServed ? 0 : 1, 'served');
+  },
+  draw() {
+    const B = BATTLE; if (!B.on || B.halves.length < 2) { drawMapBg(false); return; }
+    for (const h of B.halves) inHalf(h, () => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY);
+      screens.play.draw(); drawHalfFx(h);
+    });
+    const bh = barH(), hh = (H - bh) / 2;
+    ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = '#ffe3d3'; ctx.fillRect(0, 0, W, H);
+    const [a, b] = B.halves;
+    ctx.drawImage(a.cv, 0, hh + bh, W, hh);
+    ctx.save(); ctx.translate(W, hh); ctx.rotate(Math.PI); ctx.drawImage(b.cv, 0, 0, W, hh); ctx.restore();
+    drawBattleBar(hh, bh);
+    ctx.restore();
+    // overlays in stage coordinates (read from the bottom player's side)
+    if (B.paused && B.state !== 'end') drawBattlePause();
+    if (B.state === 'end' && B.endT > 0.6) drawBattleEnd();
+    drawParts();
+  },
+  down(p) {
+    const B = BATTLE; if (!B.on) return false;
+    if (B.state === 'end') { if (B.endT < 1) return true; return battleEndDown(p); }
+    if (B.paused) return battlePauseDown(p);
+    const bh = barH(), hh = (H - bh) / 2, cy = hh + bh / 2, u = bh / 77;
+    // the timer in the middle pauses
+    if (dist(p.x, p.y, W / 2, cy) < 46 * u) { B.paused = true; sfx.pop(); return true; }
+    // rush buttons in the bar (player 2's is turned around on the right)
+    for (const h of B.halves) { const rx = h.id ? W - 330 * u : 330 * u; if (Math.abs(p.x - rx) < 74 * u && Math.abs(p.y - cy) < bh / 2 + 8) { if (h.rush >= 1 && B.state !== 'count') { h.rk.kick(-8); sendRush(h); } else { h.rk.kick(3); sfx.no(); } return true; } }
+    if (p.y >= hh && p.y <= hh + bh) return true;
+    if (B.state === 'count') return true;
+    const h = B.halves[p.y > hh + bh ? 0 : 1], s = toHalf(h, p.x, p.y);
+    const sub = { id: p.id, x: p.x, y: p.y, s, s0: { ...s }, moved: 0, t0: p.t0, data: {} }; p.data.half = h; p.data.sub = sub; h.lastInteract = T;
+    inHalf(h, () => {
+      if (h.power && dist(s.x, s.y, h.power.x, h.power.y) < 64) { takePower(h); return; }
+      if (!screens.play.down(sub)) burst(s.x, s.y, 5, { shape: 'star', colors: CONFETTI, speed: 160, g: 200, size: 8, life: 0.45 });
+    });
+    return true;
+  },
+  move(p) { const h = p.data.half, sub = p.data.sub; if (!h || !sub || BATTLE.state === 'end' || BATTLE.paused) return; sub.s = toHalf(h, p.x, p.y); sub.moved = p.moved; inHalf(h, () => screens.play.move(sub)); },
+  up(p) { const h = p.data.half, sub = p.data.sub; if (!h || !sub || BATTLE.state === 'end') return; sub.s = toHalf(h, p.x, p.y); sub.moved = p.moved; if (BATTLE.paused) { inHalf(h, () => { P.drag = null; }); return; } inHalf(h, () => screens.play.up(sub)); },
+  hint() {}
+};
+function toHalf(h, x, y) {
+  const bh = barH(), hh = (H - bh) / 2, g = h.geom;
+  const lx = h.id === 0 ? x : W - x, ly = h.id === 0 ? y - hh - bh : hh - y;
+  return { x: (lx - g.OX) / g.SC, y: (ly - g.OY) / g.SC };
+}
+// effects drawn on top of one kitchen (in that kitchen's stage coordinates)
+function drawHalfFx(h) {
+  const B = BATTLE;
+  if (h.attack && h.attack.kind === 'flour') { const a = h.attack, f = Math.min(1, a.t * 3, (a.dur - a.t) * 1.2);
+    ctx.save(); ctx.globalAlpha = 0.93 * f; a.blobs.forEach(o => { const w = S().reduceMotion ? 0 : Math.sin(T * 1.5 + o.ph) * 8; [[0, 0, 1], [-0.6, 0.15, 0.7], [0.6, 0.1, 0.72], [0, -0.4, 0.6]].forEach(([dx, dy, k]) => circ(o.x + dx * o.r + w, o.y + dy * o.r, o.r * k, '#fbf8f4', 0)); }); ctx.restore(); }
+  if (h.attack && h.attack.kind === 'sleepy') { const L = CL(); txt('z', L.oven.x + 40 + Math.sin(T * 2) * 6, L.oven.y - 120 - (T * 20) % 30, 34, '#8fc3ff', 'center', 700, true, '#ffffff'); txt('z', L.oven.x + 64, L.oven.y - 150 - (T * 20 + 15) % 30, 26, '#8fc3ff', 'center', 700, true, '#ffffff'); }
+  if (h.freeze > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, h.freeze) * 0.25; ctx.fillStyle = '#bfe6ff'; ctx.fillRect(VX0, VY0, VX1 - VX0, 330 - VY0); ctx.restore(); }
+  if (h.power) { const o = h.power, bob = S().reduceMotion ? 0 : Math.sin(T * 3) * 6, pk = easeOutBack(Math.min(1, o.t * 3)) * (o.t > 7 ? 1 - (o.t - 7) : 1);
+    ctx.save(); ctx.translate(o.x, o.y + bob); ctx.scale(pk, pk); circ(0, 0, 44, glow(-8, -10, 44, { heart: '#ffb3c6', freeze: '#bfe6ff', shield: '#bff0d8' }[o.kind]), 4, { heart: '#9a1a3a', freeze: '#2a6a9a', shield: '#2a7a5a' }[o.kind]); gloss(-14, -20, 14, 7, 0.6);
+      if (o.kind === 'heart') heartIcon(0, 2, 18, true); else if (o.kind === 'freeze') { for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; line(Math.cos(a) * -20, Math.sin(a) * -20, Math.cos(a) * 20, Math.sin(a) * 20, 5, '#3a8ad8'); } circ(0, 0, 5, '#ffffff', 2.5, '#3a8ad8'); } else shieldIcon(0, 0, 1);
+      txt(POWERS[o.kind], 0, 62, 20, INK, 'center', 700, true, '#ffffff'); ctx.restore(); }
+  if (h.hurt > 0) { ctx.save(); const g = ctx.createRadialGradient(500, 320, 200, 500, 320, 700); g.addColorStop(0, 'rgba(255,0,0,0)'); g.addColorStop(1, `rgba(220,0,30,${h.hurt * 0.8})`); ctx.fillStyle = g; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); ctx.restore(); }
+  if (B.state === 'sudden') { ctx.save(); const g = ctx.createRadialGradient(500, 320, 260, 500, 320, 760); g.addColorStop(0, 'rgba(255,0,0,0)'); g.addColorStop(1, `rgba(200,0,20,${0.25 + Math.sin(T * 4) * 0.08})`); ctx.fillStyle = g; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); ctx.restore(); }
+  if (h.banner) { const b = h.banner, k = b.t < 0.2 ? easeOutBack(b.t / 0.2) : 1, a = b.t > 1.3 ? 1 - (b.t - 1.3) / 0.3 : 1;
+    ctx.save(); ctx.globalAlpha = clamp(a, 0, 1); ctx.translate(500, 340); ctx.scale(k, k); ctx.font = `700 36px ${FONT}`; const w = ctx.measureText(b.txt).width + 70;
+    shadowOn(10, 4, 0.3); rr(-w / 2, -34, w, 68, 34); fs(glow(0, -10, w / 2, b.col), 5, shade(b.col, -0.45)); shadowOff(); txt(b.txt, 0, 0, 36, '#ffffff', 'center', 700, true, shade(b.col, -0.5)); ctx.restore(); }
+  if (B.state === 'count') { const n = Math.max(1, Math.ceil(B.count - 1)), f = (B.count - 1) % 1, k = 1 + (1 - f) * 0.3;
+    ctx.save(); ctx.fillStyle = 'rgba(60,30,20,.3)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); ctx.translate(500, 300); ctx.scale(k, k); txt(String(n), 0, 0, 130, '#ffffff', 'center', 700, true, '#8a3a2e'); ctx.restore();
+    txt(h.id ? 'Top chef' : 'Bottom chef', 500, 420, 30, '#ffffff', 'center', 700, true, h.id ? '#9a4a0a' : '#1a5a9a'); }
+  if (B.state === 'end') { const win = B.winner === h.id, tie = B.winner < 0;
+    ctx.save(); ctx.fillStyle = 'rgba(60,30,20,.35)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); ctx.restore();
+    const k = easeOutBack(Math.min(1, B.endT * 3)); ctx.save(); ctx.translate(500, 560); ctx.scale(k, k);
+    txt(tie ? "It's a tie!" : win ? 'You win!' : 'Good game!', 0, 0, 64, win ? '#ffd23d' : '#ffffff', 'center', 700, true, win ? '#9a5a0a' : '#8a3a2e'); if (win) { trophyIcon(-230, -4, 1.3); trophyIcon(230, -4, 1.3); } ctx.restore(); }
+}
+function shieldIcon(x, y, k = 1) { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.beginPath(); ctx.moveTo(0, -22); ctx.quadraticCurveTo(14, -14, 20, -16); ctx.quadraticCurveTo(20, 10, 0, 24); ctx.quadraticCurveTo(-20, 10, -20, -16); ctx.quadraticCurveTo(-14, -14, 0, -22); ctx.closePath(); fs(glow(-4, -8, 22, '#4fcf9a'), 3.5, '#1f6a4a'); starPath(0, 0, 8, 5, 0.5); fs('#ffffff', 0); ctx.restore(); }
+// the bar between the kitchens: hearts, Rush meters and the clock (player 2's side is turned around)
+function drawBattleBar(hh, bh) {
+  const B = BATTLE, cy = hh + bh / 2, u = bh / 77, sudden = B.state === 'sudden';
+  ctx.save(); shadowOn(12, 0, 0.35); ctx.fillStyle = sudden ? '#3a0a10' : '#fff8f0'; ctx.fillRect(0, hh, W, bh); shadowOff(); ctx.restore();
+  line(0, hh, W, hh, 4, sudden ? '#ff3a3a' : '#c98b6a'); line(0, hh + bh, W, hh + bh, 4, sudden ? '#ff3a3a' : '#c98b6a');
+  for (const h of B.halves) {
+    ctx.save(); if (h.id) { ctx.translate(W, 2 * cy); ctx.rotate(Math.PI); }
+    ctx.translate(0, cy); ctx.scale(u, u);
+    circ(42, 0, 28, '#ffffff', 4, h.id ? '#ff7a3a' : '#3f8fd8'); drawCritter({ ...h.chef, acc: 'none', mood: h.hurt > 0 ? 'sad' : 'happy', blink: 0, arr: h.id }, 42, 2, 19);
+    for (let i = 0; i < BATTLE_HP; i++) { const bt = i === h.hp - 1 && h.hp <= 2 && !S().reduceMotion ? 1 + Math.sin(T * 10) * 0.12 : 1; heartIcon(94 + i * 32, 0, 13 * bt, i < h.hp); }
+    if (h.shield) shieldIcon(94 + BATTLE_HP * 32 + 4, 0, 0.7);
+    if (h.freeze > 0) txt('❄', 94 + BATTLE_HP * 32 + (h.shield ? 34 : 4), 2, 24, '#3a8ad8', 'center', 700);
+    // rush meter / button
+    const rk = h.rk.v; ctx.save(); ctx.translate(330, 0); ctx.scale(rk, rk);
+    if (h.rush >= 1) { const pul = S().reduceMotion ? 0 : Math.sin(T * 8) * 3; rr(-70 - pul, -26 - pul / 2, 140 + pul * 2, 52 + pul, 26); fs(glow(0, -8, 80, '#ff8a3a'), 4, '#8a2a0a'); drawChili(-44, 0, 0.62); txt('Rush!', 14, -1, 28, '#ffffff', 'center', 700, true, '#8a2a0a'); }
+    else { rr(-70, -14, 140, 28, 14); fs('#f3e3d8', 3, '#c9a896'); if (h.rush > 0) { rr(-70, -14, Math.max(28, 140 * h.rush), 28, 14); fs(vgrad(-14, 14, '#ffc08a', '#ff8a3a'), 0); } txt('Rush', 0, 1, 18, '#8a4a2a', 'center', 700); }
+    ctx.restore(); ctx.restore();
+  }
+  // the clock
+  const left = B.state === 'sudden' ? Math.max(0, BATTLE_TIME + SUDDEN_TIME - B.t) : Math.max(0, BATTLE_TIME - B.t), m = (left / 60) | 0, s = Math.ceil(left % 60) === 60 ? 0 : Math.ceil(left % 60);
+  ctx.save(); ctx.translate(W / 2, cy); ctx.scale(u, u);
+  circ(0, 0, 44, sudden ? glow(0, 0, 44, '#ff3a3a') : glow(0, 0, 44, '#ffd23d'), 5, sudden ? '#ffffff' : '#9a6a0a');
+  txt(B.paused ? 'II' : `${m}:${String(s).padStart(2, '0')}`, 0, -7, 22, sudden ? '#ffffff' : INK, 'center', 700); txt(sudden ? 'SUDDEN' : 'VS', 0, 17, sudden ? 12 : 16, sudden ? '#ffd0d0' : '#8a5a4a', 'center', 700);
+  ctx.restore();
+}
+function drawBattlePause() {
+  dim(); drawCard(480, 300); txt('Paused', 500, 220, 48, '#ff5a7a', 'center', 700, true, '#8a3a2e');
+  [['bQuit', 410, '#c3a2f2'], ['bRes', 590, '#4fcf7a']].forEach(([id, x, c]) => { const k = bS(id).v; ctx.save(); ctx.translate(x, 370); ctx.scale(k, k); button(0, 0, 150, 92, c); if (id === 'bRes') playIcon(4, -4, 40); else homeIcon(0, -4, c); ctx.restore(); });
+  txt('Quit', 410, 434, 20, '#8a5a4a', 'center', 700); txt('Keep going', 590, 434, 20, '#8a5a4a', 'center', 700);
+}
+function battlePauseDown(p) {
+  if (inBox(p.s, 410, 370, 160, 104)) { pressBtn('bQuit'); later(0.15, () => quitBattle('duo')); return true; }
+  if (inBox(p.s, 590, 370, 160, 104) || !inBox(p.s, 500, 320, 480, 300)) { pressBtn('bRes'); BATTLE.paused = false; return true; }
+  return true;
+}
+function drawBattleEnd() {
+  const B = BATTLE, [a, b] = B.halves, k = easeOutBack(Math.min(1, (B.endT - 0.6) * 3));
+  ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
+  shadowOn(20, 8, 0.3); rr(170, 150, 660, 330, 34); fs('#fff8f0', 6, '#c98b6a'); shadowOff();
+  const tie = B.winner < 0, w = tie ? null : B.halves[B.winner];
+  txt(tie ? "It's a tie!" : `${capName(w.chef.kind)} wins!`, 500, 194, 40, '#ff8a3a', 'center', 700, true, '#8a3a2e');
+  txt(B.reason === 'time' ? 'More hearts when time ran out' : B.reason === 'served' ? 'Most customers served' : 'Last chef standing', 500, 232, 18, '#8a5a4a', 'center', 600);
+  [a, b].forEach((h, i) => { const x = 330 + i * 340; circ(x - 96, 290, 34, '#ffffff', 4, i ? '#ff7a3a' : '#3f8fd8'); drawCritter({ ...h.chef, acc: 'none', mood: B.winner === i ? 'giggle' : 'happy', blink: 0, arr: i, vip: B.winner === i }, x - 96, 294, 24);
+    txt(i ? 'Top' : 'Bottom', x - 50, 276, 18, i ? '#ff7a3a' : '#3f8fd8', 'left', 700);
+    txt(`${h.seenServed} served · combo ×${Math.max(1, h.best)}`, x - 50, 300, 16, INK, 'left', 600); txt(`${h.sent} rush${h.sent === 1 ? '' : 'es'} · ${Math.max(0, h.hp)} heart${h.hp === 1 ? '' : 's'}`, x - 50, 322, 16, INK, 'left', 600); });
+  [['bRe', 330, 'Rematch', '#4fcf7a', '#1f7a3e'], ['bArena', 500, 'Arena', '#ff9a4a', '#9a4a0a'], ['bHome', 670, 'Home', '#c3a2f2', '#6a4aa8']].forEach(([id, x, t, c, oc]) => { const bk = bS(id).v; ctx.save(); ctx.translate(x, 412); ctx.scale(bk, bk); button(0, 0, 150, 70, c); txt(t, 0, -3, 26, '#ffffff', 'center', 700, true, oc); ctx.restore(); });
+  ctx.restore();
+}
+function battleEndDown(p) {
+  if (inBox(p.s, 330, 412, 160, 84)) { pressBtn('bRe'); later(0.15, () => { BATTLE.halves = []; startBattle(); }); return true; }
+  if (inBox(p.s, 500, 412, 160, 84)) { pressBtn('bArena'); later(0.15, () => quitBattle('duo')); return true; }
+  if (inBox(p.s, 670, 412, 160, 84)) { pressBtn('bHome'); later(0.15, () => { duoPick = null; quitBattle('title'); }); return true; }
+  return true;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && BATTLE.on && BATTLE.state !== 'end') BATTLE.paused = true; });
+
+STICKERS.push(
+  { id: 'team_cook', name: 'Team chefs', how: 'Finish a Team Cook', bg: '#ffe4ee', draw: r => { drawCritter({ kind: 'bunny', col: '#fff3f6', acc: 'chefhat', mood: 'giggle', blink: 0 }, -r * 0.3, r * 0.12, r * 0.34); drawCritter({ kind: 'bear', col: '#c98a5a', acc: 'chefhat', mood: 'giggle', blink: 0, arr: 2 }, r * 0.3, r * 0.12, r * 0.34); heartIcon(0, -r * 0.36, r * 0.16, true); } },
+  { id: 'battle_play', name: 'Kitchen Clash', how: 'Play a Kitchen Clash battle', bg: '#ffe2cc', draw: r => { trophyIcon(0, 4, r / 44); drawChili(-r * 0.44, r * 0.3, r / 60); drawChili(r * 0.44, r * 0.3, r / 60); } }
+);
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>

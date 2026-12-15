@@ -314,7 +314,7 @@ function award(id) {
 function drawStickerToast(dt) {
   const q = stickerToasts[0]; if (!q) return;
   // during a level, new stickers wait for the end-of-level card so they never cover the orders
-  if (screenName === 'play' && P && !P.free && !P.result) return;
+  if (screenName === 'battle' || (screenName === 'play' && P && !P.free && !P.result && !P.team)) return;
   if (screenName === 'play' && P && P.result && P.result.t < 1.2) return;
   q.t += dt; if (q.t > 2.6) { stickerToasts.shift(); return; }
   const k = q.t < 0.35 ? easeOutBack(q.t / 0.35) : q.t > 2.2 ? 1 - (q.t - 2.2) / 0.4 : 1, y = (screenName === 'play' && P && P.result ? 62 : 92) + (1 - Math.min(1, k)) * -140;
@@ -340,7 +340,7 @@ function onFed(c, it, fancy) {
   stickerServed(it); award('meet_' + c.kind); if (typeof stickersFreeFed === 'function') stickersFreeFed();
   if (it.t === 'raw') award('silly');
   if (it.t === 'cup' && it.tf && new Set(it.tf).size >= 3) award('rainbow');
-  if (xmas()) award('snow');
+  seasonSticker();
 }
 
 // a little chili pepper (difficulty badges). s = size scale, col = body colour

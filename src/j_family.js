@@ -124,17 +124,17 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.23', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.24', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
-  ['Burger Bar', 'A 5th shop on Food Street', (x, y) => { const sv = P; P = { g: SHOPS.burger }; SHOPS.burger.draw({ k: 'g', cooked: true, choice: 'patty', tops: ['bcheese', 'lettuce'] }, x, y + 22, 0.5); P = sv; }],
-  ['Expert levels', 'Levels 16-20 in every shop', (x, y) => { starPath(x, y, 22, 5, 0.5); fs(glow(x, y, 22, '#c3a2f2'), 3, '#4a2a8a'); }],
-  ['Pick a challenge', 'Relaxed, Easy, Normal or Hard', (x, y) => { [-1, 0, 1].forEach(k => drawChili(x + k * 15, y, 0.75)); }],
-  ['Chef Challenge', 'Endless mode after level 5', (x, y) => trophyIcon(x, y, 0.85)],
-  ['Who’s cooking?', 'Up to 4 chefs, own saves each', (x, y) => { drawCritter({ kind: PROF.list[0].kind, col: PROF.list[0].col, acc: 'chefhat', mood: 'happy', blink: 0 }, x, y + 4, 22); }],
-  ['Sides & desserts', 'Makeovers and a Menu book', (x, y) => drawSide('donut', x, y, 0.8)]
+  ['Kitchen Clash', 'Battle a friend on one iPad', (x, y) => { trophyIcon(x, y, 0.85); }],
+  ['Team Cook', 'Two cooks, one kitchen', (x, y) => { drawCritter({ kind: 'bunny', col: '#fff3f6', acc: 'none', mood: 'happy', blink: 0 }, x - 11, y + 4, 15); drawCritter({ kind: 'bear', col: '#c98a5a', acc: 'none', mood: 'happy', blink: 0, arr: 2 }, x + 12, y + 6, 15); }],
+  ['Kids mode', 'Giant buttons for little ones', (x, y) => { drawCupcake({ frost: 'straw', spr: true, state: 'baked' }, x, y + 16, 0.36); }],
+  ['Spoken hints', 'The hint reads itself out', (x, y) => { ctx.save(); ctx.translate(x - 6, y); rr(-14, -9, 12, 18, 3); fs('#ffffff', 3); ctx.beginPath(); ctx.moveTo(-2, -9); ctx.lineTo(10, -18); ctx.lineTo(10, 18); ctx.lineTo(-2, 9); ctx.closePath(); fs('#ffffff', 3); [16, 24].forEach(r => { ctx.beginPath(); ctx.arc(8, 0, r, -0.6, 0.6); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }); ctx.restore(); }],
+  ['Seasonal looks', 'Halloween, hearts, spring, summer', (x, y) => seasonThing('halloween', x, y + 22, 0.62)],
+  ['6 new stickers', 'Battles, teams, seasons', (x, y) => { starPath(x, y, 22, 5, 0.5); fs(glow(x, y, 22, '#ffd23d'), 3, '#9a6a0a'); }]
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = easeOutBack(Math.min(1, wnT * 3));

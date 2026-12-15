@@ -45,8 +45,21 @@ let save = loadSave();
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 const S = () => save.settings;
 // Christmas café: on by itself in December (parents can switch it on or off in the parent area)
-const xmas = () => S().holiday === 'on' || (S().holiday !== 'off' && new Date().getMonth() === 11);
-const relaxed = () => (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE();
+// Seasonal looks: Christmas (December), Halloween (October), Valentine's (Feb 1-14), spring (Mar 20 - May), summer (Jun 21 - Aug).
+// Parents can pick one, or switch them off, in the parent area. 'on' is the old "Christmas always" setting.
+const SEASONS = ['xmas', 'halloween', 'valentine', 'spring', 'summer'];
+let seasonMemo = { t: -1, v: null };
+function season() {
+  const h = S().holiday || 'auto'; if (h === 'off') return null; if (h === 'on') return 'xmas'; if (SEASONS.includes(h)) return h;
+  const tk = h + ((performance.now() / 5000) | 0); if (seasonMemo.t === tk) return seasonMemo.v; // the date is checked every few seconds, not every draw
+  const d = new Date(), m = d.getMonth(), day = d.getDate();
+  const v = m === 11 ? 'xmas' : m === 9 ? 'halloween' : m === 1 && day <= 14 ? 'valentine' : (m === 2 && day >= 20) || m === 3 || m === 4 ? 'spring' : (m === 5 && day >= 21) || m === 6 || m === 7 ? 'summer' : null;
+  seasonMemo = { t: tk, v }; return v;
+}
+const xmas = () => season() === 'xmas';
+// Kids mode: a per-chef switch (parent area) for the littlest chefs: a simple title, the Free Kitchen, Team Cook, spoken hints
+const isKids = () => !!(PROF.list[PROF.cur] || {}).kids;
+const relaxed = () => (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
 // Difficulty: Relaxed (no timers) for little kids, then Easy / Normal / Hard (1-3 chili peppers) for grown-ups who want a challenge.
 // pat = patience, gap = time between customers, items = order size change, more = extra customers, burn = seconds before food burns,
 // coin = coin bonus (goals scale with it too), tops = extra chance of each topping, maxTops = most toppings on one dish
@@ -54,8 +67,8 @@ const DIFFS = {
   easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 1,    tops: -0.08, maxTops: 2 },
   normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 1,    tops: 0,     maxTops: 3 },
   hard:   { pat: 0.78, gap: 0.8,  items: 1,  more: 2, burn: 5,  coin: 1.25, tops: 0.14,  maxTops: 4 } };
-const D = () => DIFFS[save.mode] || DIFFS.normal;
-const BURN = () => D().burn;
+const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[save.mode] || DIFFS.normal); // battles are always Normal, so it's fair
+const BURN = () => D().burn * ((typeof P !== 'undefined' && P && P.burnK) || 1);
 // Free Kitchen: the toddler sandbox (no customers to please, no timers, no coins)
 const FREE = () => typeof P !== 'undefined' && !!P && !!P.free;
 
@@ -223,7 +236,7 @@ window.addEventListener('resize', resize); window.addEventListener('orientationc
 /* =====================================================================
    4. JUICE: particles, pop-up numbers, tap ripples, delayed actions, hints
    ===================================================================== */
-const parts = [], rings = [], timers = [], popups = [];
+let parts = [], rings = [], timers = [], popups = []; // let: a battle swaps these per kitchen
 function later(sec, fn) { timers.push({ t: sec, fn }); }
 function burst(x, y, n, o = {}) {
   const rm = S().reduceMotion, cap = rm ? 80 : 260, k = rm ? Math.ceil(n / 2) : n;

@@ -112,7 +112,7 @@ function spawnCustomer() {
   const slot = pick(free), L = CL(), spec = P.queue[P.spawned++], fromLeft = L.spots[slot].x < 500;
   const c = { ...spec, items: spec.items.map(it => ({ ...it, done: false, pending: false })), slot, arr: P.arrN++, x: fromLeft ? -160 : 1160, y: L.spots[slot].y,
     state: 'enter', t: 0, patMax: P.sp.patience * (1 + 0.25 * save.up.patience + 0.05 * decorCount()), mood: 'idle', blink: 0, blinkT: rnd(1, 3), sq: new Spring(1), hop: 1, r: 64, sx: fromLeft ? -160 : 1160 };
-  if (xmas() && !c.vip && (c.arr % 3 !== 2)) c.acc = 'santa';
+  { const sa = seasonAccOf(); if (sa && !c.vip && (c.arr % 3 !== 2)) c.acc = sa; }
   if (c.critic) c.patMax *= 0.85;
   c.pat = c.patMax; P.slots[slot] = c; sfx.bell(); if (c.critic) later(0.5, () => { sfx.star(); popup(c.x, c.y + 24, 'Food critic!', '#c3a2f2', 30); }); else if (c.twin) later(0.5, () => popup(c.x, c.y + 24, 'Twins!', '#7fd6c2', 30)); if (c.vip) { later(0.5, () => { sfx.star(); popup(c.x, c.y + 24, 'Star guest!', '#ffd23d', 30); }); } return true;
 }
@@ -414,7 +414,7 @@ function spawnFreeCritter(slot) {
   const L = CL(), kd = pick(KINDS), fromLeft = L.spots[slot].x < 500;
   const c = { kind: kd.kind, col: pick(kd.cols), acc: pick(ACCS), items: [], free: true, fed: 0, slot, arr: P.arrN++, x: fromLeft ? -160 : 1160, y: L.spots[slot].y,
     state: 'enter', t: 0, patMax: 999, pat: 999, mood: 'idle', blink: 0, blinkT: rnd(1, 3), sq: new Spring(1), hop: 1, r: 64, sx: fromLeft ? -160 : 1160 };
-  if (xmas() && Math.random() < 0.6) c.acc = 'santa';
+  { const sa = seasonAccOf(); if (sa && Math.random() < 0.6) c.acc = sa; }
   P.slots[slot] = c; sfx.bell();
 }
 function updateFree(dt) {
@@ -480,5 +480,5 @@ function hintRing() {
   let best = null, bd = 1e9;
   for (const t of screens.play.targets()) { const dd = dist(sg.x, sg.y, t.x, t.y); if (dd < bd) { bd = dd; best = t; } }
   if (!best || bd > 120) return sg;
-  return { x: best.x, y: best.y, r: Math.max(46, Math.min(110, Math.max(best.w, best.h) * 0.56)) };
+  return { x: best.x, y: best.y, r: Math.max(46, Math.min(110, Math.max(best.w, best.h) * 0.56)), id: best.id };
 }

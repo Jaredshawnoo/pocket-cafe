@@ -8,6 +8,8 @@ Read this before you change art, layout or game rules. It records how the game i
 - It's one self-contained HTML file. Everything is drawn on a Canvas 2D: no images, no libraries, no network.
 - Food Street holds 5 shops: Pocket Café (bakery), Pizza Place, Taco Town, Pasta Palace and Burger Bar.
 - Each shop has 20 levels (100 in all), plus Free Kitchen and a Chef Challenge.
+- The title has 3 buttons: Play, Free Kitchen and 2 Players (Team Cook or the Kitchen Clash battle).
+- Kids mode is a per-chef switch in the parent area (`PROF.list[i].kids`, read with `isKids()`). A kids chef's title shows only 2 giant buttons (Play = Free Kitchen, and Team Cook). Hints come by themselves after 6 quiet seconds and are read out loud.
   - Levels 1–15 are the main levels (`MAIN_N`).
   - Levels 16–20 are the purple Expert row (`LEVEL_N`), which opens after level 15.
 
@@ -26,7 +28,8 @@ Read this before you change art, layout or game rules. It records how the game i
   - Never use colour as the only signal; add a shape or icon.
   - Sauces use `sauceTex()` and fillings use `fillBit()` shapes.
 - Every tap does something: a wiggle plus a soft sound when it can't act. No dead taps.
-- Hints show only after the light bulb is tapped.
+- Hints show only after the light bulb is tapped (Kids mode is the one exception: hints appear by themselves for little ones).
+- Spoken hints use only voices that live on the device (`localService`), never a network voice. Default: on in Kids mode only. Parents can pick Always or Off.
 - Apple Kids Category, Google Play Families, COPPA and Canadian privacy rules all apply. If unsure about a rule, check the official source; don't guess.
 
 ## 3. Look and feel
@@ -59,7 +62,9 @@ Read this before you change art, layout or game rules. It records how the game i
   - Pasta: sine waltz with vibrato.
   - Burgers: bright square with claps.
 - **Characters:** 10 round critters (`drawCritter`: bunny, bear, chick, frog, cloud, hedgehog, cat, panda, fox, penguin) with big shiny eyes and blush (`drawFace` moods: idle, happy, wow, sad, giggle, silly). Never scary. No real brands or known characters.
-- **Christmas:** `xmas()` adds snow, Santa hats, garland and candy-cane sprinkles. It's on by itself in December, and parents can switch it in the parent area.
+- **Seasons:** `season()` returns `xmas`, `halloween`, `valentine`, `spring`, `summer` or null, from the date (December; October; Feb 1–14; Mar 20–May; Jun 21–Aug) or the parent setting (`S().holiday`: auto, off or a season name; the old value `on` means Christmas).
+  - Christmas (`xmas()`): snow, Santa hats, garland, candy-cane sprinkles, gingerbread cookies.
+  - Other seasons: `drawSeasonFx()` (falling leaves, rising hearts, petals, bubbles), a hat for visitors (`seasonAccOf()`: witch hat, heart headband, flower crown, sun hat), a garland and two things outside the shop (`drawSeasonFront()`), and two small things on the kitchen window sill (`drawSeasonSill()`). Each season has a sticker (`seasonSticker()`).
 
 ## 4. Layout (stage coordinates)
 - **Stage:** 1000×625 (`SW`, `SH`), scaled to fit (`SC`, `OX`, `OY`). Visible bounds are `VX0..VX1`, `VY0..VY1`.
@@ -92,6 +97,8 @@ Read this before you change art, layout or game rules. It records how the game i
 - **Cards:** `drawCard(w, h)` centred at `(500, 320)`, with the Go button at `(500, 466)`.
 - **Tap targets:** registered in `targets()` / `targetsG()` with `add(id, pos, w, h, fn, dy)`. Check with the audit script on 7 screen sizes: no overlaps, nothing off-screen, 75px or more where possible.
 
+- **Battle (Kitchen Clash):** the iPad lies flat between two players. The bottom half is player 1, the top half is player 2 drawn turned around. A bar between them (`barH()`, 62–84px) holds each player's face, 5 hearts and Rush meter, and the clock in the middle (tap it to pause). Each half crops the top 104 stage units (lamps and shelves) so the kitchen is bigger. Only offered when each half is big enough to tap (`canBattle()`: iPads, not phones).
+
 ## 5. Code map (`src/`)
 | file | what's in it |
 |---|---|
@@ -103,7 +110,9 @@ Read this before you change art, layout or game rules. It records how the game i
 | `f_shops.js` | pizza/taco/pasta: `SHOPS` data, toppings art, dishes, `levelSpecG`, `genCustomersG`, taps, `suggestG`, layout `CLG` |
 | `g_sides.js` | side and dessert counter stations (`SIDES`, `SIDE_OF`), their art and hints |
 | `h_challenge.js` | Chef Challenge, chef ranks, sticker pages 2–3, `musicShop()` |
-| `j_family.js` | family chefs (profiles): `PROF`, `switchChef`, the "Who's cooking?" screen; built last |
+| `j_family.js` | family chefs (profiles): `PROF`, `switchChef`, the "Who's cooking?" screen, Chef records, Menu book, What's new card |
+| `k_kids.js` | Kids mode, spoken hints (`Voice`, `hintWords`), title buttons, seasonal looks and stickers, 3-star fireworks |
+| `l_battle.js` | 2 Players menu (`screens.duo`), Team Cook (`startTeam`), Kitchen Clash battle (`screens.battle`, `BATTLE`); built last |
 | `e_screens.js` | screens: title, Food Street (`town`), map, play, results, shop, sticker book; HUD; intro cards |
 
 Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.py` adds the home-screen bits for GitHub Pages (`index.html`).
@@ -128,6 +137,8 @@ Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.p
   - Then add it to `SHOP_LIST`, `SHOP_COST` and `SIDE_OF`, its storefront art, its stickers (open, first dish, champion, Free Kitchen party) and a music style in `STY`.
   - Burger Bar is the worked example: mode 'fill' on the grill, patties in `PATTY`, strawberry drink (`fruit.key 's'`).
 - **Level curve:** `NCUST`, `patienceOf`, `gapOf` and `itemsOf` in `d_game.js` are shared by every shop.
+- **New season:** add it to `SEASONS` and the date rule in `season()` (`b_core.js`), then give it a case in `seasonAccOf()`, `seasonAcc()`, `drawSeasonFx()`, `seasonThing()` and `drawSeasonFront()`, a sticker, and an option in the parent area's `optHoliday`.
+- **Battle:** each half is a full `P` (a Chef Challenge with `P.battle` set) with its own canvas, particles, timers and background cache. `swapIn(h)` / `swapOut(h)` (or `inHalf(h, fn)`) switch every global the kitchen code uses, so the normal kitchen code runs unchanged inside each half. Battles always use Normal (`D()` checks `BATTLE.on`). Arena twists live in `newHalf()`; attacks in `ATTACKS`/`startAttack()`; power-ups in `POWERS`/`takePower()`.
 - **Difficulty:** tune only through `DIFFS` in `b_core.js`. Relaxed ignores timers. Easy, Normal and Hard scale patience, customer gap, order size, extra customers, burn time, topping odds and coins (goals scale with coins).
 
 ## 7. Testing before every push
@@ -137,6 +148,8 @@ Scripts live outside the repo, in the dev box's `test3/`:
   - Hard should be beatable but busy.
 - `monkey.py N`: random taps and drags on every screen. Must show 0 errors.
 - `audit*.py`: tap-target overlap, size and off-screen check on 7 screen sizes.
+- `battlebot.py SHOP`: a fast bot (bottom) against a slow bot (top) plays a whole battle through real taps. The fast one should win on hearts.
+- `battlemonkey.py N`: random taps and drags in battles on 3 iPad sizes, every arena, through sudden death to the end card. Must show 0 errors.
 - `shops.py`, `sides_shot.py`: screenshots to look at with your own eyes.
 
 ## 8. Release checklist

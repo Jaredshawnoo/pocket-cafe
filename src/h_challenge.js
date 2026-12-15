@@ -19,6 +19,7 @@ function chalTopUp() {
 }
 function chalServed() { P.sp.patience = Math.max(P.chal.pat0 * 0.55, P.sp.patience * 0.975); P.sp.gap = Math.max(3.2, P.sp.gap * 0.97); }
 function chalUpdate() {
+  if (P.battle) { chalTopUp(); return; } // battle hearts are counted by the battle itself
   P.chal.lives = Math.max(0, 3 - P.lost);
   chalTopUp();
   if (!P.ended && P.lost >= 3) { P.ended = true; later(0.9, finishLevel); }
@@ -124,7 +125,7 @@ function stickersFreeFed() {
 }
 
 // which shop's music to play: the shop being played, or the one picked on the map
-function musicShop() { if (screenName === 'play' && P && P.shop) return P.shop; if (screenName === 'map') return curShop; return 'bakery'; }
+function musicShop() { if (screenName === 'battle' && BATTLE.on) return BATTLE.shop; if (screenName === 'play' && P && P.shop) return P.shop; if (screenName === 'map') return curShop; return 'bakery'; }
 
 /* ---------- sticker book, page 3: Burger Bar and new friends ---------- */
 STICKERS.push(
