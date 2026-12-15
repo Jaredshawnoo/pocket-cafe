@@ -287,6 +287,35 @@ const CAFE = [
   { name: 'Grand Bakery', more: 3, wall: ['#ffeab0', '#f5c766'], edge: '#8a5a1a', awn: ['#ff4f62', '#ffffff'], awnEdge: '#8a1a2a', bar: '#d83a4a', door: ['#a86a46', '#7a4428'], doorEdge: '#3a1e12', sign: ['#ffe066', '#ffb020'], signEdge: '#8a5a1a', counter: ['#ffffff', '#f2e6cc'], trim: '#e0b040', wains: ['#ffd27a', '#f0b850'], lamp: ['#fff2b0', '#ffd23d', '#9a6a0a'] }];
 const cafeTier = () => clamp(save.up.cafe || 0, 0, 3);
 const cafeLook = () => CAFE[cafeTier()];
+// A shared lit display behind each shop's own plated specials.
+function displayWindow(c) {
+  const brass = '#97572f';
+  ctx.fillStyle = vgrad(286,440,'#a35c39','#ffdc90'); ctx.fillRect(228,286,290,154);
+  for (const x of [283,373,463]) {
+    const halo=ctx.createRadialGradient(x,325,3,x,339,72);
+    halo.addColorStop(0,'#fffbb6'); halo.addColorStop(1,'rgba(255,210,100,0)');
+    ctx.fillStyle=halo; ctx.fillRect(x-74,290,148,124);
+    line(x,286,x,309,4,brass);
+    ctx.beginPath(); ctx.arc(x,318,15,Math.PI,TAU); ctx.closePath(); fs(c.awn[0],3,brass);
+    ell(x,319,15,4,'#fff6bb',2,brass);
+  }
+  for (const x of [328,418]) line(x,286,x,430,4,'rgba(111,54,32,.34)');
+  for (const x of [247,262]) line(x,352,x+36,298,6,'rgba(255,255,255,.27)');
+  rr(228,430,290,50,0); fs(vgrad(430,480,'#f2bb7b','#b97647'),0);
+  line(228,430,518,430,4,brass); line(228,455,518,455,5,'#96562d');
+  line(228,459,518,459,3,'#ffe69f');
+}
+function shopTrim(c) {
+  ctx.fillStyle=vgrad(230,284,'rgba(92,40,17,.3)','rgba(92,40,17,0)');
+  ctx.fillRect(183,230,634,54);
+  for (const x of [641,656]) line(x,355,x+26,317,6,'#c7ebe8');
+  rr(607,468,150,9,4); fs(shade(c.door[1],-0.25),0);
+  for (const x of [555,791]) {
+    rr(x-9,310,18,37,7); fs('#fff2ad',4,c.edge);
+    rr(x-13,305,26,10,4); fs('#db913b',3,c.edge);
+    line(x-9,347,x+9,347,5,c.edge);
+  }
+}
 function drawStorefront(t) {
   const c = CAFE[t];
   // tier 3: red carpet up to the door
@@ -297,7 +326,7 @@ function drawStorefront(t) {
   // window with three cupcakes on its ledge
   rr(228, 286, 290, 194, 18); fs(vgrad(286, 480, '#ffe9b8', '#ffc98a'), 5, c.edge);
   ctx.save(); rr(228, 286, 290, 194, 18); ctx.clip();
-  rr(228, 430, 290, 50, 0); fs('#d79a6c', 0); line(228, 430, 518, 430, 4, '#8a5a3a');
+  displayWindow(c);
   const cups = t >= 2 ? [['straw', 274, 1], ['choc', 340, 0], ['vanilla', 406, 1], ['straw', 472, 0]] : [['straw', 293, 1], ['choc', 373, 1], ['vanilla', 453, 1]];
   const size = t >= 2 ? 0.64 : 0.78;
   for (const [frost, x, cherry] of cups) {
@@ -310,8 +339,10 @@ function drawStorefront(t) {
   // door
   rr(592, 286, 180, 202, 16); fs(vgrad(286, 488, c.door[0], c.door[1]), 5, c.doorEdge); rr(622, 306, 120, 90, 14); fs('#f2fffb', 4, c.doorEdge); circ(748, 420, 9, '#ffd56b', 3, '#8a6416');
   rr(612, 418, 140, 54, 10); fs(null, 3, 'rgba(0,0,0,.18)');
+  shopTrim(c);
   // awning
-  for (let i = 0; i < 12; i++) { const x = 158 + i * 57; ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x + 57, 196); ctx.lineTo(x + 57, 230); ctx.arc(x + 28.5, 230, 28.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? c.awn[1] : c.awn[0], 4, c.awnEdge); }
+  for (let i = 0; i < 12; i++) { const x = 158 + i * 57; ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x + 57, 196); ctx.lineTo(x + 57, 230); ctx.arc(x + 28.5, 230, 28.5, 0, Math.PI); ctx.closePath(); const color = c.awn[i%2]; fs(vgrad(196,258,shade(color,-0.14),color),4,c.awnEdge);
+    line(x+8,211,x+8,231,4,'rgba(255,255,255,.38)'); }
   rr(150, 182, 700, 22, 10); fs(c.bar, 4, c.awnEdge);
   // tier 2+: lights along the awning
   if (t >= 2) for (let i = 0; i < 14; i++) { const bx = 170 + i * 50, by = 278 + (i % 2) * 4; circ(bx, by, 6, ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0'][i % 4], 2, 'rgba(0,0,0,.3)'); }

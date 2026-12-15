@@ -113,7 +113,13 @@ function sideStationSprite(id) {
       }
       shadowOff();
       rr(-36, -21, 56, 42, 6); fs(vgrad(-21, 21, '#4f302b', '#ac5b28'), 2, INK);
-      drawSide(id, -8, 0, 0.64);
+      // Metal rack, amber interior light and a reflected streak in the door.
+      line(-33,16,17,16,3,'#713921'); line(-33,15,17,15,1.6,'#ffd594');
+      line(-31,-18,14,-18,1.6,'#ffd395');
+      drawSide(id, -8, -0.5, 0.55);
+      line(-32,-3,-21,-15,3,'rgba(255,255,255,.24)');
+      line(-32,5,-15,-14,1.5,'rgba(255,255,255,.23)');
+      line(25,-23,25,23,3,'#6f4733'); line(25,-22,25,21,1.2,'#fff3df');
     } else {
       // Glass display case with a brass knob, enamel foot and reflective rim.
       circ(0, -43, 7, glow(-2, -45, 9, '#ffd35a'), 3, INK);

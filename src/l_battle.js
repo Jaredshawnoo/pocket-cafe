@@ -48,9 +48,10 @@ screens.duo = {
       cards.forEach((cd, ci) => {
         const { id, title: t, sub, bg, ok } = cd, x = cd.x, k = bS(id).v * cd.k; ctx.save(); ctx.translate(x, 330); ctx.scale(k, k);
         shadowOn(14, 6, 0.25); rr(-180, -170, 360, 340, 32); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
-        rr(-150, -144, 300, 190, 22); fs(bg, 0);
+        stitch(-171,-161,342,322,25);
+        playWindow(300,190,-144,bg);
         if (id === 'dBattle') {
-          ctx.save(); if (!ok) ctx.globalAlpha = 0.45;
+          ctx.save(); ctx.translate(0,-2); ctx.scale(0.92,0.92); if (!ok) ctx.globalAlpha = 0.64;
           rr(-112, -126, 224, 156, 18); fs('#2f2a3a', 5, '#5a4a5a'); rr(-100, -114, 200, 132, 10); fs(vgrad(-114, 18, '#ffe8dc', '#ffd0bc'), 0); line(-100, -48, 100, -48, 3, '#ffffff');
           drawCritter({ ...c1, acc: 'chefhat', mood: 'happy', blink: 0, arr: 1 }, -44, -16, 26);
           ctx.save(); ctx.translate(44, -82); ctx.rotate(Math.PI); drawCritter({ ...c2, acc: 'chefhat', mood: 'happy', blink: 0, arr: 2 }, 0, 0, 26); ctx.restore();
@@ -62,9 +63,11 @@ screens.duo = {
           txt('VS', 0, 4, 22, '#ff5a7a', 'center', 700, true, '#ffffff');
         } else {
           drawCritter({ ...c1, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 1 }, -60, -36, 44); drawCritter({ ...c2, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 2 }, 60, -36, 44);
-          heartIcon(0, -96, 20, true);
+          heartIcon(0, -86, 18, true);
+          ell(0,16,21,3,'rgba(100,54,27,.24)',0);
+          drawCupcake({ state:'baked', frost:'straw', spr:true, cherry:true },0,0,0.35);
         }
-        txt(t, 0, 90, 34, INK, 'center', 700); txt(sub, 0, 128, 20, ok ? '#8a5a4a' : '#c0501a', 'center', 600);
+        txt(t, 0, 87, 34, INK, 'center', 700); fittedLabel(sub, 0, 126, 314, 21, ok ? '#77432d' : '#a34218', 600);
         ctx.restore();
       });
       txt(cards.length > 2 ? 'Share this screen, or battle a friend online' : 'Two players share this screen', 500, 556, 20, '#8a5a4a', 'center', 600);
@@ -75,7 +78,7 @@ screens.duo = {
       const x = duoCardX(i), sel = id === duoShop, k = bS('ds' + id).v, ar = ARENA[id];
       ctx.save(); ctx.translate(x, 262); ctx.scale(k, k);
       shadowOn(10, 5, 0.22); rr(-80, -104, 160, 208, 24); fs(sel ? '#fff1a8' : '#ffffff', sel ? 6 : 4, sel ? '#ffb020' : '#c98b6a'); shadowOff();
-      blit(shopMini(id), 0, -44, 300, 230, 0.44); if (sel) selectionMark(65, -88);
+      stitch(-72,-96,144,192,18); blit(shopMini(id), 0, -44, 300, 230, 0.44); if (sel) selectionMark(65, -88);
       if (duoPick === 'battle') { txt(ar[0], 0, 30, 19, INK, 'center', 700); txt(ar[1], 0, 54, 14, '#8a5a4a', 'center', 600); for (let c = 0; c < ar[2]; c++) drawChili((c - (ar[2] - 1) / 2) * 20, 82, 0.62); }
       else { const nm = SHOP_NAME(id).split(' '); txt(nm[0], 0, 36, 20, INK, 'center', 700); if (nm[1]) txt(nm.slice(1).join(' '), 0, 62, 20, INK, 'center', 700); }
       ctx.restore();

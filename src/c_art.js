@@ -432,8 +432,8 @@ function drawPantryShelf(x, shop, left) {
     rr(dx - 7, 5, 14, 20, 5); fs('#bc7f52', 2.5, edge);
     circ(dx, 17, 2, '#ffdfa8', 0);
   }
-  rr(-79, 0, 158, 12, 6); fs(vgrad(0, 12, '#ffda99', '#bb7445'), 3, edge);
-  line(-72, 3, 72, 3, 2, '#fff1c9');
+  shadowOn(6,5,0.24); rr(-79, 0, 158, 12, 6); fs(vgrad(0, 12, '#ffda99', '#bb7445'), 3, edge);
+  shadowOff(); line(-72, 3, 72, 3, 2, '#fff1c9');
   // A framed house special, with a different recipe on each wall.
   const sign = left ? 30 : -30;
   rr(sign - 37, -62, 74, 62, 8); fs('#d5945b', 3, edge);
@@ -497,6 +497,38 @@ function ovenLight(p, pizza = false) {
   ctx.fillStyle = light; ctx.fillRect(-62, -32, 124, 64); ctx.restore();
 }
 
+// Keep contrast low behind customers. Patterns are painted once per kitchen.
+function cafeWall(id, wall) {
+  fillView(vgrad(VY0, 260, shade(wall[0], 0.28), wall[1]));
+  const first = Math.floor(VX0 / 60) * 60 - 60;
+  for (let x = first; x <= VX1; x += 60) {
+    if (id === 'pizza') {
+      for (let j = 0; j < 9; j++) {
+        const u = x + (j % 2) * 30;
+        rr(u, j * 30, 58, 28, 4); fs('rgba(255,252,234,.38)', 1.5, 'rgba(165,82,49,.13)');
+      }
+    } else if (id === 'taco') {
+      for (let j=0;j<5;j++) {
+        ctx.save(); ctx.translate(x+30, j*60+30); ctx.rotate(Math.PI/4);
+        rr(-16,-16,32,32,6); fs(null,2,'rgba(197,105,36,.14)');
+        for(const a of [-7,7]) for(const b of [-7,7]) circ(a,b,5,'rgba(225,127,32,.13)',0);
+        ctx.restore();
+      }
+    } else if (id === 'burger') {
+      for (let j=0;j<9;j++) {
+        rr(x+(j%2)*30, j*30, 30,30,2); fs('rgba(255,255,255,.4)',0);
+      }
+    } else {
+      line(x, VY0, x,255,2,'rgba(136,84,37,.12)');
+      line(x+3,VY0,x+3,255,2,'rgba(255,255,255,.5)');
+      if (id === 'bakery') for(let j=0;j<5;j++) {
+        heartPath(x+30,30+j*55,5); fs('rgba(213,110,116,.14)',0);
+      }
+    }
+  }
+  ctx.fillStyle = vgrad(175,255,'rgba(255,255,255,0)','rgba(138,69,30,.09)');
+  ctx.fillRect(VX0,175,VX1-VX0,80);
+}
 function drawWallBg() {
   const mint = save.up.wallpaper > 0, cl = cafeLook();
   const xm = xmas();
@@ -504,8 +536,9 @@ function drawWallBg() {
   // the window shows the time of day: morning (levels 1-5), afternoon, sunset, then a starry night for the Expert row
   const tod = typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : 1;
   bgLayer('wall' + (mint ? 'm' : '') + cafeTier() + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod, () => {
-    fillView(gp && !mint ? gp.wall[0] : mint ? '#e6f7f0' : '#fde6d6');
-    for (let x = Math.floor(VX0 / 60) * 60; x < VX1; x += 60) { ctx.fillStyle = gp && !mint ? gp.wall[1] : mint ? '#cdeee2' : '#f9d8c4'; ctx.fillRect(x, VY0, 30, 330 - VY0); }
+    cafeWall(gp ? P.g.id : 'bakery', mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
+    const trim = gp ? gp.awn[0] : cl.awn[0];
+    shadowOn(9, 5, 0.2); rr(382,50,236,170,23); fs('#ad7051',3,'#945438'); shadowOff();
     // window with the street outside
     const SKY = [['#ffd8c0', '#eaf7ff'], ['#9fdcff', '#e6f7ff'], ['#ff9a72', '#ffdca8'], ['#26345e', '#4a5a8e']][tod];
     rr(392, 60, 216, 150, 18); fs(vgrad(60, 210, SKY[0], SKY[1]), 0);
@@ -527,7 +560,9 @@ function drawWallBg() {
     ctx.restore();
     rr(392, 60, 216, 150, 18); fs(null, 10, '#ffffff'); rr(392, 60, 216, 150, 18); fs(null, 3.5, '#c98b6a'); line(500, 64, 500, 206, 8, '#ffffff'); line(396, 135, 604, 135, 8, '#ffffff');
     rr(380, 205, 240, 16, 7); fs(vgrad(205, 221, '#ffffff', '#f0d8c8'), 3, '#c98b6a');
-    for (const sx of [368, 632]) { ctx.beginPath(); ctx.moveTo(sx - 18, 50); ctx.lineTo(sx + 18, 50); ctx.quadraticCurveTo(sx + 8, 140, sx + 16, 220); ctx.lineTo(sx - 16, 220); ctx.quadraticCurveTo(sx - 8, 140, sx - 18, 50); ctx.closePath(); fs(vgrad(50, 220, '#ff9ab5', '#ff7aa0'), 3, '#b84a6a'); }
+    for (const sx of [368, 632]) { ctx.beginPath(); ctx.moveTo(sx - 18, 50); ctx.lineTo(sx + 18, 50); ctx.quadraticCurveTo(sx + 8, 140, sx + 16, 220); ctx.lineTo(sx - 16, 220); ctx.quadraticCurveTo(sx - 8, 140, sx - 18, 50); ctx.closePath(); fs(vgrad(50, 220, shade(trim,0.28), trim), 3, shade(trim,-0.33));
+      for(const dx of [-7,5]) line(sx+dx,60,sx+dx,214,3,'rgba(255,255,255,.26)');
+      rr(sx-14,148,28,10,4); fs('#ffda88',2,'#995837'); }
     rr(340, 42, 320, 14, 7); fs('#c98b6a', 0);
     // Keep the bakery's working shelf clear for the microwave and cocoa.
     for (const sx of gp ? [120, 880] : [880]) {
@@ -563,9 +598,13 @@ function drawLamps() {
     ctx.save(); ctx.translate(x, VY0); ctx.rotate(sw);
     const y = 12 - VY0;
     line(0, 0, 0, y, 3, '#8a5a4a');
-    const lc = cafeLook().lamp;
+    const accent = P?.g?.pal.awn[0];
+    const lc = accent ? [shade(accent,0.42),accent,shade(accent,-0.45)] : cafeLook().lamp;
     ctx.beginPath(); ctx.moveTo(-34, y + 34); ctx.quadraticCurveTo(-30, y, 0, y); ctx.quadraticCurveTo(30, y, 34, y + 34); ctx.closePath(); fs(vgrad(y, y + 34, lc[0], lc[1]), 3.5, lc[2]);
+    rr(-8,y-4,16,7,3); fs('#d5964f',2,'#86512c');
+    gloss(-13,y+12,6,3);
     ell(0, y + 34, 34, 7, '#fff6c8', 3, lc[2]);
+    ell(0,y+36,10,6,'#fffef5',1.6,'#efb851');
     if (cafeTier() >= 3) for (let k = -2; k <= 2; k++) { line(k * 13, y + 38, k * 13, y + 50 - Math.abs(k) * 3, 1.5, 'rgba(154,106,10,.6)'); circ(k * 13, y + 52 - Math.abs(k) * 3, 3.5, '#ffffff', 1.5, '#9fd6ff'); }
     ctx.restore();
     const g = ctx.createRadialGradient(x, 80, 5, x, 140, 170); g.addColorStop(0, 'rgba(255,230,150,.35)'); g.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = g; ctx.fillRect(x - 180, 60, 360, 260);

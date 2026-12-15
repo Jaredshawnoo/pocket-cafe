@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.38.3 (burger, pizza and pasta toppings, hand-drawn taco toppings, v0.38 easier cooker taps, iPad split-screen, kitchen upgrades per shop, sticker appliances, upright tacos; v0.37 cooker placement and drag controls, v0.36 aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.39 (shop interiors, appliances, sides, drinks and menus, v0.38.3 burger, pizza and pasta toppings, hand-drawn taco toppings, v0.38 easier cooker taps, iPad split-screen, kitchen upgrades per shop, sticker appliances, upright tacos; v0.37 cooker placement and drag controls, v0.36 aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -58,13 +58,51 @@
   .btns { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .link { display:block; margin:14px auto 0; background:none; border:none; color:#7a4e44; font:inherit; text-decoration:underline; min-height:44px; }
   .fine { font-size:18px; opacity:.85; }
-  .card { border-color:#914e39; background:linear-gradient(#fffdfa,#fff1e2); }
-  .card h3 { border-top:2px dashed #e5c0a4; padding-top:14px; color:#913853; }
+  .card {
+    border-color:#8d503b; background:linear-gradient(#fffdf8,#fff1dc);
+    box-shadow:inset 0 3px #fff,0 6px #723823,0 16px 30px #46242140;
+    scrollbar-color:#d29a74 #fff1de; touch-action:pan-y; overscroll-behavior:contain;
+  }
+  .card h2 { color:#923853; text-shadow:0 2px white; }
+  .card.wide { padding:0 20px; font-size:18px; scroll-padding-bottom:88px; }
+  .wide h2 {
+    margin:0 -20px 14px; padding:21px 20px 10px; text-align:center;
+    background:repeating-linear-gradient(90deg,#f5849c 0 27px,#fff6e6 27px 54px) top / 100% 12px no-repeat,#ffead2;
+    border-bottom:2px solid #e6b491;
+  }
+  .wide h2::before, .wide h2::after { content:'♥'; color:#e3637e; font-size:18px; margin:0 12px; }
+  .wide h3 { margin:18px 0 8px; color:#913853; display:flex; align-items:center; gap:10px; }
+  .wide h3::after { content:''; flex:1; border-top:2px dashed #deb798; }
+  .wide .fine { font-size:16px; color:#724632; opacity:1; line-height:1.36; }
+  .wide .row { padding:5px 12px; border-radius:17px; background:#fffefa; border:2px solid #efcfb1; box-shadow:0 2px #efd6b9; }
+  .row label { flex:1; min-width:0; }
   .row input { accent-color:#248052; }
-  .row select { font:inherit; color:inherit; padding:6px 10px; border:3px solid #5a3a33; border-radius:12px; background:white; }
-  .card.wide { padding-bottom:0; }
-  .wide footer { position:sticky; bottom:0; background:#fff3e5; padding:10px 24px; margin:16px -24px 0; border-top:2px solid #dfad8c; text-align:center; }
-  #doneBtn { margin:0; min-width:160px; background:linear-gradient(#86e5a3,#49bf73); box-shadow:0 3px #26623d; }
+  .row input[type=checkbox] {
+    appearance:none; width:58px; height:34px; margin:4px 0; cursor:pointer;
+    background:#ebd9c8; border:2px solid #98674d; border-radius:20px; flex:none;
+  }
+  .row input[type=checkbox]::before {
+    content:''; display:block; margin:2px; height:24px; width:24px; border-radius:50%;
+    background:linear-gradient(white,#fff1d7); box-shadow:0 2px 3px #552b1b55; border:1px solid #af7755;
+  }
+  .row input[type=checkbox]:checked { background:#50c47c; border-color:#236843; }
+  .row input[type=checkbox]:checked::before { transform:translateX(24px); content:'✓'; text-align:center; font:bold 18px/24px sans-serif; color:#226340; border-color:#25724e; }
+  .row select { max-width:56%; font:inherit; color:inherit; padding:6px 10px; border:2px solid #b77954; border-radius:12px; background:#fff4df; }
+  .keys button,.card .btn { border-color:#945339; box-shadow:0 3px #d59c72; background:linear-gradient(#fff,#ffe9d1); }
+  .keys button:active,.card .btn:active { transform:translateY(2px); }
+  .card :focus-visible { outline:3px solid #175a96; outline-offset:2px; }
+  .wide footer { position:sticky; z-index:1; bottom:0; background:#fff3e5; padding:10px 20px 14px; margin:16px -20px 0; border-top:2px solid #dfad8c; text-align:center; }
+  #doneBtn { margin:0; min-width:178px; background:linear-gradient(#96efb1,#52cd81); box-shadow:0 4px #26623d; border-color:#236843; color:#173e29; border-radius:28px; }
+  @media (forced-colors:active) { .row input[type=checkbox] { appearance:auto; } .row input[type=checkbox]::before { display:none; } }
+  @media (max-height:450px) {
+    .card.wide { max-height:95vh; }
+    .wide footer { padding:5px 20px 8px; }
+    #doneBtn { min-height:42px; }
+    .wide .row { padding:2px 10px; }
+    .wide h2 { padding:13px 12px 4px; margin-bottom:6px; font-size:22px; background-size:100% 7px; }
+    .wide h3 { margin:9px 0 5px; font-size:18px; }
+    .wide .fine { font-size:15px; line-height:1.25; }
+  }
   @media (orientation:landscape) and (max-height:610px) {
     #gateCard { display:grid; grid-template-columns:1fr 1.1fr; width:600px; gap:4px 14px; align-items:center; padding:12px; max-height:96vh; }
     #gateCard h2 { font-size:clamp(20px,6vh,28px); }
@@ -96,7 +134,7 @@
     <h3>Little ones</h3>
     <div class="row"><label for="optKids">Kids mode for <span id="kidsWho">this chef</span></label><input type="checkbox" id="optKids"></div>
     <p class="fine">Kids mode gives this chef three giant buttons (Snack Time, Free Kitchen and Team Cook), shows the next step by itself after a few quiet seconds and reads it out loud. Nothing can go wrong. Each chef has their own switch: tap the face on the title screen to pick a chef.</p>
-    <div class="row"><label for="optVoice">Spoken hints</label><select id="optVoice" style="font:inherit;padding:6px 10px;border-radius:12px;border:3px solid #5a3a33;background:#fff"><option value="kids">Kids mode only</option><option value="on">Always</option><option value="off">Off</option></select></div>
+    <div class="row"><label for="optVoice">Spoken hints</label><select id="optVoice"><option value="kids">Kids mode only</option><option value="on">Always</option><option value="off">Off</option></select></div>
     <h3>Online</h3>
     <div class="row"><label for="optOnline">Online battles</label><input type="checkbox" id="optOnline"></div>
     <p class="fine">Off until you switch it on. Adds Online Clash to the 2 Players menu: one player makes a code of 4 food pictures, a friend types it in on their own device and you battle. There are no names, chat or accounts. Only the chef animal and game numbers (hearts, customers served) are sent, through our own small server that stores nothing. Never shown to Kids mode chefs. Needs the internet.</p>
@@ -108,7 +146,7 @@
     <div class="row"><label for="optLeft">Left-hand layout (oven on the right)</label><input type="checkbox" id="optLeft"></div>
     <div class="row"><label for="optHoliday">Seasonal look</label><select id="optHoliday"><option value="auto">By the calendar</option><option value="xmas">Christmas</option><option value="halloween">Halloween</option><option value="valentine">Valentine's</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="off">Off</option></select></div>
     <div class="row"><label for="optSleepy">Play-time reminder</label>
-      <select id="optSleepy" style="font:inherit;padding:6px 10px;border-radius:12px;border:3px solid #5a3a33;background:#fff"><option value="0">Off</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option></select></div>
+      <select id="optSleepy"><option value="0">Off</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option></select></div>
     <h3>Back up progress</h3>
     <p class="fine">Save code: copy it somewhere safe, like the Notes app. To bring progress back (even on another device), paste a code here and tap Restore.</p>
     <textarea id="saveCode" rows="3" spellcheck="false" autocomplete="off" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;border:3px solid #5a3a33;border-radius:12px;padding:8px;resize:none"></textarea>

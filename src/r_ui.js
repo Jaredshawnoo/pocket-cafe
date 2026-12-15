@@ -44,6 +44,25 @@ function menuBg(c1, c2) {
 }
 // a stitched line just inside a rounded box (cards and panels)
 function stitch(x, y, w, h, r, col = 'rgba(201,139,106,.4)', lw = 2.5) { ctx.setLineDash([7, 7]); rr(x, y, w, h, r); fs(null, lw, col); ctx.setLineDash([]); }
+// The multiplayer choices share a miniature café window and a counter.
+function playWindow(w,h,top,color) {
+  const left = -w/2, bottom = top+h;
+  ctx.save(); rr(left,top,w,h,22); ctx.clip();
+  ctx.fillStyle = vgrad(top,bottom,shade(color,-0.06),shade(color,0.68));
+  ctx.fillRect(left,top,w,h);
+  for (let i=0; i<10; i++) {
+    const dx=left + i*w/10;
+    rr(dx,top-14,w/10,34,12); fs(i%2 ? '#fffaf2' : shade(color,-0.18),1.7,'rgba(113,60,30,.27)');
+  }
+  for (const sign of [-1,1]) {
+    starPath(sign*(w/2-19),top+48,7,4,0.38); fs('#fff',0);
+    circ(sign*(w/2-31),top+60,3,'#fff',0);
+  }
+  ctx.fillStyle=vgrad(bottom-24,bottom,'#ffd493','#d48553'); ctx.fillRect(left,bottom-24,w,24);
+  line(left,bottom-24,-left,bottom-24,3,'#ae6847');
+  line(left,bottom-12,-left,bottom-12,2,'#fff0bb');
+  ctx.restore(); rr(left,top,w,h,22); fs(null,3,'#bb805d');
+}
 // HUD button size: a little bigger on iPads so it matches the bigger game
 const hudB = () => Math.min(H * 0.2, 96, SC * (screenName === 'map' ? 92 : 110));
 

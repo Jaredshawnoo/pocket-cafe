@@ -87,6 +87,18 @@ const trayCols = n => {
   const inset = trayInset(n);
   return Array.from({ length: n }, (_, i) => n > 1 ? inset + i * (3 - 2 * inset) / (n - 1) : 1.5);
 };
+// Adjacent plates share the space between their centres. Cap the two outside
+// edges at the tray rim so three-plate layouts cannot steal oven or topping taps.
+function addPlateTargets(L, add, tap) {
+  const step = L.trays.length > 1 ? (L.trays[1].x - L.trays[0].x) / L.KX : 0;
+  const half = step ? Math.abs(step) / 2 : 50 * L.TK;
+  const rim = Math.min(half, 52 * L.TK);
+  L.trays.forEach((p, i) => {
+    const before = i === 0 ? rim : half, after = i === L.trays.length - 1 ? rim : half;
+    const x = p.x + Math.sign(step) * (after - before) * L.KX / 2;
+    add('tray' + i, { x, y:p.y }, before + after, 118, () => tap(i), -26);
+  });
+}
 const trayScale = n => (n >= 5 ? 0.78 : 0.96);
 // A 32-unit tray rim and the 55-unit wooden shelf meet at the same lower edge.
 const kitchenScale = stretch => 1 + (stretch - 1) * 0.45;

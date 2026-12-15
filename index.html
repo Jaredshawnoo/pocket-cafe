@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.38.3 (burger, pizza and pasta toppings, hand-drawn taco toppings, v0.38 easier cooker taps, iPad split-screen, kitchen upgrades per shop, sticker appliances, upright tacos; v0.37 cooker placement and drag controls, v0.36 aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.39 (shop interiors, appliances, sides, drinks and menus, v0.38.3 burger, pizza and pasta toppings, hand-drawn taco toppings, v0.38 easier cooker taps, iPad split-screen, kitchen upgrades per shop, sticker appliances, upright tacos; v0.37 cooker placement and drag controls, v0.36 aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -58,13 +58,51 @@
   .btns { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .link { display:block; margin:14px auto 0; background:none; border:none; color:#7a4e44; font:inherit; text-decoration:underline; min-height:44px; }
   .fine { font-size:18px; opacity:.85; }
-  .card { border-color:#914e39; background:linear-gradient(#fffdfa,#fff1e2); }
-  .card h3 { border-top:2px dashed #e5c0a4; padding-top:14px; color:#913853; }
+  .card {
+    border-color:#8d503b; background:linear-gradient(#fffdf8,#fff1dc);
+    box-shadow:inset 0 3px #fff,0 6px #723823,0 16px 30px #46242140;
+    scrollbar-color:#d29a74 #fff1de; touch-action:pan-y; overscroll-behavior:contain;
+  }
+  .card h2 { color:#923853; text-shadow:0 2px white; }
+  .card.wide { padding:0 20px; font-size:18px; scroll-padding-bottom:88px; }
+  .wide h2 {
+    margin:0 -20px 14px; padding:21px 20px 10px; text-align:center;
+    background:repeating-linear-gradient(90deg,#f5849c 0 27px,#fff6e6 27px 54px) top / 100% 12px no-repeat,#ffead2;
+    border-bottom:2px solid #e6b491;
+  }
+  .wide h2::before, .wide h2::after { content:'♥'; color:#e3637e; font-size:18px; margin:0 12px; }
+  .wide h3 { margin:18px 0 8px; color:#913853; display:flex; align-items:center; gap:10px; }
+  .wide h3::after { content:''; flex:1; border-top:2px dashed #deb798; }
+  .wide .fine { font-size:16px; color:#724632; opacity:1; line-height:1.36; }
+  .wide .row { padding:5px 12px; border-radius:17px; background:#fffefa; border:2px solid #efcfb1; box-shadow:0 2px #efd6b9; }
+  .row label { flex:1; min-width:0; }
   .row input { accent-color:#248052; }
-  .row select { font:inherit; color:inherit; padding:6px 10px; border:3px solid #5a3a33; border-radius:12px; background:white; }
-  .card.wide { padding-bottom:0; }
-  .wide footer { position:sticky; bottom:0; background:#fff3e5; padding:10px 24px; margin:16px -24px 0; border-top:2px solid #dfad8c; text-align:center; }
-  #doneBtn { margin:0; min-width:160px; background:linear-gradient(#86e5a3,#49bf73); box-shadow:0 3px #26623d; }
+  .row input[type=checkbox] {
+    appearance:none; width:58px; height:34px; margin:4px 0; cursor:pointer;
+    background:#ebd9c8; border:2px solid #98674d; border-radius:20px; flex:none;
+  }
+  .row input[type=checkbox]::before {
+    content:''; display:block; margin:2px; height:24px; width:24px; border-radius:50%;
+    background:linear-gradient(white,#fff1d7); box-shadow:0 2px 3px #552b1b55; border:1px solid #af7755;
+  }
+  .row input[type=checkbox]:checked { background:#50c47c; border-color:#236843; }
+  .row input[type=checkbox]:checked::before { transform:translateX(24px); content:'✓'; text-align:center; font:bold 18px/24px sans-serif; color:#226340; border-color:#25724e; }
+  .row select { max-width:56%; font:inherit; color:inherit; padding:6px 10px; border:2px solid #b77954; border-radius:12px; background:#fff4df; }
+  .keys button,.card .btn { border-color:#945339; box-shadow:0 3px #d59c72; background:linear-gradient(#fff,#ffe9d1); }
+  .keys button:active,.card .btn:active { transform:translateY(2px); }
+  .card :focus-visible { outline:3px solid #175a96; outline-offset:2px; }
+  .wide footer { position:sticky; z-index:1; bottom:0; background:#fff3e5; padding:10px 20px 14px; margin:16px -20px 0; border-top:2px solid #dfad8c; text-align:center; }
+  #doneBtn { margin:0; min-width:178px; background:linear-gradient(#96efb1,#52cd81); box-shadow:0 4px #26623d; border-color:#236843; color:#173e29; border-radius:28px; }
+  @media (forced-colors:active) { .row input[type=checkbox] { appearance:auto; } .row input[type=checkbox]::before { display:none; } }
+  @media (max-height:450px) {
+    .card.wide { max-height:95vh; }
+    .wide footer { padding:5px 20px 8px; }
+    #doneBtn { min-height:42px; }
+    .wide .row { padding:2px 10px; }
+    .wide h2 { padding:13px 12px 4px; margin-bottom:6px; font-size:22px; background-size:100% 7px; }
+    .wide h3 { margin:9px 0 5px; font-size:18px; }
+    .wide .fine { font-size:15px; line-height:1.25; }
+  }
   @media (orientation:landscape) and (max-height:610px) {
     #gateCard { display:grid; grid-template-columns:1fr 1.1fr; width:600px; gap:4px 14px; align-items:center; padding:12px; max-height:96vh; }
     #gateCard h2 { font-size:clamp(20px,6vh,28px); }
@@ -99,7 +137,7 @@
     <h3>Little ones</h3>
     <div class="row"><label for="optKids">Kids mode for <span id="kidsWho">this chef</span></label><input type="checkbox" id="optKids"></div>
     <p class="fine">Kids mode gives this chef three giant buttons (Snack Time, Free Kitchen and Team Cook), shows the next step by itself after a few quiet seconds and reads it out loud. Nothing can go wrong. Each chef has their own switch: tap the face on the title screen to pick a chef.</p>
-    <div class="row"><label for="optVoice">Spoken hints</label><select id="optVoice" style="font:inherit;padding:6px 10px;border-radius:12px;border:3px solid #5a3a33;background:#fff"><option value="kids">Kids mode only</option><option value="on">Always</option><option value="off">Off</option></select></div>
+    <div class="row"><label for="optVoice">Spoken hints</label><select id="optVoice"><option value="kids">Kids mode only</option><option value="on">Always</option><option value="off">Off</option></select></div>
     <h3>Online</h3>
     <div class="row"><label for="optOnline">Online battles</label><input type="checkbox" id="optOnline"></div>
     <p class="fine">Off until you switch it on. Adds Online Clash to the 2 Players menu: one player makes a code of 4 food pictures, a friend types it in on their own device and you battle. There are no names, chat or accounts. Only the chef animal and game numbers (hearts, customers served) are sent, through our own small server that stores nothing. Never shown to Kids mode chefs. Needs the internet.</p>
@@ -111,7 +149,7 @@
     <div class="row"><label for="optLeft">Left-hand layout (oven on the right)</label><input type="checkbox" id="optLeft"></div>
     <div class="row"><label for="optHoliday">Seasonal look</label><select id="optHoliday"><option value="auto">By the calendar</option><option value="xmas">Christmas</option><option value="halloween">Halloween</option><option value="valentine">Valentine's</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="off">Off</option></select></div>
     <div class="row"><label for="optSleepy">Play-time reminder</label>
-      <select id="optSleepy" style="font:inherit;padding:6px 10px;border-radius:12px;border:3px solid #5a3a33;background:#fff"><option value="0">Off</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option></select></div>
+      <select id="optSleepy"><option value="0">Off</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option></select></div>
     <h3>Back up progress</h3>
     <p class="fine">Save code: copy it somewhere safe, like the Notes app. To bring progress back (even on another device), paste a code here and tap Restore.</p>
     <textarea id="saveCode" rows="3" spellcheck="false" autocomplete="off" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;border:3px solid #5a3a33;border-radius:12px;padding:8px;resize:none"></textarea>
@@ -855,8 +893,8 @@ function drawPantryShelf(x, shop, left) {
     rr(dx - 7, 5, 14, 20, 5); fs('#bc7f52', 2.5, edge);
     circ(dx, 17, 2, '#ffdfa8', 0);
   }
-  rr(-79, 0, 158, 12, 6); fs(vgrad(0, 12, '#ffda99', '#bb7445'), 3, edge);
-  line(-72, 3, 72, 3, 2, '#fff1c9');
+  shadowOn(6,5,0.24); rr(-79, 0, 158, 12, 6); fs(vgrad(0, 12, '#ffda99', '#bb7445'), 3, edge);
+  shadowOff(); line(-72, 3, 72, 3, 2, '#fff1c9');
   // A framed house special, with a different recipe on each wall.
   const sign = left ? 30 : -30;
   rr(sign - 37, -62, 74, 62, 8); fs('#d5945b', 3, edge);
@@ -920,6 +958,38 @@ function ovenLight(p, pizza = false) {
   ctx.fillStyle = light; ctx.fillRect(-62, -32, 124, 64); ctx.restore();
 }
 
+// Keep contrast low behind customers. Patterns are painted once per kitchen.
+function cafeWall(id, wall) {
+  fillView(vgrad(VY0, 260, shade(wall[0], 0.28), wall[1]));
+  const first = Math.floor(VX0 / 60) * 60 - 60;
+  for (let x = first; x <= VX1; x += 60) {
+    if (id === 'pizza') {
+      for (let j = 0; j < 9; j++) {
+        const u = x + (j % 2) * 30;
+        rr(u, j * 30, 58, 28, 4); fs('rgba(255,252,234,.38)', 1.5, 'rgba(165,82,49,.13)');
+      }
+    } else if (id === 'taco') {
+      for (let j=0;j<5;j++) {
+        ctx.save(); ctx.translate(x+30, j*60+30); ctx.rotate(Math.PI/4);
+        rr(-16,-16,32,32,6); fs(null,2,'rgba(197,105,36,.14)');
+        for(const a of [-7,7]) for(const b of [-7,7]) circ(a,b,5,'rgba(225,127,32,.13)',0);
+        ctx.restore();
+      }
+    } else if (id === 'burger') {
+      for (let j=0;j<9;j++) {
+        rr(x+(j%2)*30, j*30, 30,30,2); fs('rgba(255,255,255,.4)',0);
+      }
+    } else {
+      line(x, VY0, x,255,2,'rgba(136,84,37,.12)');
+      line(x+3,VY0,x+3,255,2,'rgba(255,255,255,.5)');
+      if (id === 'bakery') for(let j=0;j<5;j++) {
+        heartPath(x+30,30+j*55,5); fs('rgba(213,110,116,.14)',0);
+      }
+    }
+  }
+  ctx.fillStyle = vgrad(175,255,'rgba(255,255,255,0)','rgba(138,69,30,.09)');
+  ctx.fillRect(VX0,175,VX1-VX0,80);
+}
 function drawWallBg() {
   const mint = save.up.wallpaper > 0, cl = cafeLook();
   const xm = xmas();
@@ -927,8 +997,9 @@ function drawWallBg() {
   // the window shows the time of day: morning (levels 1-5), afternoon, sunset, then a starry night for the Expert row
   const tod = typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : 1;
   bgLayer('wall' + (mint ? 'm' : '') + cafeTier() + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod, () => {
-    fillView(gp && !mint ? gp.wall[0] : mint ? '#e6f7f0' : '#fde6d6');
-    for (let x = Math.floor(VX0 / 60) * 60; x < VX1; x += 60) { ctx.fillStyle = gp && !mint ? gp.wall[1] : mint ? '#cdeee2' : '#f9d8c4'; ctx.fillRect(x, VY0, 30, 330 - VY0); }
+    cafeWall(gp ? P.g.id : 'bakery', mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
+    const trim = gp ? gp.awn[0] : cl.awn[0];
+    shadowOn(9, 5, 0.2); rr(382,50,236,170,23); fs('#ad7051',3,'#945438'); shadowOff();
     // window with the street outside
     const SKY = [['#ffd8c0', '#eaf7ff'], ['#9fdcff', '#e6f7ff'], ['#ff9a72', '#ffdca8'], ['#26345e', '#4a5a8e']][tod];
     rr(392, 60, 216, 150, 18); fs(vgrad(60, 210, SKY[0], SKY[1]), 0);
@@ -950,7 +1021,9 @@ function drawWallBg() {
     ctx.restore();
     rr(392, 60, 216, 150, 18); fs(null, 10, '#ffffff'); rr(392, 60, 216, 150, 18); fs(null, 3.5, '#c98b6a'); line(500, 64, 500, 206, 8, '#ffffff'); line(396, 135, 604, 135, 8, '#ffffff');
     rr(380, 205, 240, 16, 7); fs(vgrad(205, 221, '#ffffff', '#f0d8c8'), 3, '#c98b6a');
-    for (const sx of [368, 632]) { ctx.beginPath(); ctx.moveTo(sx - 18, 50); ctx.lineTo(sx + 18, 50); ctx.quadraticCurveTo(sx + 8, 140, sx + 16, 220); ctx.lineTo(sx - 16, 220); ctx.quadraticCurveTo(sx - 8, 140, sx - 18, 50); ctx.closePath(); fs(vgrad(50, 220, '#ff9ab5', '#ff7aa0'), 3, '#b84a6a'); }
+    for (const sx of [368, 632]) { ctx.beginPath(); ctx.moveTo(sx - 18, 50); ctx.lineTo(sx + 18, 50); ctx.quadraticCurveTo(sx + 8, 140, sx + 16, 220); ctx.lineTo(sx - 16, 220); ctx.quadraticCurveTo(sx - 8, 140, sx - 18, 50); ctx.closePath(); fs(vgrad(50, 220, shade(trim,0.28), trim), 3, shade(trim,-0.33));
+      for(const dx of [-7,5]) line(sx+dx,60,sx+dx,214,3,'rgba(255,255,255,.26)');
+      rr(sx-14,148,28,10,4); fs('#ffda88',2,'#995837'); }
     rr(340, 42, 320, 14, 7); fs('#c98b6a', 0);
     // Keep the bakery's working shelf clear for the microwave and cocoa.
     for (const sx of gp ? [120, 880] : [880]) {
@@ -986,9 +1059,13 @@ function drawLamps() {
     ctx.save(); ctx.translate(x, VY0); ctx.rotate(sw);
     const y = 12 - VY0;
     line(0, 0, 0, y, 3, '#8a5a4a');
-    const lc = cafeLook().lamp;
+    const accent = P?.g?.pal.awn[0];
+    const lc = accent ? [shade(accent,0.42),accent,shade(accent,-0.45)] : cafeLook().lamp;
     ctx.beginPath(); ctx.moveTo(-34, y + 34); ctx.quadraticCurveTo(-30, y, 0, y); ctx.quadraticCurveTo(30, y, 34, y + 34); ctx.closePath(); fs(vgrad(y, y + 34, lc[0], lc[1]), 3.5, lc[2]);
+    rr(-8,y-4,16,7,3); fs('#d5964f',2,'#86512c');
+    gloss(-13,y+12,6,3);
     ell(0, y + 34, 34, 7, '#fff6c8', 3, lc[2]);
+    ell(0,y+36,10,6,'#fffef5',1.6,'#efb851');
     if (cafeTier() >= 3) for (let k = -2; k <= 2; k++) { line(k * 13, y + 38, k * 13, y + 50 - Math.abs(k) * 3, 1.5, 'rgba(154,106,10,.6)'); circ(k * 13, y + 52 - Math.abs(k) * 3, 3.5, '#ffffff', 1.5, '#9fd6ff'); }
     ctx.restore();
     const g = ctx.createRadialGradient(x, 80, 5, x, 140, 170); g.addColorStop(0, 'rgba(255,230,150,.35)'); g.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = g; ctx.fillRect(x - 180, 60, 360, 260);
@@ -1285,6 +1362,35 @@ const CAFE = [
   { name: 'Grand Bakery', more: 3, wall: ['#ffeab0', '#f5c766'], edge: '#8a5a1a', awn: ['#ff4f62', '#ffffff'], awnEdge: '#8a1a2a', bar: '#d83a4a', door: ['#a86a46', '#7a4428'], doorEdge: '#3a1e12', sign: ['#ffe066', '#ffb020'], signEdge: '#8a5a1a', counter: ['#ffffff', '#f2e6cc'], trim: '#e0b040', wains: ['#ffd27a', '#f0b850'], lamp: ['#fff2b0', '#ffd23d', '#9a6a0a'] }];
 const cafeTier = () => clamp(save.up.cafe || 0, 0, 3);
 const cafeLook = () => CAFE[cafeTier()];
+// A shared lit display behind each shop's own plated specials.
+function displayWindow(c) {
+  const brass = '#97572f';
+  ctx.fillStyle = vgrad(286,440,'#a35c39','#ffdc90'); ctx.fillRect(228,286,290,154);
+  for (const x of [283,373,463]) {
+    const halo=ctx.createRadialGradient(x,325,3,x,339,72);
+    halo.addColorStop(0,'#fffbb6'); halo.addColorStop(1,'rgba(255,210,100,0)');
+    ctx.fillStyle=halo; ctx.fillRect(x-74,290,148,124);
+    line(x,286,x,309,4,brass);
+    ctx.beginPath(); ctx.arc(x,318,15,Math.PI,TAU); ctx.closePath(); fs(c.awn[0],3,brass);
+    ell(x,319,15,4,'#fff6bb',2,brass);
+  }
+  for (const x of [328,418]) line(x,286,x,430,4,'rgba(111,54,32,.34)');
+  for (const x of [247,262]) line(x,352,x+36,298,6,'rgba(255,255,255,.27)');
+  rr(228,430,290,50,0); fs(vgrad(430,480,'#f2bb7b','#b97647'),0);
+  line(228,430,518,430,4,brass); line(228,455,518,455,5,'#96562d');
+  line(228,459,518,459,3,'#ffe69f');
+}
+function shopTrim(c) {
+  ctx.fillStyle=vgrad(230,284,'rgba(92,40,17,.3)','rgba(92,40,17,0)');
+  ctx.fillRect(183,230,634,54);
+  for (const x of [641,656]) line(x,355,x+26,317,6,'#c7ebe8');
+  rr(607,468,150,9,4); fs(shade(c.door[1],-0.25),0);
+  for (const x of [555,791]) {
+    rr(x-9,310,18,37,7); fs('#fff2ad',4,c.edge);
+    rr(x-13,305,26,10,4); fs('#db913b',3,c.edge);
+    line(x-9,347,x+9,347,5,c.edge);
+  }
+}
 function drawStorefront(t) {
   const c = CAFE[t];
   // tier 3: red carpet up to the door
@@ -1295,7 +1401,7 @@ function drawStorefront(t) {
   // window with three cupcakes on its ledge
   rr(228, 286, 290, 194, 18); fs(vgrad(286, 480, '#ffe9b8', '#ffc98a'), 5, c.edge);
   ctx.save(); rr(228, 286, 290, 194, 18); ctx.clip();
-  rr(228, 430, 290, 50, 0); fs('#d79a6c', 0); line(228, 430, 518, 430, 4, '#8a5a3a');
+  displayWindow(c);
   const cups = t >= 2 ? [['straw', 274, 1], ['choc', 340, 0], ['vanilla', 406, 1], ['straw', 472, 0]] : [['straw', 293, 1], ['choc', 373, 1], ['vanilla', 453, 1]];
   const size = t >= 2 ? 0.64 : 0.78;
   for (const [frost, x, cherry] of cups) {
@@ -1308,8 +1414,10 @@ function drawStorefront(t) {
   // door
   rr(592, 286, 180, 202, 16); fs(vgrad(286, 488, c.door[0], c.door[1]), 5, c.doorEdge); rr(622, 306, 120, 90, 14); fs('#f2fffb', 4, c.doorEdge); circ(748, 420, 9, '#ffd56b', 3, '#8a6416');
   rr(612, 418, 140, 54, 10); fs(null, 3, 'rgba(0,0,0,.18)');
+  shopTrim(c);
   // awning
-  for (let i = 0; i < 12; i++) { const x = 158 + i * 57; ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x + 57, 196); ctx.lineTo(x + 57, 230); ctx.arc(x + 28.5, 230, 28.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? c.awn[1] : c.awn[0], 4, c.awnEdge); }
+  for (let i = 0; i < 12; i++) { const x = 158 + i * 57; ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x + 57, 196); ctx.lineTo(x + 57, 230); ctx.arc(x + 28.5, 230, 28.5, 0, Math.PI); ctx.closePath(); const color = c.awn[i%2]; fs(vgrad(196,258,shade(color,-0.14),color),4,c.awnEdge);
+    line(x+8,211,x+8,231,4,'rgba(255,255,255,.38)'); }
   rr(150, 182, 700, 22, 10); fs(c.bar, 4, c.awnEdge);
   // tier 2+: lights along the awning
   if (t >= 2) for (let i = 0; i < 14; i++) { const bx = 170 + i * 50, by = 278 + (i % 2) * 4; circ(bx, by, 6, ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0'][i % 4], 2, 'rgba(0,0,0,.3)'); }
@@ -1567,6 +1675,18 @@ const trayCols = n => {
   const inset = trayInset(n);
   return Array.from({ length: n }, (_, i) => n > 1 ? inset + i * (3 - 2 * inset) / (n - 1) : 1.5);
 };
+// Adjacent plates share the space between their centres. Cap the two outside
+// edges at the tray rim so three-plate layouts cannot steal oven or topping taps.
+function addPlateTargets(L, add, tap) {
+  const step = L.trays.length > 1 ? (L.trays[1].x - L.trays[0].x) / L.KX : 0;
+  const half = step ? Math.abs(step) / 2 : 50 * L.TK;
+  const rim = Math.min(half, 52 * L.TK);
+  L.trays.forEach((p, i) => {
+    const before = i === 0 ? rim : half, after = i === L.trays.length - 1 ? rim : half;
+    const x = p.x + Math.sign(step) * (after - before) * L.KX / 2;
+    add('tray' + i, { x, y:p.y }, before + after, 118, () => tap(i), -26);
+  });
+}
 const trayScale = n => (n >= 5 ? 0.78 : 0.96);
 // A 32-unit tray rim and the 55-unit wooden shelf meet at the same lower edge.
 const kitchenScale = stretch => 1 + (stretch - 1) * 0.45;
@@ -2657,9 +2777,7 @@ function drawStationsG(L, dim) {
 }
 function targetsG() {
   const L = CLG(), t = [], X = L.KX, g = P.g, add = (id, q, w, h, tap, dy = 0) => t.push({ id, x: q.x, y: q.y + dy, w: w * X, h, tap });
-  // each plate's tap area is at least as wide as the gap between plate centres (5 plates sit edge to edge)
-    const trayW = Math.max(100 * L.TK, L.trays.length > 1 ? Math.abs(L.trays[1].x - L.trays[0].x) / L.KX - 0.5 : 0);
-    P.trays.forEach((_, i) => add('tray' + i, L.trays[i], trayW, 118, () => tapTrayG(i), -26));
+  addPlateTargets(L, add, tapTrayG);
   add('gbase', L.base, 96, 104, tapBaseG, -2);
   g.choices.forEach((_, ci) => add('gch' + ci, L.choice[ci], 90, 104, () => tapChoiceG(ci), -2));
   g.tops.forEach((_, ti) => add('gtop' + ti, L.tops[ti], 90, ti < 2 ? 104 : 110, () => tapTopG(ti), ti < 2 ? -2 : 0));
@@ -2692,12 +2810,14 @@ function drawShopFront(id, t = tierOf(id)) {
   const g = SHOPS[id], c = g.pal;
   shadowOn(20, 10, 0.3); rr(180, 150, 640, 340, 20); fs(vgrad(150, 490, c.body[0], c.body[1]), 5, c.edge); shadowOff();
   rr(228, 286, 290, 194, 18); fs(vgrad(286, 480, '#fff3d6', '#ffd9a0'), 5, c.edge);
-  ctx.save(); rr(228, 286, 290, 194, 18); ctx.clip(); rr(228, 440, 290, 40, 0); fs('#d79a6c', 0);
+  ctx.save(); rr(228, 286, 290, 194, 18); ctx.clip(); displayWindow(c);
   const saved = P; P = { g };
-  [289, 373, 457].forEach((x, i) => { const o = { k: 'g', choice: g.choices[i % 3].id, tops: g.tops.slice(0, 2).map(t => t.id), cooked: true }; g.draw(o, x, id === 'pizza' ? 435 : 445, 0.68); });
+  [289, 373, 457].forEach((x, i) => { const o = { k: 'g', choice: g.choices[i % 3].id, tops: g.tops.slice(0, 2).map(t => t.id), cooked: true }; g.draw(o, x, id === 'pizza' ? 433 : id === 'pasta' ? 434 : 442, 0.74); });
   P = saved; ctx.restore(); rr(228, 286, 290, 194, 18); fs(null, 5, c.edge);
   rr(592, 286, 180, 202, 16); fs(vgrad(286, 488, c.door[0], c.door[1]), 5, c.doorEdge); rr(622, 306, 120, 90, 14); fs('#f2fffb', 4, c.doorEdge); circ(748, 420, 9, '#ffd56b', 3, '#8a6416');
-  for (let i = 0; i < 12; i++) { const x = 158 + i * 57; ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x + 57, 196); ctx.lineTo(x + 57, 230); ctx.arc(x + 28.5, 230, 28.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? c.awn[1] : c.awn[0], 4, c.awnEdge); }
+  rr(612,418,118,40,9); fs(null,3,'rgba(0,0,0,.16)'); shopTrim(c);
+  for (let i = 0; i < 12; i++) { const x = 158 + i * 57; ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x + 57, 196); ctx.lineTo(x + 57, 230); ctx.arc(x + 28.5, 230, 28.5, 0, Math.PI); ctx.closePath(); const color = c.awn[i%2]; fs(vgrad(196,258,shade(color,-0.14),color),4,c.awnEdge);
+    line(x+8,211,x+8,231,4,'rgba(255,255,255,.38)'); }
   rr(150, 182, 700, 22, 10); fs(c.bar, 4, c.awnEdge);
   // makeovers: flower boxes and plants, then string lights, then gold trim and balloons
   if (t >= 1) { rr(220, 470, 306, 26, 8); fs(vgrad(470, 496, '#b8784a', '#8a5a2a'), 4, '#5a3a1a'); for (let x = 236; x <= 510; x += 22) { circ(x, 462, 9, x % 44 ? '#ff7aa0' : '#ffd23d', 2.5, '#8a3a2e'); leafPath(x + 8, 470, 7, 0.6); fs('#5fbf5a', 2, '#2f7a2a'); }
@@ -2835,7 +2955,13 @@ function sideStationSprite(id) {
       }
       shadowOff();
       rr(-36, -21, 56, 42, 6); fs(vgrad(-21, 21, '#4f302b', '#ac5b28'), 2, INK);
-      drawSide(id, -8, 0, 0.64);
+      // Metal rack, amber interior light and a reflected streak in the door.
+      line(-33,16,17,16,3,'#713921'); line(-33,15,17,15,1.6,'#ffd594');
+      line(-31,-18,14,-18,1.6,'#ffd395');
+      drawSide(id, -8, -0.5, 0.55);
+      line(-32,-3,-21,-15,3,'rgba(255,255,255,.24)');
+      line(-32,5,-15,-14,1.5,'rgba(255,255,255,.23)');
+      line(25,-23,25,23,3,'#6f4733'); line(25,-22,25,21,1.2,'#fff3df');
     } else {
       // Glass display case with a brass knob, enamel foot and reflective rim.
       circ(0, -43, 7, glow(-2, -45, 9, '#ffd35a'), 3, INK);
@@ -3533,18 +3659,82 @@ function tintSprite(n, col) { // a paler "raw" copy of a picture
 }
 
 /* ---------- drinks, sides, cupcakes, cookies ---------- */
+// Local coordinates match the centred food art, so details scale on tickets too.
+function finishDrink(key) {
+  if (key === 's') {
+    ctx.translate(-3,-18);
+    line(1, -28, 4, -33, 1.5, '#577236');
+    circ(0, -26, 4, glow(-1, -27, 5, '#ec3440'), 1, '#8d2927');
+    gloss(-1, -27, 1, 0.8);
+    return;
+  }
+  const top = key === 'o' ? -12 : -17;
+  for (const [x,dy,r] of [[-7,4,-0.3],[3,6,0.34],[8,1,-0.15]]) {
+    ctx.save(); ctx.translate(x, top + dy); ctx.rotate(r);
+    rr(-4,-4,8,8,2); fs('rgba(255,255,255,.32)',0.8,'rgba(255,255,255,.68)');
+    line(-2,-2,1,-2,1.1,'#fff'); ctx.restore();
+  }
+  for (const [x,y] of [[-6,9],[7,18],[4,1],[-4,21]]) gloss(x,y,0.95,1.25,0.65);
+  if (key === 'l' || key === 'g') {
+    for (const a of [-0.6,0.5]) {
+      ctx.save(); ctx.translate(-12,-33); ctx.rotate(a);
+      leafPath(0,-4,5,0); fs('#70b540',0.9,'#396523');
+      line(0,-1,0,-6,0.7,'#d4ed86'); ctx.restore();
+    }
+  }
+}
+function finishSide(id) {
+  if (id === 'nachos') {
+    for (const [x,y,a] of [[-16,-1,-0.4],[-7,-5,0.2],[5,-2,-0.5],[12,6,0.2],[-5,9,0.55],[17,-9,0.3]]) {
+      tacoPiece('salsa', x, y, 6, 5, a);
+      rr(x+2,y-3,2.5,2.5,0.6); fs('#fffde1',0.35,'#a85b2a');
+    }
+    tacoPiece('guac',0,2,14,9,-0.2);
+  } else if (id === 'fries') {
+    ell(0,14,10,8,'#ffefbb',1.3,'#8b3116');
+    starPath(0,14,6,5,0.54); fs('#ffa424',0.9,'#ad4209');
+    for (const [x,y] of [[-14,-14],[-6,-19],[1,-9],[9,-17],[13,-10],[-10,-7]]) gloss(x,y,0.7,1.3,0.95);
+  } else if (id === 'churro' || id === 'gbread' || id === 'bstick') {
+    // Diagonal stripes follow the baked ridges.
+    ctx.save(); ctx.rotate(id === 'churro' ? -0.78 : -0.65);
+    for (let j=0;j<20;j++) {
+      const x = (j*11 % 37)-18, y = Math.sin(j*2.1)*10+2;
+      if (id === 'churro') circ(x,y,0.65,'#fff5d2',0);
+      else line(x,y,x+1.5,y-0.8,1.3,j%3 ? '#52832b' : '#fff6af');
+    }
+    ctx.restore();
+  } else if (id === 'cone' || id === 'sundae' || id === 'gelato') {
+    const y = id === 'cone' ? -16 : -9;
+    for (let j=0;j<10;j++) {
+      const x = j*8 % 23 - 11, dy = y + 6*Math.sin(4*j);
+      line(x,dy,x+1.8,dy+(j%2 ? 1 : -1),1.7,id === 'gelato' ? '#673a26' : ['#fc5951','#ffe072','#40b8ae','#894226'][j%4]);
+    }
+    if (id === 'cone') {
+      ctx.beginPath(); ctx.moveTo(-12,-20); ctx.quadraticCurveTo(-8,-30,2,-27);
+      ctx.lineWidth=2; ctx.strokeStyle='rgba(255,255,255,.65)'; ctx.stroke();
+    }
+  } else if (id === 'cocoa') {
+    for (let i=0;i<15;i++) circ(9*Math.sin(i*3.6)-5,-11+Math.cos(i*2)*4,0.59,'#985531',0);
+    heartPath(-5,12,7); fs('#ff8193',1.2,'#ac435b');
+  } else if (id === 'donut') {
+    for (let i=0;i<16;i++) {
+      const a = i*TAU/16, r = 16 + i%3*2;
+      circ(r*Math.cos(a),-2+r*Math.sin(a)*0.84,0.95,'#fffbe6',0);
+    }
+  }
+}
 const DRINK_PIC = { o: 'dr_o', l: 'dr_l', g: 'dr_g', p: 'dr_p', s: 'dr_s' };
 { const dgA = drawGlass;
   drawGlass = function (x, y, fill, k = 1) {
     const f = FRUIT(), n = f && DRINK_PIC[f.key];
     if (!(fill >= 1) || !n || !artOK(n)) return dgA(x, y, fill, k);
-    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picB(n, n === 'dr_l' || n === 'dr_g' ? -6 : 0, 36, n === 'dr_l' || n === 'dr_g' ? 66 : n === 'dr_p' ? 52 : 46); ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picB(n, n === 'dr_l' || n === 'dr_g' ? -6 : 0, 36, n === 'dr_l' || n === 'dr_g' ? 66 : n === 'dr_p' ? 52 : 46); finishDrink(f.key); ctx.restore();
   };
 }
 { const dsA = drawSide;
   drawSide = function (id, x, y, k = 1) {
     const n = 'sd_' + id; if (!artOK(n)) return dsA(id, x, y, k);
-    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picFit(n, 0, 30, 64, 62); ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picFit(n, 0, 30, 64, 62); finishSide(id); ctx.restore();
   };
 }
 const CUP_PIC = { liner: 'cup_liner', raw: 'cup_raw', half: 'cup_half', baked: 'cup_baked', burnt: 'cup_burnt' };
@@ -3608,25 +3798,63 @@ function frostBadge(f, x, y) {
   trashSprite = function () { if (!artOK('trash')) return tsA();
     return sprite('trashA', 100, 120, (cx, cy) => { shadowOn(8, 5, 0.2); picFit('trash', cx, cy + 56, 88, 110); shadowOff(); }); };
 }
+// Reflections and trim are baked into the appliance sprite, behind food and timers.
+function finishCooker(type, cx, cy) {
+  ctx.save(); ctx.translate(cx,cy);
+  const shine = 'rgba(255,255,255,.48)', steel = '#5c5152';
+  if (type === 'grill') {
+    for (let x=-68; x<=68; x+=8) line(x,-65,x,-61,3,steel);
+    for (let x=-62; x<63; x+=12) line(x,-54,x-5,-34,1,'rgba(255,230,176,.21)');
+    line(-89,-26,86,-26,2,shine);
+    for (const s of [-1,1]) {
+      for(let j=0;j<3;j++) line(36*s,64+j*6,68*s,64+j*6,2.6,steel);
+      line(56*s,30,70*s,45,4,shine);
+      line(47*s,30,55*s,39,2,shine);
+    }
+  } else if (type === 'oven') {
+    line(-62,10,62,10,2,shine);
+    for (const dx of [-1,1]) {
+      for(let i=0;i<4;i++) line(dx*(63+i*5),-53,dx*(63+i*5),-42,2.3,'#376c54');
+    }
+    line(-62,63,62,63,2.5,'#b4a39a'); line(-62,67,62,67,2,'#302623');
+    line(-70,80,70,80,2,'#4a9376'); line(-68,83,68,83,1.8,shine);
+  } else if (type === 'pot') {
+    line(-85,-40,85,-40,2,shine);
+    for (let j=0;j<5;j++) line(-16+j*8,-16,-16+j*8,-7,3,'#ae7552');
+    line(-56,21,56,21,2,shine);
+    rr(-79,85,158,6,3); fs('#bf8968',0);
+    line(-75,89,75,89,2,shine);
+  } else {
+    // Firebrick arch with radial joints and a dark hearth.
+    for(let i=1;i<10;i++) {
+      const a=Math.PI*i/10, u=Math.cos(a), v=Math.sin(a);
+      line(51*u,51-51*v,64*u,51-64*v,2.4,'#975739');
+      line(51*u+1,52-51*v,64*u+1,52-64*v,1,'#ffe0aa');
+    }
+    line(-48,66,48,66,3,'#78412a');
+    for (let x=-34; x<=36; x+=17) ell(x,62,5,1.5,'#ffbe51',0);
+  }
+  ctx.restore();
+}
 { const osA = ovenSprite;
   ovenSprite = function () { if (!artOK('ap_oven')) return osA();
-    return sprite('ovenA', 220, 250, (cx, cy) => { shadowOn(14, 8, 0.25); const a = ART.ap_oven, w = 196, h = w * a.h / a.w; ctx.drawImage(a.im, cx - w / 2, cy + 114 - h, w, h); shadowOff(); }); };
+    return sprite('ovenA', 220, 250, (cx, cy) => { shadowOn(14, 8, 0.25); const a = ART.ap_oven, w = 196, h = w * a.h / a.w; ctx.drawImage(a.im, cx - w / 2, cy + 114 - h, w, h); shadowOff(); finishCooker('oven',cx,cy); }); };
 }
 { const ckA = cookerSprite;
   cookerSprite = function (g) {
-    if (g.cooker === 'grill' && artOK('ap_grill')) return sprite('cookerA|grill', 220, 250, (cx, cy) => { shadowOn(14, 8, 0.25); const a = ART.ap_grill, w = 204, h = w * a.h / a.w; ctx.drawImage(a.im, cx - w / 2, cy - 76, w, h); shadowOff(); });
+    if (g.cooker === 'grill' && artOK('ap_grill')) return sprite('cookerA|grill', 220, 250, (cx, cy) => { shadowOn(14, 8, 0.25); const a = ART.ap_grill, w = 204, h = w * a.h / a.w; ctx.drawImage(a.im, cx - w / 2, cy - 76, w, h); shadowOff(); finishCooker('grill',cx,cy); });
     if (g.cooker === 'pot' && artOK('ap_stove')) return sprite('cookerA|pot', 220, 250, (cx, cy) => { // the stove body only: the game draws its own pots on top
       const a = ART.ap_stove, sy = Math.ceil(a.h * 0.35);
       shadowOn(12, 6, 0.22);
       ctx.drawImage(a.im, 0, sy, a.w, a.h - sy, cx - 100, cy - 34, 200, 148);
       shadowOff();
-      rr(cx - 99, cy - 45, 198, 14, 6); fs(vgrad(cy - 45, cy - 31, '#77717a', '#37333a'), 3, INK);
+      rr(cx - 99, cy - 45, 198, 14, 6); fs(vgrad(cy - 45, cy - 31, '#77717a', '#37333a'), 3, INK); finishCooker('pot',cx,cy);
     });
     if (g.cooker === 'oven' && artOK('ap_pizza')) return sprite('cookerA|oven', 220, 250, (cx, cy) => { // the sticker brick oven: pizzas sit on its hearth
       const a = ART.ap_pizza, w = 226, k = w / a.w, h = a.h * k, top = cy + 68 - 272 * k; // hearth floor is at y 272 in the picture
       shadowOn(14, 8, 0.25); ctx.drawImage(a.im, cx - w / 2, top, w, h); shadowOff();
       const fy = top + 262 * k, gl = ctx.createRadialGradient(cx, fy, 4, cx, fy - 10, 70); gl.addColorStop(0, 'rgba(255,170,60,.7)'); gl.addColorStop(1, 'rgba(255,120,40,0)');
-      ctx.save(); ctx.beginPath(); ctx.ellipse(cx, top + 272 * k, 76 * k * 1.0, 92 * k, 0, Math.PI, 0); ctx.closePath(); ctx.clip(); ctx.fillStyle = gl; ctx.fillRect(cx - 80, top, 160, h); ctx.restore(); });
+      ctx.save(); ctx.beginPath(); ctx.ellipse(cx, top + 272 * k, 76 * k * 1.0, 92 * k, 0, Math.PI, 0); ctx.closePath(); ctx.clip(); ctx.fillStyle = gl; ctx.fillRect(cx - 80, top, 160, h); ctx.restore(); finishCooker('brick',cx,cy); });
     return ckA(g);
   };
 }
@@ -3634,18 +3862,35 @@ function frostBadge(f, x, y) {
 { const djA = drawJuicer;
   drawJuicer = function (x, y, j) {
     if (!artOK('ap_juicer')) return djA(x, y, j);
-    const a = ART.ap_juicer, k = 0.55, cx = 100, top = y + 72 - a.h * k, X = v => x + (v - cx) * k, Y = v => top + v * k, sq = j.squeeze || 0;
-    ctx.save(); if (S().leftHand) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
-    const cut = 182; // the lever and the press dome above the reamer
-    ctx.drawImage(a.im, 0, cut, a.w, a.h - cut, X(0), Y(cut), a.w * k, (a.h - cut) * k);
-    if (j.orange) { // half a fruit on the reamer, squashed by the press
-      ctx.save(); ctx.translate(x, Y(196) + sq * 3); ctx.scale(1 + sq * 0.15, 1 - sq * 0.3);
-      ctx.beginPath(); ctx.arc(0, 0, 21, Math.PI, 0); ctx.closePath(); fs(glow(0, -8, 21, FRUIT().c), 3, FRUIT().oc); ell(0, 0, 21, 5, '#ffe0a8', 2.5, FRUIT().oc); ctx.restore();
+    ctx.save(); ctx.translate(x,y);
+    if (S().leftHand) ctx.scale(-1,1);
+    // Separate the original handle and reamer so there's space for the live glass.
+    const a = ART.ap_juicer, sq = j.squeeze || 0;
+    rr(-51,42,102,29,12); fs(vgrad(42,71,'#fff9ea','#d6a97a'),4,INK);
+    ell(0,45,49,12,'#fff4dc',3,INK);
+    ell(0,45,36,8,'#948782',2.5,INK);
+    rr(-44,-76,13,118,5); fs(vgrad(-76,42,'#fff8dc','#998983'),3,INK);
+    line(-39,-68,-39,32,2.5,'#ffeed4');
+    line(-36,-68,0,-68,10,INK); line(-36,-68,0,-68,5,'#e7d6c3');
+    line(-36,-32,0,-32,9,INK); line(-36,-32,0,-32,4,'#ecdccc');
+    rr(-5,-20,10,12,4); fs('#beaaa3',2.5,INK);
+    // Follow the tapered bowl to exclude the old machine foot from the crop.
+    ctx.save(); ctx.beginPath(); ctx.moveTo(-36,-58); ctx.lineTo(36,-58);
+    ctx.lineTo(36,-42); ctx.lineTo(24,-20); ctx.lineTo(21,-14); ctx.lineTo(-21,-14);
+    ctx.lineTo(-24,-20); ctx.lineTo(-36,-42); ctx.closePath(); ctx.clip();
+    ctx.drawImage(a.im,23,181,152,112,-36,-58,72,43); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(-24,-23); ctx.quadraticCurveTo(-23,-11,0,-15);
+    ctx.quadraticCurveTo(23,-11,24,-23); fs('#fdf1e5',2,INK);
+    if (j.orange) {
+      ctx.save(); ctx.translate(0,-51+sq*4); ctx.scale(1+sq*0.15,1-sq*0.3);
+      ctx.beginPath(); ctx.arc(0,0,20,Math.PI,0); ctx.closePath(); fs(glow(0,-8,21,FRUIT().c),3,FRUIT().oc);
+      ell(0,0,20,5,'#ffe0a8',2.5,FRUIT().oc); ctx.restore();
     }
-    ctx.drawImage(a.im, 0, 0, a.w, cut, X(0), Y(0) + sq * 10, a.w * k, cut * k);
+    ctx.drawImage(a.im,0,0,a.w,182,-42,-136+sq*10,a.w*0.42,76);
     ctx.restore();
-    drawGlass(x, Y(318) - 30, j.fill, 1);
-    if (j.orange) for (let n = 0; n < PRESSES(); n++) circ(x - (PRESSES() - 1) * 11 + n * 22, Y(338), 6.5, n < j.press ? FRUIT().c : '#ffffff', 2.5, INK);
+    const size = j.fill >= 1 ? 0.63 : 0.73;
+    drawGlass(x,y+45-(j.fill >= 1 ? 36 : 32)*size,j.fill,size);
+    if (j.orange) for (let n=0;n<PRESSES();n++) circ(x-(PRESSES()-1)*11+n*22,y+61,6.5,n<j.press?FRUIT().c:'#ffffff',2.5,INK);
   };
 }
 
@@ -3695,6 +3940,25 @@ function menuBg(c1, c2) {
 }
 // a stitched line just inside a rounded box (cards and panels)
 function stitch(x, y, w, h, r, col = 'rgba(201,139,106,.4)', lw = 2.5) { ctx.setLineDash([7, 7]); rr(x, y, w, h, r); fs(null, lw, col); ctx.setLineDash([]); }
+// The multiplayer choices share a miniature café window and a counter.
+function playWindow(w,h,top,color) {
+  const left = -w/2, bottom = top+h;
+  ctx.save(); rr(left,top,w,h,22); ctx.clip();
+  ctx.fillStyle = vgrad(top,bottom,shade(color,-0.06),shade(color,0.68));
+  ctx.fillRect(left,top,w,h);
+  for (let i=0; i<10; i++) {
+    const dx=left + i*w/10;
+    rr(dx,top-14,w/10,34,12); fs(i%2 ? '#fffaf2' : shade(color,-0.18),1.7,'rgba(113,60,30,.27)');
+  }
+  for (const sign of [-1,1]) {
+    starPath(sign*(w/2-19),top+48,7,4,0.38); fs('#fff',0);
+    circ(sign*(w/2-31),top+60,3,'#fff',0);
+  }
+  ctx.fillStyle=vgrad(bottom-24,bottom,'#ffd493','#d48553'); ctx.fillRect(left,bottom-24,w,24);
+  line(left,bottom-24,-left,bottom-24,3,'#ae6847');
+  line(left,bottom-12,-left,bottom-12,2,'#fff0bb');
+  ctx.restore(); rr(left,top,w,h,22); fs(null,3,'#bb805d');
+}
 // HUD button size: a little bigger on iPads so it matches the bigger game
 const hudB = () => Math.min(H * 0.2, 96, SC * (screenName === 'map' ? 92 : 110));
 
@@ -4102,13 +4366,25 @@ screens.shop = {
     if (shopTab === 2) { this.drawCafeTab(); drawParts(); return; }
     tabUps().forEach((u, i) => {
       const p = shopPos(i), lv = upNow(u), maxed = lv >= u.max, cost = maxed ? 0 : u.cost[lv], can = !maxed && save.coins >= cost, k = bS('u' + u.id).v;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k * (shopTab === 0 ? 0.94 : 1), k * (shopTab === 0 ? 0.94 : 1));
-      blit(sprite('card2', 310, 170, (cx, cy) => { shadowOn(12, 7, 0.25); rr(cx - 140, cy - 68, 280, 136, 26); fs(vgrad(cy - 68, cy + 68, '#ffffff', '#fff4ea'), 4, '#c98b6a'); shadowOff(); rr(cx - 132, cy - 60, 92, 120, 20); fs(glow(cx - 86, cy, 70, '#ffe9da'), 0); stitch(cx - 133, cy - 61, 266, 122, 20, 'rgba(201,139,106,.3)', 2); }), 0, 0, 310, 170);
-      ctx.save(); ctx.translate(-86, 0); ctx.scale(0.9, 0.9); upIcon(u.id, 0, 0); ctx.restore();
-      fittedLabel(u.name, 46, -44, 161, 23); fittedLabel(u.info || UP_INFO[u.base || u.id], 46, -19, 161, 20, '#815244', 600);
-      if (u.max > 1) for (let d = 0; d < u.max; d++) circ(46 - (u.max - 1) * 12 + d * 24, 3, 6, d < lv ? '#4fcf7a' : '#efe4dc', 2.5, d < lv ? '#1f7a3e' : '#cdbdb2');
-      if (maxed) { button(46, 37, 156, 40, '#b8a8c8'); txt(u.tab ? 'Yours!' : 'Max', 46, 35, 24, '#ffffff', 'center', 700, true, '#6a5a7a'); }
-      else { button(46, 37, 156, 40, can ? '#ffc23d' : '#e0d4cc'); coinIcon(13, 34, 13); txt(String(cost), 61, 34, 23, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k,k);
+      blit(sprite('upgradeCard',310,170,(cx,cy) => {
+        shadowOn(8,5,0.2); rr(cx-140,cy-66,280,132,24);
+        fs(vgrad(cy-66,cy+66,'#fffefb','#fff1dd'),3.5,'#b77656'); shadowOff();
+        rr(cx-132,cy-58,96,116,18); fs(vgrad(cy-58,cy+58,'#ffdfb0','#fff5dd'),0);
+        ell(cx-84,cy+41,35,5,'rgba(118,59,23,.12)',0);
+        line(cx-25,cy-11,cx+125,cy-11,1.6,'#f2d4b5');
+      }),0,0,310,170);
+      ctx.save(); ctx.translate(-85,-2); ctx.scale(1.02,1.02); upIcon(u.id,0,0); ctx.restore();
+      fittedLabel(u.name,49,-46,160,22);
+      fittedLabel(u.info || UP_INFO[u.base || u.id],49,-24,158,18,'#815244',600);
+      if (u.max > 1) for (let d=0;d<u.max;d++) {
+        rr(49-u.max*18+d*36,-3,32,9,4);
+        fs(d<lv ? '#52c581' : '#f3e4d8',1.8,d<lv ? '#257449' : '#c6a28c');
+      }
+      const py = u.max > 1 ? 37 : 29;
+      button(49,py,153,41,maxed ? '#97dec0' : can ? '#ffc23d' : '#eaded4');
+      if (maxed) txt(u.tab ? 'Yours!' : 'Max',49,py-3,22,'#20513d','center',700);
+      else { coinIcon(17,py-3,14); txt(String(cost),65,py-3,23,can ? '#653603' : '#65493e','center',700); }
       ctx.restore();
     });
     drawParts();
@@ -4164,7 +4440,7 @@ screens.shop = {
     const list = tabUps();
     for (let i = 0; i < list.length; i++) {
       const u = list[i], c = shopPos(i);
-      if (inBox(p.s, c.x, c.y, shopTab === 0 ? 270 : 284, shopTab === 0 ? 140 : 140)) {
+      if (inBox(p.s, c.x, c.y, 284, 140)) {
         const lv = upNow(u);
         if (canBuy(u)) { save.coins -= u.cost[lv]; save.up[u.id] = lv + 1; persist(); if (u.tab === 0) award('upgrade'); if (u.tab === 1 && ['bunting', 'plants', 'lights', 'wallpaper'].every(k => save.up[k])) award('decorator'); if (u.tab) bgCache.clear(); bS('u' + u.id).kick(6); sfx.buy(); buzz(20); burst(c.x, c.y, 24, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#4fcf7a'], speed: 360, g: 300, size: 12 }); }
         else { bS('u' + u.id).kick(-4); sfx.no(); }
@@ -4211,7 +4487,13 @@ screens.town = {
       ctx.save(); rr(-78, -64, 156, 118, 16); ctx.clip(); if (!open) ctx.globalAlpha = 0.5; blit(shopMini(id), 0, -4, 300, 230, 0.6); ctx.globalAlpha = 1; ctx.restore();
       rr(-78, -64, 156, 118, 16); fs(null, 3, open ? 'rgba(201,139,106,.7)' : '#d8c8c0');
       if (!open) lockIcon(0, -6, 1.1);
-      if (townFree) { button(0, 128, 150, 64, '#ff8fb3'); heartPath(-40, 128, 12); fs('#ffffff', 0); txt('Play!', 12, 125, 28, '#ffffff', 'center', 700, true, '#9a2a4a'); }
+      if (townFree) {
+        // Show a sample dish in the space used for progress in story mode.
+        const g = SHOPS[id];
+        line(-60,74,-31,74,2,'#ddb594'); line(31,74,60,74,2,'#ddb594');
+        if (id === 'bakery') drawCupcake({state:'baked',frost:'straw',spr:true},0,79,0.27);
+        else g.draw({k:'g',choice:g.choices[0].id,tops:g.tops.slice(0,2).map(t=>t.id),cooked:true},0,id==='pizza'?79:id==='pasta'?84:89,id==='pizza'?0.43:0.33);
+        button(0, 128, 150, 64, '#ff8fb3'); heartPath(-40, 128, 12); fs('#ffffff', 0); txt('Play!', 12, 125, 28, '#ffffff', 'center', 700, true, '#9a2a4a'); }
       else if (open) { const st = shopStars(id); starIcon(-24, 88, 12, st > 0); txt(`${st}/${LEVEL_N * 3}`, 12, 89, 20, INK, 'center', 700); button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
         const co = chalOpen(id), ck = bS('c' + id).v; ctx.save(); ctx.translate(0, 216); ctx.scale(ck, ck);
         if (co) { button(0, 0, 166, 56, '#ff9a4a'); trophyIcon(-58, -2, 0.55); txt('Challenge', 14, -3, 21, '#ffffff', 'center', 700, true, '#9a4a0a'); }
@@ -4439,9 +4721,7 @@ screens.play = {
   targets() {
     if (P.g) return targetsG();
     const L = CL(), t = [], X = L.KX, add = (id, q, w, h, tap, dy = 0) => t.push({ id, x: q.x, y: q.y + dy, w: w * X, h, tap });
-    // each plate's tap area is at least as wide as the gap between plate centres (5 plates sit edge to edge)
-    const trayW = Math.max(100 * L.TK, L.trays.length > 1 ? Math.abs(L.trays[1].x - L.trays[0].x) / L.KX - 0.5 : 0);
-    P.trays.forEach((_, i) => add('tray' + i, L.trays[i], trayW, 118, () => tapTray(i), -26));
+    addPlateTargets(L, add, tapTray);
     ING.forEach(id => add('ing' + id, L.ing[id], 84, 104, () => tapIngredient(id), -2));
     add('bowl', L.bowl, 112, 104, tapBowl, -4);
     ['straw', 'choc', 'vanilla'].forEach(f => add('disp' + f, L.disp[f], 88, 122, () => tapFrost(f)));
@@ -5606,9 +5886,10 @@ screens.duo = {
       cards.forEach((cd, ci) => {
         const { id, title: t, sub, bg, ok } = cd, x = cd.x, k = bS(id).v * cd.k; ctx.save(); ctx.translate(x, 330); ctx.scale(k, k);
         shadowOn(14, 6, 0.25); rr(-180, -170, 360, 340, 32); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
-        rr(-150, -144, 300, 190, 22); fs(bg, 0);
+        stitch(-171,-161,342,322,25);
+        playWindow(300,190,-144,bg);
         if (id === 'dBattle') {
-          ctx.save(); if (!ok) ctx.globalAlpha = 0.45;
+          ctx.save(); ctx.translate(0,-2); ctx.scale(0.92,0.92); if (!ok) ctx.globalAlpha = 0.64;
           rr(-112, -126, 224, 156, 18); fs('#2f2a3a', 5, '#5a4a5a'); rr(-100, -114, 200, 132, 10); fs(vgrad(-114, 18, '#ffe8dc', '#ffd0bc'), 0); line(-100, -48, 100, -48, 3, '#ffffff');
           drawCritter({ ...c1, acc: 'chefhat', mood: 'happy', blink: 0, arr: 1 }, -44, -16, 26);
           ctx.save(); ctx.translate(44, -82); ctx.rotate(Math.PI); drawCritter({ ...c2, acc: 'chefhat', mood: 'happy', blink: 0, arr: 2 }, 0, 0, 26); ctx.restore();
@@ -5620,9 +5901,11 @@ screens.duo = {
           txt('VS', 0, 4, 22, '#ff5a7a', 'center', 700, true, '#ffffff');
         } else {
           drawCritter({ ...c1, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 1 }, -60, -36, 44); drawCritter({ ...c2, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 2 }, 60, -36, 44);
-          heartIcon(0, -96, 20, true);
+          heartIcon(0, -86, 18, true);
+          ell(0,16,21,3,'rgba(100,54,27,.24)',0);
+          drawCupcake({ state:'baked', frost:'straw', spr:true, cherry:true },0,0,0.35);
         }
-        txt(t, 0, 90, 34, INK, 'center', 700); txt(sub, 0, 128, 20, ok ? '#8a5a4a' : '#c0501a', 'center', 600);
+        txt(t, 0, 87, 34, INK, 'center', 700); fittedLabel(sub, 0, 126, 314, 21, ok ? '#77432d' : '#a34218', 600);
         ctx.restore();
       });
       txt(cards.length > 2 ? 'Share this screen, or battle a friend online' : 'Two players share this screen', 500, 556, 20, '#8a5a4a', 'center', 600);
@@ -5633,7 +5916,7 @@ screens.duo = {
       const x = duoCardX(i), sel = id === duoShop, k = bS('ds' + id).v, ar = ARENA[id];
       ctx.save(); ctx.translate(x, 262); ctx.scale(k, k);
       shadowOn(10, 5, 0.22); rr(-80, -104, 160, 208, 24); fs(sel ? '#fff1a8' : '#ffffff', sel ? 6 : 4, sel ? '#ffb020' : '#c98b6a'); shadowOff();
-      blit(shopMini(id), 0, -44, 300, 230, 0.44); if (sel) selectionMark(65, -88);
+      stitch(-72,-96,144,192,18); blit(shopMini(id), 0, -44, 300, 230, 0.44); if (sel) selectionMark(65, -88);
       if (duoPick === 'battle') { txt(ar[0], 0, 30, 19, INK, 'center', 700); txt(ar[1], 0, 54, 14, '#8a5a4a', 'center', 600); for (let c = 0; c < ar[2]; c++) drawChili((c - (ar[2] - 1) / 2) * 20, 82, 0.62); }
       else { const nm = SHOP_NAME(id).split(' '); txt(nm[0], 0, 36, 20, INK, 'center', 700); if (nm[1]) txt(nm.slice(1).join(' '), 0, 62, 20, INK, 'center', 700); }
       ctx.restore();
@@ -6210,8 +6493,9 @@ screens.online = {
     if (o.st === 'menu' || o.st === 'error') {
       [['oHost', 300, 'Make a code', 'Your friend types it in', '#ffd8a8'], ['oJoin', 700, 'Join a friend', 'Type in their code', '#cfe8ff']].forEach(([id, x, t, sub, bg]) => {
         const k = bS(id).v; ctx.save(); ctx.translate(x, 300); ctx.scale(k, k); shadowOn(12, 5, 0.22); rr(-170, -140, 340, 280, 30); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
-        rr(-140, -116, 280, 140, 20); fs(bg, 0);
-        if (id === 'oHost') [0, 3, 4, 6].forEach((f, i) => foodTile(f, -96 + i * 64, -46, 56, false)); else { [0, 1, 2, 3].forEach(i => { ctx.save(); ctx.translate(-96 + i * 64, -46); rr(-28, -28, 56, 56, 12); fs('#ffffff', 3, '#c98b6a'); ctx.restore(); }); txt('?', -96, -46, 30, '#c9a896', 'center', 700); }
+        stitch(-161,-131,322,262,24);
+        playWindow(280,140,-116,bg);
+        if (id === 'oHost') [0, 3, 4, 6].forEach((f, i) => foodTile(f, -96 + i * 64, -46, 56, false)); else { [0, 1, 2, 3].forEach(i => { ctx.save(); ctx.translate(-96 + i * 64, -46); rr(-28, -28, 56, 56, 12); fs('#ffffff', 3, '#c98b6a'); ctx.restore(); }); for (let i=0;i<4;i++) txt('?', -96+i*64, -46, 30, '#956446', 'center', 700); }
         txt(t, 0, 66, 32, INK, 'center', 700); txt(sub, 0, 102, 19, '#8a5a4a', 'center', 600); ctx.restore(); });
       txt(o.st === 'error' ? o.err : 'Both players need the internet. No names, no chat: just cooking!', 500, 500, o.st === 'error' ? 21 : 19, o.st === 'error' ? '#c0501a' : '#8a5a4a', 'center', 700);
       txt('The player who makes the code picks the arena.', 500, 532, 17, '#8a5a4a', 'center', 600);

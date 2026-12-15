@@ -513,9 +513,7 @@ function drawStationsG(L, dim) {
 }
 function targetsG() {
   const L = CLG(), t = [], X = L.KX, g = P.g, add = (id, q, w, h, tap, dy = 0) => t.push({ id, x: q.x, y: q.y + dy, w: w * X, h, tap });
-  // each plate's tap area is at least as wide as the gap between plate centres (5 plates sit edge to edge)
-    const trayW = Math.max(100 * L.TK, L.trays.length > 1 ? Math.abs(L.trays[1].x - L.trays[0].x) / L.KX - 0.5 : 0);
-    P.trays.forEach((_, i) => add('tray' + i, L.trays[i], trayW, 118, () => tapTrayG(i), -26));
+  addPlateTargets(L, add, tapTrayG);
   add('gbase', L.base, 96, 104, tapBaseG, -2);
   g.choices.forEach((_, ci) => add('gch' + ci, L.choice[ci], 90, 104, () => tapChoiceG(ci), -2));
   g.tops.forEach((_, ti) => add('gtop' + ti, L.tops[ti], 90, ti < 2 ? 104 : 110, () => tapTopG(ti), ti < 2 ? -2 : 0));
@@ -548,12 +546,14 @@ function drawShopFront(id, t = tierOf(id)) {
   const g = SHOPS[id], c = g.pal;
   shadowOn(20, 10, 0.3); rr(180, 150, 640, 340, 20); fs(vgrad(150, 490, c.body[0], c.body[1]), 5, c.edge); shadowOff();
   rr(228, 286, 290, 194, 18); fs(vgrad(286, 480, '#fff3d6', '#ffd9a0'), 5, c.edge);
-  ctx.save(); rr(228, 286, 290, 194, 18); ctx.clip(); rr(228, 440, 290, 40, 0); fs('#d79a6c', 0);
+  ctx.save(); rr(228, 286, 290, 194, 18); ctx.clip(); displayWindow(c);
   const saved = P; P = { g };
-  [289, 373, 457].forEach((x, i) => { const o = { k: 'g', choice: g.choices[i % 3].id, tops: g.tops.slice(0, 2).map(t => t.id), cooked: true }; g.draw(o, x, id === 'pizza' ? 435 : 445, 0.68); });
+  [289, 373, 457].forEach((x, i) => { const o = { k: 'g', choice: g.choices[i % 3].id, tops: g.tops.slice(0, 2).map(t => t.id), cooked: true }; g.draw(o, x, id === 'pizza' ? 433 : id === 'pasta' ? 434 : 442, 0.74); });
   P = saved; ctx.restore(); rr(228, 286, 290, 194, 18); fs(null, 5, c.edge);
   rr(592, 286, 180, 202, 16); fs(vgrad(286, 488, c.door[0], c.door[1]), 5, c.doorEdge); rr(622, 306, 120, 90, 14); fs('#f2fffb', 4, c.doorEdge); circ(748, 420, 9, '#ffd56b', 3, '#8a6416');
-  for (let i = 0; i < 12; i++) { const x = 158 + i * 57; ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x + 57, 196); ctx.lineTo(x + 57, 230); ctx.arc(x + 28.5, 230, 28.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? c.awn[1] : c.awn[0], 4, c.awnEdge); }
+  rr(612,418,118,40,9); fs(null,3,'rgba(0,0,0,.16)'); shopTrim(c);
+  for (let i = 0; i < 12; i++) { const x = 158 + i * 57; ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x + 57, 196); ctx.lineTo(x + 57, 230); ctx.arc(x + 28.5, 230, 28.5, 0, Math.PI); ctx.closePath(); const color = c.awn[i%2]; fs(vgrad(196,258,shade(color,-0.14),color),4,c.awnEdge);
+    line(x+8,211,x+8,231,4,'rgba(255,255,255,.38)'); }
   rr(150, 182, 700, 22, 10); fs(c.bar, 4, c.awnEdge);
   // makeovers: flower boxes and plants, then string lights, then gold trim and balloons
   if (t >= 1) { rr(220, 470, 306, 26, 8); fs(vgrad(470, 496, '#b8784a', '#8a5a2a'), 4, '#5a3a1a'); for (let x = 236; x <= 510; x += 22) { circ(x, 462, 9, x % 44 ? '#ff7aa0' : '#ffd23d', 2.5, '#8a3a2e'); leafPath(x + 8, 470, 7, 0.6); fs('#5fbf5a', 2, '#2f7a2a'); }

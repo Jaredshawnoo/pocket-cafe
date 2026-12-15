@@ -224,13 +224,25 @@ screens.shop = {
     if (shopTab === 2) { this.drawCafeTab(); drawParts(); return; }
     tabUps().forEach((u, i) => {
       const p = shopPos(i), lv = upNow(u), maxed = lv >= u.max, cost = maxed ? 0 : u.cost[lv], can = !maxed && save.coins >= cost, k = bS('u' + u.id).v;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k * (shopTab === 0 ? 0.94 : 1), k * (shopTab === 0 ? 0.94 : 1));
-      blit(sprite('card2', 310, 170, (cx, cy) => { shadowOn(12, 7, 0.25); rr(cx - 140, cy - 68, 280, 136, 26); fs(vgrad(cy - 68, cy + 68, '#ffffff', '#fff4ea'), 4, '#c98b6a'); shadowOff(); rr(cx - 132, cy - 60, 92, 120, 20); fs(glow(cx - 86, cy, 70, '#ffe9da'), 0); stitch(cx - 133, cy - 61, 266, 122, 20, 'rgba(201,139,106,.3)', 2); }), 0, 0, 310, 170);
-      ctx.save(); ctx.translate(-86, 0); ctx.scale(0.9, 0.9); upIcon(u.id, 0, 0); ctx.restore();
-      fittedLabel(u.name, 46, -44, 161, 23); fittedLabel(u.info || UP_INFO[u.base || u.id], 46, -19, 161, 20, '#815244', 600);
-      if (u.max > 1) for (let d = 0; d < u.max; d++) circ(46 - (u.max - 1) * 12 + d * 24, 3, 6, d < lv ? '#4fcf7a' : '#efe4dc', 2.5, d < lv ? '#1f7a3e' : '#cdbdb2');
-      if (maxed) { button(46, 37, 156, 40, '#b8a8c8'); txt(u.tab ? 'Yours!' : 'Max', 46, 35, 24, '#ffffff', 'center', 700, true, '#6a5a7a'); }
-      else { button(46, 37, 156, 40, can ? '#ffc23d' : '#e0d4cc'); coinIcon(13, 34, 13); txt(String(cost), 61, 34, 23, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k,k);
+      blit(sprite('upgradeCard',310,170,(cx,cy) => {
+        shadowOn(8,5,0.2); rr(cx-140,cy-66,280,132,24);
+        fs(vgrad(cy-66,cy+66,'#fffefb','#fff1dd'),3.5,'#b77656'); shadowOff();
+        rr(cx-132,cy-58,96,116,18); fs(vgrad(cy-58,cy+58,'#ffdfb0','#fff5dd'),0);
+        ell(cx-84,cy+41,35,5,'rgba(118,59,23,.12)',0);
+        line(cx-25,cy-11,cx+125,cy-11,1.6,'#f2d4b5');
+      }),0,0,310,170);
+      ctx.save(); ctx.translate(-85,-2); ctx.scale(1.02,1.02); upIcon(u.id,0,0); ctx.restore();
+      fittedLabel(u.name,49,-46,160,22);
+      fittedLabel(u.info || UP_INFO[u.base || u.id],49,-24,158,18,'#815244',600);
+      if (u.max > 1) for (let d=0;d<u.max;d++) {
+        rr(49-u.max*18+d*36,-3,32,9,4);
+        fs(d<lv ? '#52c581' : '#f3e4d8',1.8,d<lv ? '#257449' : '#c6a28c');
+      }
+      const py = u.max > 1 ? 37 : 29;
+      button(49,py,153,41,maxed ? '#97dec0' : can ? '#ffc23d' : '#eaded4');
+      if (maxed) txt(u.tab ? 'Yours!' : 'Max',49,py-3,22,'#20513d','center',700);
+      else { coinIcon(17,py-3,14); txt(String(cost),65,py-3,23,can ? '#653603' : '#65493e','center',700); }
       ctx.restore();
     });
     drawParts();
@@ -286,7 +298,7 @@ screens.shop = {
     const list = tabUps();
     for (let i = 0; i < list.length; i++) {
       const u = list[i], c = shopPos(i);
-      if (inBox(p.s, c.x, c.y, shopTab === 0 ? 270 : 284, shopTab === 0 ? 140 : 140)) {
+      if (inBox(p.s, c.x, c.y, 284, 140)) {
         const lv = upNow(u);
         if (canBuy(u)) { save.coins -= u.cost[lv]; save.up[u.id] = lv + 1; persist(); if (u.tab === 0) award('upgrade'); if (u.tab === 1 && ['bunting', 'plants', 'lights', 'wallpaper'].every(k => save.up[k])) award('decorator'); if (u.tab) bgCache.clear(); bS('u' + u.id).kick(6); sfx.buy(); buzz(20); burst(c.x, c.y, 24, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#4fcf7a'], speed: 360, g: 300, size: 12 }); }
         else { bS('u' + u.id).kick(-4); sfx.no(); }
@@ -333,7 +345,13 @@ screens.town = {
       ctx.save(); rr(-78, -64, 156, 118, 16); ctx.clip(); if (!open) ctx.globalAlpha = 0.5; blit(shopMini(id), 0, -4, 300, 230, 0.6); ctx.globalAlpha = 1; ctx.restore();
       rr(-78, -64, 156, 118, 16); fs(null, 3, open ? 'rgba(201,139,106,.7)' : '#d8c8c0');
       if (!open) lockIcon(0, -6, 1.1);
-      if (townFree) { button(0, 128, 150, 64, '#ff8fb3'); heartPath(-40, 128, 12); fs('#ffffff', 0); txt('Play!', 12, 125, 28, '#ffffff', 'center', 700, true, '#9a2a4a'); }
+      if (townFree) {
+        // Show a sample dish in the space used for progress in story mode.
+        const g = SHOPS[id];
+        line(-60,74,-31,74,2,'#ddb594'); line(31,74,60,74,2,'#ddb594');
+        if (id === 'bakery') drawCupcake({state:'baked',frost:'straw',spr:true},0,79,0.27);
+        else g.draw({k:'g',choice:g.choices[0].id,tops:g.tops.slice(0,2).map(t=>t.id),cooked:true},0,id==='pizza'?79:id==='pasta'?84:89,id==='pizza'?0.43:0.33);
+        button(0, 128, 150, 64, '#ff8fb3'); heartPath(-40, 128, 12); fs('#ffffff', 0); txt('Play!', 12, 125, 28, '#ffffff', 'center', 700, true, '#9a2a4a'); }
       else if (open) { const st = shopStars(id); starIcon(-24, 88, 12, st > 0); txt(`${st}/${LEVEL_N * 3}`, 12, 89, 20, INK, 'center', 700); button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
         const co = chalOpen(id), ck = bS('c' + id).v; ctx.save(); ctx.translate(0, 216); ctx.scale(ck, ck);
         if (co) { button(0, 0, 166, 56, '#ff9a4a'); trophyIcon(-58, -2, 0.55); txt('Challenge', 14, -3, 21, '#ffffff', 'center', 700, true, '#9a4a0a'); }
@@ -561,9 +579,7 @@ screens.play = {
   targets() {
     if (P.g) return targetsG();
     const L = CL(), t = [], X = L.KX, add = (id, q, w, h, tap, dy = 0) => t.push({ id, x: q.x, y: q.y + dy, w: w * X, h, tap });
-    // each plate's tap area is at least as wide as the gap between plate centres (5 plates sit edge to edge)
-    const trayW = Math.max(100 * L.TK, L.trays.length > 1 ? Math.abs(L.trays[1].x - L.trays[0].x) / L.KX - 0.5 : 0);
-    P.trays.forEach((_, i) => add('tray' + i, L.trays[i], trayW, 118, () => tapTray(i), -26));
+    addPlateTargets(L, add, tapTray);
     ING.forEach(id => add('ing' + id, L.ing[id], 84, 104, () => tapIngredient(id), -2));
     add('bowl', L.bowl, 112, 104, tapBowl, -4);
     ['straw', 'choc', 'vanilla'].forEach(f => add('disp' + f, L.disp[f], 88, 122, () => tapFrost(f)));
