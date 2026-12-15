@@ -408,9 +408,7 @@ screens.play = {
       if (!o || o.st === 'fly') return;
       const state = o.st === 'bake' ? (o.t / P.bakeTime < 0.5 ? 'raw' : 'half') : o.st === 'done' ? 'baked' : 'burnt';
       drawOvenFood(o.what, state, sp.x, sp.y, ovenK(n));
-      const ty = sp.y - 62;
-      if (o.st === 'bake') { ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#2c6f62'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * (o.t / P.bakeTime)); ctx.closePath(); fs('#4fcf7a', 0); }
-      if (o.st === 'done') { if (!relaxed()) { const k = clamp(o.t / BURN(), 0, 1); ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#9a2a1a'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); fs(k > 0.6 ? '#ff5a3a' : '#ffb347', 0); if (k > 0.6) { circ(sp.x + 15, ty - 11, 8, '#ff5a3a', 2.5, '#ffffff'); txt('!', sp.x + 15, ty - 11, 13, '#ffffff', 'center', 700); } } starIcon(sp.x + 20, sp.y - 42, 9 + Math.sin(T * 8) * 1.5, true); }
+      cookBadge(sp.x, sp.y - 62, o);
     });
     drawKitchenZones(L);
     // row 1: ingredients, mixing bowl, oranges

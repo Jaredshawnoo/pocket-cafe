@@ -131,8 +131,8 @@ try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save
 const WN_ITEMS = [
   ['Easier to tap', 'Bigger touch spots, no mix-ups', (x, y) => { circ(x, y, 15, 'rgba(255,143,179,.35)', 2.5, '#ff8fb3'); circ(x, y, 6, '#ff8fb3', 0); }],
   ['Split-screen iPad', 'Play next to another app', (x, y) => { rr(x - 22, y - 14, 26, 28, 5); fs('#ffffff', 2.5, '#c9a896'); rr(x + 7, y - 14, 15, 28, 5); fs('#ffe2cc', 2.5, '#c9a896'); }],
-  ['Prettier cupcakes', 'Each layer is a swirl', (x, y) => blit(cupcakeSprite({ frost: 'straw', tf: ['straw', 'vanilla', 'choc'], tiers: 3, cherry: true }), x, y + 2, 110, 150, 0.27)],
-  ['Juicer and stove', 'New juicer, pots sit right', (x, y) => { ctx.save(); ctx.translate(x, y + 12); ctx.scale(0.3, 0.3); drawJuicer(0, 0, { orange: false, press: 0, fill: 0.7, squeeze: 0 }); ctx.restore(); }],
+  ['Cupcakes and burgers', 'Every layer shows as you add it', (x, y) => blit(cupcakeSprite({ frost: 'straw', tf: ['straw', 'vanilla', 'choc'], tiers: 3, cherry: true }), x, y + 2, 110, 150, 0.27)],
+  ['Neater cooking', 'Grill, oven, stove and juicer', (x, y) => { ctx.save(); ctx.translate(x, y + 12); ctx.scale(0.3, 0.3); drawJuicer(0, 0, { orange: false, press: 0, fill: 0.7, squeeze: 0 }); ctx.restore(); }],
   ['Orders stay apart', 'Bubbles never overlap', (x, y) => { rr(x - 22, y - 12, 20, 22, 8); fs('#ffffff', 2.5, '#c9a896'); rr(x + 2, y - 12, 20, 22, 8); fs('#ffffff', 2.5, '#c9a896'); }],
   ['Burn warning', 'A red ! before food burns', (x, y) => { circ(x, y, 13, '#ff4a4a', 2.5, '#8a1a1a'); txt('!', x, y + 1, 18, '#ffffff', 'center', 700); }],
 ];

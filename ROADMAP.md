@@ -184,7 +184,10 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Order bubbles never overlap (12 apart), tails point at their customer; toasts no longer cover menu pills
   - Dragged food lifts above the finger; burning food gets a red "!" badge, not just colour
   - Plates no longer touch the shelf row; bakery jar shelf moved out of the way of the side stations
-  - New sticker juicer, pots sit on the stove, bigger grill food, cupcakes build up as stacked swirls
+  - New sticker juicer and pizza oven; grill holds one patty or filling per spot on the hot plate; stove pots never touch
+  - One badge per cooker slot (clock, gold tick, red "!", grey cross) via `cookBadge()`
+  - Cupcakes build up as stacked swirls; every burger topping shows as its own layer
+  - Microwave and dessert tub moved clear of the first customer; in the bakery they sit on a real wall shelf
   - Layout rules in STYLE-GUIDE.md 4b; test scripts in `tools/test/`
   - Known exception: 5-plate sheet is 45-62 px per plate on phones under ~900 px wide
 - [ ] **Next ideas**

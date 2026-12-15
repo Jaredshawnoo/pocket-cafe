@@ -119,8 +119,12 @@ function sideStationSprite(id) {
 }
 function drawSides(L, dim) {
   if (!P.cs || !P.cs.length || !L.sides) return;
+  // in the bakery they hang on the wall: give them a real shelf to sit on (brackets and all) instead of floating
+  if (!P.g) { const a = L.sides[0], b = L.sides[L.sides.length - 1], x0 = Math.min(a.x, b.x) - 62 * L.KS, x1 = Math.max(a.x, b.x) + 62 * L.KS, y = a.y + 40 * L.KS;
+    [x0 + 26, x1 - 26].forEach(bx => { ctx.beginPath(); ctx.moveTo(bx - 7, y + 10); ctx.lineTo(bx + 7, y + 10); ctx.lineTo(bx, y + 30); ctx.closePath(); fs('#b07a50', 3, '#7a4a2a'); });
+    shadowOn(6, 4, 0.2); rr(x0, y, x1 - x0, 13, 6); fs(vgrad(y, y + 13, '#e2ad80', '#c08a5c'), 3, '#8a5a3a'); shadowOff(); }
   P.cs.forEach((c, k) => {
-    const p = L.sides[k], ok = has(c.id), sk = 0.95 * L.KS * stS('side' + k).v;
+    const p = L.sides[k], ok = has(c.id), sk = (P.g ? 0.86 : 0.95) * L.KS * stS('side' + k).v;
     dim(ok, () => {
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(sk, sk);
       blit(sideStationSprite(c.id), 0, 0, 120, 110);

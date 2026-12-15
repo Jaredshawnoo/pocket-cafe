@@ -110,6 +110,20 @@ function growTargets(t) {
   t.forEach(q => { const e = q.e; q.x = (e[0] + e[1]) / 2; q.y = (e[2] + e[3]) / 2; q.w = e[1] - e[0]; q.h = e[3] - e[2]; delete q.e; });
   return t;
 }
+// One badge per cooker slot, the same in every shop: a green clock while it cooks, a gold tick when it's ready
+// (with a red ring counting down to burning, turning into a red "!" near the end), a grey cross when burnt.
+// Symbols as well as colours, and nothing hangs off the side to crowd the next slot.
+function cookBadge(x, y, o) {
+  const r = 14;
+  if (o.st === 'bake') { circ(x, y, r, '#ffffff', 3, '#2c6f62'); ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r - 3.5, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(o.t / P.bakeTime, 0, 1)); ctx.closePath(); fs('#4fcf7a', 0); return; }
+  if (o.st === 'burnt') { circ(x, y, r, '#8a8a92', 3, '#3a3a44'); line(x - 5, y - 5, x + 5, y + 5, 3.5, '#ffffff'); line(x + 5, y - 5, x - 5, y + 5, 3.5, '#ffffff'); return; }
+  if (o.st !== 'done') return;
+  const k = relaxed() ? 0 : clamp(o.t / BURN(), 0, 1), hot = k > 0.6, pulse = hot && !S().reduceMotion ? 1 + Math.sin(T * 12) * 0.08 : 1, R = r * pulse;
+  circ(x, y, R, hot ? '#ff5a3a' : '#ffd23d', 3, hot ? '#8a1a1a' : '#9a6a0a');
+  if (k > 0) { ctx.beginPath(); ctx.arc(x, y, R + 4, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - k)); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = hot ? '#ff5a3a' : '#ff9a3a'; ctx.stroke(); }
+  if (hot) txt('!', x, y + 1, 19, '#ffffff', 'center', 700);
+  else { ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x - 1.5, y + 5); ctx.lineTo(x + 6.5, y - 5); ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
+}
 function CL() {
   if (P && P.g) return CLG();
   const KX = KXf(), DY = DYf(), r1 = ROW1 + DY, r2 = ROW2 + DY, lx = x => (S().leftHand ? SW - (500 + (x - 500) * KX) : 500 + (x - 500) * KX);

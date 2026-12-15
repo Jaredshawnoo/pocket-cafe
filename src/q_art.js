@@ -81,7 +81,8 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
 }
 
 /* ---------- burger: stacked side-view layers ---------- */
-const BLAYER = { bcheese: ['ly_bcheese', 88, 0.3], lettuce: ['ly_lettuce', 96, 0.3], btomato: ['ly_btomato', 84, 0.42], pickle: ['ly_pickle', 80, 0.42], onion: ['ly_onion', 80, 0.42] };
+// [picture, width, how much of its height it adds]: enough that every layer shows as its own clear band
+const BLAYER = { bcheese: ['ly_bcheese', 90, 0.4], lettuce: ['ly_lettuce', 98, 0.48], btomato: ['ly_btomato', 82, 0.58], pickle: ['ly_pickle', 78, 0.55], onion: ['ly_onion', 78, 0.55] };
 const bh = (n, w) => w * ART[n].h / ART[n].w;
 { const dbA = drawBurger;
   drawBurger = function (o, x, base, k = 1) {
@@ -89,7 +90,7 @@ const bh = (n, w) => w * ART[n].h / ART[n].w;
     const tops = (o.tops || []).filter(t => BLAYER[t]);
     // tall burgers shrink a little so they still fit in order bubbles and on plates
     let total = bh('bun_bot', 84) * 0.5 + (o.choice ? bh('pat_' + o.choice, 88) * 0.55 : 0) + tops.reduce((a, t) => a + bh(BLAYER[t][0], BLAYER[t][1]) * BLAYER[t][2], 0) + bh('bun_top', 86) - 6;
-    const f = Math.min(1, 100 / total);
+    const f = Math.min(1, 108 / total); // grows taller with each layer, only shrinking for the very tallest
     ctx.save(); ctx.translate(x, base - 4 * k); ctx.scale(k, k);
     ell(0, 3, 44, 7, 'rgba(0,0,0,.12)', 0);
     ctx.scale(f, f);
@@ -120,14 +121,14 @@ function tintSprite(n, col) { // a paler "raw" copy of a picture
   return sprite('tint|' + n + '|' + col, a.w / 2, a.h / 2, (cx, cy) => { ctx.drawImage(a.im, cx - a.w / 4, cy - a.h / 4, a.w / 2, a.h / 2); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = col; ctx.fillRect(0, 0, a.w, a.h); ctx.globalCompositeOperation = 'source-over'; });
 }
 { const dfA = drawFillPile;
-  drawFillPile = function (id, x, y, k, cooked) {
+  drawFillPile = function (id, x, y, k, cooked, single) { // single: one big patty (on the grill, one per spot)
     if (PATTY[id]) {
       if (!artOK('pat_' + id, 'pat_raw')) return dfA(id, x, y, k, cooked);
       ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
       const one = (a, b) => { if (id === 'patty') { picB(cooked ? 'pat_patty' : 'pat_raw', a, b + 8, 48); return; }
         if (cooked) { picB('pat_' + id, a, b + 8, 48); return; }
         const c = tintSprite('pat_' + id, 'rgba(255,236,220,.45)'), h = 40 * ART['pat_' + id].h / ART['pat_' + id].w; ctx.drawImage(c, a - 24, b + 8 - h * 1.2, 48, h * 1.2); };
-      one(0, -10); one(-20, 2); one(20, 2);
+      if (single) { ctx.scale(1.3, 1.3); one(0, -2); } else { one(0, -10); one(-20, 2); one(20, 2); }
       ctx.restore(); return;
     }
     const n = (cooked ? 'fill_' : 'rawf_') + id; if (!artOK(n)) return dfA(id, x, y, k, cooked);
@@ -254,6 +255,10 @@ function frostBadge(f, x, y) {
     if (g.cooker === 'grill' && artOK('ap_grill')) return sprite('cookerA|grill', 220, 250, (cx, cy) => { shadowOn(14, 8, 0.25); const a = ART.ap_grill, w = 204, h = w * a.h / a.w; ctx.drawImage(a.im, cx - w / 2, cy - 64, w, h); shadowOff(); });
     if (g.cooker === 'pot' && artOK('ap_stove')) return sprite('cookerA|pot', 220, 250, (cx, cy) => { // the stove body only: the game draws its own pots on top
       shadowOn(14, 8, 0.25); const a = ART.ap_stove, sy = a.h * 0.3, w = 200, h = w * (a.h - sy) / a.w; ctx.drawImage(a.im, 0, sy, a.w, a.h - sy, cx - w / 2, cy - 18, w, h); shadowOff(); });
+    if (g.cooker === 'oven' && artOK('ap_pizza')) return sprite('cookerA|oven', 220, 250, (cx, cy) => { // the sticker brick oven: pizzas bake on its hearth
+      shadowOn(14, 8, 0.25); const a = ART.ap_pizza, w = 214, h = w * a.h / a.w, top = cy - 112; ctx.drawImage(a.im, cx - w / 2, top, w, h); shadowOff();
+      const gl = ctx.createRadialGradient(cx, top + h * 0.6, 4, cx, top + h * 0.6, 48); gl.addColorStop(0, 'rgba(255,170,60,.85)'); gl.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.save(); ctx.beginPath(); ctx.ellipse(cx, top + h * 0.6, 40, 34, 0, Math.PI, 0); ctx.lineTo(cx + 40, top + h * 0.69); ctx.lineTo(cx - 40, top + h * 0.69); ctx.closePath(); ctx.clip(); ctx.fillStyle = gl; ctx.fillRect(cx - 50, top, 100, h); ctx.restore(); });
     return ckA(g);
   };
 }

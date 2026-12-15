@@ -25,7 +25,7 @@ for (const [name, w, h, pad] of SIZES) {
       if (s === 'bakery') { P.oven = P.oven.map((o, i) => ({ what: i === 1 ? 'cookie' : 'cup', st: ['bake', 'done', 'burnt'][i % 3], t: 0.3 }));
         P.trays = P.trays.map((_, i) => [{ k: 'cup', frost: 'straw', tiers: 3, spr: true, cherry: true }, { k: 'cookie' }, { k: 'batter', fill: 2 }, { k: 'cup', frost: 'choc', tiers: 2 }, null][i % 5]); }
       else { const g = SHOPS[s], c = g.choices.map(x => x.id), t = g.tops.map(x => x.id);
-        P.oven = P.oven.map((o, i) => g.cooker !== 'grill' ? { what: 'base', st: ['bake', 'done', 'burnt'][i % 3], t: 0.3 } : { what: 'fill', id: c[i % 3], st: ['bake', 'done', 'burnt'][i % 3], t: 0.3 });
+        P.oven = P.oven.map((o, i) => g.cooker === 'oven' ? { what: 'g', item: { k: 'g', choice: c[i % 3], tops: t.slice(0, 2) }, st: ['bake', 'done', 'burnt'][i % 3], t: 0.3 } : g.cooker !== 'grill' ? { what: 'base', st: ['bake', 'done', 'burnt'][i % 3], t: 0.3 } : { what: 'fill', id: c[i % 3], st: ['bake', 'done', 'burnt'][i % 3], t: 0.3 });
         P.trays = P.trays.map((_, i) => i === 4 ? null : { k: 'g', choice: c[i % 3], tops: t.slice(0, 1 + i % 5), cooked: true }); }
       P.sel = 1; P.juicer = { orange: true, press: 1, fill: 0.5, squeeze: 0.3 }; P.shelf = { t: 'juice' };
       if (!P.cs) initSides(); P.cs.forEach((c, k) => { c.st = k ? 'ready' : 'cook'; c.n = 2; c.t = 0.5; });

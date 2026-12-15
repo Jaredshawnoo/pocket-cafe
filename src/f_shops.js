@@ -215,13 +215,14 @@ function CLG() {
   return { KX, KS: 1 + (KX - 1) * 0.45, g: true, spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P.trays.length).map(c => ({ x: lx(COL(c)), y: r2 })), TK: trayScale(P.trays.length),
     base: { x: lx(COL(0)), y: r1 }, choice: [1, 2, 3].map(c => ({ x: lx(COL(c)), y: r1 })),
     tops: [{ x: lx(COL(4)), y: r1 }, { x: lx(COL(5)), y: r1 }, { x: lx(COL(4)), y: r2 - 4 }, { x: lx(COL(5)), y: r2 - 4 }, { x: lx(COL(6)), y: r2 - 4 }],
-    oranges: { x: lx(COL(6)), y: r1 + 14 }, juicer: { x: lx(COL(6)), y: r1 + 14 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 }, sides: [{ x: lx(72), y: 288 }, { x: lx(178), y: 288 }] };
+    oranges: { x: lx(COL(6)), y: r1 + 14 }, juicer: { x: lx(COL(6)), y: r1 + 14 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 }, sides: [{ x: lx(58), y: 290 }, { x: lx(154), y: 290 }] }; // left end of the counter, clear of the first customer
 }
 function cookerSlot(L, i, n) {
   const g = P.g, o = L.oven;
-  if (g.cooker === 'oven') return { x: o.x + (n === 3 ? (i - 1) * 44 : (i - 0.5) * 56), y: o.y + 40 };
-  if (g.cooker === 'grill') return { x: o.x + (n === 3 ? (i - 1) * 52 : (i - 0.5) * 68), y: o.y - 46 };
-  return { x: o.x + (n === 3 ? (i - 1) * 56 : (i - 0.5) * 74), y: o.y - 40 }; // pots on the stove
+  // slots are spread evenly across each cooker's top, far enough apart that food, pots and badges never touch
+  if (g.cooker === 'oven') return { x: o.x + (n === 3 ? (i - 1) * 54 : (i - 0.5) * 66), y: o.y + 52 }; // on the hearth
+  if (g.cooker === 'grill') return { x: o.x + (n === 3 ? (i - 1) * 58 : (i - 0.5) * 74), y: o.y - 24 }; // on the hot plate
+  return { x: o.x + (n === 3 ? (i - 1) * 60 : (i - 0.5) * 78), y: o.y - 40 }; // pots on the stove
 }
 
 /* ---------- the shop's own rules ---------- */
@@ -453,17 +454,15 @@ function drawStationsG(L, dim) {
   P.oven.forEach((o, i) => {
     const sp = cookerSlot(L, i, n);
     if (g.cooker === 'pot') { // a steel pot sitting on the burner
-      ell(sp.x, sp.y + 25, 28, 5, 'rgba(0,0,0,.22)', 0); rr(sp.x - 32, sp.y - 2, 10, 8, 4); fs('#9aa8b4', 3, INK); rr(sp.x + 22, sp.y - 2, 10, 8, 4); fs('#9aa8b4', 3, INK);
-      rr(sp.x - 24, sp.y - 8, 48, 32, 10); fs(vgrad(sp.y - 10, sp.y + 24, '#eef2f6', '#a8b4c0'), 3.5, INK); gloss(sp.x - 15, sp.y + 4, 3, 8, 0.6);
-      ell(sp.x, sp.y - 8, 24, 7, o && o.st !== 'fly' ? (o.st === 'burnt' ? '#6a5a40' : '#cfe6f4') : '#6a7682', 3.5, INK); }
+      ell(sp.x, sp.y + 25, 24, 5, 'rgba(0,0,0,.22)', 0); rr(sp.x - 28, sp.y - 2, 9, 8, 4); fs('#9aa8b4', 3, INK); rr(sp.x + 19, sp.y - 2, 9, 8, 4); fs('#9aa8b4', 3, INK);
+      rr(sp.x - 21, sp.y - 8, 42, 32, 10); fs(vgrad(sp.y - 10, sp.y + 24, '#eef2f6', '#a8b4c0'), 3.5, INK); gloss(sp.x - 15, sp.y + 4, 3, 8, 0.6);
+      ell(sp.x, sp.y - 8, 21, 6.5, o && o.st !== 'fly' ? (o.st === 'burnt' ? '#6a5a40' : '#cfe6f4') : '#6a7682', 3.5, INK); }
     if (!o || o.st === 'fly') return;
-    if (o.what === 'g') { const it = { ...o.item, cooked: o.st !== 'bake' || o.t / P.bakeTime > 0.6, burnt: o.st === 'burnt' }; drawPizza(it, sp.x, sp.y, 0.46); }
-    else if (o.what === 'fill') drawFillPile(o.id, sp.x, sp.y, 0.78, o.st !== 'bake' || o.t / P.bakeTime > 0.5);
-    else if (o.what === 'base') { ctx.save(); ctx.strokeStyle = o.st === 'burnt' ? '#8a6a30' : '#f2cf6a'; ctx.lineWidth = 2.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(sp.x - 9 + k * 6, sp.y - 9, 8, 2.6, k, 0, TAU); ctx.stroke(); } ctx.restore(); if (o.st === 'bake' && !S().reduceMotion && Math.random() < 0.15) burst(sp.x + rnd(-14, 14), sp.y - 14, 1, { shape: 'smoke', color: '#ffffff', speed: 20, g: -60, size: 8, life: 0.8, angle: -Math.PI / 2, spread: 0.4 }); }
+    if (o.what === 'g') { const it = { ...o.item, cooked: o.st !== 'bake' || o.t / P.bakeTime > 0.6, burnt: o.st === 'burnt' }; drawPizza(it, sp.x, sp.y, 0.4); }
+    else if (o.what === 'fill') drawFillPile(o.id, sp.x, sp.y, 0.74, o.st !== 'bake' || o.t / P.bakeTime > 0.5, true);
+    else if (o.what === 'base') { ctx.save(); ctx.strokeStyle = o.st === 'burnt' ? '#8a6a30' : '#f2cf6a'; ctx.lineWidth = 2.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(sp.x - 8 + k * 5.4, sp.y - 9, 7, 2.4, k, 0, TAU); ctx.stroke(); } ctx.restore(); if (o.st === 'bake' && !S().reduceMotion && Math.random() < 0.15) burst(sp.x + rnd(-14, 14), sp.y - 14, 1, { shape: 'smoke', color: '#ffffff', speed: 20, g: -60, size: 8, life: 0.8, angle: -Math.PI / 2, spread: 0.4 }); }
     if (o.st === 'burnt' && g.cooker !== 'oven' && Math.random() < 0.1) burst(sp.x, sp.y - 20, 1, { shape: 'smoke', color: '#6a6a6a', speed: 30, g: -80, size: 14, life: 1, angle: -Math.PI / 2, spread: 0.6 });
-    const ty = sp.y - (g.cooker === 'oven' ? 44 : 40);
-    if (o.st === 'bake') { ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#2c6f62'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * (o.t / P.bakeTime)); ctx.closePath(); fs('#4fcf7a', 0); }
-    if (o.st === 'done') { if (!relaxed()) { const k = clamp(o.t / BURN(), 0, 1); ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#9a2a1a'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); fs(k > 0.6 ? '#ff5a3a' : '#ffb347', 0); if (k > 0.6) { circ(sp.x + 15, ty - 11, 8, '#ff5a3a', 2.5, '#ffffff'); txt('!', sp.x + 15, ty - 11, 13, '#ffffff', 'center', 700); } } starIcon(sp.x + 20, ty + 18, 9 + Math.sin(T * 8) * 1.5, true); }
+    cookBadge(sp.x, sp.y + (g.cooker === 'oven' ? 36 : g.cooker === 'pot' ? -44 : -62), o);
   });
   // grouping furniture: a pantry shelf under row 1, a baking sheet under the trays
   const xs = a => [Math.min(...a), Math.max(...a)], row1 = [L.base.x, ...L.choice.map(c => c.x)], [p0, p1] = xs(row1), py = L.base.y + 42 * L.KS;
