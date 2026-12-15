@@ -15,11 +15,11 @@ const Voice = (() => {
   }
   if (ok) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
   const mode = () => S().voice || 'kids';
-  const on = () => ok && S().sfx > 0 && (mode() === 'on' || (mode() === 'kids' && isKids()));
+  const on = () => ok && characterVolume() > 0 && (mode() === 'on' || (mode() === 'kids' && isKids()));
   function say(t) {
     if (!on() || !t) return; if (!voice) pickVoice(); if (!voice) return;
     if (t === lastTxt && T - lastT < 3) return; lastTxt = t; lastT = T;
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = voice; u.lang = voice.lang; u.rate = 0.92; u.pitch = 1.2; u.volume = clamp(S().sfx + 0.15, 0, 1); speechSynthesis.speak(u); } catch (e) {}
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = voice; u.lang = voice.lang; u.rate = 0.92; u.pitch = 1.2; u.volume = characterVolume(); speechSynthesis.speak(u); } catch (e) {}
   }
   // iOS only lets a page talk after a tap: speak a silent word on the first tap
   function unlock() { if (!ok || unlocked) return; unlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
@@ -114,19 +114,6 @@ function titleTap(p) {
   const w = screens.title.walkers.find(w => Math.abs(p.s.x - w.x) < 34 && p.s.y > 460 && p.s.y < 530);
   if (w) { w.hopT = 0.5; sfx.giggle(1 + Math.random() * 0.3); burst(w.x, 470, 6, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 160, g: -60, size: 10, life: 0.7 }); return true; }
   return false;
-}
-
-/* ---------- parent area: Kids mode, spoken hints, seasonal looks ---------- */
-{ const kidsBox = document.getElementById('optKids'), voiceSel = document.getElementById('optVoice'), hol = document.getElementById('optHoliday');
-  const onBox = document.getElementById('optOnline');
-  const fill = () => { onBox.checked = !!S().online; kidsBox.checked = isKids(); voiceSel.value = S().voice || 'kids'; if (S().holiday === 'on') hol.value = 'xmas'; document.getElementById('kidsWho').textContent = 'chef ' + (PROF.cur + 1); };
-  const mo = new MutationObserver(() => { if (!parentEl.classList.contains('hidden')) fill(); });
-  mo.observe(parentEl, { attributes: true, attributeFilter: ['class'] });
-  document.getElementById('doneBtn').addEventListener('click', () => {
-    const pr = PROF.list[PROF.cur], was = !!pr.kids; pr.kids = kidsBox.checked; saveProfiles();
-    S().voice = voiceSel.value; S().online = onBox.checked; persist(); spriteCache.clear(); bgCache.clear();
-    if (pr.kids !== was && screenName !== 'title') go('title');
-  });
 }
 
 /* =====================================================================

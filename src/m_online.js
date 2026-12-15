@@ -18,22 +18,101 @@ const safeLook = l => ({ kind: KINDS.some(k => k.kind === (l && l.kind)) ? l.kin
 const num = (v, lo, hi) => clamp(Number.isFinite(+v) ? +v : 0, lo, hi);
 
 function onlineSend(d) { const ws = ONLINE.ws; if (ws && ws.readyState === 1) try { ws.send(JSON.stringify(d)); } catch (e) {} }
-function onlineClose() { const ws = ONLINE.ws; ONLINE.ws = null; if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'leave' })); ws.close(); } catch (e) {} } }
+function onlineClose() { clearRecovery(); ONLINE.token = null; const ws = ONLINE.ws; ONLINE.ws = null; if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'leave' })); ws.close(); } catch (e) {} } }
 function onlineFail(msg) { onlineClose(); ONLINE.st = 'error'; ONLINE.err = msg; sfx.no(); }
 function onlineConnect(then) {
   onlineClose(); ONLINE.st = 'waking'; ONLINE.t = 0; ONLINE.tries = 0; ONLINE.then = then; ONLINE.other = null; ONLINE.code = null;
   if (!onlineWhere()) { onlineFail('Online battles work in the home-screen app (the GitHub link).'); return; }
   if (navigator.onLine === false) { onlineFail('No internet right now. Connect to Wi-Fi and try again.'); return; }
   // a sleeping free server wakes up on the first request
-  try { fetch('https://' + ONLINE_HOST + '/healthz', { mode: 'no-cors', cache: 'no-store' }).catch(() => {}); } catch (e) {}
+  if (onlineURL() === 'wss://' + ONLINE_HOST) try { fetch('https://' + ONLINE_HOST + '/healthz', { mode: 'no-cors', cache: 'no-store' }).catch(() => {}); } catch (e) {}
   tryConnect();
 }
-function tryConnect() {
-  let ws, said = false; try { ws = new WebSocket(onlineURL()); } catch (e) { retryConnect(); return; }
+// Both kitchens stop on interruption. Keep the active match in memory during a short outage.
+const link = { local: false, peer: false, waiting: false, until: 0, retry: null, watchdog: null, last: 0 };
+const liveMatch = () => !!(P?.online && ONLINE.half && BATTLE.on && BATTLE.state !== 'end');
+const held = () => link.local || link.peer || link.waiting || !!link.until;
+function clearRecovery() {
+  clearTimeout(link.retry); clearTimeout(link.watchdog);
+  Object.assign(link, { local: false, peer: false, waiting: false, until: 0, last: Date.now() });
+}
+function sendHold() {
+  onlineSend({ t: 'msg', d: { k: 'hold', paused: link.local, time: BATTLE.t } });
+}
+function holdLocal(value) {
+  cancelGestures();
+  link.local = value;
+  sendHold();
+}
+function requestOnlineExit() {
+  if (!liveMatch()) return onlineQuit();
+  holdLocal(true);
+  confirmLeave(onlineQuit, () => holdLocal(false));
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && liveMatch()) holdLocal(true);
+});
+function lostMatch() {
+  if (!liveMatch()) return;
+  endOnline(-2, 'connection'); onlineClose();
+}
+window.addEventListener('offline', () => {
+  if (liveMatch() && ONLINE.token && !link.until) {
+    const old = ONLINE.ws;
+    ONLINE.ws = null; old?.close(); reconnect();
+  }
+});
+function reconnect() {
+  if (!liveMatch() || !ONLINE.token) return onlineLost();
+  cancelGestures();
+  clearTimeout(link.watchdog);
+  link.until ||= Date.now() + 30000;
+  if (Date.now() >= link.until) return lostMatch();
+  clearTimeout(link.retry);
+  link.retry = setTimeout(() => {
+    if (!liveMatch() || !link.until) return;
+    if (Date.now() >= link.until) return lostMatch();
+    tryConnect(true);
+  }, 1000);
+}
+function updateLink() {
+  const now = Date.now();
+  if (link.until) {
+    if (now >= link.until) lostMatch();
+    return;
+  }
+  if (now - link.last > 8500 && ONLINE.token) {
+    const old = ONLINE.ws; ONLINE.ws = null;
+    old?.close(); reconnect(); return;
+  }
+  if (now >= link.nextPing) {
+    onlineSend({ t: 'ping' }); link.nextPing = now + 2000;
+  }
+}
+function drawRecovery() {
+  const lost = !!link.until || link.waiting;
+  const title = lost ? 'Reconnecting…' : link.local ? 'Game paused' : 'Waiting for your friend';
+  const detail = link.until ? 'Trying again for ' + Math.max(0, Math.ceil((link.until - Date.now()) / 1000)) + ' more seconds'
+    : lost ? 'Your friend is reconnecting.' : 'Both kitchens and the clock are paused.';
+  const resume = !lost && link.local;
+  const actions = [[resume ? 380 : 500, 'Leave', '#d86b60']];
+  if (resume) actions.push([620, 'Resume', '#36ae79']);
+  drawMatchCard(title, detail, actions);
+}
+function tryConnect(resuming = false) {
+  let ws, said = false; try { ws = new WebSocket(onlineURL()); } catch (e) { if (resuming) reconnect(); else retryConnect(); return; }
   ONLINE.ws = ws;
+  if (resuming) link.watchdog = setTimeout(() => {
+    if (ONLINE.ws === ws && link.until) { ONLINE.ws = null; ws.close(); reconnect(); }
+  }, 4000);
   ws.onmessage = ev => { if (ONLINE.ws !== ws) return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (!m || typeof m.t !== 'string') return;
+    link.last = Date.now();
+    if (m.t === 'hi' && resuming) { onlineSend({ t: 'resume', token: ONLINE.token }); return; }
     if (m.t === 'hi') { said = true; const f = ONLINE.then; ONLINE.then = null; if (f) f(); } else onlineMsg(m); };
-  ws.onclose = () => { if (ONLINE.ws !== ws) return; ONLINE.ws = null; if (!said) retryConnect(); else onlineLost(); };
+  ws.onclose = () => { if (ONLINE.ws !== ws) return; ONLINE.ws = null;
+    if (liveMatch() && ONLINE.token) reconnect();
+    else if (!said && !resuming) retryConnect();
+    else onlineLost(); };
   ws.onerror = () => {};
 }
 function retryConnect() {
@@ -46,27 +125,46 @@ function onlineLost() {
   if (screenName === 'online' && ONLINE.st !== 'error' && ONLINE.st !== 'menu') onlineFail(ONLINE.st === 'hosting' ? 'That code timed out. Make a new one!' : ONLINE.st === 'lobby' ? 'Your friend left. Make a new code to play again!' : 'Lost the connection.');
 }
 function onlineMsg(m) {
+  if (m.t === 'expired') return lostMatch();
+  if (m.t === 'resumed' || m.t === 'back') {
+    clearTimeout(link.watchdog);
+    if (m.t === 'resumed') link.until = 0;
+    link.waiting = !!m.waiting; ONLINE.sendT = 0;
+    if (liveMatch()) sendHold();
+    return;
+  }
+  if (m.t === 'waiting') {
+    if (!liveMatch()) { onlineLost(); onlineClose(); return; }
+    cancelGestures(); link.waiting = true; return;
+  }
   if (m.t === 'room' && Array.isArray(m.code) && m.code.length === 4) { ONLINE.code = m.code.map(n => num(n, 0, 7) | 0); ONLINE.st = 'hosting'; sfx.bell(); return; }
   if (m.t === 'nope') { onlineClose(); ONLINE.st = 'join'; ONLINE.err = 'No one has that code. Check the foods!'; sfx.no(); return; }
   if (m.t === 'busy') { onlineFail('The battle server is busy. Try again in a minute.'); return; }
-  if (m.t === 'joined') { ONLINE.other = safeLook(m.look); ONLINE.st = 'lobby'; ONLINE.err = ''; sfx.fanfare(); return; }
-  if (m.t === 'left') { onlineLost(); onlineClose(); return; }
+  if (m.t === 'joined') { ONLINE.token = m.token; ONLINE.other = safeLook(m.look); ONLINE.st = 'lobby'; ONLINE.err = ''; sfx.fanfare(); return; }
+  if (m.t === 'left') { if (liveMatch() && m.reason === 'connection') return lostMatch(); onlineLost(); onlineClose(); return; }
   if (m.t !== 'msg' || !m.d || typeof m.d.k !== 'string') return;
   const d = m.d, B = BATTLE, h = ONLINE.half;
-  if (d.k === 'start' && !ONLINE.host && SHOP_LIST.includes(d.shop)) { startOnlineBattle(d.shop); return; }
+  if (d.k === 'start' && !liveMatch() && !ONLINE.host && SHOP_LIST.includes(d.shop)) { startOnlineBattle(d.shop); return; }
   if (d.k === 'lobby' && !ONLINE.host) { if (screenName === 'play' && P && P.online && BATTLE.state === 'end') onlineToLobby(false); return; }
   if (!(P && P.online && h)) return;
+  if (d.k === 'hold' && liveMatch()) {
+    link.peer = !!d.paused;
+    if (link.peer) cancelGestures();
+    if (!ONLINE.host && Number.isFinite(d.time)) B.t = clamp(d.time, 0, BATTLE_TIME + SUDDEN_TIME);
+    return;
+  }
   if (d.k === 'st') { const r = ONLINE.remote; r.hp = num(d.hp, 0, BATTLE_HP); r.served = num(d.served, 0, 999) | 0; r.rush = num(d.rush, 0, 1); r.best = num(d.best, 0, 999) | 0; r.sent = num(d.sent, 0, 999) | 0; return; }
   if (d.k === 'rush' && ATTACKS[d.a] && B.state !== 'end' && B.state !== 'count') { if (h.shield) { h.shield = false; banner(h, 'Blocked!', '#7fd6c2'); sfx.boing(0.8); onlineSend({ t: 'msg', d: { k: 'blocked' } }); } else startAttack(h, d.a); return; }
   if (d.k === 'blocked') { banner(h, 'Your rush was blocked!', '#7fd6c2'); return; }
   if (d.k === 'sudden' && !ONLINE.host && B.state === 'play') { goSudden(); return; }
   if (d.k === 'end' && !ONLINE.host && B.state !== 'end') { const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1; endOnline(w, ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts'); }
 }
-function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', look: myLook() })); }
-function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); onlineConnect(() => onlineSend({ t: 'join', code, look: myLook() })); }
+function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', recovery: true, look: myLook() })); }
+function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); onlineConnect(() => onlineSend({ t: 'join', code, recovery: true, look: myLook() })); }
 
 /* ---------- the online battle (runs in the normal kitchen screen, with P.online set) ---------- */
 function startOnlineBattle(shop) {
+  clearRecovery(); link.nextPing = 0; leaveMatch = null;
   Object.assign(BATTLE, { on: true, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', shop, lastBeep: 4 });
   chalBoot = true; try { startAny(shop, BATTLE_LVL); } finally { chalBoot = false; }
   P.chal = { shop, best: 0, chunk: 0, pat0: P.sp.patience, lives: BATTLE_HP }; P.battle = { side: 0 }; P.online = true; P.intro = false;
@@ -75,22 +173,29 @@ function startOnlineBattle(shop) {
     power: null, powerT: rnd(14, 22), banner: null, hurt: 0, rk: new Spring(1) };
   ONLINE.remote = { hp: BATTLE_HP, served: 0, rush: 0, best: 0, sent: 0 }; ONLINE.sendT = 0;
   if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'start', shop } });
+  if (document.hidden) holdLocal(true);
   if (screenName !== 'play') { trans = null; go('play'); }
 }
 function goSudden() { const h = ONLINE.half; BATTLE.state = 'sudden'; sfx.boing(0.6); h.hp = 1; banner(h, 'Sudden death!', '#ff3a3a'); P.sp.patience *= 0.8; P.sp.gap *= 0.8; if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'sudden' } }); }
 function endOnline(w, why) {
   const B = BATTLE, h = ONLINE.half; if (B.state === 'end') return;
+  cancelGestures(); leaveMatch = null; clearRecovery();
   B.state = 'end'; B.winner = w; B.reason = why; B.endT = 0; if (h && h.attack) endAttack(h);
   if (ONLINE.host && w !== -2) onlineSend({ t: 'msg', d: { k: 'end', w: w === -1 ? 'tie' : w === 0 ? 'host' : 'guest', why } });
   if (w !== -2) { const st = save.stats; st.battles = (st.battles || 0) + 1; persist(); award('battle_play'); award('online_play'); seasonSticker(); sfx.fanfare(); burst(500, 120, 50, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); }
   else sfx.aww();
 }
-function onlineQuit() { onlineClose(); BATTLE.on = false; ONLINE.half = null; ONLINE.st = 'menu'; go('duo'); }
+function onlineQuit() {
+  leaveMatch = null; onlineClose(); BATTLE.on = false; ONLINE.half = null; ONLINE.st = 'menu';
+  go('duo');
+}
 { const u0 = screens.play.update, d0 = screens.play.draw, dn0 = screens.play.down, mv0 = screens.play.move, up0 = screens.play.up;
   screens.play.update = function (dt) {
     if (!(P && P.online && ONLINE.half)) return u0.call(this, dt);
     const B = BATTLE, h = ONLINE.half; h.rk.update(dt); ['bRe', 'bHome', 'bLobby'].forEach(id => bS(id).update(dt));
     if (B.state === 'end') { B.endT += dt; ONLINE.pingT -= dt; if (ONLINE.ws && ONLINE.pingT <= 0) { ONLINE.pingT = 20; onlineSend({ t: 'ping' }); } return; }
+    updateLink();
+    if (held() || B.state === 'end') return;
     if (B.state === 'count') { B.count -= dt; const n = Math.ceil(B.count - 1); if (n < B.lastBeep && n > 0 && n <= 3) { B.lastBeep = n; sfx.tap(n); } if (B.count > 1) return; B.state = 'play'; sfx.bell(); banner(h, 'Cook!', '#4fcf7a'); }
     B.t += dt; u0.call(this, dt); halfLogic(h, dt);
     ONLINE.sendT -= dt; ONLINE.pingT -= dt;
@@ -105,12 +210,18 @@ function onlineQuit() { onlineClose(); BATTLE.on = false; ONLINE.half = null; ON
   };
   screens.play.draw = function () {
     d0.call(this); if (!(P && P.online && ONLINE.half)) return;
-    drawHalfFx(ONLINE.half); drawOnlineBar(); if (BATTLE.state === 'end' && BATTLE.endT > 0.6) drawOnlineEnd();
+    drawHalfFx(ONLINE.half); drawOnlineBar(); if (held() && !leaveMatch) drawRecovery(); if (BATTLE.state === 'end' && BATTLE.endT > 0.6) drawOnlineEnd();
   };
   screens.play.down = function (p) {
     if (!(P && P.online && ONLINE.half)) return dn0.call(this, p);
     const B = BATTLE, h = ONLINE.half, s = p.s;
     if (B.state === 'end') { if (B.endT < 1) return true; return onlineEndDown(p); }
+    if (held()) {
+      const resume = link.local && !link.until && !link.waiting;
+      if (resume && inBox(s, 620, 386, 208, 82)) holdLocal(false);
+      else if (inBox(s, resume ? 380 : 500, 386, 208, 82)) requestOnlineExit();
+      return true;
+    }
     if (B.state === 'count') return true;
     if (inBox(s, 440, 50, 124, 74)) { if (h.rush >= 1) { h.rk.kick(-8); h.rush = 0; h.sent++; sfx.whoosh(); banner(h, 'Rush sent!', '#3f8fd8'); onlineSend({ t: 'msg', d: { k: 'rush', a: pick(Object.keys(ATTACKS)) } }); } else { h.rk.kick(3); sfx.no(); } return true; }
     if (h.power && dist(s.x, s.y, h.power.x, h.power.y) < 64) { takePower(h); return true; }
@@ -118,8 +229,8 @@ function onlineQuit() { onlineClose(); BATTLE.on = false; ONLINE.half = null; ON
     if (inBox(s, 500, 50, 640, 84)) return true;
     return dn0.call(this, p);
   };
-  screens.play.move = function (p) { if (P && P.online && BATTLE.state !== 'play' && BATTLE.state !== 'sudden') return; return mv0.call(this, p); };
-  screens.play.up = function (p) { if (P && P.online && BATTLE.state !== 'play' && BATTLE.state !== 'sudden') { P.drag = null; return; } return up0.call(this, p); };
+  screens.play.move = function (p) { if (P && P.online && (held() || (BATTLE.state !== 'play' && BATTLE.state !== 'sudden'))) return; return mv0.call(this, p); };
+  screens.play.up = function (p) { if (P && P.online && (held() || (BATTLE.state !== 'play' && BATTLE.state !== 'sudden'))) { P.drag = null; return; } return up0.call(this, p); };
 }
 // the bar across the top: you on the left, your friend on the right, the clock in the middle
 function drawOnlineBar() {
@@ -145,7 +256,7 @@ function drawOnlineEnd() {
   ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
   shadowOn(20, 8, 0.3); rr(200, 130, 600, 340, 34); fs('#fff8f0', 6, '#c98b6a'); shadowOff();
   const gone = B.winner === -2, tie = B.winner === -1;
-  txt(gone ? 'Your friend left' : tie ? "It's a tie!" : B.winner === 0 ? 'You win!' : `${capName(other.kind)} wins!`, 500, 176, 40, '#ff8a3a', 'center', 700, true, '#8a3a2e');
+  txt(gone ? (B.reason === 'connection' ? 'Connection lost' : 'Your friend left') : tie ? "It's a tie!" : B.winner === 0 ? 'You win!' : `${capName(other.kind)} wins!`, 500, 176, 40, '#ff8a3a', 'center', 700, true, '#8a3a2e');
   if (!gone) txt(B.reason === 'time' ? 'More hearts when time ran out' : B.reason === 'served' ? 'Most customers served' : 'Last chef standing', 500, 214, 18, '#8a5a4a', 'center', 600);
   [[h.chef, 'You', h.seenServed, h.best, h.sent, h.hp, 0], [other, 'Friend', r.served, r.best, r.sent, r.hp, 1]].forEach(([look, lab, sv, best, sent, hp, i]) => {
     const x = 350 + i * 300; circ(x - 90, 284, 34, '#ffffff', 4, i ? '#ff7a3a' : '#3f8fd8'); drawCritter({ ...look, acc: 'none', mood: B.winner === i ? 'giggle' : 'happy', blink: 0, arr: i, vip: B.winner === i }, x - 90, 288, 24);

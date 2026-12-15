@@ -4,13 +4,27 @@
 let chefPick = false; // choosing a face for a new chef
 const MAX_CHEFS = 4;
 function useChefLook() { const pr = PROF.list[PROF.cur]; chef.kind = pr.kind; chef.col = pr.col; }
-function switchChef(i) {
-  persist(); const keep = save.settings;
-  PROF.cur = i; saveProfiles(); SAVE_KEY = profKey(PROF.list[i].id);
-  save = loadSave(); save.settings = keep; persist();
+function switchChef(i, list = PROF.list) {
+  // Keep the old chef active until progress, the destination and the profile index all verify.
+  if (!persist()) return false;
+  const key = profKey(list[i].id);
+  let next;
+  try { next = readChef(key); }
+  catch (e) { saveNotice(false, 'Could not load that chef. Staying here.'); return false; }
+  next.settings = save.settings;
+  const profiles = { cur: i, list };
+  if (!writeVerified(key, next) || !saveProfiles(profiles)) {
+    saveNotice(false, 'Could not switch chefs. Check device storage.');
+    return false;
+  }
+  PROF = profiles; SAVE_KEY = key; save = next;
   curShop = 'bakery'; townFree = false; bgCache.clear(); useChefLook();
+  return true;
 }
-function addChef(kind, col) { const id = Math.max(...PROF.list.map(p => p.id)) + 1; PROF.list.push({ id, kind, col }); switchChef(PROF.list.length - 1); }
+function addChef(kind, col) {
+  const id = Math.max(...PROF.list.map(p => p.id)) + 1;
+  return switchChef(PROF.list.length, [...PROF.list, { id, kind, col }]);
+}
 function chefStars(p) {
   try { const s = p.id === PROF.list[PROF.cur].id ? save : JSON.parse(localStorage.getItem(profKey(p.id)) || '{}'); let n = 0;
     Object.values(s.levels || {}).forEach(v => (n += v || 0)); Object.values(s.lv || {}).forEach(o => Object.values(o || {}).forEach(v => (n += v || 0))); return n; } catch (e) { return 0; }
@@ -47,13 +61,13 @@ screens.chefs = {
   },
   down(p) {
     if (chefPick) {
-      for (let i = 0; i < KINDS.length; i++) { const q = pickPos(i); if (dist(p.s.x, p.s.y, q.x, q.y) < 66) { bS('ch' + i).kick(-5); sfx.fanfare(); const kd = KINDS[i]; later(0.2, () => { addChef(kd.kind, kd.cols[0]); chefPick = false; go('title'); }); return true; } }
+      for (let i = 0; i < KINDS.length; i++) { const q = pickPos(i); if (dist(p.s.x, p.s.y, q.x, q.y) < 66) { bS('ch' + i).kick(-5); sfx.fanfare(); const kd = KINDS[i]; later(0.2, () => { if (!addChef(kd.kind, kd.cols[0])) return; chefPick = false; go('title'); }); return true; } }
       return false;
     }
     for (let i = 0; i < MAX_CHEFS; i++) {
       const q = chefPos(i); if (!inBox(p.s, q.x, q.y, 190, 270)) continue;
       bS('ch' + i).kick(-5);
-      if (PROF.list[i]) { sfx.pop(1.1); buzz(); if (i !== PROF.cur) switchChef(i); later(0.2, () => go('title')); return true; }
+      if (PROF.list[i]) { sfx.pop(1.1); buzz(); if (i !== PROF.cur && !switchChef(i)) return true; later(0.2, () => go('title')); return true; }
       if (i === PROF.list.length) { sfx.pop(); chefPick = true; return true; }
       sfx.no(); return true;
     }

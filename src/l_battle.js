@@ -430,7 +430,7 @@ function drawBattlePause() {
   txt('Quit', 410, 434, 20, '#8a5a4a', 'center', 700); txt('Keep going', 590, 434, 20, '#8a5a4a', 'center', 700);
 }
 function battlePauseDown(p) {
-  if (inBox(p.s, 410, 370, 160, 104)) { pressBtn('bQuit'); later(0.15, () => quitBattle('duo')); return true; }
+  if (inBox(p.s, 410, 370, 160, 104)) { pressBtn('bQuit'); confirmLeave(() => quitBattle('duo'), () => { BATTLE.paused = false; }); return true; }
   if (inBox(p.s, 590, 370, 160, 104) || !inBox(p.s, 500, 320, 480, 300)) { pressBtn('bRes'); BATTLE.paused = false; return true; }
   return true;
 }
@@ -454,7 +454,7 @@ function battleEndDown(p) {
   if (inBox(p.s, 670, 412, 160, 84)) { pressBtn('bHome'); later(0.15, () => { duoPick = null; quitBattle('title'); }); return true; }
   return true;
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && BATTLE.on && BATTLE.state !== 'end') BATTLE.paused = true; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && BATTLE.on && !P?.online && BATTLE.state !== 'end') BATTLE.paused = true; });
 
 STICKERS.push(
   { id: 'team_cook', name: 'Team chefs', how: 'Finish a Team Cook', bg: '#ffe4ee', draw: r => { drawCritter({ kind: 'bunny', col: '#fff3f6', acc: 'chefhat', mood: 'giggle', blink: 0 }, -r * 0.3, r * 0.12, r * 0.34); drawCritter({ kind: 'bear', col: '#c98a5a', acc: 'chefhat', mood: 'giggle', blink: 0, arr: 2 }, r * 0.3, r * 0.12, r * 0.34); heartIcon(0, -r * 0.36, r * 0.16, true); } },

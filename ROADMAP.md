@@ -210,6 +210,11 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Serving adds a star trail and a bouncing check mark when motion is enabled. The What's New card highlights the refreshed kitchens and food.
   - Restore confirms the exact code, preserves parent settings and checks the saved data. Failed copies offer manual copying.
   - Run `tools/test/interruptions.mjs` for gesture, cooking and backup regression checks. Two independent Chrome sessions finished a Burger Bar match through the live Fly relay and agreed on the winner.
+- [x] **v0.41 Multiplayer recovery and chef saves**
+  - Team Cook keeps the chosen kitchen and team size on retry. Kids return to their title screen. Multiplayer exits ask for confirmation.
+  - Online Clash pauses both players when interrupted. The updated relay holds a seat for 30 seconds after a drop.
+  - Verified saves, chef-specific reset and restore prompts, and independent character voice volume.
+  - Deploy the relay first. Local regression checks live in `tools/test/recovery.mjs`.
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)

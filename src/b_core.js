@@ -29,7 +29,22 @@ function loadProfiles() { try { const p = JSON.parse(localStorage.getItem(PROF_K
 let PROF = loadProfiles();
 const profKey = id => (id === 0 ? SAVE_BASE : SAVE_BASE + '.p' + id);
 let SAVE_KEY = profKey(PROF.list[PROF.cur].id);
-function saveProfiles() { try { localStorage.setItem(PROF_KEY, JSON.stringify(PROF)); } catch (e) {} }
+let saveNoticeTimer;
+function saveNotice(ok, message) {
+  const el = document.getElementById('saveStatus');
+  clearTimeout(saveNoticeTimer);
+  el.classList.toggle('error', !ok);
+  el.textContent = message || (ok ? '✓ Saved' : 'Could not save. Check device storage.');
+  saveNoticeTimer = setTimeout(() => { el.textContent = ''; }, ok ? 1300 : 5500);
+}
+function writeVerified(key, value) {
+  try {
+    const data = JSON.stringify(value);
+    localStorage.setItem(key, data);
+    return localStorage.getItem(key) === data;
+  } catch (e) { return false; }
+}
+function saveProfiles(next = PROF) { return writeVerified(PROF_KEY, next); }
 function defaultSave() {
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   return { settings: { music: 0.35, sfx: 0.85, reduceMotion: !!reduce, leftHand: false, sleepyMin: 0, holiday: 'auto' },
@@ -39,15 +54,21 @@ function normalizeSave(s) {
   const d = defaultSave();
   return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, burger: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) };
 }
+function readChef(key) {
+  const raw = localStorage.getItem(key);
+  return raw === null ? defaultSave() : normalizeSave(JSON.parse(raw));
+}
 function loadSave() {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) return normalizeSave(JSON.parse(raw));
-  } catch (e) {}
-  return defaultSave();
+  try { return readChef(SAVE_KEY); } catch (e) { saveNotice(false); return defaultSave(); }
 }
 let save = loadSave();
-function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+function persist() {
+  const ok = writeVerified(SAVE_KEY, save);
+  saveNotice(ok);
+  return ok;
+}
+// Existing profiles inherit their effects volume until they set a separate voice level.
+const characterVolume = () => S().character ?? S().sfx;
 const S = () => save.settings;
 // Christmas café: on by itself in December (parents can switch it on or off in the parent area)
 // Seasonal looks: Christmas (December), Halloween (October), Valentine's (Feb 1-14), spring (Mar 20 - May), summer (Jun 21 - Aug).
@@ -81,18 +102,18 @@ const FREE = () => typeof P !== 'undefined' && !!P && !!P.free;
    2. SOUND - every effect and the music are synthesised (nothing to license)
    ===================================================================== */
 const Snd = (() => {
-  let ac = null, sfxG, musG, noiseBuf;
+  let ac = null, sfxG, musG, charG, noiseBuf;
   function init() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ac = new AC();
     const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
-    sfxG = ac.createGain(); musG = ac.createGain(); sfxG.connect(comp); musG.connect(comp); setVolumes();
+    sfxG = ac.createGain(); musG = ac.createGain(); sfxG.connect(comp); musG.connect(comp); charG = ac.createGain(); charG.connect(comp); setVolumes();
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, 22050); b.connect(ac.destination); b.start(0);
     if (ac.state === 'suspended') ac.resume();
   }
-  function setVolumes() { if (!ac) return; sfxG.gain.value = S().sfx; musG.gain.value = S().music * 0.45; }
+  function setVolumes() { if (!ac) return; sfxG.gain.value = S().sfx; charG.gain.value = characterVolume(); musG.gain.value = S().music * 0.45; }
   const ready = () => ac && ac.state === 'running';
   function tone(f, dur, o = {}) {
     if (!ready()) return;
@@ -104,7 +125,7 @@ const Snd = (() => {
     let node = osc;
     if (o.vib) { const l = ac.createOscillator(); l.frequency.value = o.vib; const lg = ac.createGain(); lg.gain.value = o.vibAmt || f * 0.06; l.connect(lg); lg.connect(osc.frequency); l.start(t0); l.stop(t0 + dur + 0.05); }
     if (o.lp) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp; osc.connect(fl); node = fl; }
-    node.connect(g); g.connect(o.bus === 'music' ? musG : sfxG); osc.start(t0); osc.stop(t0 + dur + 0.05);
+    node.connect(g); g.connect(o.bus === 'music' ? musG : o.bus === 'character' ? charG : sfxG); osc.start(t0); osc.stop(t0 + dur + 0.05);
   }
   function noise(dur, o = {}) {
     if (!ready()) return;
@@ -113,7 +134,7 @@ const Snd = (() => {
     const fl = ac.createBiquadFilter(); fl.type = o.ftype || 'bandpass'; fl.frequency.setValueAtTime(o.f || 1000, t0); if (o.f2) fl.frequency.exponentialRampToValueAtTime(o.f2, t0 + dur); fl.Q.value = o.q != null ? o.q : 1;
     const g = ac.createGain(), v = o.vol != null ? o.vol : 0.3, a = Math.min(o.attack || 0.005, dur * 0.5);
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(fl); fl.connect(g); g.connect(o.bus === 'music' ? musG : sfxG); src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.05);
+    src.connect(fl); fl.connect(g); g.connect(o.bus === 'music' ? musG : o.bus === 'character' ? charG : sfxG); src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.05);
   }
   // Music: a bouncy café loop on a pentatonic scale, so nothing ever clashes.
   let mood = 'calm', nextT = 0, step = 0, mel = 6;
@@ -158,7 +179,7 @@ const sfx = {
   tap: (i = 0) => tone(pnote(12 + (i % 6)), 0.12, { type: 'triangle', vol: 0.14 }),
   boing: (p = 1) => tone(170 * p, 0.35, { slide: 340 * p, vib: 18, vibAmt: 40 * p, vol: 0.25 }),
   no: () => { tone(330, 0.09, { type: 'triangle', vol: 0.15 }); tone(262, 0.14, { type: 'triangle', vol: 0.15, delay: 0.09 }); },
-  giggle: (p = 1) => { for (let i = 0; i < 5; i++) tone((620 - i * 40) * p, 0.07, { type: 'square', lp: 1800, vol: 0.09, delay: i * 0.085, vib: 30, vibAmt: 30 }); },
+  giggle: (p = 1) => { for (let i = 0; i < 5; i++) tone((620 - i * 40) * p, 0.07, { bus: 'character', type: 'square', lp: 1800, vol: 0.09, delay: i * 0.085, vib: 30, vibAmt: 30 }); },
   coin: (i = 0) => { tone(1318 * Math.pow(1.06, i), 0.07, { type: 'square', lp: 4000, vol: 0.08 }); tone(1760 * Math.pow(1.06, i), 0.18, { type: 'square', lp: 4000, vol: 0.08, delay: 0.06 }); },
   cash: () => [0, 1, 2, 3].forEach(i => setTimeout(() => sfx.coin(i), i * 70)),
   squish: () => noise(0.22, { f: 500, f2: 1800, q: 3, vol: 0.33 }),
@@ -175,12 +196,12 @@ const sfx = {
   whoosh: () => noise(0.3, { f: 300, f2: 2500, q: 1.5, vol: 0.18, attack: 0.08 }),
   trash: () => { noise(0.12, { f: 400, q: 0.8, vol: 0.3 }); tone(120, 0.15, { slide: 60, vol: 0.3, delay: 0.05 }); },
   check: () => { tone(pnote(14), 0.1, { type: 'triangle', vol: 0.16 }); tone(pnote(17), 0.18, { type: 'triangle', vol: 0.16, delay: 0.08 }); },
-  aww: () => tone(420, 0.5, { slide: 240, type: 'triangle', vol: 0.12, vib: 6 }),
+  aww: () => tone(420, 0.5, { bus: 'character', slide: 240, type: 'triangle', vol: 0.12, vib: 6 }),
   combo: n => [0, 2, 4, 7].slice(0, 2 + Math.min(2, n)).forEach((k, j) => tone(pnote(15 + k + n), 0.18, { type: 'square', lp: 3000, vol: 0.08, delay: j * 0.06 })),
   star: () => [0, 2, 4, 7].forEach((k, j) => tone(pnote(14 + k), 0.3, { vol: 0.13, delay: j * 0.07, type: 'triangle' })),
   fanfare: () => [0, 2, 4, 7, 9, 12].forEach((k, j) => tone(pnote(12 + k), 0.35, { type: 'square', lp: 2500, vol: 0.08, delay: j * 0.09 })),
   paper: () => { noise(0.1, { f: 2500, f2: 4000, q: 1, vol: 0.1 }); tone(pnote(16), 0.08, { type: 'triangle', vol: 0.1 }); },
-  munch: (i = 0) => { noise(0.07, { f: 700 + i * 60, f2: 1500, q: 2, vol: 0.16 }); tone(240 + i * 20, 0.06, { slide: 160, vol: 0.12 }); },
+  munch: (i = 0) => { noise(0.07, { bus: 'character', f: 700 + i * 60, f2: 1500, q: 2, vol: 0.16 }); tone(240 + i * 20, 0.06, { bus: 'character', slide: 160, vol: 0.12 }); },
   bell: () => { tone(988, 0.25, { vol: 0.14 }); tone(1318, 0.4, { vol: 0.1, delay: 0.1 }); },
   buy: () => { sfx.cash(); setTimeout(() => sfx.star(), 250); }
 };
@@ -225,6 +246,7 @@ function onDown(e) {
   const p = { id: e.pointerId, x: e.clientX, y: e.clientY, t0: now, lt: now, vx: 0, vy: 0, moved: 0, data: {} };
   p.s = toStage(p.x, p.y); p.s0 = { ...p.s }; LOOK = { x: p.s.x, y: p.s.y }; pointers.set(e.pointerId, p); lastInteract = T; hint = null; if (typeof P !== 'undefined' && P) P.hintT = 0;
   if (portrait() || trans) return;
+  if (leaveMatch) { p.data.hud = true; leaveMatchDown(p.s); return; }
   for (const b of hudButtons()) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { hudSpring(b.id).kick(-6); sfx.pop(1.2); buzz(); b.tap(); p.data.hud = true; return; }
   const handled = screen().down && screen().down(p);
   if (!handled) tapRipple(p.x, p.y);
@@ -262,7 +284,7 @@ window.addEventListener('blur', cancelGestures);
 ['touchend', 'click'].forEach(ev => document.addEventListener(ev, () => Snd.init(), { passive: true }));
 ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.target === cv) e.preventDefault(); }, { passive: false });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelGestures(); Snd.suspend(); if (screenName === 'play' && P && !P.ended && !P.free) P.paused = true; } else Snd.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelGestures(); Snd.suspend(); if (screenName === 'play' && P && !P.ended && !P.free && !P.online) P.paused = true; } else Snd.resume(); });
 window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 /* =====================================================================
