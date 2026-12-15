@@ -1,0 +1,343 @@
+/* ---------- step-by-step stations ---------- */
+/* ---------- ingredients ---------- */
+function drawEgg(x, y, k = 1) { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.beginPath(); ctx.ellipse(0, 0, 13, 17, 0, 0, TAU); fs(glow(0, -2, 17, '#fff8ec'), 2.5, '#b8946a'); gloss(-5, -7, 3.5, 5, 0.7); ctx.restore(); }
+function drawIngIcon(id, x, y, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  if (id === 'flour') { rr(-15, -14, 30, 32, 8); fs('#fff6e8', 2.5, '#a8885a'); ctx.beginPath(); ctx.moveTo(-15, -12); ctx.quadraticCurveTo(0, -24, 15, -12); fs('#ffffff', 2.5, '#a8885a'); line(0, -4, 0, 12, 2.5, '#e0a040'); for (let i = 0; i < 3; i++) { ell(-4, -2 + i * 5, 3.5, 2, '#f0b850', 0); ell(4, -2 + i * 5, 3.5, 2, '#f0b850', 0); } }
+  else if (id === 'egg') drawEgg(0, 0, 1);
+  else if (id === 'sugar') { rr(-13, -12, 26, 28, 7); fs('rgba(255,255,255,.85)', 2.5, '#8a9bab'); for (let i = 0; i < 4; i++) { rr(-9 + (i % 2) * 9, -2 + ((i / 2) | 0) * 8, 8, 7, 2); fs('#ffffff', 1.5, '#b8c4d0'); } rr(-15, -18, 30, 9, 4); fs('#ff9ab5', 2.5, '#9a3a5a'); }
+  else if (id === 'milk') { ctx.beginPath(); ctx.moveTo(-11, -8); ctx.lineTo(-6, -16); ctx.lineTo(6, -16); ctx.lineTo(11, -8); ctx.lineTo(11, 18); ctx.quadraticCurveTo(0, 22, -11, 18); ctx.closePath(); fs('#ffffff', 2.5, '#6f8fa8'); rr(-6, -22, 12, 8, 3); fs('#6fb4ff', 2, '#2f5f8f'); ell(-3, 4, 4, 3, '#4a3a3a', 0); ell(5, 10, 3, 2.5, '#4a3a3a', 0); }
+  else if (id === 'chips') { [[-8, 4], [6, 6], [0, -6], [-4, 14], [9, -4]].forEach(p => { ctx.beginPath(); ctx.moveTo(p[0] - 7, p[1] + 4); ctx.quadraticCurveTo(p[0], p[1] - 12, p[0] + 7, p[1] + 4); ctx.closePath(); fs(glow(p[0], p[1], 8, '#7a4428'), 2, '#3a1e12'); }); }
+  ctx.restore();
+}
+function ingredientSprite(id) {
+  return sprite('ing|' + id, 100, 118, (cx, cy) => {
+    shadowOn(8, 5, 0.22);
+    if (id === 'flour') {
+      ctx.beginPath(); ctx.moveTo(cx - 32, cy - 26); ctx.quadraticCurveTo(cx - 40, cy + 20, cx - 34, cy + 44); ctx.lineTo(cx + 34, cy + 44); ctx.quadraticCurveTo(cx + 40, cy + 20, cx + 32, cy - 26); ctx.closePath(); fs(vgrad(cy - 26, cy + 44, '#fffaf0', '#ecdcc0'), 3.5, '#a8885a'); shadowOff();
+      ctx.beginPath(); ctx.moveTo(cx - 32, cy - 26); for (let i = 0; i <= 8; i++) ctx.lineTo(cx - 32 + i * 8, cy - 26 - (i % 2 ? 10 : 2)); ctx.lineTo(cx + 32, cy - 26); fs('#f4e6cc', 3, '#a8885a');
+      ell(cx, cy - 40, 20, 9, '#ffffff', 0); circ(cx - 12, cy - 44, 7, '#ffffff', 0); circ(cx + 10, cy - 46, 6, '#ffffff', 0);
+      circ(cx, cy + 10, 20, '#ffffff', 2.5, '#d8b880'); line(cx, cy + 0, cx, cy + 24, 3, '#c98a2a'); for (let i = 0; i < 3; i++) { ell(cx - 5, cy + 3 + i * 6, 4.5, 2.5, '#f0b850', 1, '#c98a2a'); ell(cx + 5, cy + 3 + i * 6, 4.5, 2.5, '#f0b850', 1, '#c98a2a'); }
+    } else if (id === 'egg') {
+      rr(cx - 42, cy + 4, 84, 36, 10); fs(vgrad(cy + 4, cy + 40, '#d9c0a0', '#bfa07a'), 3.5, '#7a5a3a'); shadowOff();
+      [-24, 0, 24].forEach((dx, i) => drawEgg(cx + dx, cy - 6 - (i === 1 ? 6 : 0), 1.15));
+      rr(cx - 42, cy + 4, 84, 14, 7); fs('#cdb08a', 3, '#7a5a3a'); for (let i = -1; i <= 1; i++) line(cx + i * 24 - 10, cy + 26, cx + i * 24 + 10, cy + 26, 2.5, 'rgba(122,90,58,.5)');
+    } else if (id === 'sugar') {
+      rr(cx - 32, cy - 24, 64, 68, 16); fs('rgba(255,255,255,.75)', 3.5, '#8a9bab'); shadowOff();
+      ctx.save(); rr(cx - 32, cy - 24, 64, 68, 16); ctx.clip(); for (let i = 0; i < 14; i++) { rr(cx - 28 + (i % 4) * 14 + ((i / 4) | 0) % 2 * 5, cy + 30 - ((i / 4) | 0) * 13, 12, 11, 3); fs('#ffffff', 1.5, '#c4ced8'); } ctx.restore();
+      rr(cx - 32, cy - 24, 64, 68, 16); fs(null, 3.5, '#8a9bab'); gloss(cx - 20, cy - 4, 5, 14, 0.6);
+      rr(cx - 36, cy - 40, 72, 20, 9); fs(vgrad(cy - 40, cy - 20, '#ffb3c6', '#ff7aa0'), 3.5, '#9a3a5a'); circ(cx, cy - 44, 7, '#ff9ab5', 3, '#9a3a5a');
+    } else if (id === 'milk') {
+      ctx.beginPath(); ctx.moveTo(cx - 26, cy - 14); ctx.lineTo(cx - 14, cy - 32); ctx.lineTo(cx + 14, cy - 32); ctx.lineTo(cx + 26, cy - 14); ctx.lineTo(cx + 26, cy + 40); ctx.quadraticCurveTo(cx, cy + 48, cx - 26, cy + 40); ctx.closePath(); fs(vgrad(cy - 32, cy + 44, '#ffffff', '#e4eef6'), 3.5, '#6f8fa8'); shadowOff();
+      rr(cx - 15, cy - 46, 30, 16, 6); fs(vgrad(cy - 46, cy - 30, '#9fd6ff', '#5aa8e6'), 3, '#2f5f8f');
+      rr(cx - 22, cy, 44, 28, 8); fs('#6fb4ff', 2.5, '#2f5f8f'); ell(cx - 8, cy + 10, 6, 4, '#ffffff', 0); ell(cx + 8, cy + 18, 5, 3.5, '#ffffff', 0); gloss(cx - 16, cy - 16, 4, 10, 0.7);
+    } else if (id === 'chips') {
+      ctx.beginPath(); ctx.moveTo(cx - 30, cy - 30); ctx.lineTo(cx + 30, cy - 30); ctx.lineTo(cx + 36, cy + 44); ctx.lineTo(cx - 36, cy + 44); ctx.closePath(); fs(vgrad(cy - 30, cy + 44, '#a0623e', '#7a4428'), 3.5, '#3a1e12'); shadowOff();
+      rr(cx - 32, cy - 38, 64, 12, 4); fs('#c07a4e', 3, '#3a1e12');
+      ell(cx, cy + 8, 24, 20, '#fff2dc', 2.5, '#3a1e12'); drawIngIcon('chips', cx, cy + 6, 0.9);
+    }
+  });
+}
+// the big mixing bowl, showing what has gone in
+function drawBowl(x, y, b, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  // the bowl's shell (with its soft shadow) is drawn once and cached: a live shadow every frame was slow
+  blit(sprite('bowlShell', 150, 100, (cx, cy) => { ctx.translate(cx, cy - 14); shadowOn(10, 6, 0.24); ctx.beginPath(); ctx.moveTo(-60, -14); ctx.quadraticCurveTo(-56, 40, 0, 42); ctx.quadraticCurveTo(56, 40, 60, -14); ctx.closePath(); fs(vgrad(-14, 42, '#ffffff', '#dfe8f0'), 4, '#5a7a94'); shadowOff(); }), 0, 14, 150, 100);
+  // contents
+  const got = ING.filter(i => b.add[i] === true);
+  if (b.serv > 0) ell(0, -14, 54, 13, glow(0, -14, 54, b.kind === 'cookie' ? '#f0c98a' : '#ffe1a0'), 3, '#c8a060');
+  else ell(0, -14, 56, 14, got.length ? '#fff4dc' : '#eef4f8', 3.5, '#5a7a94');
+  if (b.serv > 0) {
+    ctx.beginPath(); for (let a = 0; a < 7; a += 0.2) { const r = 4 + a * 5; ctx.lineTo(Math.cos(a + T * 0) * r, -14 + Math.sin(a) * r * 0.24); } ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(200,150,80,.45)'; ctx.stroke();
+    if (b.kind === 'cookie') [[-30, -14], [-8, -18], [14, -12], [32, -16], [0, -10]].forEach(p => ell(p[0], p[1], 3.5, 2.6, '#5b3322', 0));
+  } else if (got.length) {
+    if (b.add.flour === true) { ell(-18, -18, 18, 8, '#ffffff', 2, '#e0d4c0'); }
+    if (b.add.milk === true) { ell(14, -12, 22, 6, '#f8fbff', 0); }
+    if (b.add.sugar === true) for (let i = 0; i < 5; i++) { rr(4 + i * 6, -22 + (i % 2) * 4, 6, 5, 1.5); fs('#ffffff', 1, '#c4ced8'); }
+    if (b.add.egg === true) { ell(18, -16, 11, 6, '#fff8ec', 2, '#e0c8a0'); circ(18, -17, 5, '#ffc93d', 0); }
+    if (b.add.chips === true) [[-30, -12], [-4, -10], [30, -14]].forEach(p => ell(p[0], p[1], 4, 3, '#5b3322', 0));
+    if (b.whisk > 0) { ctx.beginPath(); ctx.ellipse(0, -14, 30, 7, 0, 0, TAU); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(200,150,80,.5)'; ctx.stroke(); }
+  }
+  // whisk
+  const sp = b.spin, wa = sp > 0 ? Math.sin(sp * 14) * 0.6 : 0;
+  ctx.save(); ctx.translate(26 + Math.cos(sp * 18) * 10 * sp, -16); ctx.rotate(-0.55 + wa);
+  line(0, -8, 0, -56, 6, '#c98b5a'); line(0, -8, 0, -56, 2, '#e0b080');
+  for (let w = -1; w <= 1; w++) { ctx.beginPath(); ctx.ellipse(w * 4, 4, 6 - Math.abs(w), 14, 0, 0, TAU); ctx.lineWidth = 2.2; ctx.strokeStyle = '#8a9bab'; ctx.stroke(); }
+  ctx.restore();
+  // recipe pips on the front of the bowl: what still needs to go in
+  if (b.serv > 0) { const mx = b.max || 3; for (let i = 0; i < mx; i++) circ(-(mx - 1) * 10 + i * 20, 22, 7, i < b.serv ? (b.kind === 'cookie' ? '#e1a45e' : '#ffe1a0') : 'rgba(0,0,0,.08)', 2.5, '#8a6a3a'); }
+  else {
+    const kind = bowlKindAdded(), alt = !kind && has('cookie') && Math.sin(T * 2) > 0, need = bowlNeeds(kind || (alt ? 'cookie' : 'cup'));
+    need.forEach((id, i) => { const px = -39 + i * 26, py = 18, ok = b.add[id] === true; circ(px, py, 12, ok ? '#e6f9ec' : '#ffffff', 2.5, ok ? '#4fcf7a' : '#b8c4d0'); ctx.globalAlpha = ok ? 0.45 : 1; drawIngIcon(id, px, py + 1, 0.55); ctx.globalAlpha = 1; if (ok) { ctx.beginPath(); ctx.moveTo(px - 5, py); ctx.lineTo(px - 1, py + 4); ctx.lineTo(px + 6, py - 4); ctx.lineWidth = 3; ctx.strokeStyle = '#1f9a4e'; ctx.stroke(); } });
+  }
+  ctx.restore();
+}
+function drawOrange(x, y, k = 1) { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); circ(0, 0, 18, glow(0, 0, 18, '#ff9a2a'), 3, '#a8500a'); leafPath(6, -18, 7, 0.8); fs('#5fbf5a', 2, '#2f7a2a'); gloss(-6, -7, 5, 3, 0.6); ctx.restore(); }
+function orangeCrateSprite() {
+  return sprite('crate', 120, 110, (cx, cy) => {
+    [[-26, -10], [0, -16], [26, -10], [-13, -2], [13, -2]].forEach(p => { circ(cx + p[0], cy + p[1], 17, glow(cx + p[0], cy + p[1], 17, '#ff9a2a'), 3, '#a8500a'); gloss(cx + p[0] - 5, cy + p[1] - 6, 4, 3, 0.6); });
+    shadowOn(8, 5, 0.22); rr(cx - 50, cy + 2, 100, 40, 8); fs(vgrad(cy + 2, cy + 42, '#e0b07a', '#c08a54'), 3.5, '#7a4a2a'); shadowOff();
+    line(cx - 46, cy + 22, cx + 46, cy + 22, 2.5, 'rgba(122,74,42,.5)'); rr(cx - 22, cy + 12, 44, 20, 5); fs('#fff6e8', 2, '#7a4a2a'); drawOrange(cx, cy + 22, 0.4);
+  });
+}
+function drawJuicer(x, y, j) {
+  // the glass sits under the spout and fills as you press
+  drawGlass(x, y + 22, j.fill, 0.92);
+  rr(x - 52, y - 58, 104, 30, 12); fs(vgrad(y - 58, y - 28, '#ffffff', '#e2eaf2'), 3.5, '#6a7a8a');
+  rr(x - 8, y - 30, 16, 14, 4); fs('#d6dee6', 3, '#6a7a8a');
+  const sq = j.squeeze, cone = y - 62;
+  ctx.beginPath(); ctx.moveTo(x - 30, cone); ctx.lineTo(x + 30, cone); ctx.lineTo(x, cone - 32); ctx.closePath(); fs(vgrad(cone - 32, cone, '#fff6c8', '#ffd56b'), 3, '#a8800a');
+  for (let k = -2; k <= 2; k++) line(x + k * 5, cone - 2, x, cone - 30, 1.5, 'rgba(168,128,10,.5)');
+  if (j.orange) {
+    ctx.save(); ctx.translate(x, cone - 20 + sq * 10); ctx.scale(1 + sq * 0.15, 1 - sq * 0.25);
+    ctx.beginPath(); ctx.arc(0, 0, 24, Math.PI, 0); ctx.closePath(); fs(glow(0, -10, 24, FRUIT().c), 3, FRUIT().oc);
+    ell(0, 0, 24, 6, '#ffd08a', 2.5, '#a8500a'); ctx.restore();
+  }
+  if (j.orange) for (let k = 0; k < PRESSES(); k++) circ(x - (PRESSES() - 1) * 10 + k * 20, y - 43, 6, k < j.press ? '#ff9a2a' : '#ffffff', 2, '#a8500a');
+}
+function drawShelf(x, y, glass) {
+  rr(x - 40, y + 30, 80, 12, 5); fs(vgrad(y + 30, y + 42, '#d9a07a', '#b8805a'), 3, '#8a5a3a');
+  if (glass) drawGlass(x, y, 1, 0.85); else { ctx.globalAlpha = 0.35; drawGlass(x, y, 0, 0.85); ctx.globalAlpha = 1; }
+}
+function drawDough(x, y, k = 1) {
+  // three soft scoops of raw cookie dough
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  [[-14, 6, 15], [14, 6, 15], [0, -8, 16]].forEach(p => { circ(p[0], p[1], p[2], glow(p[0], p[1], p[2], '#f7dca8'), 2.5, '#b8885a'); gloss(p[0] - 5, p[1] - 6, 4, 3, 0.5); });
+  [[-18, 4], [-10, 10], [12, 2], [18, 10], [-3, -12], [5, -4]].forEach(p => ell(p[0], p[1], 3, 2.4, '#5b3322', 0));
+  ctx.restore();
+}
+// food drawn sitting on a spot: (x, base) is where its bottom rests (tray centre or oven rack)
+function drawTrayFood(o, x, base, k = 0.8) {
+  if (o.k === 'g') { P.g.draw(o, x, base, k); return; }
+  if (o.k === 'batter') drawCupcake({ state: 'raw' }, x, base - 40 * k, k);
+  else if (o.k === 'dough') drawDough(x, base - 14 * k, k);
+  else if (o.k === 'cookie') drawCookie(x, base - 10 * k, k);
+  else drawCupcake({ frost: o.frost, tf: o.tf, tiers: o.tiers, spr: o.spr, cherry: o.cherry, state: 'baked' }, x, base - 40 * k, k);
+}
+function drawOvenFood(what, state, x, base, k) {
+  if (what === 'cup') { drawCupcake({ state }, x, base - 40 * k, k); return; }
+  if (state === 'burnt') { ctx.save(); ctx.translate(x, base - 14 * k); ctx.scale(k, k); ell(0, 0, 32, 20, '#3a2420', 3, '#1a0a08'); ctx.restore(); return; }
+  if (state === 'baked') { drawCookie(x, base - 10 * k, k); return; }
+  drawDough(x, base - 14 * k, k * (state === 'half' ? 1.04 : 0.96));
+}
+// "what next?" badge shown beside each tray
+function drawNextBadge(kind, x, y) {
+  const bob = S().reduceMotion ? 0 : Math.sin(T * 4) * 3;
+  ctx.save(); ctx.translate(x, y + bob);
+  circ(0, 0, 19, '#ffffff', 3, '#c9a896'); ctx.beginPath(); ctx.moveTo(-6, 16); ctx.lineTo(-12, 26); ctx.lineTo(2, 18); ctx.closePath(); fs('#ffffff', 0);
+  if (kind === 'batter') { ctx.beginPath(); ctx.moveTo(-12, -2); ctx.quadraticCurveTo(0, 16, 12, -2); ctx.closePath(); fs('#6fb4ff', 2, '#2f5f8f'); ell(0, -2, 12, 4, '#ffe1a0', 1.5, '#2f5f8f'); }
+  else if (kind === 'oven') { rr(-12, -11, 24, 22, 5); fs('#7fd6c2', 2, '#2c6f62'); rr(-8, -3, 16, 10, 3); fs('#ffb347', 0); }
+  else if (kind === 'serve') { heartPath(0, 2, 11); fs('#ff5a7a', 2, '#9a1a3a'); }
+  else if (kind.startsWith('blob:')) { const c = kind.slice(5); ctx.beginPath(); ctx.ellipse(0, 0, 12, 8, 0, 0, TAU); fs(c, 2, shade(c, -0.45)); }
+  else { const f = kind.split(':')[1]; ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(10, -10); ctx.lineTo(2, 12); ctx.lineTo(-2, 12); ctx.closePath(); fs(f ? FROST[f].c : '#ffffff', 2, f ? shade(FROST[f].c, -0.5) : '#c9a896'); if (!f) { ctx.globalAlpha = 0.9; line(-4, -4, 4, -4, 2, '#ff8fb3'); line(-3, 0, 3, 0, 2, '#8a5236'); ctx.globalAlpha = 1; } }
+  ctx.restore();
+}
+function trayGlowSprite(sel) {
+  return sprite('tray|' + (sel ? 1 : 0), 140, 70, (cx, cy) => {
+    shadowOn(8, 5, 0.22); ell(cx, cy, 52, 20, sel ? '#fff3c4' : '#ffffff', 3.5, sel ? '#e0a020' : '#9aa8b4'); shadowOff();
+    ell(cx, cy - 2, 36, 12, null, 2, sel ? 'rgba(224,160,32,.5)' : 'rgba(154,168,180,.5)');
+  });
+}
+
+/* ---------- café decor (bought in the shop's Decor tab) ---------- */
+function drawDecor() {
+  const u = save.up;
+  if (u.plants) for (const px of [418, 582]) { rr(px - 15, 186, 30, 22, 6); fs('#e98a5f', 3, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 12 + k * 6, 176 - (k % 2) * 9, 11, (k - 2) * 0.45); fs('#6fc25c', 2.5, '#2f7a2a'); } }
+  if (u.bunting) for (const side of [0, 1]) {
+    const x0 = side ? 650 : VX0 - 10, x1 = side ? VX1 + 10 : 350, n = Math.max(4, Math.round((x1 - x0) / 46));
+    ctx.beginPath(); ctx.moveTo(x0, 96); ctx.quadraticCurveTo((x0 + x1) / 2, 136, x1, 96); ctx.lineWidth = 3; ctx.strokeStyle = '#8a5a4a'; ctx.stroke();
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, fx = lerp(x0, x1, t), fy = 96 + 40 * 2 * t * (1 - t), sw = S().reduceMotion ? 0 : Math.sin(T * 2 + i) * 2;
+      ctx.beginPath(); ctx.moveTo(fx - 13, fy); ctx.lineTo(fx + 13, fy); ctx.lineTo(fx + sw, fy + 28); ctx.closePath(); fs(['#ff8fb3', '#ffd56b', '#7fd6c2', '#9fd6ff', '#c3a2f2'][i % 5], 2.5, '#8a5a4a'); }
+  }
+  if (u.lights) {
+    const x0 = VX0 - 10, x1 = VX1 + 10, n = Math.round((x1 - x0) / 40);
+    ctx.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; ctx.lineTo(lerp(x0, x1, t), 246 + Math.sin(t * Math.PI * 6) * 6); } ctx.lineWidth = 2.5; ctx.strokeStyle = '#5a6a4a'; ctx.stroke();
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, bx = lerp(x0, x1, t), by = 246 + Math.sin(t * Math.PI * 6) * 6 + 8, c = ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0'][i % 4], tw = S().reduceMotion ? 1 : 0.65 + 0.35 * Math.sin(T * 3 + i * 1.7);
+      ctx.globalAlpha = tw * 0.35; circ(bx, by, 13, c, 0); ctx.globalAlpha = 1; circ(bx, by, 6, c, 2, 'rgba(0,0,0,.3)'); }
+  }
+}
+/* ---------- kitchen furniture that groups the stations ---------- */
+function drawKitchenZones(L) {
+  const xs = a => [Math.min(...a), Math.max(...a)];
+  // pantry shelf: the five ingredients stand on one plank
+  const [p0, p1] = xs(ING.map(i => L.ing[i].x)), py = L.ing.flour.y + 40 * L.KS;
+  rr(p0 - 52, py - 106 * L.KS, p1 - p0 + 104, 106 * L.KS, 18); fs('rgba(255,248,236,.45)', 3, 'rgba(150,90,50,.22)');
+  shadowOn(6, 4, 0.2); rr(p0 - 58, py, p1 - p0 + 116, 13, 6); fs(vgrad(py, py + 13, '#e2ad80', '#c08a5c'), 3, '#8a5a3a'); shadowOff();
+  // a placemat under the bowl and a crate mat under the oranges
+  ell(L.bowl.x, L.bowl.y + 38 * L.KS, 66 * L.KS, 12 * L.KS, 'rgba(159,214,255,.55)', 3, 'rgba(47,95,143,.3)');
+  // baking sheet under the trays
+  const [t0, t1] = xs(L.trays.map(t => t.x)), ty = L.trays[0].y, tk = L.KS * (L.TK || 1);
+  shadowOn(8, 5, 0.22); rr(t0 - 62 * tk, ty - 30, t1 - t0 + 124 * tk, 60, 20); fs(vgrad(ty - 30, ty + 30, '#e4ebf2', '#b9c6d2'), 3.5, '#7a8a9a'); shadowOff();
+  rr(t0 - 54 * tk, ty - 22, t1 - t0 + 108 * tk, 44, 15); fs(null, 2, 'rgba(255,255,255,.7)');
+  // frosting stand
+  const fx = ['straw', 'choc', 'vanilla'].map(f => L.disp[f].x), [f0, f1] = xs(fx), fy = L.disp.straw.y + 36 * L.KS;
+  shadowOn(6, 4, 0.2); rr(f0 - 50 * L.KS, fy, f1 - f0 + 100 * L.KS, 16, 7); fs(vgrad(fy, fy + 16, '#ffffff', '#e8dcd2'), 3, '#a08a80'); shadowOff();
+}
+
+/* ---------- café makeovers: each look is prettier and brings more customers each day ---------- */
+const CAFE = [
+  { name: 'Cozy Café', more: 0, wall: ['#ffb8a6', '#f2927e'], edge: '#8a3a2e', awn: ['#ff6f8f', '#ffffff'], awnEdge: '#9a2a4a', bar: '#e0506f', door: ['#7fd6c2', '#4fb9a2'], doorEdge: '#2c6f62', sign: ['#ff9ab5', '#ff5a7a'], signEdge: '#8a3a2e', counter: ['#fffaf4', '#efdccd'], trim: '#c9a896', wains: ['#f7b9a2', '#e99a82'], lamp: ['#ffd56b', '#f0b030', '#8a5a1a'] },
+  { name: 'Sweet Shop', more: 1, wall: ['#c8f2e4', '#94dcc6'], edge: '#2c6f62', awn: ['#5fc8b0', '#ffffff'], awnEdge: '#2c6f62', bar: '#3fa890', door: ['#ff9ab5', '#ff7aa0'], doorEdge: '#9a3a5a', sign: ['#7fe0c8', '#3fb898'], signEdge: '#2c6f62', counter: ['#f4fffb', '#cfeee4'], trim: '#7fc8b0', wains: ['#a8e6d4', '#84d0ba'], lamp: ['#9fe8d4', '#5fc8b0', '#2c6f62'] },
+  { name: 'Fancy Café', more: 2, wall: ['#e2d4fa', '#bba4ea'], edge: '#5a3e8a', awn: ['#a984e8', '#fff6d8'], awnEdge: '#5a3e8a', bar: '#8a64d0', door: ['#ffd56b', '#f0b030'], doorEdge: '#8a5a1a', sign: ['#c9a8ff', '#8a5ae0'], signEdge: '#4a2e7a', counter: ['#fbf8ff', '#e2d6f6'], trim: '#b9a0e8', wains: ['#cdb8f2', '#b09ae0'], lamp: ['#e2d0ff', '#b49af0', '#5a3e8a'] },
+  { name: 'Grand Bakery', more: 3, wall: ['#ffeab0', '#f5c766'], edge: '#8a5a1a', awn: ['#ff4f62', '#ffffff'], awnEdge: '#8a1a2a', bar: '#d83a4a', door: ['#a86a46', '#7a4428'], doorEdge: '#3a1e12', sign: ['#ffe066', '#ffb020'], signEdge: '#8a5a1a', counter: ['#ffffff', '#f2e6cc'], trim: '#e0b040', wains: ['#ffd27a', '#f0b850'], lamp: ['#fff2b0', '#ffd23d', '#9a6a0a'] }];
+const cafeTier = () => clamp(save.up.cafe || 0, 0, 3);
+const cafeLook = () => CAFE[cafeTier()];
+function drawStorefront(t) {
+  const c = CAFE[t];
+  // tier 3: red carpet up to the door
+  if (t >= 3) { ctx.beginPath(); ctx.moveTo(600, 484); ctx.lineTo(764, 484); ctx.lineTo(780, 502); ctx.lineTo(584, 502); ctx.closePath(); fs(vgrad(484, 502, '#ff5a6a', '#c8303f'), 3, '#8a1a2a'); }
+  shadowOn(20, 10, 0.3); rr(180, 150, 640, 340, 20); fs(vgrad(150, 490, c.wall[0], c.wall[1]), 5, c.edge); shadowOff();
+  for (let x = 200; x < 820; x += 40) line(x, 270, x, 488, 2, 'rgba(0,0,0,.08)');
+  if (t >= 3) { rr(180, 262, 640, 10, 4); fs('#ffd23d', 3, '#9a6a0a'); }
+  // window with three cupcakes on its ledge
+  rr(228, 286, 290, 194, 18); fs(vgrad(286, 480, '#ffe9b8', '#ffc98a'), 5, c.edge);
+  ctx.save(); rr(228, 286, 290, 194, 18); ctx.clip();
+  rr(228, 430, 290, 50, 0); fs('#d79a6c', 0); line(228, 430, 518, 430, 4, '#8a5a3a');
+  const cups = t >= 2 ? [['straw', 263, 1], ['choc', 323, 0], ['vanilla', 383, 1], ['straw', 443, 0]] : [['straw', 293, 1], ['choc', 373, 1], ['vanilla', 453, 1]];
+  cups.forEach(q => { ctx.save(); ctx.translate(q[1], 420); ctx.scale(t >= 2 ? 0.66 : 0.78, t >= 2 ? 0.66 : 0.78); drawCupcakeArt(0, 0, { frost: q[0], spr: true, cherry: t >= 1 && q[2] }); ctx.restore(); });
+  ctx.restore(); rr(228, 286, 290, 194, 18); fs(null, 5, c.edge);
+  // tier 1+: flower box under the window
+  if (t >= 1) { rr(220, 474, 306, 22, 8); fs(vgrad(474, 496, '#c98a5a', '#9a6438'), 3.5, '#6a3a1a'); for (let i = 0; i < 11; i++) { const fx = 236 + i * 27.5; circ(fx, 470 - (i % 2) * 5, 8, ['#ff8fb3', '#ffd56b', '#ffffff', '#c3a2f2'][i % 4], 2.5, 'rgba(0,0,0,.35)'); circ(fx, 470 - (i % 2) * 5, 2.5, '#ff9a2a', 0); } }
+  // door
+  rr(592, 286, 180, 202, 16); fs(vgrad(286, 488, c.door[0], c.door[1]), 5, c.doorEdge); rr(622, 306, 120, 90, 14); fs('#f2fffb', 4, c.doorEdge); circ(748, 420, 9, '#ffd56b', 3, '#8a6416');
+  rr(612, 418, 140, 54, 10); fs(null, 3, 'rgba(0,0,0,.18)');
+  // awning
+  for (let i = 0; i < 12; i++) { const x = 158 + i * 57; ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x + 57, 196); ctx.lineTo(x + 57, 230); ctx.arc(x + 28.5, 230, 28.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? c.awn[1] : c.awn[0], 4, c.awnEdge); }
+  rr(150, 182, 700, 22, 10); fs(c.bar, 4, c.awnEdge);
+  // tier 2+: lights along the awning
+  if (t >= 2) for (let i = 0; i < 14; i++) { const bx = 170 + i * 50, by = 278 + (i % 2) * 4; circ(bx, by, 6, ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0'][i % 4], 2, 'rgba(0,0,0,.3)'); }
+  // sidewalk: plants (tiers 0-1) or café tables with umbrellas (tier 2+)
+  for (const px of [150, 850]) {
+    if (t >= 2) {
+      const ux = px === 150 ? 110 : 890;
+      line(ux, 372, ux, 470, 5, '#8a6a5a'); ctx.beginPath(); ctx.moveTo(ux - 66, 384); ctx.quadraticCurveTo(ux, 320, ux + 66, 384); ctx.closePath(); fs(vgrad(330, 384, c.awn[0], shade(c.awn[0], -0.2)), 4, c.awnEdge);
+      for (let k = -2; k <= 2; k++) line(ux, 336, ux + k * 26, 384, 2, 'rgba(255,255,255,.55)');
+      ell(ux, 468, 40, 10, '#ffffff', 3.5, '#8a6a5a'); line(ux, 470, ux, 488, 5, '#8a6a5a'); ell(ux, 489, 22, 5, '#8a6a5a', 0);
+      for (const sx of [-52, 52]) { rr(ux + sx - 13, 456, 26, 30, 6); fs(c.door[0], 3, c.doorEdge); }
+    } else { rr(px - 26, 444, 52, 48, 10); fs(vgrad(444, 492, '#e98a5f', '#c96a40'), 4, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 20 + k * 10, 424 - (k % 2) * 18, 18, (k - 2) * 0.4); fs('#6fc25c', 3, '#2f7a2a'); } }
+  }
+  // tier 3: balloons by the door
+  if (t >= 3) [[836, 226, '#ff8fb3'], [860, 196, '#ffd56b'], [882, 232, '#9fd6ff']].forEach(b => { line(b[0], b[1] + 25, 846, 300, 2, '#8a6a5a'); ell(b[0], b[1], 20, 25, glow(b[0], b[1], 22, b[2]), 3, shade(b[2], -0.5)); gloss(b[0] - 7, b[1] - 9, 4, 7, 0.7); });
+}
+function signSprite(t) {
+  const c = CAFE[t];
+  return sprite('sign' + t, 600, 170, (cx, cy) => {
+    shadowOn(16, 8, 0.3); rr(cx - 270, cy - 62, 540, 124, 40); fs(vgrad(cy - 62, cy + 62, '#fff8ee', t >= 3 ? '#ffeab0' : '#ffe3cf'), 6, c.signEdge); shadowOff();
+    if (t >= 3) { rr(cx - 260, cy - 52, 520, 104, 32); fs(null, 3, '#e0b040'); }
+    ctx.font = `700 86px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = 16; ctx.strokeStyle = c.signEdge; ctx.strokeText('Pocket Café', cx, cy + 6);
+    const g = ctx.createLinearGradient(0, cy - 40, 0, cy + 40); g.addColorStop(0, c.sign[0]); g.addColorStop(1, c.sign[1]); ctx.fillStyle = g; ctx.fillText('Pocket Café', cx, cy + 4);
+    ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillText('Pocket Café', cx - 2, cy); ctx.fillStyle = g; ctx.fillText('Pocket Café', cx, cy + 5);
+    for (let i = 0; i < t; i++) starIcon(cx - (t - 1) * 22 + i * 44, cy - 64, 16, true);
+  });
+}
+// a small picture of the café (used in the shop's Café tab)
+function storeMini(t) {
+  return sprite('storeMini' + t, 300, 200, (cx, cy) => {
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(0.4, 0.4); ctx.translate(-500, -310);
+    rr(40, 30, 920, 520, 40); fs(vgrad(30, 486, '#bfe8ff', '#eef9ff'), 0); ctx.save(); rr(40, 30, 920, 520, 40); ctx.clip(); ctx.fillStyle = '#c9c2cf'; ctx.fillRect(40, 486, 920, 80); drawStorefront(t); ctx.restore();
+    rr(40, 30, 920, 520, 40); fs(null, 8, '#c98b6a');
+    const sg = signSprite(t); ctx.drawImage(sg, 200, 34, 600, 170);
+    ctx.restore();
+  });
+}
+
+/* ---------- Christmas extras ---------- */
+// falling snow inside a rectangle (drawn each frame; positions come from the clock, so nothing is stored)
+function drawSnow(x0, y0, w, h, n, size = 3) {
+  if (S().reduceMotion) n = Math.round(n / 3);
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  for (let i = 0; i < n; i++) { const sp = 18 + (i % 5) * 7, x = x0 + (((i * 137.3) + Math.sin(T * 0.8 + i) * 14) % w + w) % w, y = y0 + ((i * 89.7 + T * sp) % h); ctx.beginPath(); ctx.arc(x, y, size * (0.6 + (i % 3) * 0.3), 0, TAU); ctx.fill(); }
+}
+function drawStorefrontSnow() {
+  // snow on the shop roof and awning, a wreath on the door, snow on the sidewalk edge
+  for (let x = 184; x < 820; x += 34) { ell(x + 17, 150, 22, 10, '#ffffff', 0); }
+  rr(176, 143, 648, 12, 6); fs('#ffffff', 2.5, '#c4d4e4');
+  for (let x = 150; x < 850; x += 30) ell(x + 15, 182, 19, 8, '#ffffff', 0);
+  rr(146, 176, 708, 10, 5); fs('#ffffff', 2.5, '#c4d4e4');
+  ctx.save(); ctx.translate(682, 445); for (let i = 0; i < 12; i++) { const a = i * TAU / 12; circ(Math.cos(a) * 18, Math.sin(a) * 18, 8, i % 2 ? '#3f9a5a' : '#2f8a4a', 0); } circ(0, 0, 10, null, 0);
+  [[-12, -12], [14, -8], [-4, 16], [16, 12]].forEach(b => circ(b[0], b[1], 3.5, '#ff3a4a', 1.5, '#8a1428'));
+  ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(-10, 32); ctx.lineTo(0, 26); ctx.lineTo(10, 32); ctx.closePath(); fs('#ff3a4a', 2, '#8a1428'); circ(0, 20, 4, '#ff3a4a', 2, '#8a1428'); ctx.restore();
+}
+
+/* =====================================================================
+   STICKER BOOK - 24 stickers earned by playing. Saved on the device only.
+   Each new sticker also gives 10 coins.
+   ===================================================================== */
+const critStk = kind => r => { const kd = KINDS.find(k => k.kind === kind); drawCritter({ kind, col: kd.cols[0], acc: 'none', mood: 'happy', blink: 0 }, 0, 6, r * 0.52); };
+const STICKERS = [
+  { id: 'first_cup', name: 'First cupcake', how: 'Serve a cupcake', bg: '#ffd6e2', draw: r => drawCupcake({ frost: 'straw', state: 'baked' }, 0, 10, r / 70) },
+  { id: 'first_cookie', name: 'Cookie time', how: 'Serve a cookie', bg: '#ffe7c4', draw: r => drawCookie(0, 2, r / 52) },
+  { id: 'first_juice', name: 'Fresh juice', how: 'Serve orange juice', bg: '#ffe9b0', draw: r => drawGlass(0, 2, 1, r / 44) },
+  { id: 'sprinkles', name: 'Sprinkle party', how: 'Serve a cupcake with sprinkles', bg: '#e2d6ff', draw: r => drawCupcake({ frost: 'vanilla', spr: true, state: 'baked' }, 0, 10, r / 70) },
+  { id: 'cherry', name: 'Cherry on top', how: 'Serve a cupcake with a cherry', bg: '#ffd0d6', draw: r => drawCupcake({ frost: 'choc', cherry: true, state: 'baked' }, 0, 14, r / 74) },
+  { id: 'flavours', name: 'Three flavours', how: 'Serve strawberry, chocolate and vanilla', bg: '#fff0d6', draw: r => { ['straw', 'choc', 'vanilla'].forEach((f, i) => drawCupcake({ frost: f, state: 'baked' }, (i - 1) * r * 0.5, 8 + (i === 1 ? -6 : 4), r / 120)); } },
+  { id: 'meet_bunny', name: 'Bunny friend', how: 'Serve a bunny', bg: '#ffe0ea', draw: critStk('bunny') },
+  { id: 'meet_bear', name: 'Bear friend', how: 'Serve a bear', bg: '#f2dcc4', draw: critStk('bear') },
+  { id: 'meet_chick', name: 'Chick friend', how: 'Serve a chick', bg: '#fff3b8', draw: critStk('chick') },
+  { id: 'meet_frog', name: 'Frog friend', how: 'Serve a frog', bg: '#d6f4cc', draw: critStk('frog') },
+  { id: 'meet_cloud', name: 'Cloud friend', how: 'Serve a cloud', bg: '#d8ecff', draw: critStk('cloud') },
+  { id: 'meet_hedgehog', name: 'Hedgehog friend', how: 'Serve a hedgehog', bg: '#efdccb', draw: critStk('hedgehog') },
+  { id: 'star_guest', name: 'Star guest', how: 'Serve a guest with a crown', bg: '#fff1a8', draw: r => { const c = { kind: 'bunny', col: '#fff3f6', acc: 'none', mood: 'happy', blink: 0, vip: true }; drawCritter(c, 0, 10, r * 0.46); } },
+  { id: 'combo', name: 'Combo!', how: 'Get a ×3 combo in Rush', bg: '#ffe0b0', draw: r => { starPath(0, 0, r * 0.62, 8, 0.6); fs(glow(0, 0, r * 0.6, '#ffb020'), 3, '#9a5a0a'); txt('×3', 0, 2, r * 0.42, '#ffffff', 'center', 700, true, '#9a5a0a'); } },
+  { id: 'perfect', name: 'Perfect day', how: 'Get 3 stars in Rush', bg: '#fff6c8', draw: r => { [-1, 0, 1].forEach(i => starIcon(i * r * 0.42, i === 0 ? -r * 0.12 : r * 0.06, r * (i === 0 ? 0.3 : 0.24), true)); } },
+  { id: 'smiles', name: '50 happy customers', how: 'Serve 50 customers', bg: '#d6f4e2', draw: r => drawMoodFace(0, 0, 1, r * 0.48) },
+  { id: 'all_levels', name: 'Café champion', how: 'Finish all 15 levels', bg: '#ffeab0', draw: r => { ctx.save(); ctx.scale(r / 50, r / 50); rr(-12, 18, 24, 8, 3); fs('#c98a2a', 2.5, '#7a4a0a'); rr(-5, 8, 10, 12, 2); fs('#ffd23d', 2.5, '#9a6a0a'); ctx.beginPath(); ctx.moveTo(-22, -24); ctx.lineTo(22, -24); ctx.quadraticCurveTo(20, 8, 0, 10); ctx.quadraticCurveTo(-20, 8, -22, -24); fs(glow(0, -10, 22, '#ffd23d'), 3, '#9a6a0a'); starPath(0, -9, 8); fs('#fff6c8', 0); ctx.restore(); } },
+  { id: 'upgrade', name: 'Kitchen upgrade', how: 'Buy a kitchen upgrade', bg: '#d4f2ea', draw: r => blit(ovenSprite(), 0, 6, 220, 250, r / 110) },
+  { id: 'makeover', name: 'New look', how: 'Buy a café makeover', bg: '#c8f2e4', draw: r => blit(storeMini(1), 0, 4, 300, 200, r / 150) },
+  { id: 'grand', name: 'Grand Bakery', how: 'Reach the Grand Bakery', bg: '#ffeab0', draw: r => blit(storeMini(3), 0, 4, 300, 200, r / 150) },
+  { id: 'decorator', name: 'Decorator', how: 'Buy all 4 decorations', bg: '#ffe0ea', draw: r => { ctx.save(); ctx.scale(r / 40, r / 40); upIcon('bunting', 0, 6); ctx.restore(); } },
+  { id: 'rainbow', name: 'Rainbow cupcake', how: 'In Free Kitchen, frost with 3 flavours', bg: '#e6dcff', draw: r => drawCupcake({ frost: 'straw', tf: ['straw', 'vanilla', 'choc'], spr: true, state: 'baked' }, 0, 10, r / 70) },
+  { id: 'silly', name: 'Silly face', how: 'In Free Kitchen, feed raw batter', bg: '#fff3b8', draw: r => drawCritter({ kind: 'frog', col: '#8ad47a', acc: 'none', mood: 'silly', blink: 0 }, 0, 6, r * 0.5) },
+  { id: 'open_pizza', name: 'Pizza Place', how: 'Open the Pizza Place', bg: '#ffe2c4', draw: r => blit(shopMini('pizza'), 0, 4, 300, 230, r / 150) },
+  { id: 'first_pizza', name: 'First pizza', how: 'Serve a pizza', bg: '#ffd9c8', draw: r => { const sv = P; P = { g: SHOPS.pizza }; drawPizza({ choice: 'tomato', tops: ['cheese', 'pepperoni'], cooked: true }, 0, 18, r / 62); P = sv; } },
+  { id: 'open_taco', name: 'Taco Town', how: 'Open Taco Town', bg: '#fff0b0', draw: r => blit(shopMini('taco'), 0, 4, 300, 230, r / 150) },
+  { id: 'first_taco', name: 'First taco', how: 'Serve a taco', bg: '#d4f2c4', draw: r => { const sv = P; P = { g: SHOPS.taco }; drawTaco({ choice: 'beef', tops: ['lettuce', 'tcheese'] }, 0, 24, r / 62); P = sv; } },
+  { id: 'open_pasta', name: 'Pasta Palace', how: 'Open Pasta Palace', bg: '#dce8fa', draw: r => blit(shopMini('pasta'), 0, 4, 300, 230, r / 150) },
+  { id: 'first_pasta', name: 'First pasta', how: 'Serve a pasta', bg: '#fff0d6', draw: r => { const sv = P; P = { g: SHOPS.pasta }; drawPasta({ choice: 'tomato', tops: ['meatball', 'basil'] }, 0, 20, r / 62); P = sv; } },
+  { id: 'snow', name: 'Snow day', how: 'Play in the Christmas café', bg: '#dcecff', draw: r => { ctx.save(); ctx.scale(r / 46, r / 46); circ(0, 14, 18, '#ffffff', 2.5, '#a8bccf'); circ(0, -12, 13, '#ffffff', 2.5, '#a8bccf'); circ(-4, -14, 1.8, INK, 0); circ(4, -14, 1.8, INK, 0); ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(10, -8); ctx.lineTo(0, -7); fs('#ff9a2a', 0); rr(-13, -4, 26, 5, 2.5); fs('#ff3a4a', 1.5, '#8a1428'); ctx.beginPath(); ctx.moveTo(-14, -24); ctx.quadraticCurveTo(0, -40, 12, -34); ctx.quadraticCurveTo(10, -28, 14, -22); ctx.closePath(); fs('#ff3a4a', 2, '#8a1428'); circ(12, -35, 4, '#ffffff', 1.5, '#a8bccf'); ctx.restore(); } }];
+function stickerSprite(st, on) {
+  return sprite('stk|' + st.id + '|' + (on ? 1 : 0), 120, 120, (cx, cy) => {
+    ctx.save(); ctx.translate(cx, cy);
+    if (on) { shadowOn(8, 4, 0.25); circ(0, 0, 50, '#ffffff', 0); shadowOff(); circ(0, 0, 44, glow(0, 0, 44, st.bg), 2, 'rgba(0,0,0,.12)'); ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 44, 0, TAU); ctx.clip(); st.draw(44); ctx.restore(); gloss(-18, -26, 14, 6, 0.5); }
+    else { circ(0, 0, 46, 'rgba(255,255,255,.55)', 0); ctx.setLineDash([8, 7]); circ(0, 0, 44, null, 3.5, '#d8c0b4'); ctx.setLineDash([]); ctx.globalAlpha = 0.18; ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 44, 0, TAU); ctx.clip(); st.draw(44); ctx.restore(); ctx.globalAlpha = 1; txt('?', 0, 2, 40, '#c9a896', 'center', 700); }
+    ctx.restore();
+  });
+}
+let stickerToasts = [];
+function award(id) {
+  if (save.stickers[id]) return;
+  const st = STICKERS.find(q => q.id === id); if (!st) return;
+  save.stickers[id] = 1; save.newSticker = true; save.coins += 10; persist();
+  stickerToasts.push({ st, t: 0 }); later(0.2, () => sfx.star());
+}
+function drawStickerToast(dt) {
+  const q = stickerToasts[0]; if (!q) return;
+  // during a level, new stickers wait for the end-of-level card so they never cover the orders
+  if (screenName === 'play' && P && !P.free && !P.result) return;
+  if (screenName === 'play' && P && P.result && P.result.t < 1.2) return;
+  q.t += dt; if (q.t > 2.6) { stickerToasts.shift(); return; }
+  const k = q.t < 0.35 ? easeOutBack(q.t / 0.35) : q.t > 2.2 ? 1 - (q.t - 2.2) / 0.4 : 1, y = (screenName === 'play' && P && P.result ? 62 : 92) + (1 - Math.min(1, k)) * -140;
+  ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.translate(500, y);
+  blit(sprite('toastCard', 420, 130, (cx, cy) => { shadowOn(14, 6, 0.3); rr(cx - 190, cy - 46, 380, 92, 46); fs('#fff8f0', 5, '#c98b6a'); shadowOff(); }), 0, 0, 420, 130);
+  const sk = 0.7 + (S().reduceMotion ? 0 : Math.sin(q.t * 6) * 0.03); ctx.save(); ctx.translate(-138, 0); ctx.rotate(-0.12); blit(stickerSprite(q.st, true), 0, 0, 120, 120, sk); ctx.restore();
+  txt('New sticker!', 30, -16, 26, '#ff5a7a', 'center', 700); txt(q.st.name, 30, 16, 22, INK, 'center', 600); coinIcon(146, 12, 12); txt('+10', 146, -16, 18, '#9a6a0a', 'center', 700);
+  ctx.restore();
+}
+// the moments that earn stickers
+function stickerServed(it) {
+  if (!it) return;
+  if (it.t === 'main' && P && P.shop) award('first_' + P.shop);
+  if (it.t === 'cup') { award('first_cup'); if (it.spr) award('sprinkles'); if (it.cherry) award('cherry'); if (it.frost) { save.stats.fl[it.frost] = 1; if (['straw', 'choc', 'vanilla'].every(f => save.stats.fl[f])) award('flavours'); } }
+  else if (it.t === 'cookie') award('first_cookie'); else if (it.t === 'juice') award('first_juice');
+}
+function stickerCustomer(c) {
+  award('meet_' + c.kind); if (c.vip) award('star_guest');
+  save.stats.served = (save.stats.served || 0) + 1; if (save.stats.served >= 50) award('smiles'); persist();
+}
+function onFed(c, it, fancy) {
+  stickerServed(it); award('meet_' + c.kind);
+  if (it.t === 'raw') award('silly');
+  if (it.t === 'cup' && it.tf && new Set(it.tf).size >= 3) award('rainbow');
+  if (xmas()) award('snow');
+}
