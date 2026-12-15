@@ -39,7 +39,7 @@ const PIECE_W = { pepperoni: 2.3, mushroom: 2.5, pmushroom: 2.5, olive: 2.1, pep
 function spreadPts(n) { const out = []; for (let i = 0; i < n; i++) { const r = Math.sqrt((i + 0.6) / n), a = i * 2.39996 + 0.4; out.push([Math.cos(a) * r, Math.sin(a) * r]); } return out; }
 function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
   const list = (tops || []).filter(t => !(skip && skip(t))); if (!list.length) return;
-  const per = list.length <= 2 ? 5 : list.length === 3 ? 4 : 3, n = per * list.length, pts = spreadPts(n);
+  const per = list.length <= 2 ? 4 : list.length === 3 ? 3 : 2, n = Math.max(per * list.length, 6), pts = spreadPts(n);
   for (let i = 0; i < n; i++) { const t = list[i % list.length], [u, v] = pts[i]; ctx.save(); ctx.translate(cx + u * rx, cy + v * ry); ctx.scale(1, 0.82); topBit(t, 0, 0, t === 'meatball' ? s * 1.05 : s, cooked); ctx.restore(); }
 }
 
@@ -54,7 +54,7 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
       if (o.choice) pic('sauce_' + (o.choice === 'tomato' ? 'tomato' : o.choice === 'pesto' ? 'pesto' : 'white'), 0, 0, 84);
       const tops = o.tops || [];
       if (tops.includes('cheese') && o.cooked) { ctx.globalAlpha = 0.92; pic('cheese_melt', 0, -1, 76); ctx.globalAlpha = 1; }
-      scatterTops(tops, 0, 0, 30, 15, 5.6, o.cooked, t => t === 'cheese' && o.cooked);
+      scatterTops(tops, 0, 0, 27, 13, 7.4, o.cooked, t => t === 'cheese' && o.cooked);
     }
     ctx.restore();
   };
@@ -139,7 +139,10 @@ const BURGER_LAYERS = [
     ell(0, 24, 44, 7, 'rgba(0,0,0,.12)', 0);
     const W = 104, H = picB('pasta_bowl', 0, 28, W), cy = 28 - H * 0.66;
     if (o.choice) pic('sauce_' + (o.choice === 'tomato' ? 'tomato' : o.choice === 'pesto' ? 'pesto' : 'white'), 0, cy, 62);
-    scatterTops(o.tops, 0, cy - 1, 22, 8, 5, true);
+    // grated parmesan is a snowy sprinkle cut from its bowl picture, like on the counter
+    const tops = o.tops || [];
+    if (tops.includes('parmesan') && artOK('bin_parmesan')) { const a = ART.bin_parmesan; ctx.save(); ctx.beginPath(); for (let i = 0; i <= 14; i++) { const t = i / 14 * TAU, r = (i % 2 ? 1 : 0.8); ctx.lineTo(Math.cos(t) * 26 * r, cy - 3 + Math.sin(t) * 9 * r); } ctx.closePath(); ctx.clip(); ctx.drawImage(a.im, 50, 20, 150, 60, -30, cy - 14, 60, 22); ctx.restore(); }
+    scatterTops(tops, 0, cy - 1, 21, 7, 6.2, true, t => t === 'parmesan');
     ctx.restore();
   };
 }
