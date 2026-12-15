@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.39 (shop interiors, appliances, sides, drinks and menus, v0.38.3 burger, pizza and pasta toppings, hand-drawn taco toppings, v0.38 easier cooker taps, iPad split-screen, kitchen upgrades per shop, sticker appliances, upright tacos; v0.37 cooker placement and drag controls, v0.36 aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.40 (touch, saves, cooking and orders, v0.39 shop interiors, appliances, sides, drinks and menus, v0.38.3 burger, pizza and pasta toppings, hand-drawn taco toppings, v0.38 easier cooker taps, iPad split-screen, kitchen upgrades per shop, sticker appliances, upright tacos; v0.37 cooker placement and drag controls, v0.36 aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -207,11 +207,16 @@ function defaultSave() {
   return { settings: { music: 0.35, sfx: 0.85, reduceMotion: !!reduce, leftHand: false, sleepyMin: 0, holiday: 'auto' },
            mode: 'relaxed', coins: 0, levels: {}, up: { ovenSpeed: 0, ovenSlot: 0, drinkSpeed: 0, drinkSlot: 0, patience: 0, tips: 0, mixer: 0, bigBowl: 0, piping: 0, bunting: 0, lights: 0, wallpaper: 0, plants: 0, cafe: 0, mk_pizza: 0, mk_taco: 0, mk_pasta: 0, mk_burger: 0 }, seenNew: {}, stickers: {}, newSticker: false, stats: { served: 0, fl: {} }, lv: { pizza: {}, taco: {}, pasta: {} }, open: { bakery: true }, hard: {}, chal: {} };
 }
-function loadSave() {
+function normalizeSave(s) {
   const d = defaultSave();
-  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const s = JSON.parse(raw);
-    return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, burger: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) }; } } catch (e) {}
-  return d;
+  return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, burger: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) };
+}
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) return normalizeSave(JSON.parse(raw));
+  } catch (e) {}
+  return defaultSave();
 }
 let save = loadSave();
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
@@ -365,6 +370,7 @@ const safeProbe = document.createElement('div');
 safeProbe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
 document.body.appendChild(safeProbe);
 function resize() {
+  cancelGestures();
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   W = window.innerWidth; H = window.innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + 'px'; cv.style.height = H + 'px';
@@ -402,16 +408,33 @@ function onMove(e) {
   p.moved += Math.hypot(e.clientX - p.x, e.clientY - p.y); p.x = e.clientX; p.y = e.clientY; p.lt = now; p.s = toStage(p.x, p.y); lastInteract = T;
   if (!p.data.hud && !portrait() && screen().move) screen().move(p);
 }
+// Cancellation is never a tap or drop. Only release the initiating finger's drag.
+function cancelPointer(e) {
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  pointers.delete(p.id);
+  const game = p.data.half?.P || P;
+  if (game?.drag?.owner === p.id) game.drag = null;
+  if (SN?.drag?.p === p.id) SN.drag = null;
+}
+function cancelGestures() {
+  for (const pointerId of pointers.keys()) cancelPointer({ pointerId });
+}
 function onUp(e) {
+  if (portrait() || trans) return cancelPointer(e);
+  const prev = pointers.get(e.pointerId);
+  if (prev && (e.clientX !== prev.x || e.clientY !== prev.y)) onMove(e);
   const p = pointers.get(e.pointerId); if (!p) return; pointers.delete(e.pointerId);
   if (!p.data.hud && !portrait() && screen().up) screen().up(p);
 }
 cv.addEventListener('pointerdown', onDown, { passive: false }); cv.addEventListener('pointermove', onMove);
-cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp);
+cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', cancelPointer);
+cv.addEventListener('lostpointercapture', cancelPointer);
+window.addEventListener('blur', cancelGestures);
 ['touchend', 'click'].forEach(ev => document.addEventListener(ev, () => Snd.init(), { passive: true }));
 ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.target === cv) e.preventDefault(); }, { passive: false });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Snd.suspend(); if (screenName === 'play' && P && !P.ended && !P.free) P.paused = true; } else Snd.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelGestures(); Snd.suspend(); if (screenName === 'play' && P && !P.ended && !P.free) P.paused = true; } else Snd.resume(); });
 window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 /* =====================================================================
@@ -1318,13 +1341,27 @@ function drawCookTimer(o, x, y) {
     txt('!', x, y, 19, '#ffffff'); return;
   }
   const ready = o.st === 'done';
-  if (ready && relaxed()) { starIcon(x, y, 13, true); return; }
-  const f = clamp(o.t / (ready ? BURN() : P.bakeTime), 0, 1);
-  circ(x, y, 13, '#ffffff', 3, ready ? '#9a2a1a' : '#2c6f62');
+  if (ready) {
+    const f = relaxed() ? 0 : clamp(o.t / BURN(), 0, 1);
+    const urgent = f >= 0.65;
+    const pop = S().reduceMotion ? 1 : 1 + 0.12 * Math.sin(Math.PI * Math.min(1, o.t * 4));
+    ctx.save(); ctx.translate(x, y); ctx.scale(pop, pop);
+    circ(0, 0, 16, '#fff8ed', 2, INK);
+    if (f > 0) {
+      ctx.beginPath(); ctx.arc(0, 0, 14, -Math.PI / 2, TAU * f - Math.PI / 2);
+      ctx.strokeStyle = urgent ? '#ef5030' : '#ffad16'; ctx.lineWidth = 4; ctx.stroke();
+    }
+    circ(0, 0, 11, urgent ? '#c64029' : '#208057', 0);
+    if (urgent) txt('!', 0, 0, 18, '#fff', 'center', 700);
+    else { line(-6, 0, -2, 4, 3.5, '#fff'); line(-2, 4, 6, -5, 3.5, '#fff'); }
+    ctx.restore();
+    return;
+  }
+  const f = clamp(o.t / P.bakeTime, 0, 1);
+  circ(x, y, 13, '#ffffff', 3, '#2c6f62');
   ctx.beginPath(); ctx.moveTo(x, y);
   ctx.arc(x, y, 10, -Math.PI / 2, -Math.PI / 2 + TAU * f); ctx.closePath();
-  fs(ready ? (f > 0.6 ? '#ff5a3a' : '#ffb347') : '#4fcf7a', 0);
-  if (ready) starIcon(x + 11, y - 10, 8, true);
+  fs('#4fcf7a', 0);
 }
 function drawKitchenZones(L) {
   const k = L.KS, items = P.g ? [L.base, ...L.choice, ...L.tops.slice(0, 2)] : [...ING.map(i => L.ing[i]), L.bowl];
@@ -1816,7 +1853,7 @@ function serveTo(r, fx, fy, drawFn, it) {
   const { c, j } = r, item = c.items[j]; item.pending = true; if (r.close) c.close = true;
   const ic = bubbleLayout(c).icon(j);
   P.flyers.push({ kind: 'item', serving: true, draw: drawFn, x0: fx, y0: fy, x1: ic.x, y1: ic.y, t: 0, dur: 0.38, done: () => {
-    item.done = true; item.pending = false; c.hop = 0; c.sq.kick(2.5); sfx.check(); buzz(10); stickerServed(item);
+    item.done = true; item.pending = false; item.servedAt = P.t; c.hop = 0; c.sq.kick(2.5); sfx.check(); buzz(10); stickerServed(item);
     burst(ic.x, ic.y, 8, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#7fd6c2'], speed: 220, g: 200, size: 10, life: 0.6 });
     if (c.state === 'wait' && c.items.every(x => x.done)) payCustomer(c);
   } });
@@ -1977,9 +2014,20 @@ function collectCooked(slot) {
 
 function dropSlot(point) {
   const L = CL();
-  if (!inBox(point, L.oven.x, L.oven.y, 192 * L.KX, 224)) return -1;
-  const i = hitCookerSlot(point);
-  return i >= 0 && !P.oven[i] ? i : P.oven.findIndex(o => !o);
+  // Forgive a near miss on a drag without widening the tap targets beside the cooker.
+  const dx = Math.max(0, Math.abs(point.x - L.oven.x) - 96 * L.KX);
+  const dy = Math.max(0, Math.abs(point.y - L.oven.y) - 112);
+  if (Math.hypot(dx, dy) > Math.min(26, 14 / SC) || overBin(point)) return -1;
+  if ((dx || dy) && L.trays.some(t => Math.abs(t.x - point.x) < 46 && Math.abs(t.y - point.y) < 44)) return -1;
+  const slot = hitCookerSlot(point);
+  if (slot >= 0 && !P.oven[slot]) return slot;
+  let best = -1, distance = Infinity;
+  P.oven.forEach((o, i) => {
+    if (o) return;
+    const d = Math.abs(ovenSlotPos(L, i, P.oven.length).x - point.x);
+    if (d < distance) { distance = d; best = i; }
+  });
+  return best;
 }
 // The whole cooker is split into equal columns, one per slot (left column = slot 1), so each slot's tap area is
 // as wide as the cooker allows rather than just the food drawn in it.
@@ -4150,6 +4198,7 @@ let backTo = 'map';
 function go(name, cx, cy) {
   if ((name === 'book' || name === 'shop') && (screenName === 'town' || screenName === 'map')) backTo = screenName;
   if (trans || name === screenName) return;
+  cancelGestures();
   trans = { t: 0, to: name, cx: cx != null ? cx : W / 2, cy: cy != null ? cy : H / 2, switched: false }; sfx.whoosh();
 }
 function updateTrans(dt) {
@@ -4708,7 +4757,15 @@ screens.play = {
       ctx.save();
       if (still) ctx.globalAlpha *= t;
       if (f.serving) {
-        const k = 1 - 0.32 * e;
+        const arc = still ? 0 : Math.sin(Math.PI * t);
+        const k = 1 - 0.32 * e + 0.15 * arc;
+        if (arc > 0) {
+          for (let j = 1; j <= 3; j++) {
+            const u = Math.max(0, e - 0.055 * j);
+            const sx = lerp(f.x0, f.x1, u), sy = lerp(f.y0, f.y1, u) - 4 * u * (1 - u) * lift;
+            starIcon(sx, sy + (j % 2 ? 8 : -8), (10 - j * 2) * arc, true);
+          }
+        }
         ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y);
       }
       if (f.kind === 'coin') coinIcon(x, y, 13); else f.draw(x, y, e);
@@ -4780,6 +4837,10 @@ screens.play = {
   },
   up(p) {
     if (!P || !p.data.drag) return;
+    if (P.paused || P.intro || P.ended || P.result) {
+      if (P.drag?.owner === p.id) P.drag = null;
+      return;
+    }
     const d = p.data.drag;
     if (!P.drag || (P.drag.owner != null && P.drag.owner !== p.id)) {
       if (d.src === 'ingredient') d.tap();
@@ -4836,22 +4897,25 @@ function drawOrderDetails(it) {
     if (it.spr) parts.push(['Sprinkles', (x, y) => blit(sprinkleJarSprite(), x, y, 110, 120, 0.61)]);
     if (it.cherry) parts.push(['Cherry', (x, y) => blit(cherryBowlSprite(), x, y, 120, 100, 0.7)]);
   } else if (SIDES[it.t]) parts.push([SIDES[it.t].name, (x, y) => drawSide(it.t, x, y, 0.92)]);
-  else if (it.t === 'juice') parts.push(['Orange juice', (x, y) => drawGlass(x, y, 1, 0.85)]);
+  else if (it.t === 'juice') parts.push([FRUIT().name, (x, y) => drawGlass(x, y, 1, 0.85)]);
   else parts.push(['Chocolate chip cookie', (x, y) => drawCookie(x, y, 0.85)]);
-  const step = Math.min(parts.length === 1 ? 234 : 144, 510 / parts.length);
+  const step = Math.min(parts.length === 1 ? 256 : 164, 510 / parts.length);
   const w = step * parts.length + 20, left = 500 - w / 2;
   ctx.save(); shadowOn(10, 5, 0.23);
   rr(left, 191, w, 122, 23); fs('#fff9eb', 4, '#b87b54'); shadowOff();
   parts.forEach(([name, draw], i) => {
     const x = left + 10 + (i + 0.5) * step;
-    if (i) line(x - step / 2, 211, x - step / 2, 293, 2, '#efd4b7');
-    const split = step < 130 && name.includes(' ');
-    draw(x, split ? 231 : 235);
+    const split = step < 136 && name.includes(' ');
+    const top = split ? 266 : 273;
+    rr(x - step / 2 + 3, top, step - 6, 308 - top, 11);
+    fs(i ? '#ffebcf' : '#d6f3e8', 0);
+    const y = split ? 230 : 233, scale = Math.min(1.18, (step - 6) / 82, split ? 1 : 1.18);
+    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale); draw(0, 0); ctx.restore();
     if (split) {
       const [first, ...rest] = name.split(' ');
-      fittedLabel(first, x, 276, step - 8, 18);
-      fittedLabel(rest.join(' '), x, 296, step - 8, 18);
-    } else fittedLabel(name, x, 289, step - 10, 21);
+      fittedLabel(first, x, 276, step - 12, 20);
+      fittedLabel(rest.join(' '), x, 296, step - 12, 20);
+    } else fittedLabel(name, x, 290, step - 14, 24);
   });
   ctx.restore();
 }
@@ -4878,7 +4942,9 @@ function drawBubble(c) {
     ctx.restore();
     if (it.done) {
       ctx.save(); ctx.translate(p.x, p.y + 16);
-      const size = Math.min(1, p.width / 40);
+      const age = P.t - (it.servedAt ?? -1);
+      const bounce = S().reduceMotion || age >= 0.3 ? 0 : Math.sin(age * Math.PI / 0.3);
+      const size = Math.min(1, p.width / 40) * (1 + 0.24 * bounce);
       ctx.scale(size, size); selectionMark(0, 0); ctx.restore();
     }
   });
@@ -5049,7 +5115,7 @@ function hudButtons() {
   if (screenName === 'play' && P && P.online) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: onlineQuit }];
   if (screenName === 'duo') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { if (duoPick && !isKids()) duoPick = null; else go('title'); } }];
   if (screenName === 'play' && P && (P.free || P.team)) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
-  if (screenName === 'play' && P && !P.intro && !P.result && !P.paused) return [{ id: 'pause', x: Lx, y: Ty, w: B, h: B, tap: () => { P.paused = true; } }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
+  if (screenName === 'play' && P && !P.intro && !P.result && !P.paused) return [{ id: 'pause', x: Lx, y: Ty, w: B, h: B, tap: () => { cancelGestures(); P.paused = true; } }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
   return [];
 }
 // home: a little house with a door and chimney
@@ -5144,7 +5210,7 @@ let resetArmed = false;
 function openParent() {
   const s = S(); document.getElementById('musVol').value = s.music; document.getElementById('sfxVol').value = s.sfx;
   document.getElementById('optReduce').checked = s.reduceMotion; document.getElementById('optLeft').checked = s.leftHand; document.getElementById('optSleepy').value = String(s.sleepyMin); document.getElementById('optHoliday').value = s.holiday || 'auto';
-  resetArmed = false; restoreArmed = false; document.getElementById('resetBtn').textContent = "Reset this chef's progress"; document.getElementById('saveCode').value = saveCodeOf(); document.getElementById('codeMsg').textContent = ''; parentEl.classList.remove('hidden'); parentEl.querySelector('.wide').scrollTop = 0;
+  resetArmed = false; restoreCode = null; document.getElementById('resetBtn').textContent = "Reset this chef's progress"; document.getElementById('saveCode').value = saveCodeOf(); document.getElementById('codeMsg').textContent = ''; parentEl.classList.remove('hidden'); parentEl.querySelector('.wide').scrollTop = 0;
 }
 document.getElementById('musVol').addEventListener('input', e => { S().music = +e.target.value; Snd.setVolumes(); });
 document.getElementById('sfxVol').addEventListener('input', e => { S().sfx = +e.target.value; Snd.setVolumes(); sfx.pop(); });
@@ -5154,21 +5220,54 @@ function readSaveCode(code) {
   try { code = (code || '').trim(); if (!code.startsWith('PC1:')) return null; const o = JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));
     return o && typeof o === 'object' && typeof o.coins === 'number' && o.levels && typeof o.levels === 'object' ? o : null; } catch (e) { return null; }
 }
-let restoreArmed = false;
-document.getElementById('copyCode').addEventListener('click', () => {
-  const ta = document.getElementById('saveCode'), msg = document.getElementById('codeMsg'); ta.value = saveCodeOf();
-  const done = () => { msg.textContent = 'Copied! Paste it into Notes to keep it safe.'; };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); try { document.execCommand('copy'); done(); } catch (e) { msg.textContent = 'Select the code above and copy it.'; } });
-  else { ta.select(); try { document.execCommand('copy'); done(); } catch (e) { msg.textContent = 'Select the code above and copy it.'; } }
+let restoreCode = null;
+const codeInput = document.getElementById('saveCode'), codeMsg = document.getElementById('codeMsg');
+function clearRestore() {
+  restoreCode = null;
+  codeMsg.textContent = '';
+}
+codeInput.addEventListener('input', clearRestore);
+document.getElementById('copyCode').addEventListener('click', async () => {
+  clearRestore();
+  const code = codeInput.value = saveCodeOf();
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(code);
+    copied = true;
+  } catch (e) {
+    if (codeInput.value !== code || restoreCode) return;
+    codeInput.select();
+    try { copied = document.execCommand('copy'); } catch (e) {}
+  }
+  if (codeInput.value === code && !restoreCode)
+    codeMsg.textContent = copied ? 'Copied! Paste it into Notes to keep it safe.' : 'Select the code above and copy it.';
 });
 document.getElementById('loadCode').addEventListener('click', () => {
-  const ta = document.getElementById('saveCode'), msg = document.getElementById('codeMsg'), o = readSaveCode(ta.value);
-  if (!o) { msg.textContent = "That code doesn't look right. Paste the whole code, starting with PC1:"; restoreArmed = false; return; }
-  if (!restoreArmed) { restoreArmed = true; msg.textContent = `This code has ${o.coins} coins. Tap Restore again to replace the progress on this device.`; return; }
-  const keep = save.settings; try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch (e) {} save = loadSave(); save.settings = keep; persist(); bgCache.clear();
-  curShop = 'bakery'; restoreArmed = false; msg.textContent = 'Progress restored!';
+  const code = codeInput.value.trim(), o = readSaveCode(code);
+  if (!o) { clearRestore(); codeMsg.textContent = "That code doesn't look right. Paste the whole code, starting with PC1:"; return; }
+  if (restoreCode !== code) {
+    restoreCode = code;
+    codeMsg.textContent = `This code has ${o.coins} coins. Tap Restore again to replace this chef's progress.`;
+    return;
+  }
+  clearRestore();
+  const next = normalizeSave(o);
+  next.settings = save.settings;
+  try {
+    const data = JSON.stringify(next);
+    localStorage.setItem(SAVE_KEY, data);
+    if (localStorage.getItem(SAVE_KEY) !== data) throw Error('Save mismatch');
+  } catch (e) {
+    codeMsg.textContent = "Couldn't verify the save. Keep your code and check device storage.";
+    return;
+  }
+  save = next;
+  bgCache.clear(); curShop = 'bakery';
+  resetArmed = false; document.getElementById('resetBtn').textContent = "Reset this chef's progress";
+  codeMsg.textContent = 'Progress restored!';
 });
 document.getElementById('resetBtn').addEventListener('click', () => {
+  clearRestore();
   if (!resetArmed) { resetArmed = true; document.getElementById('resetBtn').textContent = "Tap again to erase this chef's coins, stars and upgrades"; return; }
   const keep = save.settings; save = defaultSave(); save.settings = keep; persist(); document.getElementById('resetBtn').textContent = 'Progress erased';
 });
@@ -5585,20 +5684,20 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.38', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.40', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
-  ['Shop upgrades', 'Each shop has its own kitchen', (x, y) => blit(cookerSprite(SHOPS.pizza), x, y, 220, 250, 0.26)],
-  ['Yummy tacos', 'New tacos and toppings', (x, y) => drawTaco({ choice: 'beef', tops: ['lettuce', 'tcheese', 'salsa'] }, x, y + 18, 0.6)],
-  ['Juice press', 'Squeeze your own drinks', (x, y) => { ctx.save(); ctx.translate(x, y + 4); ctx.scale(0.3, 0.3); drawJuicer(0, -14, { orange: false, press: 0, fill: 0.6, squeeze: 0 }); ctx.restore(); }],
-  ['Easy cooker taps', 'Tap any spot to collect', (x, y) => blit(ovenSprite(), x, y, 220, 250, 0.26)],
-  ['iPad split screen', 'Play side by side', (x, y) => blit(storeMini(1), x, y, 300, 200, 0.19)],
-  ['Bigger plates', 'Easier to tap on phones', (x, y) => drawCupcake({ state: 'baked', frost: 'straw' }, x, y + 9, 0.4)]
+  ['Five fresh kitchens', 'Explore every shop', (x, y) => blit(shopMini('pizza'), x, y, 300, 230, 0.23)],
+  ['Stacked burgers', 'See every layer', (x, y) => drawBurger({ choice: 'patty', tops: ['bcheese', 'lettuce', 'btomato'], cooked: true }, x, y + 22, 0.46)],
+  ['Sides and treats', 'Try the loaded nachos', (x, y) => drawSide('nachos', x, y, 0.65)],
+  ['Easier cooking', 'Drag food near a slot', (x, y) => blit(ovenSprite(), x, y, 220, 250, 0.26)],
+  ['Ready to serve', 'Look for the check mark', (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(1.6, 1.6); selectionMark(0, 0); ctx.restore(); }],
+  ['Closer look', 'Tap an order for details', (x, y) => drawTaco({ choice: 'beef', tops: ['lettuce', 'tcheese', 'salsa'] }, x, y + 14, 0.5)]
 ];
 function drawWhatsNew() {
-  wnT += 1 / 60; const k = easeOutBack(Math.min(1, wnT * 3));
+  wnT += 1 / 60; const k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, wnT * 3));
   ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
   ctx.save(); ctx.translate(500, 322); ctx.scale(k, k); ctx.translate(-500, -322);
   drawCard(800, 490);
@@ -6182,7 +6281,7 @@ screens.battle = {
     if (B.paused) return battlePauseDown(p);
     const bh = barH(), hh = (H - bh) / 2, cy = hh + bh / 2, u = bh / 77;
     // the timer in the middle pauses
-    if (dist(p.x, p.y, W / 2, cy) < 46 * u) { B.paused = true; sfx.pop(); return true; }
+    if (dist(p.x, p.y, W / 2, cy) < 46 * u) { cancelGestures(); B.paused = true; sfx.pop(); return true; }
     // rush buttons in the bar (player 2's is turned around on the right)
     for (const h of B.halves) { const rx = h.id ? W - 330 * u : 330 * u; if (Math.abs(p.x - rx) < 74 * u && Math.abs(p.y - cy) < bh / 2 + 8) { if (h.rush >= 1 && B.state !== 'count') { h.rk.kick(-8); sendRush(h); } else { h.rk.kick(3); sfx.no(); } return true; } }
     if (p.y >= hh && p.y <= hh + bh) return true;

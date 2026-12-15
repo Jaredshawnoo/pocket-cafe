@@ -344,7 +344,7 @@ screens.battle = {
     if (B.paused) return battlePauseDown(p);
     const bh = barH(), hh = (H - bh) / 2, cy = hh + bh / 2, u = bh / 77;
     // the timer in the middle pauses
-    if (dist(p.x, p.y, W / 2, cy) < 46 * u) { B.paused = true; sfx.pop(); return true; }
+    if (dist(p.x, p.y, W / 2, cy) < 46 * u) { cancelGestures(); B.paused = true; sfx.pop(); return true; }
     // rush buttons in the bar (player 2's is turned around on the right)
     for (const h of B.halves) { const rx = h.id ? W - 330 * u : 330 * u; if (Math.abs(p.x - rx) < 74 * u && Math.abs(p.y - cy) < bh / 2 + 8) { if (h.rush >= 1 && B.state !== 'count') { h.rk.kick(-8); sendRush(h); } else { h.rk.kick(3); sfx.no(); } return true; } }
     if (p.y >= hh && p.y <= hh + bh) return true;

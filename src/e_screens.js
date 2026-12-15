@@ -8,6 +8,7 @@ let backTo = 'map';
 function go(name, cx, cy) {
   if ((name === 'book' || name === 'shop') && (screenName === 'town' || screenName === 'map')) backTo = screenName;
   if (trans || name === screenName) return;
+  cancelGestures();
   trans = { t: 0, to: name, cx: cx != null ? cx : W / 2, cy: cy != null ? cy : H / 2, switched: false }; sfx.whoosh();
 }
 function updateTrans(dt) {
@@ -566,7 +567,15 @@ screens.play = {
       ctx.save();
       if (still) ctx.globalAlpha *= t;
       if (f.serving) {
-        const k = 1 - 0.32 * e;
+        const arc = still ? 0 : Math.sin(Math.PI * t);
+        const k = 1 - 0.32 * e + 0.15 * arc;
+        if (arc > 0) {
+          for (let j = 1; j <= 3; j++) {
+            const u = Math.max(0, e - 0.055 * j);
+            const sx = lerp(f.x0, f.x1, u), sy = lerp(f.y0, f.y1, u) - 4 * u * (1 - u) * lift;
+            starIcon(sx, sy + (j % 2 ? 8 : -8), (10 - j * 2) * arc, true);
+          }
+        }
         ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y);
       }
       if (f.kind === 'coin') coinIcon(x, y, 13); else f.draw(x, y, e);
@@ -638,6 +647,10 @@ screens.play = {
   },
   up(p) {
     if (!P || !p.data.drag) return;
+    if (P.paused || P.intro || P.ended || P.result) {
+      if (P.drag?.owner === p.id) P.drag = null;
+      return;
+    }
     const d = p.data.drag;
     if (!P.drag || (P.drag.owner != null && P.drag.owner !== p.id)) {
       if (d.src === 'ingredient') d.tap();
@@ -694,22 +707,25 @@ function drawOrderDetails(it) {
     if (it.spr) parts.push(['Sprinkles', (x, y) => blit(sprinkleJarSprite(), x, y, 110, 120, 0.61)]);
     if (it.cherry) parts.push(['Cherry', (x, y) => blit(cherryBowlSprite(), x, y, 120, 100, 0.7)]);
   } else if (SIDES[it.t]) parts.push([SIDES[it.t].name, (x, y) => drawSide(it.t, x, y, 0.92)]);
-  else if (it.t === 'juice') parts.push(['Orange juice', (x, y) => drawGlass(x, y, 1, 0.85)]);
+  else if (it.t === 'juice') parts.push([FRUIT().name, (x, y) => drawGlass(x, y, 1, 0.85)]);
   else parts.push(['Chocolate chip cookie', (x, y) => drawCookie(x, y, 0.85)]);
-  const step = Math.min(parts.length === 1 ? 234 : 144, 510 / parts.length);
+  const step = Math.min(parts.length === 1 ? 256 : 164, 510 / parts.length);
   const w = step * parts.length + 20, left = 500 - w / 2;
   ctx.save(); shadowOn(10, 5, 0.23);
   rr(left, 191, w, 122, 23); fs('#fff9eb', 4, '#b87b54'); shadowOff();
   parts.forEach(([name, draw], i) => {
     const x = left + 10 + (i + 0.5) * step;
-    if (i) line(x - step / 2, 211, x - step / 2, 293, 2, '#efd4b7');
-    const split = step < 130 && name.includes(' ');
-    draw(x, split ? 231 : 235);
+    const split = step < 136 && name.includes(' ');
+    const top = split ? 266 : 273;
+    rr(x - step / 2 + 3, top, step - 6, 308 - top, 11);
+    fs(i ? '#ffebcf' : '#d6f3e8', 0);
+    const y = split ? 230 : 233, scale = Math.min(1.18, (step - 6) / 82, split ? 1 : 1.18);
+    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale); draw(0, 0); ctx.restore();
     if (split) {
       const [first, ...rest] = name.split(' ');
-      fittedLabel(first, x, 276, step - 8, 18);
-      fittedLabel(rest.join(' '), x, 296, step - 8, 18);
-    } else fittedLabel(name, x, 289, step - 10, 21);
+      fittedLabel(first, x, 276, step - 12, 20);
+      fittedLabel(rest.join(' '), x, 296, step - 12, 20);
+    } else fittedLabel(name, x, 290, step - 14, 24);
   });
   ctx.restore();
 }
@@ -736,7 +752,9 @@ function drawBubble(c) {
     ctx.restore();
     if (it.done) {
       ctx.save(); ctx.translate(p.x, p.y + 16);
-      const size = Math.min(1, p.width / 40);
+      const age = P.t - (it.servedAt ?? -1);
+      const bounce = S().reduceMotion || age >= 0.3 ? 0 : Math.sin(age * Math.PI / 0.3);
+      const size = Math.min(1, p.width / 40) * (1 + 0.24 * bounce);
       ctx.scale(size, size); selectionMark(0, 0); ctx.restore();
     }
   });
@@ -907,7 +925,7 @@ function hudButtons() {
   if (screenName === 'play' && P && P.online) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: onlineQuit }];
   if (screenName === 'duo') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { if (duoPick && !isKids()) duoPick = null; else go('title'); } }];
   if (screenName === 'play' && P && (P.free || P.team)) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
-  if (screenName === 'play' && P && !P.intro && !P.result && !P.paused) return [{ id: 'pause', x: Lx, y: Ty, w: B, h: B, tap: () => { P.paused = true; } }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
+  if (screenName === 'play' && P && !P.intro && !P.result && !P.paused) return [{ id: 'pause', x: Lx, y: Ty, w: B, h: B, tap: () => { cancelGestures(); P.paused = true; } }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
   return [];
 }
 // home: a little house with a door and chimney
@@ -1002,7 +1020,7 @@ let resetArmed = false;
 function openParent() {
   const s = S(); document.getElementById('musVol').value = s.music; document.getElementById('sfxVol').value = s.sfx;
   document.getElementById('optReduce').checked = s.reduceMotion; document.getElementById('optLeft').checked = s.leftHand; document.getElementById('optSleepy').value = String(s.sleepyMin); document.getElementById('optHoliday').value = s.holiday || 'auto';
-  resetArmed = false; restoreArmed = false; document.getElementById('resetBtn').textContent = "Reset this chef's progress"; document.getElementById('saveCode').value = saveCodeOf(); document.getElementById('codeMsg').textContent = ''; parentEl.classList.remove('hidden'); parentEl.querySelector('.wide').scrollTop = 0;
+  resetArmed = false; restoreCode = null; document.getElementById('resetBtn').textContent = "Reset this chef's progress"; document.getElementById('saveCode').value = saveCodeOf(); document.getElementById('codeMsg').textContent = ''; parentEl.classList.remove('hidden'); parentEl.querySelector('.wide').scrollTop = 0;
 }
 document.getElementById('musVol').addEventListener('input', e => { S().music = +e.target.value; Snd.setVolumes(); });
 document.getElementById('sfxVol').addEventListener('input', e => { S().sfx = +e.target.value; Snd.setVolumes(); sfx.pop(); });
@@ -1012,21 +1030,54 @@ function readSaveCode(code) {
   try { code = (code || '').trim(); if (!code.startsWith('PC1:')) return null; const o = JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));
     return o && typeof o === 'object' && typeof o.coins === 'number' && o.levels && typeof o.levels === 'object' ? o : null; } catch (e) { return null; }
 }
-let restoreArmed = false;
-document.getElementById('copyCode').addEventListener('click', () => {
-  const ta = document.getElementById('saveCode'), msg = document.getElementById('codeMsg'); ta.value = saveCodeOf();
-  const done = () => { msg.textContent = 'Copied! Paste it into Notes to keep it safe.'; };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); try { document.execCommand('copy'); done(); } catch (e) { msg.textContent = 'Select the code above and copy it.'; } });
-  else { ta.select(); try { document.execCommand('copy'); done(); } catch (e) { msg.textContent = 'Select the code above and copy it.'; } }
+let restoreCode = null;
+const codeInput = document.getElementById('saveCode'), codeMsg = document.getElementById('codeMsg');
+function clearRestore() {
+  restoreCode = null;
+  codeMsg.textContent = '';
+}
+codeInput.addEventListener('input', clearRestore);
+document.getElementById('copyCode').addEventListener('click', async () => {
+  clearRestore();
+  const code = codeInput.value = saveCodeOf();
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(code);
+    copied = true;
+  } catch (e) {
+    if (codeInput.value !== code || restoreCode) return;
+    codeInput.select();
+    try { copied = document.execCommand('copy'); } catch (e) {}
+  }
+  if (codeInput.value === code && !restoreCode)
+    codeMsg.textContent = copied ? 'Copied! Paste it into Notes to keep it safe.' : 'Select the code above and copy it.';
 });
 document.getElementById('loadCode').addEventListener('click', () => {
-  const ta = document.getElementById('saveCode'), msg = document.getElementById('codeMsg'), o = readSaveCode(ta.value);
-  if (!o) { msg.textContent = "That code doesn't look right. Paste the whole code, starting with PC1:"; restoreArmed = false; return; }
-  if (!restoreArmed) { restoreArmed = true; msg.textContent = `This code has ${o.coins} coins. Tap Restore again to replace the progress on this device.`; return; }
-  const keep = save.settings; try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch (e) {} save = loadSave(); save.settings = keep; persist(); bgCache.clear();
-  curShop = 'bakery'; restoreArmed = false; msg.textContent = 'Progress restored!';
+  const code = codeInput.value.trim(), o = readSaveCode(code);
+  if (!o) { clearRestore(); codeMsg.textContent = "That code doesn't look right. Paste the whole code, starting with PC1:"; return; }
+  if (restoreCode !== code) {
+    restoreCode = code;
+    codeMsg.textContent = `This code has ${o.coins} coins. Tap Restore again to replace this chef's progress.`;
+    return;
+  }
+  clearRestore();
+  const next = normalizeSave(o);
+  next.settings = save.settings;
+  try {
+    const data = JSON.stringify(next);
+    localStorage.setItem(SAVE_KEY, data);
+    if (localStorage.getItem(SAVE_KEY) !== data) throw Error('Save mismatch');
+  } catch (e) {
+    codeMsg.textContent = "Couldn't verify the save. Keep your code and check device storage.";
+    return;
+  }
+  save = next;
+  bgCache.clear(); curShop = 'bakery';
+  resetArmed = false; document.getElementById('resetBtn').textContent = "Reset this chef's progress";
+  codeMsg.textContent = 'Progress restored!';
 });
 document.getElementById('resetBtn').addEventListener('click', () => {
+  clearRestore();
   if (!resetArmed) { resetArmed = true; document.getElementById('resetBtn').textContent = "Tap again to erase this chef's coins, stars and upgrades"; return; }
   const keep = save.settings; save = defaultSave(); save.settings = keep; persist(); document.getElementById('resetBtn').textContent = 'Progress erased';
 });

@@ -228,7 +228,7 @@ function serveTo(r, fx, fy, drawFn, it) {
   const { c, j } = r, item = c.items[j]; item.pending = true; if (r.close) c.close = true;
   const ic = bubbleLayout(c).icon(j);
   P.flyers.push({ kind: 'item', serving: true, draw: drawFn, x0: fx, y0: fy, x1: ic.x, y1: ic.y, t: 0, dur: 0.38, done: () => {
-    item.done = true; item.pending = false; c.hop = 0; c.sq.kick(2.5); sfx.check(); buzz(10); stickerServed(item);
+    item.done = true; item.pending = false; item.servedAt = P.t; c.hop = 0; c.sq.kick(2.5); sfx.check(); buzz(10); stickerServed(item);
     burst(ic.x, ic.y, 8, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#7fd6c2'], speed: 220, g: 200, size: 10, life: 0.6 });
     if (c.state === 'wait' && c.items.every(x => x.done)) payCustomer(c);
   } });
@@ -389,9 +389,20 @@ function collectCooked(slot) {
 
 function dropSlot(point) {
   const L = CL();
-  if (!inBox(point, L.oven.x, L.oven.y, 192 * L.KX, 224)) return -1;
-  const i = hitCookerSlot(point);
-  return i >= 0 && !P.oven[i] ? i : P.oven.findIndex(o => !o);
+  // Forgive a near miss on a drag without widening the tap targets beside the cooker.
+  const dx = Math.max(0, Math.abs(point.x - L.oven.x) - 96 * L.KX);
+  const dy = Math.max(0, Math.abs(point.y - L.oven.y) - 112);
+  if (Math.hypot(dx, dy) > Math.min(26, 14 / SC) || overBin(point)) return -1;
+  if ((dx || dy) && L.trays.some(t => Math.abs(t.x - point.x) < 46 && Math.abs(t.y - point.y) < 44)) return -1;
+  const slot = hitCookerSlot(point);
+  if (slot >= 0 && !P.oven[slot]) return slot;
+  let best = -1, distance = Infinity;
+  P.oven.forEach((o, i) => {
+    if (o) return;
+    const d = Math.abs(ovenSlotPos(L, i, P.oven.length).x - point.x);
+    if (d < distance) { distance = d; best = i; }
+  });
+  return best;
 }
 // The whole cooker is split into equal columns, one per slot (left column = slot 1), so each slot's tap area is
 // as wide as the cooker allows rather than just the food drawn in it.

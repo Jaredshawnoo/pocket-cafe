@@ -131,20 +131,20 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.38', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.40', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
-  ['Shop upgrades', 'Each shop has its own kitchen', (x, y) => blit(cookerSprite(SHOPS.pizza), x, y, 220, 250, 0.26)],
-  ['Yummy tacos', 'New tacos and toppings', (x, y) => drawTaco({ choice: 'beef', tops: ['lettuce', 'tcheese', 'salsa'] }, x, y + 18, 0.6)],
-  ['Juice press', 'Squeeze your own drinks', (x, y) => { ctx.save(); ctx.translate(x, y + 4); ctx.scale(0.3, 0.3); drawJuicer(0, -14, { orange: false, press: 0, fill: 0.6, squeeze: 0 }); ctx.restore(); }],
-  ['Easy cooker taps', 'Tap any spot to collect', (x, y) => blit(ovenSprite(), x, y, 220, 250, 0.26)],
-  ['iPad split screen', 'Play side by side', (x, y) => blit(storeMini(1), x, y, 300, 200, 0.19)],
-  ['Bigger plates', 'Easier to tap on phones', (x, y) => drawCupcake({ state: 'baked', frost: 'straw' }, x, y + 9, 0.4)]
+  ['Five fresh kitchens', 'Explore every shop', (x, y) => blit(shopMini('pizza'), x, y, 300, 230, 0.23)],
+  ['Stacked burgers', 'See every layer', (x, y) => drawBurger({ choice: 'patty', tops: ['bcheese', 'lettuce', 'btomato'], cooked: true }, x, y + 22, 0.46)],
+  ['Sides and treats', 'Try the loaded nachos', (x, y) => drawSide('nachos', x, y, 0.65)],
+  ['Easier cooking', 'Drag food near a slot', (x, y) => blit(ovenSprite(), x, y, 220, 250, 0.26)],
+  ['Ready to serve', 'Look for the check mark', (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(1.6, 1.6); selectionMark(0, 0); ctx.restore(); }],
+  ['Closer look', 'Tap an order for details', (x, y) => drawTaco({ choice: 'beef', tops: ['lettuce', 'tcheese', 'salsa'] }, x, y + 14, 0.5)]
 ];
 function drawWhatsNew() {
-  wnT += 1 / 60; const k = easeOutBack(Math.min(1, wnT * 3));
+  wnT += 1 / 60; const k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, wnT * 3));
   ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
   ctx.save(); ctx.translate(500, 322); ctx.scale(k, k); ctx.translate(-500, -322);
   drawCard(800, 490);

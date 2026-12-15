@@ -243,13 +243,27 @@ function drawCookTimer(o, x, y) {
     txt('!', x, y, 19, '#ffffff'); return;
   }
   const ready = o.st === 'done';
-  if (ready && relaxed()) { starIcon(x, y, 13, true); return; }
-  const f = clamp(o.t / (ready ? BURN() : P.bakeTime), 0, 1);
-  circ(x, y, 13, '#ffffff', 3, ready ? '#9a2a1a' : '#2c6f62');
+  if (ready) {
+    const f = relaxed() ? 0 : clamp(o.t / BURN(), 0, 1);
+    const urgent = f >= 0.65;
+    const pop = S().reduceMotion ? 1 : 1 + 0.12 * Math.sin(Math.PI * Math.min(1, o.t * 4));
+    ctx.save(); ctx.translate(x, y); ctx.scale(pop, pop);
+    circ(0, 0, 16, '#fff8ed', 2, INK);
+    if (f > 0) {
+      ctx.beginPath(); ctx.arc(0, 0, 14, -Math.PI / 2, TAU * f - Math.PI / 2);
+      ctx.strokeStyle = urgent ? '#ef5030' : '#ffad16'; ctx.lineWidth = 4; ctx.stroke();
+    }
+    circ(0, 0, 11, urgent ? '#c64029' : '#208057', 0);
+    if (urgent) txt('!', 0, 0, 18, '#fff', 'center', 700);
+    else { line(-6, 0, -2, 4, 3.5, '#fff'); line(-2, 4, 6, -5, 3.5, '#fff'); }
+    ctx.restore();
+    return;
+  }
+  const f = clamp(o.t / P.bakeTime, 0, 1);
+  circ(x, y, 13, '#ffffff', 3, '#2c6f62');
   ctx.beginPath(); ctx.moveTo(x, y);
   ctx.arc(x, y, 10, -Math.PI / 2, -Math.PI / 2 + TAU * f); ctx.closePath();
-  fs(ready ? (f > 0.6 ? '#ff5a3a' : '#ffb347') : '#4fcf7a', 0);
-  if (ready) starIcon(x + 11, y - 10, 8, true);
+  fs('#4fcf7a', 0);
 }
 function drawKitchenZones(L) {
   const k = L.KS, items = P.g ? [L.base, ...L.choice, ...L.tops.slice(0, 2)] : [...ING.map(i => L.ing[i]), L.bowl];

@@ -35,11 +35,16 @@ function defaultSave() {
   return { settings: { music: 0.35, sfx: 0.85, reduceMotion: !!reduce, leftHand: false, sleepyMin: 0, holiday: 'auto' },
            mode: 'relaxed', coins: 0, levels: {}, up: { ovenSpeed: 0, ovenSlot: 0, drinkSpeed: 0, drinkSlot: 0, patience: 0, tips: 0, mixer: 0, bigBowl: 0, piping: 0, bunting: 0, lights: 0, wallpaper: 0, plants: 0, cafe: 0, mk_pizza: 0, mk_taco: 0, mk_pasta: 0, mk_burger: 0 }, seenNew: {}, stickers: {}, newSticker: false, stats: { served: 0, fl: {} }, lv: { pizza: {}, taco: {}, pasta: {} }, open: { bakery: true }, hard: {}, chal: {} };
 }
-function loadSave() {
+function normalizeSave(s) {
   const d = defaultSave();
-  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const s = JSON.parse(raw);
-    return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, burger: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) }; } } catch (e) {}
-  return d;
+  return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, burger: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) };
+}
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) return normalizeSave(JSON.parse(raw));
+  } catch (e) {}
+  return defaultSave();
 }
 let save = loadSave();
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
@@ -193,6 +198,7 @@ const safeProbe = document.createElement('div');
 safeProbe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
 document.body.appendChild(safeProbe);
 function resize() {
+  cancelGestures();
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   W = window.innerWidth; H = window.innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + 'px'; cv.style.height = H + 'px';
@@ -230,16 +236,33 @@ function onMove(e) {
   p.moved += Math.hypot(e.clientX - p.x, e.clientY - p.y); p.x = e.clientX; p.y = e.clientY; p.lt = now; p.s = toStage(p.x, p.y); lastInteract = T;
   if (!p.data.hud && !portrait() && screen().move) screen().move(p);
 }
+// Cancellation is never a tap or drop. Only release the initiating finger's drag.
+function cancelPointer(e) {
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  pointers.delete(p.id);
+  const game = p.data.half?.P || P;
+  if (game?.drag?.owner === p.id) game.drag = null;
+  if (SN?.drag?.p === p.id) SN.drag = null;
+}
+function cancelGestures() {
+  for (const pointerId of pointers.keys()) cancelPointer({ pointerId });
+}
 function onUp(e) {
+  if (portrait() || trans) return cancelPointer(e);
+  const prev = pointers.get(e.pointerId);
+  if (prev && (e.clientX !== prev.x || e.clientY !== prev.y)) onMove(e);
   const p = pointers.get(e.pointerId); if (!p) return; pointers.delete(e.pointerId);
   if (!p.data.hud && !portrait() && screen().up) screen().up(p);
 }
 cv.addEventListener('pointerdown', onDown, { passive: false }); cv.addEventListener('pointermove', onMove);
-cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp);
+cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', cancelPointer);
+cv.addEventListener('lostpointercapture', cancelPointer);
+window.addEventListener('blur', cancelGestures);
 ['touchend', 'click'].forEach(ev => document.addEventListener(ev, () => Snd.init(), { passive: true }));
 ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.target === cv) e.preventDefault(); }, { passive: false });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Snd.suspend(); if (screenName === 'play' && P && !P.ended && !P.free) P.paused = true; } else Snd.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelGestures(); Snd.suspend(); if (screenName === 'play' && P && !P.ended && !P.free) P.paused = true; } else Snd.resume(); });
 window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 /* =====================================================================

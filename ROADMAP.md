@@ -204,8 +204,14 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Appliances match the sticker art: the pizza oven and the juicer use their sticker pictures (the glass sits on the press's drip tray and the press comes down as you squeeze); the mixer, piping bag, music and tip jar upgrade icons are redrawn with ink outlines and gloss
   - Tacos use new sticker pictures from Figma (`tc_empty`, `tc_beef`, `tc_chicken`, `tc_beans`; sheet t1_tacos), with toppings cut from the same bowl pictures as the counter (lettuce and cheese heaped along the edge, salsa, guacamole and corn as heaps on top); new sticker taco rack (sheet t2_taco_rack)
   - Layout test scripts in `tools/test/`
+- [x] **v0.40 Cooking, touch and backup fixes**
+  - Interrupted drags return food to its source. Fast drops use the release position and snap near an open cooking slot.
+  - Order details show larger ingredients and the correct drink for each shop. Check marks show cooked portions, and timed modes warn before food burns.
+  - Serving adds a star trail and a bouncing check mark when motion is enabled. The What's New card highlights the refreshed kitchens and food.
+  - Restore confirms the exact code, preserves parent settings and checks the saved data. Failed copies offer manual copying.
+  - Run `tools/test/interruptions.mjs` for gesture, cooking and backup regression checks. Two independent Chrome sessions finished a Burger Bar match through the live Fly relay and agreed on the winner.
 - [ ] **Next ideas**
-  - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
+  - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)
 - [x] **Battle mode mockup** for Jared, due in the morning (Jared's idea, 10:05pm). Done: a design canvas called Kitchen Clash battle mode mockup
   - Invite a friend by code, pick an arena (cooking style), Guitar Hero-style heart battle; last one standing wins

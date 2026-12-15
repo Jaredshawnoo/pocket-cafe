@@ -20,7 +20,8 @@ const AUDIT = () => { // runs in page: checks screens.play.targets() in the curr
     if (HB.some(h => cx >= h.x && cx <= h.x + h.w && cy >= h.y && cy <= h.y + h.h)) r.steal.push(t.id + '->HUD');
     for (let j = i + 1; j < T.length; j++) { const c = T[j];
       const ox = Math.min(t.x + t.w / 2, c.x + c.w / 2) - Math.max(t.x - t.w / 2, c.x - c.w / 2), oy = Math.min(t.y + t.h / 2, c.y + c.h / 2) - Math.max(t.y - t.h / 2, c.y - c.h / 2);
-      if (ox > 0 && oy > 0) r.over.push(`${t.id}/${c.id} ${(ox * SC).toFixed(0)}x${(oy * SC).toFixed(0)}`); }
+      // Shared plate edges can differ by floating-point roundoff after mirroring and scaling.
+      if (ox > 1e-9 && oy > 1e-9) r.over.push(`${t.id}/${c.id} ${(ox * SC).toFixed(0)}x${(oy * SC).toFixed(0)}`); }
   });
   HB.forEach(h => { const m = Math.min(h.w, h.h); if (m < r.min) { r.min = m; r.minId = 'hud:' + h.id; } if (m < 44) r.under44.push('hud:' + h.id); else if (m < 75) r.under75.push(`hud:${h.id} ${h.w.toFixed(0)}x${h.h.toFixed(0)}`);
     if (h.x < safe.l - 1 || h.x + h.w > W - safe.r + 1 || h.y < safe.t - 1 || h.y + h.h > H - safe.b + 1) r.off.push('hud:' + h.id); });
