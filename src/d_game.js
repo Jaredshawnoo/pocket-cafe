@@ -88,6 +88,35 @@ const kitchenScale = stretch => 1 + (stretch - 1) * 0.45;
 const trayY = (row, stretch) => row - 6 + 23 * kitchenScale(stretch);
 // tall screens (iPad) show more worktop below the stage: move the kitchen down to sit in the middle of it
 const DYf = () => clamp((VY1 - SH) * 0.5, 0, 60);
+/* ---------- shared kitchen spacing (see STYLE-GUIDE.md section 4b) ----------
+   GAP is the spacing scale in stage units. TAP_GOAL is the touch size we aim for in on-screen CSS px. */
+const GAP = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 };
+const TAP_GOAL = 75;
+// Grow every tap zone toward TAP_GOAL into the empty counter around it, without moving anything. Zones never touch
+// (GAP.s apart, GAP.l around the bin so it is hard to hit by mistake), never pass 1.4x what is drawn, stay inside the
+// safe area, and grow up by at most GAP.m so the counter edge and customers stay free. vx/vy/vw/vh keep the drawn box.
+function growTargets(t) {
+  const goal = TAP_GOAL / SC, pad = q => (q.id === 'trash' ? GAP.l : GAP.s) / 2;
+  const X0 = VX0 + safe.l / SC, X1 = VX1 - safe.r / SC, Y1 = VY1 - safe.b / SC;
+  t.forEach(q => { q.vx = q.x; q.vy = q.y; q.vw = q.w; q.vh = q.h; q.e = [q.x - q.w / 2, q.x + q.w / 2, q.y - q.h / 2, q.y + q.h / 2]; });
+  // the gap between two boxes (negative when they overlap); a step is fine if it keeps the padding or makes no gap smaller
+  const gap = (e, b) => Math.max(b[0] - e[1], e[0] - b[1], b[2] - e[3], e[2] - b[3]);
+  const clear = (a, e) => t.every(b => { if (b === a) return true; const g = gap(e, b.e); return g >= pad(a) + pad(b) || g >= gap(a.e, b.e); });
+  const top = q => q.vy - q.vh / 2 - GAP.m;
+  for (let k = 0; k < 40; k++) {
+    let grew = false;
+    t.forEach(q => {
+      const e = q.e, mw = Math.min(goal, q.vw * 1.4), mh = Math.min(goal, q.vh * 1.4);
+      const tries = [];
+      if (e[1] - e[0] < mw) tries.push([0, -1, X0, 1], [1, 1, X1, -1]);
+      if (e[3] - e[2] < mh) tries.push([3, 1, Y1, -1], [2, -1, top(q), 1]);
+      tries.forEach(([i, d, lim, sg]) => { const n = e.slice(); n[i] += d; if ((n[i] - lim) * sg >= 0 && clear(q, n)) { q.e = n; grew = true; } });
+    });
+    if (!grew) break;
+  }
+  t.forEach(q => { const e = q.e; q.x = (e[0] + e[1]) / 2; q.y = (e[2] + e[3]) / 2; q.w = e[1] - e[0]; q.h = e[3] - e[2]; delete q.e; });
+  return t;
+}
 function CL() {
   if (P && P.g) return CLG();
   const KX = KXf(), DY = DYf(), r1 = ROW1 + DY, r2 = ROW2 + DY, lx = x => (S().leftHand ? SW - (500 + (x - 500) * KX) : 500 + (x - 500) * KX);
@@ -347,24 +376,29 @@ function dropSlot(point) {
   const i = hitCookerSlot(point);
   return i >= 0 && !P.oven[i] ? i : P.oven.findIndex(o => !o);
 }
+// The whole cooker is split into equal columns, one per slot (left column = slot 1), so each slot's tap area is
+// as wide as the cooker allows rather than just the food drawn in it.
 function hitCookerSlot(point) {
-  const L = CL(), n = P.oven.length;
-  for (let i = 0; i < n; i++) {
-    const sp = ovenSlotPos(L, i, n);
-    if (Math.abs(point.x - sp.x) <= sp.width / 2 && point.y >= sp.y - 68 && point.y <= sp.y + 18) return i;
-  }
-  return -1;
+  const L = CL(), n = P.oven.length, w = 192 * L.KX;
+  if (!inBox(point, L.oven.x, L.oven.y, w, 224)) return -1;
+  return clamp(Math.floor((point.x - (L.oven.x - w / 2)) / (w / n)), 0, n - 1);
+}
+// the ready (or burnt) portion nearest to a tapped slot, so a tap on food that's still cooking still collects
+function nearestReady(slot, doneOnly = false) {
+  let best = -1, bd = 1e9;
+  P.oven.forEach((o, i) => { if (o && (o.st === 'done' || (!doneOnly && o.st === 'burnt'))) { const d = Math.abs(i - slot) + (o.st === 'burnt' ? 0.5 : 0); if (d < bd) { bd = d; best = i; } } });
+  return best;
 }
 function tapOven(slot = -1) {
   if (slot >= 0 && P.oven[slot]) {
     const o = P.oven[slot];
     if (o.st === 'done') collectCooked(slot);
     else if (o.st === 'burnt') discardBurnt(slot);
-    else stS('oven').kick(-2);
+    else { let r = nearestReady(slot, true); if (r < 0) r = nearestReady(slot); if (r >= 0) tapOven(r); else stS('oven').kick(-2); }
     return;
   }
   if (slot >= 0 && canLoadTray(P.trays[P.sel])) { bakeTray(P.sel, slot); return; }
-  const d = P.oven.findIndex(o => o?.st === 'done');
+  const d = slot >= 0 ? nearestReady(slot, true) : P.oven.findIndex(o => o?.st === 'done');
   if (d >= 0) { collectCooked(d); return; }
   if (discardBurnt()) return;
   const i = trayTarget(canLoadTray);
@@ -616,8 +650,9 @@ function serveDragged(d, r, s, item) {
 function hintRing() {
   const sg = suggest(); if (!sg) return null;
   let best = null, bd = 1e9;
-  for (const t of screens.play.targets()) { const dd = dist(sg.x, sg.y, t.x, t.y); if (dd < bd) { bd = dd; best = t; } }
+  // rings follow the drawn box (vx/vy/vw/vh), not the grown tap area
+  for (const t of screens.play.targets()) { const dd = dist(sg.x, sg.y, t.vx ?? t.x, t.vy ?? t.y); if (dd < bd) { bd = dd; best = t; } }
   if (!best || bd > 120) return sg;
-  const w = Math.min(best.w, best.id === 'oven' ? 202 : 110);
-  return { x: best.x, y: best.y, w, h: best.h, r: Math.min(w, best.h) / 2, id: best.id };
+  const bw = best.vw ?? best.w, bh = best.vh ?? best.h, w = Math.min(bw, best.id === 'oven' ? 202 : 110);
+  return { x: best.vx ?? best.x, y: best.vy ?? best.y, w, h: bh, r: Math.min(w, bh) / 2, id: best.id };
 }

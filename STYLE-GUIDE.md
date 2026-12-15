@@ -111,6 +111,14 @@ Read this before you change art, layout or game rules. It records how the game i
   - `townFree` turns it into the Free Kitchen picker.
 - **Cards:** `drawCard(w, h)` centred at `(500, 320)`, with the Go button at `(500, 466)`.
 - **Tap targets:** registered in `targets()` / `targetsG()` with `add(id, pos, w, h, fn, dy)`. Check with the audit script on 7 screen sizes: no overlaps, nothing off-screen, 75px or more where possible.
+- **Touch rules (v0.38):**
+  - Measure on screen (`size * SC`), never in stage units. 44 CSS px is the floor, 75 px the goal.
+  - `growTargets()` (in `d_game.js`) grows every kitchen tap area toward 75 px into empty counter without moving anything. Areas stay 8 apart (16 around the bin), never pass 1.4x the drawn size and grow up by at most 12. Hint rings use the drawn box (`vx/vy/vw/vh`).
+  - Plates are at least as wide as the gap between plate centres, so a 5-plate sheet has no dead gaps.
+  - The cooker is split into equal columns, one per slot (`hitCookerSlot()`). Tapping a slot that is still cooking takes the nearest ready portion (`nearestReady()`), so a near miss never does nothing.
+  - Spacing scale: 4, 8, 12, 16, 24, 32 (`GAP`).
+  - Known exceptions on a 568x320 phone: cooker slot columns are 35 px, 5-plate sheet plates are 45 px.
+- **Split-screen:** the game plays letterboxed whenever the device lies sideways, even if the window is taller than wide (iPad split-screen). The rotate card only shows when the device is upright (`devUpright()`, which reads `window.REAL_SCREEN` because the game's own `screen()` hides `window.screen`). Kitchen Clash also needs the middle bar to fit (`W >= 904 * barH() / 77`), otherwise it asks for the full screen.
 
 - **Battle (Kitchen Clash):** the iPad lies flat between two players. The bottom half is player 1, the top half is player 2 drawn turned around. A bar between them (`barH()`, 62–84px) holds each player's face, 5 hearts and Rush meter, and the clock in the middle (tap it to pause). Each half crops the top 46 stage units (`battleTop`) so the kitchen is bigger. Only offered when each half is big enough to tap (`canBattle()`: iPads, not phones).
 
@@ -162,6 +170,13 @@ Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.p
 - **Difficulty:** tune only through `DIFFS` in `b_core.js`. Relaxed ignores timers. Easy, Normal and Hard scale patience, customer gap, order size, extra customers, burn time, topping odds and coins (goals scale with coins).
 
 ## 7. Testing before every push
+Playwright scripts in the repo (`tools/test/`, run with `NODE_PATH=/opt/node22/lib/node_modules node <script> <path to index.html> ...`):
+- `audit7.mjs`: every kitchen tap area on 7 sizes in CSS px, both hands, Team Cook and both Kitchen Clash halves. Must show 0 overlaps, 0 off-screen, 0 stolen taps.
+- `cook.mjs <html> <label> <w> <h> [left] [notch]`: in all 5 shops, loads cookers by tap and drag, collects a chosen ready portion and checks it lands on the reserved plate.
+- `shift.mjs <html> <shop> <w> <h> <touch|mouse> <secs> [left]`: plays a real shift following the hint.
+- `cap2.mjs <html> <outdir> [size]`: the same seeded busy kitchen and every overlay, for before/after pictures.
+- `zones.mjs <html> <out> <w> <h>`: draws every tap area over the kitchen.
+
 Scripts live outside the repo, in the dev box's `test3/`:
 - `campaign.py MODE PACE` (bakery) and `campaignG.py MODE PACE SHOP` play all 15 levels at 3× speed, buy upgrades and print stars, served, lost and errors.
   - Target: Normal gets 3★ on every level with 0 lost at a 0.5 s pace.

@@ -525,7 +525,9 @@ screens.play = {
   targets() {
     if (P.g) return targetsG();
     const L = CL(), t = [], X = L.KX, add = (id, q, w, h, tap, dy = 0) => t.push({ id, x: q.x, y: q.y + dy, w: w * X, h, tap });
-    P.trays.forEach((_, i) => add('tray' + i, L.trays[i], 100 * L.TK, 118, () => tapTray(i), -26));
+    // each plate's tap area is at least as wide as the gap between plate centres (5 plates sit edge to edge)
+    const trayW = Math.max(100 * L.TK, L.trays.length > 1 ? Math.abs(L.trays[1].x - L.trays[0].x) / L.KX - 0.5 : 0);
+    P.trays.forEach((_, i) => add('tray' + i, L.trays[i], trayW, 118, () => tapTray(i), -26));
     ING.forEach(id => add('ing' + id, L.ing[id], 84, 104, () => tapIngredient(id), -2));
     add('bowl', L.bowl, 112, 104, tapBowl, -4);
     ['straw', 'choc', 'vanilla'].forEach(f => add('disp' + f, L.disp[f], 88, 122, () => tapFrost(f)));
@@ -536,7 +538,7 @@ screens.play = {
     add('cherry', L.cherry, 104, 108, () => tapTopping('cherry'), -6);
     if (save.up.drinkSlot) add('shelf', L.shelf, 92, 110, tapShelf, -4);
     add('trash', L.trash, 92, 112, tapTrash, 0);
-    return t;
+    return growTargets(t);
   },
   down(p) {
     if (!P) return false;

@@ -495,7 +495,9 @@ function drawStationsG(L, dim) {
 }
 function targetsG() {
   const L = CLG(), t = [], X = L.KX, g = P.g, add = (id, q, w, h, tap, dy = 0) => t.push({ id, x: q.x, y: q.y + dy, w: w * X, h, tap });
-  P.trays.forEach((_, i) => add('tray' + i, L.trays[i], 100 * L.TK, 118, () => tapTrayG(i), -26));
+  // each plate's tap area is at least as wide as the gap between plate centres (5 plates sit edge to edge)
+    const trayW = Math.max(100 * L.TK, L.trays.length > 1 ? Math.abs(L.trays[1].x - L.trays[0].x) / L.KX - 0.5 : 0);
+    P.trays.forEach((_, i) => add('tray' + i, L.trays[i], trayW, 118, () => tapTrayG(i), -26));
   add('gbase', L.base, 96, 104, tapBaseG, -2);
   g.choices.forEach((_, ci) => add('gch' + ci, L.choice[ci], 90, 104, () => tapChoiceG(ci), -2));
   g.tops.forEach((_, ti) => add('gtop' + ti, L.tops[ti], 90, ti < 2 ? 104 : 110, () => tapTopG(ti), ti < 2 ? -2 : 0));
@@ -504,7 +506,7 @@ function targetsG() {
   add('oven', L.oven, 192, 224, tapOven);
   if (save.up.drinkSlot) add('shelf', L.shelf, 92, 110, tapShelf, -4);
   add('trash', L.trash, 92, 112, tapTrash, 0);
-  return t;
+  return growTargets(t);
 }
 // level-1 picture strip for each new shop
 function drawRecipeStripG(g, cx, y) {

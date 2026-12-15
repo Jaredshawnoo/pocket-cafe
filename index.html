@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.37 (cooker placement and drag controls, v0.36 aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.38 (v0.38 easier cooker taps, iPad split-screen; v0.37 cooker placement and drag controls, v0.36 aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -128,6 +128,8 @@
   </div>
 </div>
 
+<script>window.REAL_SCREEN = window.screen; // the game's own screen() replaces window.screen
+</script>
 <script>
 'use strict';
 'use strict';
@@ -338,7 +340,10 @@ function resize() {
 const toStage = (x, y) => ({ x: (x - OX) / SC, y: (y - OY) / SC });
 const toScreen = (x, y) => ({ x: OX + x * SC, y: OY + y * SC });
 const lx = x => (S().leftHand ? SW - x : x);
-const portrait = () => H > W * 1.05;
+// The rotate prompt only shows when the device itself is upright. In iPad split-screen or a narrow
+// desktop window the window can be taller than wide while the device lies sideways: play letterboxed then.
+const devUpright = () => { const sc = window.REAL_SCREEN, o = sc && sc.orientation && sc.orientation.type; if (o) return o.startsWith('portrait'); if (typeof window.orientation === 'number') return Math.abs(window.orientation) !== 90; return true; };
+const portrait = () => H > W * 1.05 && devUpright();
 let T = 0, lastInteract = 0;
 const pointers = new Map();
 function onDown(e) {
@@ -1563,6 +1568,35 @@ const kitchenScale = stretch => 1 + (stretch - 1) * 0.45;
 const trayY = (row, stretch) => row - 6 + 23 * kitchenScale(stretch);
 // tall screens (iPad) show more worktop below the stage: move the kitchen down to sit in the middle of it
 const DYf = () => clamp((VY1 - SH) * 0.5, 0, 60);
+/* ---------- shared kitchen spacing (see STYLE-GUIDE.md section 4b) ----------
+   GAP is the spacing scale in stage units. TAP_GOAL is the touch size we aim for in on-screen CSS px. */
+const GAP = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 };
+const TAP_GOAL = 75;
+// Grow every tap zone toward TAP_GOAL into the empty counter around it, without moving anything. Zones never touch
+// (GAP.s apart, GAP.l around the bin so it is hard to hit by mistake), never pass 1.4x what is drawn, stay inside the
+// safe area, and grow up by at most GAP.m so the counter edge and customers stay free. vx/vy/vw/vh keep the drawn box.
+function growTargets(t) {
+  const goal = TAP_GOAL / SC, pad = q => (q.id === 'trash' ? GAP.l : GAP.s) / 2;
+  const X0 = VX0 + safe.l / SC, X1 = VX1 - safe.r / SC, Y1 = VY1 - safe.b / SC;
+  t.forEach(q => { q.vx = q.x; q.vy = q.y; q.vw = q.w; q.vh = q.h; q.e = [q.x - q.w / 2, q.x + q.w / 2, q.y - q.h / 2, q.y + q.h / 2]; });
+  // the gap between two boxes (negative when they overlap); a step is fine if it keeps the padding or makes no gap smaller
+  const gap = (e, b) => Math.max(b[0] - e[1], e[0] - b[1], b[2] - e[3], e[2] - b[3]);
+  const clear = (a, e) => t.every(b => { if (b === a) return true; const g = gap(e, b.e); return g >= pad(a) + pad(b) || g >= gap(a.e, b.e); });
+  const top = q => q.vy - q.vh / 2 - GAP.m;
+  for (let k = 0; k < 40; k++) {
+    let grew = false;
+    t.forEach(q => {
+      const e = q.e, mw = Math.min(goal, q.vw * 1.4), mh = Math.min(goal, q.vh * 1.4);
+      const tries = [];
+      if (e[1] - e[0] < mw) tries.push([0, -1, X0, 1], [1, 1, X1, -1]);
+      if (e[3] - e[2] < mh) tries.push([3, 1, Y1, -1], [2, -1, top(q), 1]);
+      tries.forEach(([i, d, lim, sg]) => { const n = e.slice(); n[i] += d; if ((n[i] - lim) * sg >= 0 && clear(q, n)) { q.e = n; grew = true; } });
+    });
+    if (!grew) break;
+  }
+  t.forEach(q => { const e = q.e; q.x = (e[0] + e[1]) / 2; q.y = (e[2] + e[3]) / 2; q.w = e[1] - e[0]; q.h = e[3] - e[2]; delete q.e; });
+  return t;
+}
 function CL() {
   if (P && P.g) return CLG();
   const KX = KXf(), DY = DYf(), r1 = ROW1 + DY, r2 = ROW2 + DY, lx = x => (S().leftHand ? SW - (500 + (x - 500) * KX) : 500 + (x - 500) * KX);
@@ -1822,24 +1856,29 @@ function dropSlot(point) {
   const i = hitCookerSlot(point);
   return i >= 0 && !P.oven[i] ? i : P.oven.findIndex(o => !o);
 }
+// The whole cooker is split into equal columns, one per slot (left column = slot 1), so each slot's tap area is
+// as wide as the cooker allows rather than just the food drawn in it.
 function hitCookerSlot(point) {
-  const L = CL(), n = P.oven.length;
-  for (let i = 0; i < n; i++) {
-    const sp = ovenSlotPos(L, i, n);
-    if (Math.abs(point.x - sp.x) <= sp.width / 2 && point.y >= sp.y - 68 && point.y <= sp.y + 18) return i;
-  }
-  return -1;
+  const L = CL(), n = P.oven.length, w = 192 * L.KX;
+  if (!inBox(point, L.oven.x, L.oven.y, w, 224)) return -1;
+  return clamp(Math.floor((point.x - (L.oven.x - w / 2)) / (w / n)), 0, n - 1);
+}
+// the ready (or burnt) portion nearest to a tapped slot, so a tap on food that's still cooking still collects
+function nearestReady(slot, doneOnly = false) {
+  let best = -1, bd = 1e9;
+  P.oven.forEach((o, i) => { if (o && (o.st === 'done' || (!doneOnly && o.st === 'burnt'))) { const d = Math.abs(i - slot) + (o.st === 'burnt' ? 0.5 : 0); if (d < bd) { bd = d; best = i; } } });
+  return best;
 }
 function tapOven(slot = -1) {
   if (slot >= 0 && P.oven[slot]) {
     const o = P.oven[slot];
     if (o.st === 'done') collectCooked(slot);
     else if (o.st === 'burnt') discardBurnt(slot);
-    else stS('oven').kick(-2);
+    else { let r = nearestReady(slot, true); if (r < 0) r = nearestReady(slot); if (r >= 0) tapOven(r); else stS('oven').kick(-2); }
     return;
   }
   if (slot >= 0 && canLoadTray(P.trays[P.sel])) { bakeTray(P.sel, slot); return; }
-  const d = P.oven.findIndex(o => o?.st === 'done');
+  const d = slot >= 0 ? nearestReady(slot, true) : P.oven.findIndex(o => o?.st === 'done');
   if (d >= 0) { collectCooked(d); return; }
   if (discardBurnt()) return;
   const i = trayTarget(canLoadTray);
@@ -2091,10 +2130,11 @@ function serveDragged(d, r, s, item) {
 function hintRing() {
   const sg = suggest(); if (!sg) return null;
   let best = null, bd = 1e9;
-  for (const t of screens.play.targets()) { const dd = dist(sg.x, sg.y, t.x, t.y); if (dd < bd) { bd = dd; best = t; } }
+  // rings follow the drawn box (vx/vy/vw/vh), not the grown tap area
+  for (const t of screens.play.targets()) { const dd = dist(sg.x, sg.y, t.vx ?? t.x, t.vy ?? t.y); if (dd < bd) { bd = dd; best = t; } }
   if (!best || bd > 120) return sg;
-  const w = Math.min(best.w, best.id === 'oven' ? 202 : 110);
-  return { x: best.x, y: best.y, w, h: best.h, r: Math.min(w, best.h) / 2, id: best.id };
+  const bw = best.vw ?? best.w, bh = best.vh ?? best.h, w = Math.min(bw, best.id === 'oven' ? 202 : 110);
+  return { x: best.vx ?? best.x, y: best.vy ?? best.y, w, h: bh, r: Math.min(w, bh) / 2, id: best.id };
 }
 
 /* =====================================================================
@@ -2594,7 +2634,9 @@ function drawStationsG(L, dim) {
 }
 function targetsG() {
   const L = CLG(), t = [], X = L.KX, g = P.g, add = (id, q, w, h, tap, dy = 0) => t.push({ id, x: q.x, y: q.y + dy, w: w * X, h, tap });
-  P.trays.forEach((_, i) => add('tray' + i, L.trays[i], 100 * L.TK, 118, () => tapTrayG(i), -26));
+  // each plate's tap area is at least as wide as the gap between plate centres (5 plates sit edge to edge)
+    const trayW = Math.max(100 * L.TK, L.trays.length > 1 ? Math.abs(L.trays[1].x - L.trays[0].x) / L.KX - 0.5 : 0);
+    P.trays.forEach((_, i) => add('tray' + i, L.trays[i], trayW, 118, () => tapTrayG(i), -26));
   add('gbase', L.base, 96, 104, tapBaseG, -2);
   g.choices.forEach((_, ci) => add('gch' + ci, L.choice[ci], 90, 104, () => tapChoiceG(ci), -2));
   g.tops.forEach((_, ti) => add('gtop' + ti, L.tops[ti], 90, ti < 2 ? 104 : 110, () => tapTopG(ti), ti < 2 ? -2 : 0));
@@ -2603,7 +2645,7 @@ function targetsG() {
   add('oven', L.oven, 192, 224, tapOven);
   if (save.up.drinkSlot) add('shelf', L.shelf, 92, 110, tapShelf, -4);
   add('trash', L.trash, 92, 112, tapTrash, 0);
-  return t;
+  return growTargets(t);
 }
 // level-1 picture strip for each new shop
 function drawRecipeStripG(g, cx, y) {
@@ -4145,7 +4187,9 @@ screens.play = {
   targets() {
     if (P.g) return targetsG();
     const L = CL(), t = [], X = L.KX, add = (id, q, w, h, tap, dy = 0) => t.push({ id, x: q.x, y: q.y + dy, w: w * X, h, tap });
-    P.trays.forEach((_, i) => add('tray' + i, L.trays[i], 100 * L.TK, 118, () => tapTray(i), -26));
+    // each plate's tap area is at least as wide as the gap between plate centres (5 plates sit edge to edge)
+    const trayW = Math.max(100 * L.TK, L.trays.length > 1 ? Math.abs(L.trays[1].x - L.trays[0].x) / L.KX - 0.5 : 0);
+    P.trays.forEach((_, i) => add('tray' + i, L.trays[i], trayW, 118, () => tapTray(i), -26));
     ING.forEach(id => add('ing' + id, L.ing[id], 84, 104, () => tapIngredient(id), -2));
     add('bowl', L.bowl, 112, 104, tapBowl, -4);
     ['straw', 'choc', 'vanilla'].forEach(f => add('disp' + f, L.disp[f], 88, 122, () => tapFrost(f)));
@@ -4156,7 +4200,7 @@ screens.play = {
     add('cherry', L.cherry, 104, 108, () => tapTopping('cherry'), -6);
     if (save.up.drinkSlot) add('shelf', L.shelf, 92, 110, tapShelf, -4);
     add('trash', L.trash, 92, 112, tapTrash, 0);
-    return t;
+    return growTargets(t);
   },
   down(p) {
     if (!P) return false;
@@ -5280,14 +5324,18 @@ const barH = () => clamp(H * 0.1, 62, 84);
 // each player's half has to be big enough to tap: iPads yes, phones no
 // Leave room above the bubbles for the clock extending past the divider.
 const battleTop = 46;
-const canBattle = () => Math.min(W / SW, (H - barH()) / 2 / (SH - battleTop)) >= 0.5;
+// The middle bar also needs room for both players' faces, hearts and Rush buttons either side of the clock
+// (904 bar units), or the two Rush buttons cross under the clock (narrow iPad split-screen).
+const canBattle = () => Math.min(W / SW, (H - barH()) / 2 / (SH - battleTop)) >= 0.5 && W >= 904 * barH() / 77;
+// an iPad in split-screen is told to go full screen instead of to find an iPad
+const bigDevice = () => { const sc = window.REAL_SCREEN; return !!sc && Math.min(sc.width, sc.height) >= 700; };
 
 /* ---------- the 2-player menu ---------- */
 const duoCardX = i => 500 + (i - 2) * 178;
 // the cards on the 2 Players menu (Online Clash only when a parent has switched it on)
 function duoModes() {
   const ok = canBattle(), on = typeof onlineOK === 'function' && onlineOK();
-  const list = [{ id: 'dBattle', title: 'Kitchen Clash', sub: ok ? 'Battle on one iPad' : 'Needs an iPad-size screen', bg: '#ffe2cc', ok }];
+  const list = [{ id: 'dBattle', title: 'Kitchen Clash', sub: ok ? 'Battle on one iPad' : bigDevice() ? 'Needs the full screen' : 'Needs an iPad-size screen', bg: '#ffe2cc', ok }];
   if (on) list.push({ id: 'dOnline', title: 'Online Clash', sub: 'Battle a friend far away', bg: '#dcefff', ok: true });
   list.push({ id: 'dTeam', title: 'Team Cook', sub: 'Cook together, win together', bg: '#ffe4ee', ok: true });
   const n = list.length, xs = n === 3 ? [180, 500, 820] : [290, 710], k = n === 3 ? 0.84 : 1;
@@ -5366,7 +5414,7 @@ screens.duo = {
     if (!duoPick) {
       for (const cd of duoModes()) if (inBox(s, cd.x, 330, 360 * cd.k, 340 * cd.k)) {
         pressBtn(cd.id);
-        if (cd.id === 'dBattle') { if (!canBattle()) { sfx.no(); popup(cd.x, 300, 'Try it on an iPad!', '#ffffff', 28); return true; } duoPick = 'battle'; }
+        if (cd.id === 'dBattle') { if (!canBattle()) { sfx.no(); popup(cd.x, 300, (bigDevice() ? 'Use the full screen!' : 'Try it on an iPad!'), '#ffffff', 28); return true; } duoPick = 'battle'; }
         else if (cd.id === 'dOnline') later(0.15, () => go('online'));
         else duoPick = 'team';
         return true;

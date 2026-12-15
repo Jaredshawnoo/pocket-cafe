@@ -195,6 +195,12 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - [x] **v0.37 Cooking and pickup** (Dec 15)
   - Tap or drag prepared food to cook. The preview, landing and resting food share the same position and scale for each slot.
   - Start cooking on arrival, collect the tapped portion and keep plates reserved during pickup across all five shops.
+- [x] **v0.38 Review fixes** (Dec 15; from the v0.37 review. On branch `claude/review-fixes` until Jared OKs the screenshots)
+  - Tapping a cooker slot that is still cooking takes the nearest ready portion (the bakery and pizza ovens used to do nothing, and the hint pointed there)
+  - Cooker slot tap areas split the whole cooker into columns: 35 px on a 568x320 phone (was 22), 48 px on notch phones, 76 px on iPad
+  - Plates on a 5-plate sheet are 45 px wide again; every kitchen tap area grows into empty counter (`growTargets()`)
+  - iPad split-screen plays instead of showing the rotate card; Kitchen Clash asks for the full screen when the bar can't fit both Rush buttons
+  - Layout test scripts in `tools/test/`
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)
