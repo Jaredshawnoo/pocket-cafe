@@ -82,6 +82,10 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - [x] **v0.20 Discover & records** (Dec 15, ~12:55am)
   - The results card announces unlocks: "Chef Challenge unlocked on Food Street!", "Expert levels unlocked!", "You can open Taco Town!"
   - Chef records: the last page of the sticker book shows each shop's stars, Expert progress, Hard wins, best Challenge and dishes served, plus the chef's rank and total customers
+- [x] **v0.21 Menu book** (Dec 15, ~12:55am)
+  - Tap the shop name on a level map to open that shop's menu: every dish, topping, drink, side and dessert with its name
+  - Locked items show the level that unlocks them
+  - Tapping a waiting customer makes them giggle with little hearts
 - [ ] **Next ideas**
   - Same-iPad battle mode (waiting for Jared's answer on the mockup)
   - Seasonal looks beyond Christmas

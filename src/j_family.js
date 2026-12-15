@@ -85,3 +85,40 @@ function drawRecords() {
   });
   txt('Stars · Expert · Hard wins · Best Challenge', 500, 606, 16, '#a07a6a', 'center', 600);
 }
+
+/* ---------- Menu book: every dish and extra in a shop, with its name ---------- */
+function menuItems(shop) {
+  if (shop === 'bakery') {
+    const L = (id, lvl, name, draw) => ({ id, lvl, name, draw });
+    return [[L('straw', 0, 'Strawberry cupcake', (x, y) => drawCupcake({ frost: 'straw', state: 'baked' }, x, y + 22, 0.62)), L('choc', 2, 'Chocolate cupcake', (x, y) => drawCupcake({ frost: 'choc', state: 'baked' }, x, y + 22, 0.62)), L('vanilla', 5, 'Vanilla cupcake', (x, y) => drawCupcake({ frost: 'vanilla', state: 'baked' }, x, y + 22, 0.62)),
+      L('cookie', 4, 'Choc-chip cookie', (x, y) => drawCookie(x, y, 0.9)), L('juice', 1, 'Orange juice', (x, y) => drawGlass(x, y, 1, 0.8))],
+      [L('spr', 3, 'Rainbow sprinkles', (x, y) => drawCupcake({ frost: 'straw', spr: true, state: 'baked' }, x, y + 22, 0.62)), L('cherry', 6, 'Cherry on top', (x, y) => drawCupcake({ frost: 'vanilla', cherry: true, state: 'baked' }, x, y + 22, 0.62)),
+      L('donut', 8, SIDES.donut.name, (x, y) => drawSide('donut', x, y, 1)), L('cocoa', 11, SIDES.cocoa.name, (x, y) => drawSide('cocoa', x, y, 1))]];
+  }
+  const g = SHOPS[shop], ul = unlockList(g), lvlOf = id => ul.findIndex(a => a.includes(id));
+  const dish = o => (x, y) => { const sv = P; P = { g }; g.draw({ k: 'g', cooked: true, ...o }, x, y + 24, 0.72); P = sv; };
+  const row1 = g.choices.map(c => ({ id: c.id, lvl: lvlOf(c.id), name: c.name, draw: dish({ choice: c.id, tops: [] }) }));
+  row1.push({ id: 'drink', lvl: lvlOf('drink'), name: g.fruit.name, draw: (x, y) => { const sv = P; P = { g }; drawGlass(x, y, 1, 0.8); P = sv; } });
+  const row2 = g.tops.map(t => ({ id: t.id, lvl: lvlOf(t.id), name: t.name, draw: (x, y) => { [[-14, -4], [0, -10], [14, -4], [-7, 6], [7, 6]].forEach(([a, b]) => topBit(t.id, x + a, y + b, 8, true)); } }));
+  SIDE_OF[shop].forEach(id => row2.push({ id, lvl: lvlOf(id), name: SIDES[id].name, draw: (x, y) => drawSide(id, x, y, 1) }));
+  return [row1, row2];
+}
+screens.menu = {
+  enter() { Snd.setMood('menu'); },
+  update() {},
+  draw() {
+    drawMapBg(false);
+    const shop = curShop, rows = menuItems(shop);
+    rr(300, 66, 400, 58, 29); fs('#fff8ee', 4, '#c98b6a'); txt(SHOP_NAME(shop) + ' menu', 500, 96, 30, '#ff5a7a', 'center', 700);
+    rows.forEach((row, ri) => row.forEach((it, i) => {
+      const x = 500 + (i - (row.length - 1) / 2) * (row.length >= 7 ? 130 : 140), y = 248 + ri * 200, open = it.lvl <= 0 || unlocked(it.lvl, shop);
+      shadowOn(8, 4, 0.2); rr(x - 62, y - 74, 124, 160, 22); fs(open ? '#ffffff' : '#f2ebe6', 3.5, open ? '#e0c0b0' : '#d8ccc4'); shadowOff();
+      ctx.save(); if (!open) ctx.globalAlpha = 0.35; it.draw(x, y - 14); ctx.restore();
+      if (open) { const words = it.name.split(' '), l2 = words.length > 1 && it.name.length > 12; txt(l2 ? words.slice(0, Math.ceil(words.length / 2)).join(' ') : it.name, x, y + 46, 16, INK, 'center', 700); if (l2) txt(words.slice(Math.ceil(words.length / 2)).join(' '), x, y + 66, 16, INK, 'center', 700); }
+      else { lockIcon(x, y - 14, 0.8); txt(`Level ${it.lvl + 1}`, x, y + 52, 16, '#a89890', 'center', 700); }
+    }));
+    drawParts();
+  },
+  down() { return false; },
+  hint() {}
+};

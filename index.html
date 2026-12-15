@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.20 (unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.21 (Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -2611,7 +2611,7 @@ let curShop = save.shop && save.open[save.shop] ? save.shop : 'bakery';
 const unlocked = (i, shop = curShop) => i === 0 || (levelsOf(shop)[i - 1] || 0) > 0;
 screens.map = {
   enter() { Snd.setMood('menu'); },
-  update(dt) { for (let i = 0; i < LEVEL_N; i++) bS('n' + i).update(dt); DIFF_UI.forEach(d => bS(d[0]).update(dt)); },
+  update(dt) { for (let i = 0; i < LEVEL_N; i++) bS('n' + i).update(dt); DIFF_UI.forEach(d => bS(d[0]).update(dt)); bS('menuR').update(dt); },
   draw() { drawMapBg(true); if (xmas()) drawSnow(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6); this.drawFg(); },
   _bg() {
     // each shop's map takes the colours of that shop's walls
@@ -2625,7 +2625,9 @@ screens.map = {
     });
   },
   drawFg() {
-    { const nm = SHOP_NAME(curShop); ctx.font = `700 24px ${FONT}`; const w = ctx.measureText(nm).width + 60; rr(500 - w / 2, 132, w, 40, 20); fs(curShop === 'bakery' ? '#ff8fb3' : SHOPS[curShop].pal.awn[0], 4, '#8a3a2e'); txt(nm, 500, 152, 24, '#ffffff', 'center', 700, true, '#8a3a2e'); }
+    { const nm = SHOP_NAME(curShop); ctx.font = `700 24px ${FONT}`; const w = ctx.measureText(nm).width + 104, k = bS('menuR').v; this.ribW = w; ctx.save(); ctx.translate(500, 152); ctx.scale(k, k); rr(-w / 2, -20, w, 40, 20); fs(curShop === 'bakery' ? '#ff8fb3' : SHOPS[curShop].pal.awn[0], 4, '#8a3a2e'); txt(nm, -20, 0, 24, '#ffffff', 'center', 700, true, '#8a3a2e');
+      // a little open book: tap the ribbon for this shop's menu
+      const bx = w / 2 - 34; circ(bx, 0, 15, '#ffffff', 3, '#8a3a2e'); rr(bx - 9, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); rr(bx + 1, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); ctx.restore(); }
     // coins pill and mode switch
     rr(212, 66, 170, 58, 29); fs('#ffffff', 4, '#c98b6a'); coinIcon(248, 95, 19); txt(String(save.coins), 316, 96, 32, INK, 'center', 700);
     drawDiffButtons(95);
@@ -2647,6 +2649,7 @@ screens.map = {
   },
   down(p) {
     if (diffDown(p, 95)) return true;
+    if (inBox(p.s, 500, 152, (this.ribW || 260) + 10, 50)) { bS('menuR').kick(-5); sfx.paper ? sfx.paper() : sfx.pop(); later(0.12, () => go('menu')); return true; }
     for (let i = 0; i < LEVEL_N; i++) { const n = nodePos(i); if (dist(p.s.x, p.s.y, n.x, n.y) < 54) { bS('n' + i).kick(-5); buzz(); if (unlocked(i)) { sfx.pop(1.1); later(0.15, () => { startAny(curShop, i); go('play', p.x, p.y); }); } else sfx.no(); return true; } }
     return false;
   },
@@ -2993,7 +2996,7 @@ screens.play = {
       if (t.id === 'shelf' && P.shelf) { p.data.drag = { src: 'shelf' }; return true; }
       t.tap(); return true;
     }
-    for (const c of P.slots) if (c && Math.abs(s.x - c.x) < 70 && s.y > 150 && s.y < 318) { c.hop = 0; c.sq.kick(2); sfx.giggle(1.1); return true; }
+    for (const c of P.slots) if (c && Math.abs(s.x - c.x) < 70 && s.y > 150 && s.y < 318) { c.hop = 0; c.sq.kick(2); sfx.giggle(1.1); if (c.state === 'wait' && !(c.moodT > 0)) { c.mood = 'giggle'; c.moodT = 0.9; burst(c.x, c.y - 40, 4, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 160, g: -60, size: 10, life: 0.7 }); } return true; }
     if (P.sel >= 0) { P.sel = -1; sfx.tap(); return true; }
     return false;
   },
@@ -3196,6 +3199,7 @@ const hudS = {}; const hudSpring = id => hudS[id] || (hudS[id] = new Spring(1));
 function hudButtons() {
   const B = Math.min(78, H * 0.2), m = 14, Lx = safe.l + m, Rx = W - safe.r - m - B, Ty = safe.t + 10;
   if (screenName === 'title') { const g = 56; return [{ id: 'chefs', x: Lx, y: Ty, w: B, h: B, tap: () => go('chefs') }, { id: 'gear', x: W - safe.r - g - 10, y: safe.t + 10, w: g, h: g, tap: openGate }]; }
+  if (screenName === 'menu') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go('map') }];
   if (screenName === 'chefs') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { chefPick = false; go('title'); } }];
   if (screenName === 'town' && townFree) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }];
   if (screenName === 'town') return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }, { id: 'book', x: Rx - B - 12, y: Ty, w: B, h: B, tap: () => go('book') }, { id: 'shop', x: Rx, y: Ty, w: B, h: B, tap: () => go('shop') }];
@@ -3439,6 +3443,43 @@ function drawRecords() {
   });
   txt('Stars · Expert · Hard wins · Best Challenge', 500, 606, 16, '#a07a6a', 'center', 600);
 }
+
+/* ---------- Menu book: every dish and extra in a shop, with its name ---------- */
+function menuItems(shop) {
+  if (shop === 'bakery') {
+    const L = (id, lvl, name, draw) => ({ id, lvl, name, draw });
+    return [[L('straw', 0, 'Strawberry cupcake', (x, y) => drawCupcake({ frost: 'straw', state: 'baked' }, x, y + 22, 0.62)), L('choc', 2, 'Chocolate cupcake', (x, y) => drawCupcake({ frost: 'choc', state: 'baked' }, x, y + 22, 0.62)), L('vanilla', 5, 'Vanilla cupcake', (x, y) => drawCupcake({ frost: 'vanilla', state: 'baked' }, x, y + 22, 0.62)),
+      L('cookie', 4, 'Choc-chip cookie', (x, y) => drawCookie(x, y, 0.9)), L('juice', 1, 'Orange juice', (x, y) => drawGlass(x, y, 1, 0.8))],
+      [L('spr', 3, 'Rainbow sprinkles', (x, y) => drawCupcake({ frost: 'straw', spr: true, state: 'baked' }, x, y + 22, 0.62)), L('cherry', 6, 'Cherry on top', (x, y) => drawCupcake({ frost: 'vanilla', cherry: true, state: 'baked' }, x, y + 22, 0.62)),
+      L('donut', 8, SIDES.donut.name, (x, y) => drawSide('donut', x, y, 1)), L('cocoa', 11, SIDES.cocoa.name, (x, y) => drawSide('cocoa', x, y, 1))]];
+  }
+  const g = SHOPS[shop], ul = unlockList(g), lvlOf = id => ul.findIndex(a => a.includes(id));
+  const dish = o => (x, y) => { const sv = P; P = { g }; g.draw({ k: 'g', cooked: true, ...o }, x, y + 24, 0.72); P = sv; };
+  const row1 = g.choices.map(c => ({ id: c.id, lvl: lvlOf(c.id), name: c.name, draw: dish({ choice: c.id, tops: [] }) }));
+  row1.push({ id: 'drink', lvl: lvlOf('drink'), name: g.fruit.name, draw: (x, y) => { const sv = P; P = { g }; drawGlass(x, y, 1, 0.8); P = sv; } });
+  const row2 = g.tops.map(t => ({ id: t.id, lvl: lvlOf(t.id), name: t.name, draw: (x, y) => { [[-14, -4], [0, -10], [14, -4], [-7, 6], [7, 6]].forEach(([a, b]) => topBit(t.id, x + a, y + b, 8, true)); } }));
+  SIDE_OF[shop].forEach(id => row2.push({ id, lvl: lvlOf(id), name: SIDES[id].name, draw: (x, y) => drawSide(id, x, y, 1) }));
+  return [row1, row2];
+}
+screens.menu = {
+  enter() { Snd.setMood('menu'); },
+  update() {},
+  draw() {
+    drawMapBg(false);
+    const shop = curShop, rows = menuItems(shop);
+    rr(300, 66, 400, 58, 29); fs('#fff8ee', 4, '#c98b6a'); txt(SHOP_NAME(shop) + ' menu', 500, 96, 30, '#ff5a7a', 'center', 700);
+    rows.forEach((row, ri) => row.forEach((it, i) => {
+      const x = 500 + (i - (row.length - 1) / 2) * (row.length >= 7 ? 130 : 140), y = 248 + ri * 200, open = it.lvl <= 0 || unlocked(it.lvl, shop);
+      shadowOn(8, 4, 0.2); rr(x - 62, y - 74, 124, 160, 22); fs(open ? '#ffffff' : '#f2ebe6', 3.5, open ? '#e0c0b0' : '#d8ccc4'); shadowOff();
+      ctx.save(); if (!open) ctx.globalAlpha = 0.35; it.draw(x, y - 14); ctx.restore();
+      if (open) { const words = it.name.split(' '), l2 = words.length > 1 && it.name.length > 12; txt(l2 ? words.slice(0, Math.ceil(words.length / 2)).join(' ') : it.name, x, y + 46, 16, INK, 'center', 700); if (l2) txt(words.slice(Math.ceil(words.length / 2)).join(' '), x, y + 66, 16, INK, 'center', 700); }
+      else { lockIcon(x, y - 14, 0.8); txt(`Level ${it.lvl + 1}`, x, y + 52, 16, '#a89890', 'center', 700); }
+    }));
+    drawParts();
+  },
+  down() { return false; },
+  hint() {}
+};
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
