@@ -27,7 +27,7 @@ const SAVE_KEY = 'pocketcafe.v1';
 function defaultSave() {
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   return { settings: { music: 0.35, sfx: 0.85, reduceMotion: !!reduce, leftHand: false, sleepyMin: 0, holiday: 'auto' },
-           mode: 'relaxed', coins: 0, levels: {}, up: { ovenSpeed: 0, ovenSlot: 0, drinkSpeed: 0, drinkSlot: 0, patience: 0, tips: 0, mixer: 0, bigBowl: 0, piping: 0, bunting: 0, lights: 0, wallpaper: 0, plants: 0, cafe: 0 }, seenNew: {}, stickers: {}, newSticker: false, stats: { served: 0, fl: {} }, lv: { pizza: {}, taco: {}, pasta: {} }, open: { bakery: true }, hard: {}, chal: {} };
+           mode: 'relaxed', coins: 0, levels: {}, up: { ovenSpeed: 0, ovenSlot: 0, drinkSpeed: 0, drinkSlot: 0, patience: 0, tips: 0, mixer: 0, bigBowl: 0, piping: 0, bunting: 0, lights: 0, wallpaper: 0, plants: 0, cafe: 0, mk_pizza: 0, mk_taco: 0, mk_pasta: 0, mk_burger: 0 }, seenNew: {}, stickers: {}, newSticker: false, stats: { served: 0, fl: {} }, lv: { pizza: {}, taco: {}, pasta: {} }, open: { bakery: true }, hard: {}, chal: {} };
 }
 function loadSave() {
   const d = defaultSave();

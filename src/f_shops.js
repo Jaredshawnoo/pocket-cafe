@@ -136,6 +136,12 @@ const SHOPS = {
   }
 };
 const SHOP_LIST = ['bakery', 'pizza', 'taco', 'pasta', 'burger'];
+// makeovers for the new shops (the bakery has its own CAFE list): each step brings one more customer a day
+const MK_NAMES = { pizza: ['Corner Pizzeria', 'Trattoria', 'Pizzeria Bella', 'Grand Pizzeria'], taco: ['Taco Stand', 'Taco Cantina', 'Fiesta Taqueria', 'Grand Taco Town'],
+  pasta: ['Noodle Nook', 'Pasta House', 'Pasta Palazzo', 'Grand Pasta Palace'], burger: ['Burger Shack', 'Burger Diner', 'Neon Diner', 'Grand Burger Bar'] };
+const mkId = id => (id === 'bakery' ? 'cafe' : 'mk_' + id);
+const tierOf = id => (id === 'bakery' ? cafeTier() : clamp(save.up['mk_' + id] || 0, 0, 3));
+const tierName = (id, t) => (id === 'bakery' ? CAFE[t].name : MK_NAMES[id][t]);
 const SHOP_COST = { pizza: 250, taco: 500, pasta: 800, burger: 1200 };
 const SHOP_NAME = id => (id === 'bakery' ? 'Pocket Café' : SHOPS[id].name);
 const levelsOf = id => (id === 'bakery' ? save.levels : (save.lv[id] = save.lv[id] || {}));
@@ -146,8 +152,8 @@ function levelSpecG(shop, i) {
   const g = SHOPS[shop], ul = unlockList(g), have = [].concat(...ul.slice(0, Math.min(ul.length, i + 1)));
   const fresh = i < ul.length ? ul[i][ul[i].length - 1] : null;
   return { i, shop, have, newItem: fresh ? shop + ':' + fresh : null,
-    n: [4, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12, 13][i] + (relaxed() ? 0 : D().more), maxItems: clamp((i < 2 ? 1 : i < 6 ? 2 : 3) + (relaxed() ? 0 : D().items), 1, 4),
-    patience: Math.max(42, 62 - i * 1.5) * D().pat, gap: Math.max(7, 13 - i * 0.4) * (relaxed() ? 1 : D().gap) };
+    n: NCUST[i] + tierOf(shop) + (relaxed() ? 0 : D().more), maxItems: clamp(itemsOf(i) + (relaxed() ? 0 : D().items), 1, 4),
+    patience: patienceOf(i) * D().pat, gap: gapOf(i) * (1 - 0.05 * tierOf(shop)) * (relaxed() ? 1 : D().gap) };
 }
 function newInfo(ni) {
   if (!ni.includes(':')) return NEW_INFO[ni];
@@ -487,8 +493,8 @@ function drawRecipeStripG(g, cx, y) {
   txt(g.mode === 'whole' ? 'Dough, sauce, toppings, bake, serve!' : g.mode === 'fill' ? 'Tortilla, grill the filling, toppings, serve!' : 'Boil the pasta, add sauce and toppings, serve!', cx, y + 54, 20, '#8a5a4a', 'center', 600);
 }
 // a little storefront for each shop (Food Street and stickers)
-function drawShopFront(id) {
-  if (id === 'bakery') { drawStorefront(cafeTier()); return; }
+function drawShopFront(id, t = tierOf(id)) {
+  if (id === 'bakery') { drawStorefront(t); return; }
   const g = SHOPS[id], c = g.pal;
   shadowOn(20, 10, 0.3); rr(180, 150, 640, 340, 20); fs(vgrad(150, 490, c.body[0], c.body[1]), 5, c.edge); shadowOff();
   rr(228, 286, 290, 194, 18); fs(vgrad(286, 480, '#fff3d6', '#ffd9a0'), 5, c.edge);
@@ -499,11 +505,19 @@ function drawShopFront(id) {
   rr(592, 286, 180, 202, 16); fs(vgrad(286, 488, c.door[0], c.door[1]), 5, c.doorEdge); rr(622, 306, 120, 90, 14); fs('#f2fffb', 4, c.doorEdge); circ(748, 420, 9, '#ffd56b', 3, '#8a6416');
   for (let i = 0; i < 12; i++) { const x = 158 + i * 57; ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x + 57, 196); ctx.lineTo(x + 57, 230); ctx.arc(x + 28.5, 230, 28.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? c.awn[1] : c.awn[0], 4, c.awnEdge); }
   rr(150, 182, 700, 22, 10); fs(c.bar, 4, c.awnEdge);
+  // makeovers: flower boxes and plants, then string lights, then gold trim and balloons
+  if (t >= 1) { rr(220, 470, 306, 26, 8); fs(vgrad(470, 496, '#b8784a', '#8a5a2a'), 4, '#5a3a1a'); for (let x = 236; x <= 510; x += 22) { circ(x, 462, 9, x % 44 ? '#ff7aa0' : '#ffd23d', 2.5, '#8a3a2e'); leafPath(x + 8, 470, 7, 0.6); fs('#5fbf5a', 2, '#2f7a2a'); }
+    for (const px of [560, 800]) { rr(px - 20, 446, 40, 44, 8); fs('#d9805a', 4, '#7a3a1a'); for (let a = -2; a <= 2; a++) { leafPath(px + a * 9, 420 - Math.abs(a) * 4, 13, a * 0.4); fs('#5fbf5a', 2.5, '#2f7a2a'); } } }
+  if (t >= 2) { ctx.beginPath(); ctx.moveTo(160, 264); for (let x = 160; x <= 840; x += 4) ctx.lineTo(x, 264 + Math.sin((x - 160) / 680 * Math.PI * 4) * 10 + 6); ctx.lineWidth = 3; ctx.strokeStyle = '#5a4a3a'; ctx.stroke();
+    for (let x = 180, n = 0; x <= 830; x += 34, n++) { const y = 264 + Math.sin((x - 160) / 680 * Math.PI * 4) * 10 + 14; circ(x, y, 8, glow(x, y, 8, CONFETTI[n % 6]), 2.5, shade(CONFETTI[n % 6], -0.45)); }
+    rr(222, 280, 302, 206, 22); fs(null, 6, shade(c.bar, 0.2)); }
+  if (t >= 3) { rr(180, 150, 640, 340, 20); fs(null, 7, '#ffcf3d'); rr(186, 156, 628, 328, 16); fs(null, 2.5, '#9a6a0a');
+    for (const [bx, by] of [[150, 120], [850, 120]]) [[-22, 0, '#ff7aa0'], [0, -20, '#7fd6c2'], [22, 0, '#ffd23d']].forEach(([dx, dy, col]) => { line(bx + dx, by + dy + 30, bx, by + 90, 2, '#8a7a74'); ell(bx + dx, by + dy, 22, 28, glow(bx + dx, by + dy, 24, col), 3, shade(col, -0.45)); gloss(bx + dx - 7, by + dy - 10, 5, 8, 0.6); }); }
 }
-function shopMini(id) {
-  return sprite('shopMini|' + id + (id === 'bakery' ? cafeTier() : ''), 300, 230, (cx, cy) => {
+function shopMini(id, t = tierOf(id)) {
+  return sprite('shopMini|' + id + t, 300, 230, (cx, cy) => {
     ctx.save(); ctx.translate(cx, cy + 10); ctx.scale(0.4, 0.4); ctx.translate(-500, -320);
-    rr(40, 30, 920, 520, 40); fs(vgrad(30, 486, '#bfe8ff', '#eef9ff'), 0); ctx.save(); rr(40, 30, 920, 520, 40); ctx.clip(); ctx.fillStyle = '#c9c2cf'; ctx.fillRect(40, 486, 920, 80); drawShopFront(id); ctx.restore();
+    rr(40, 30, 920, 520, 40); fs(vgrad(30, 486, '#bfe8ff', '#eef9ff'), 0); ctx.save(); rr(40, 30, 920, 520, 40); ctx.clip(); ctx.fillStyle = '#c9c2cf'; ctx.fillRect(40, 486, 920, 80); drawShopFront(id, t); ctx.restore();
     rr(40, 30, 920, 520, 40); fs(null, 8, '#c98b6a');
     // the shop's sign
     rr(250, 52, 500, 110, 40); fs('#fff8ee', 6, id === 'bakery' ? '#8a3a2e' : SHOPS[id].pal.edge);

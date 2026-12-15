@@ -8,14 +8,19 @@
 const PRICE = { cup: 8, juice: 5, cookie: 4 };
 const UNLOCKS = ['straw', 'juice', 'choc', 'spr', 'cookie', 'vanilla', 'cherry', null, 'donut', null, null, 'cocoa']; // null = no new item that level
 const NEW_INFO = { straw: 'Strawberry cupcakes', juice: 'Fresh orange juice', choc: 'Chocolate frosting', spr: 'Rainbow sprinkles', cookie: 'Choc-chip cookies', vanilla: 'Vanilla frosting', cherry: 'Cherry on top' };
-const LEVEL_N = 15;
+const LEVEL_N = 20, MAIN_N = 15; // 15 main levels + an Expert row (16-20) that opens after level 15
+// expert levels: bigger orders, less patience, customers closer together
+const patienceOf = i => (i < MAIN_N ? Math.max(42, 62 - i * 1.5) : 40 - (i - MAIN_N) * 1.5);
+const gapOf = i => (i < MAIN_N ? Math.max(7, 13 - i * 0.4) : 6.4 - (i - MAIN_N) * 0.25);
+const itemsOf = i => (i < 2 ? 1 : i < 6 ? 2 : 3) + (i >= MAIN_N ? 1 : 0);
+const NCUST = [4, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12, 13, 13, 14, 15, 16, 17];
 function levelSpec(i) {
   const have = UNLOCKS.slice(0, Math.min(UNLOCKS.length, i + 1)).filter(Boolean);
   return { i, have, newItem: i < UNLOCKS.length ? UNLOCKS[i] : null,
     // a prettier café (shop makeovers) brings more customers each day
-    n: [4, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12, 13][i] + CAFE[cafeTier()].more + (relaxed() ? 0 : D().more),
-    maxItems: clamp((i < 2 ? 1 : i < 6 ? 2 : 3) + (relaxed() ? 0 : D().items), 1, 4),
-    patience: Math.max(42, 62 - i * 1.5) * D().pat, gap: Math.max(7, 13 - i * 0.4) * (1 - 0.05 * cafeTier()) * (relaxed() ? 1 : D().gap) };
+    n: NCUST[i] + CAFE[cafeTier()].more + (relaxed() ? 0 : D().more),
+    maxItems: clamp(itemsOf(i) + (relaxed() ? 0 : D().items), 1, 4),
+    patience: patienceOf(i) * D().pat, gap: gapOf(i) * (1 - 0.05 * cafeTier()) * (relaxed() ? 1 : D().gap) };
 }
 const itemPrice = it => (it.t === 'main' ? (P && P.g ? P.g.price : 10) + 2 * it.tops.length : it.t === 'cup' ? PRICE.cup + (it.spr ? 2 : 0) + (it.cherry ? 2 : 0) : PRICE[it.t]);
 function genCustomers(sp) {

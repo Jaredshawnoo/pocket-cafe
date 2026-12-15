@@ -41,7 +41,22 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Fixed: side and dessert names on level cards, the Challenge card layout, duplicate stickers (70 stickers now)
   - 4 new accessories: chef hat, sunglasses, scarf, headphones
   - Each shop's level map uses that shop's colours
-- [ ] **v0.16 Look & feel**
+- [x] **v0.16 More levels + makeovers** (Dec 15, ~1:00am)
+  - Expert row: levels 16–20 in every shop (100 levels in all)
+    - Opens after level 15; purple nodes with a star cap
+    - Bigger orders, less patience, more customers
+  - Makeovers for every shop, 3 steps each, each step bringing 1 more customer:
+    - Corner Pizzeria → Trattoria → Pizzeria Bella → Grand Pizzeria
+    - Taco Stand → Taco Cantina → Fiesta Taqueria → Grand Taco Town
+    - Noodle Nook → Pasta House → Pasta Palazzo → Grand Pasta Palace
+    - Burger Shack → Burger Diner → Neon Diner → Grand Burger Bar
+    - The Café tab has arrows to switch shops
+  - New rank: Kitchen Legend (260 stars)
+  - Tested:
+    - Expert pizza on Normal (expert pace): 3 stars once upgraded
+    - Expert bakery on Hard at adult pace: 1–2 stars, very hard
+    - Monkey test: 0 errors
+- [ ] **v0.17 Look & feel**
   - Makeovers and music for each shop
   - Animation polish
   - Screen-by-screen styling pass

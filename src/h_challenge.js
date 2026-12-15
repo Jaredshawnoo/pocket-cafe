@@ -63,7 +63,7 @@ function drawChalResult() {
 }
 
 /* ---------- chef ranks: from all the stars across Food Street ---------- */
-const RANKS = [[0, 'Kitchen Helper'], [15, 'Junior Chef'], [45, 'Chef'], [90, 'Head Chef'], [135, 'Master Chef'], [180, 'Food Street Star']];
+const RANKS = [[0, 'Kitchen Helper'], [15, 'Junior Chef'], [45, 'Chef'], [90, 'Head Chef'], [135, 'Master Chef'], [180, 'Food Street Star'], [260, 'Kitchen Legend']];
 const totalStars = () => SHOP_LIST.reduce((a, id) => a + shopStars(id), 0);
 function rankIdx(s = totalStars()) { let r = 0; RANKS.forEach((x, i) => { if (s >= x[0]) r = i; }); return r; }
 function chefHat(x, y, k = 1, band = '#ff8fb3') {
@@ -77,7 +77,7 @@ function drawRankBadge(y) {
   const s = totalStars(), r = rankIdx(s), next = RANKS[r + 1], name = RANKS[r][1];
   ctx.font = `700 24px ${FONT}`; const w = Math.max(250, ctx.measureText(name).width + 170);
   rr(500 - w / 2, y - 26, w, 52, 26); fs('rgba(255,255,255,.92)', 3.5, '#c98b6a');
-  chefHat(500 - w / 2 + 32, y + 2, 0.72, ['#ff8fb3', '#7fd6c2', '#ffb03a', '#8fc3ff', '#c3a2f2', '#ffd23d'][r]);
+  chefHat(500 - w / 2 + 32, y + 2, 0.72, ['#ff8fb3', '#7fd6c2', '#ffb03a', '#8fc3ff', '#c3a2f2', '#ffd23d', '#ff5a4a'][r]);
   txt(name, 500 - w / 2 + 62, y - 4, 24, INK, 'left', 700);
   if (next) { const f = (s - RANKS[r][0]) / (next[0] - RANKS[r][0]), bx = 500 - w / 2 + 62, bw = w - 120; rr(bx, y + 12, bw, 8, 4); fs('#f3e3d8', 0); rr(bx, y + 12, Math.max(8, bw * f), 8, 4); fs('#ffc23d', 0);
     starIcon(bx + bw + 22, y + 4, 11, true); txt(String(next[0] - s), bx + bw + 22, y + 26, 13, '#9a6a0a', 'center', 700); }
@@ -113,8 +113,8 @@ const STK_PAGE = 30;
 // sticker hooks for the new content
 function stickersAfterLevel(stars) {
   const hk = Object.keys(save.hard || {}); if (hk.length >= 1) award('hard_win'); if (hk.length >= 5) award('hard_five');
-  if (SHOP_LIST.some(id => hk.filter(k => k.startsWith(id + ':')).length >= LEVEL_N)) award('hard_all');
-  ['pizza', 'taco', 'pasta', 'burger'].forEach(id => { if (Object.keys(levelsOf(id)).filter(k => levelsOf(id)[k] > 0).length >= LEVEL_N) award('champ_' + id); });
+  if (SHOP_LIST.some(id => hk.filter(k => k.startsWith(id + ':') && +k.split(':')[1] < MAIN_N).length >= MAIN_N)) award('hard_all');
+  ['pizza', 'taco', 'pasta', 'burger'].forEach(id => { if (Object.keys(levelsOf(id)).filter(k => k < MAIN_N && levelsOf(id)[k] > 0).length >= MAIN_N) award('champ_' + id); });
   if (save.coins >= 1000) award('rich'); checkRanks();
 }
 function stickersFreeFed() {

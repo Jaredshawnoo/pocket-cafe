@@ -6,7 +6,10 @@ Read this before you change art, layout or game rules. It records how the game i
 - A cozy cooking game for one family: kids aged 1, 2 and 7, plus two adults who like a challenge.
 - It runs in the browser on iPhone and iPad first, then Android. Landscape only.
 - It's one self-contained HTML file. Everything is drawn on a Canvas 2D: no images, no libraries, no network.
-- Food Street holds 5 shops: Pocket Café (bakery), Pizza Place, Taco Town, Pasta Palace and Burger Bar. Each shop has 15 levels (75 in all), plus Free Kitchen and a Chef Challenge.
+- Food Street holds 5 shops: Pocket Café (bakery), Pizza Place, Taco Town, Pasta Palace and Burger Bar.
+- Each shop has 20 levels (100 in all), plus Free Kitchen and a Chef Challenge.
+  - Levels 1–15 are the main levels (`MAIN_N`).
+  - Levels 16–20 are the purple Expert row (`LEVEL_N`), which opens after level 15.
 
 ## 2. Rules that never bend (kid safety)
 - No ads, analytics, accounts, chat, outside links or purchases.
@@ -75,7 +78,10 @@ Read this before you change art, layout or game rules. It records how the game i
   - Bakery side and dessert stations sit on the top-left shelf `(68/166, 178)`.
 - **Customers:** 3 spots at x 300/500/700, y 254. The order bubble sits above. The happiness face sits on the counter at y 336.
 - **HUD:** pause and home top-left, hint bulb top-right, coin and goal bar top-centre `(500, ~100)`.
-- **Map screen:** coin pill `(297, 95)`, difficulty buttons at y 95 (`diffBtnX`), shop-name ribbon at y 152, level nodes from `nodePos(i)` (3 rows of 5 in a snake).
+- **Map screen:**
+  - Coin pill `(297, 95)`, difficulty buttons at y 95 (`diffBtnX`), shop-name ribbon at y 152.
+  - Level nodes from `nodePos(i)`: 4 rows of 5 in a snake, scaled by `NODE_K` 0.84. Expert nodes are purple with a star cap.
+  - The background takes the shop's wall colours.
 - **Food Street:**
   - Shop cards via `townPos(i)` (192px apart, shop picture at 0.6).
   - Below each card: Go! at +136, Challenge at +216.
@@ -118,6 +124,7 @@ Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.p
   - Add it to `SHOPS` with: choices, tops, fruit drink, palette, `mode` ('whole' = build then bake, 'fill' = cook the filling, 'base' = cook the base), cooker type and dish `draw`.
   - Then add it to `SHOP_LIST`, `SHOP_COST` and `SIDE_OF`, its storefront art, its stickers (open, first dish, champion, Free Kitchen party) and a music style in `STY`.
   - Burger Bar is the worked example: mode 'fill' on the grill, patties in `PATTY`, strawberry drink (`fruit.key 's'`).
+- **Level curve:** `NCUST`, `patienceOf`, `gapOf` and `itemsOf` in `d_game.js` are shared by every shop.
 - **Difficulty:** tune only through `DIFFS` in `b_core.js`. Relaxed ignores timers. Easy, Normal and Hard scale patience, customer gap, order size, extra customers, burn time, topping odds and coins (goals scale with coins).
 
 ## 7. Testing before every push
