@@ -84,7 +84,7 @@ function drawCookie(x, y, k = 1) {
 function drawGlass(x, y, fill, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   if (fill > 0) { ctx.save(); rr(-20, -32, 40, 64, 8); ctx.clip(); const h = 60 * fill; const dc = FRUIT().drink, g = vgrad(30 - h, 30, dc[0], dc[1]); ctx.fillStyle = g; ctx.fillRect(-22, 32 - h, 44, h); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-22, 32 - h, 44, 4); ctx.restore(); }
-  if (fill >= 1) { line(8, -30, 18, -52, 6, '#ff5a7a'); line(8, -30, 18, -52, 2, '#ffffff'); circ(-6, -30, 7, '#ffe14d', 2.5, '#b58a1a'); }
+  if (fill >= 1) { line(8, -30, 18, -52, 6, '#ff5a7a'); line(8, -30, 18, -52, 2, '#ffffff'); }
   rr(-20, -32, 40, 64, 8); fs('rgba(230,245,255,.25)', 3, '#6f9fb8'); gloss(-11, -10, 3, 16, 0.6);
   ctx.restore();
 }

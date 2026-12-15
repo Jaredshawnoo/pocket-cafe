@@ -507,11 +507,11 @@ function drawBubble(c) {
   const b = bubbleLayout(c), n = c.items.length, k = gone != null ? Math.max(0, 1 - gone * 3) : Math.min(1, c.t * 4 + (c.state === 'wait' ? 0 : 1));
   if (k <= 0) return;
   ctx.save(); ctx.translate(b.bx, b.by + 40); ctx.scale(k, k); ctx.translate(-b.bx, -b.by - 40);
-  blit(sprite('bub|' + n, b.w + 40, b.h + 60, (cx, cy) => { shadowOn(10, 6, 0.25); rr(cx - b.w / 2, cy - b.h / 2, b.w, b.h, 26); fs('#ffffff', 4, '#c9a896'); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2 - 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2 - 2); ctx.closePath(); fs('#ffffff', 0); shadowOff(); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2); ctx.lineWidth = 4; ctx.strokeStyle = '#c9a896'; ctx.stroke(); }), b.bx, b.by, b.w + 40, b.h + 60);
+  blit(sprite('bub|' + b.w, b.w + 40, b.h + 60, (cx, cy) => { shadowOn(10, 6, 0.25); rr(cx - b.w / 2, cy - b.h / 2, b.w, b.h, 26); fs('#ffffff', 4, '#c9a896'); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2 - 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2 - 2); ctx.closePath(); fs('#ffffff', 0); shadowOff(); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2); ctx.lineWidth = 4; ctx.strokeStyle = '#c9a896'; ctx.stroke(); }), b.bx, b.by, b.w + 40, b.h + 60);
   c.items.forEach((it, i) => {
     const p = b.icon(i);
     ctx.globalAlpha = it.done ? 0.35 : 1;
-    if (it.t === 'main') P.g.draw({ k: 'g', ...it, cooked: true }, p.x, p.y + 20, 0.56); else if (it.t === 'cup') drawCupcake({ ...it, state: 'baked' }, p.x, p.y + 6, 0.5); else if (it.t === 'juice') drawGlass(p.x, p.y + 2, 1, 0.62); else if (SIDES[it.t]) drawSide(it.t, p.x, p.y + 2, 0.66); else drawCookie(p.x, p.y + 2, 0.6);
+    if (it.t === 'main') P.g.draw({ k: 'g', ...it, cooked: true }, p.x, p.y + 24, 0.74); else if (it.t === 'cup') drawCupcake({ ...it, state: 'baked' }, p.x, p.y + 6, 0.5); else if (it.t === 'juice') drawGlass(p.x, p.y + 2, 1, 0.62); else if (SIDES[it.t]) drawSide(it.t, p.x, p.y + 2, 0.66); else drawCookie(p.x, p.y + 2, 0.6);
     ctx.globalAlpha = 1;
     if (it.done) { circ(p.x + 16, p.y + 14, 13, '#4fcf7a', 3, '#1f7a3e'); ctx.beginPath(); ctx.moveTo(p.x + 9, p.y + 14); ctx.lineTo(p.x + 14, p.y + 19); ctx.lineTo(p.x + 23, p.y + 8); ctx.lineWidth = 3.5; ctx.strokeStyle = '#fff'; ctx.stroke(); }
   });

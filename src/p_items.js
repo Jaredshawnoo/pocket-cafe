@@ -136,3 +136,54 @@ topBinSprite = function (g, ti) {
     }
   };
 }
+
+/* ---------- v0.28: the cooked choices (patties, fillings, sauces) are easier to tell apart ---------- */
+const RAW = {
+  // raw beef patties: pink with marbling, stacked with paper between
+  patty: () => { [[-20, 6], [20, 6], [0, -6]].forEach(([a, b]) => { ell(a, b, 21, 9, glow(a, b - 3, 21, '#e07a70'), 2.5, '#8a3a30'); [[-8, -1], [5, 2], [10, -3], [-2, 3]].forEach(([u, v]) => ell(a + u, b + v, 2.6, 1.3, '#ffd0c8', 0)); }); },
+  // breaded chicken fillets: golden and crumbly
+  chickp: () => { [[-20, 6], [20, 6], [0, -6]].forEach(([a, b], i) => { ctx.save(); ctx.translate(a, b); ctx.rotate((i - 1) * 0.15); ctx.beginPath(); for (let k = 0; k <= 14; k++) { const t = k / 14 * TAU, r = 1 + (k % 2 ? 0.07 : -0.05); ctx.lineTo(Math.cos(t) * 21 * r, Math.sin(t) * 9.5 * r); } ctx.closePath(); fs(glow(-4, -3, 21, '#f2b45a'), 2.5, '#9a5a10'); for (let k = 0; k < 7; k++) circ(-12 + k * 4 + jit(k, i) * 3, jit(k, i + 3) * 6, 1.3, '#ffe0a0', 0); ctx.restore(); }); },
+  // veggie patties: green with peas and corn in them
+  veggie: () => { [[-20, 6], [20, 6], [0, -6]].forEach(([a, b], i) => { ell(a, b, 20, 9, glow(a, b - 3, 20, '#9ac060'), 2.5, '#4a6a1a'); [[-9, -1, '#5ec040'], [3, 3, '#ffd84a'], [9, -3, '#5ec040'], [-2, -4, '#e8603a']].forEach(([u, v, c]) => circ(a + u, b + v, 2.2, c, 0)); }); },
+  // taco fillings
+  beef: () => { for (let i = 0; i < 16; i++) { const x = -30 + (i % 6) * 12 + jit(i, 1) * 5, y = 4 - (i / 6 | 0) * 9 + jit(i, 2) * 3; fillBit('beef', x, y, 8, i % 3 ? '#c8605a' : '#a84840', i); } },
+  chicken: () => { for (let i = 0; i < 8; i++) { ctx.save(); ctx.translate(-26 + (i % 4) * 17 + jit(i, 1) * 4, 4 - (i / 4 | 0) * 11); ctx.rotate(jit(i, 2) * 0.9); rr(-12, -4.5, 24, 9, 4.5); fs(glow(-2, -2, 12, '#f4d0a8'), 2, '#9a6a3a'); line(-6, -3, -3, 3, 1.4, '#d8a070'); line(3, -3, 6, 3, 1.4, '#d8a070'); ctx.restore(); } },
+  beans: () => { for (let i = 0; i < 14; i++) { ctx.save(); ctx.translate(-28 + (i % 5) * 14 + jit(i, 1) * 4, 4 - (i / 5 | 0) * 9 + jit(i, 2) * 2); ctx.rotate(jit(i, 3) * 2); ctx.beginPath(); ctx.ellipse(0, 0, 8, 5, 0, 0, TAU); fs(glow(-2, -2, 8, '#9a3a30'), 1.8, '#4a1210'); ctx.beginPath(); ctx.arc(0, 6, 4, Math.PI * 1.2, Math.PI * 1.8); ctx.lineWidth = 1.4; ctx.strokeStyle = '#4a1210'; ctx.stroke(); ell(-3, -2, 2.4, 1.2, 'rgba(255,255,255,.5)', 0); ctx.restore(); } }
+};
+// a little round label on each sauce pot, so sauces differ by picture as well as colour
+function sauceLabel(id, x, y) {
+  circ(x, y, 13, '#ffffff', 2.5, '#6f8fa8');
+  if (id === 'tomato') { circ(x, y + 1.5, 7.5, glow(x - 2, y - 1, 8, '#ff4a3a'), 1.8, '#9a1a10'); [-0.6, 0, 0.6].forEach(a => { ctx.save(); ctx.translate(x, y - 5); ctx.rotate(a); ell(0, -2, 1.6, 3, '#4fae3a', 0); ctx.restore(); }); }
+  else if (id === 'pesto') IT.basil(x, y, 8, 0.5);
+  else { // white / cream sauce: a garlic bulb
+    ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.quadraticCurveTo(x + 9, y - 2, x + 6, y + 6); ctx.quadraticCurveTo(x, y + 9, x - 6, y + 6); ctx.quadraticCurveTo(x - 9, y - 2, x, y - 9); fs('#fffaf0', 1.8, '#a89a80'); line(x, y - 6, x, y + 6, 1.2, '#c8bca0'); line(x - 3.5, y - 3, x - 3.5, y + 5, 1, '#d8ccb0'); line(x + 3.5, y - 3, x + 3.5, y + 5, 1, '#d8ccb0'); }
+}
+{ const cb0 = choiceBinSprite;
+  choiceBinSprite = function (g, ci) {
+    const ch = g.choices[ci];
+    if (g.mode === 'fill' && RAW[ch.id]) return sprite('gch2|' + g.id + '|' + ci, 120, 120, (cx, cy) => {
+      ctx.save(); ctx.translate(cx, cy + 8); shadowOn(8, 5, 0.22); CT.pan(() => {}); shadowOff(); RAW[ch.id](); ctx.restore(); });
+    const base = cb0(g, ci);
+    return sprite('gch2|' + g.id + '|' + ci, 110, 120, (cx, cy) => { ctx.drawImage(base, cx - base.width / RS / 2, cy - base.height / RS / 2, base.width / RS, base.height / RS); sauceLabel(ch.id, cx, cy + 20); });
+  };
+}
+
+/* ---------- drinks: each shop's drink gets its own fruit on the rim ---------- */
+function drinkGarnish(key) {
+  ctx.save(); ctx.translate(-10, -32);
+  if (key === 'o' || key === 'l' || key === 'g') { const c = { o: ['#ff9a2a', '#ffd8a0', '#a8500a'], l: ['#ffe14d', '#fff8c0', '#b58a1a'], g: ['#7fcf3a', '#e0f8b0', '#3f7a1a'] }[key];
+    ctx.beginPath(); ctx.arc(0, 0, 10, Math.PI, 0); ctx.closePath(); fs(c[0], 2.5, c[2]); ctx.beginPath(); ctx.arc(0, 0, 7, Math.PI, 0); ctx.closePath(); fs(c[1], 0); for (let k = 1; k < 5; k++) { const a = Math.PI + k / 5 * Math.PI; line(0, 0, Math.cos(a) * 6.5, Math.sin(a) * 6.5, 1.2, c[0]); } }
+  else if (key === 'p') { [[-5, -2], [5, -2], [0, -9], [0, 4]].forEach(([a, b]) => circ(a, b, 5, glow(a - 1, b - 1, 5, '#b06ae0'), 2, '#4a1a7a')); line(0, -12, 3, -18, 2, '#5a8a2a'); }
+  else if (key === 's') { ctx.beginPath(); ctx.moveTo(0, 8); ctx.quadraticCurveTo(-11, -2, -6, -8); ctx.quadraticCurveTo(0, -11, 6, -8); ctx.quadraticCurveTo(11, -2, 0, 8); fs(glow(-2, -2, 10, '#ff4a5a'), 2.2, '#9a1a2a'); [[-3, -3], [3, -4], [0, 2], [-4, 2], [4, 1]].forEach(([a, b]) => ell(a, b, 0.9, 1.3, '#ffe8a0', 0)); ell(0, -9, 5, 2.4, '#4fae3a', 0); }
+  ctx.restore();
+}
+{ const dg0 = drawGlass;
+  drawGlass = function (x, y, fill, k = 1) {
+    const f = FRUIT(); if (!(fill >= 1) || !f) return dg0(x, y, fill, k);
+    dg0(x, y, fill, k);
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    if (f.key === 's') { [[-12, -34], [0, -40], [12, -34], [-6, -44], [6, -44]].forEach(([a, b]) => circ(a, b, 8, '#ffffff', 2, '#d8c8c0')); circ(0, -50, 4.5, '#ff3a4a', 1.5, '#9a1a2a'); } // whipped cream and a cherry on the shake
+    else drinkGarnish(f.key);
+    ctx.restore();
+  };
+}

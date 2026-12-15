@@ -138,6 +138,12 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - The pieces on the food match the containers (crinkle-cut pickles, seeded tomato slices, red onion rings, ruffled lettuce on burgers)
   - The plate you're working on glows gold with a bouncing arrow under it. Adding anything to a plate makes it the working plate, so the next topping goes to the same plate until you tap another one
   - Tested: all 5 shops on iPhone SE and iPad, 2,200 random taps and drags: 0 errors; scripted check that toppings follow the working plate
+- [x] **v0.28 Easier to tell apart** (Dec 15, afternoon; Jared: "make it easier to tell the difference between everything")
+  - Order bubbles draw Food Street dishes about a third bigger, so the filling and every topping on the wanted taco, burger, pizza or pasta can be seen (drinks and sides get a slightly narrower slot so bubbles stay the same width)
+  - Burger patties: raw beef with marbling, golden breaded chicken, veggie patties with peas and corn. Taco fillings: beef crumbles, chicken strips with grill marks, kidney beans. All in steel pans
+  - Sauce pots have a picture label: a tomato, a basil leaf, or a garlic bulb for white/cream sauce
+  - Each drink has its own fruit on the rim (orange, lemon, lime, grapes), and the strawberry shake has whipped cream and a cherry
+  - Tested: all 5 shops on phone and iPad, 2,200 random taps: 0 errors
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)

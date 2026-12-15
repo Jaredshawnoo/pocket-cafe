@@ -104,7 +104,11 @@ function findCustomer(it, only) {
   if (relaxed() && ((it.t === 'cup' && it.frost) || it.t === 'main')) for (const c of list) { if (c.state !== 'wait') continue; const j = c.items.findIndex(x => !x.done && !x.pending && x.t === 'cup'); if (j >= 0) return { c, j, close: true }; }
   return null;
 }
-function bubbleLayout(c) { const n = c.items.length, w = 34 + n * 66, bx = c.x, by = c.y - 136; return { bx, by, w, h: 84, icon: i => ({ x: bx - (n - 1) * 33 + i * 66, y: by + 2 }) }; }
+// Food Street dishes get a wider slot so they can be drawn bigger (easier to see which filling and toppings)
+function bubbleLayout(c) {
+  const big = typeof P !== 'undefined' && P && P.g, ws = c.items.map(it => (big && it.t === 'main' ? 84 : big ? 58 : 66)), tot = ws.reduce((a, b) => a + b, 0), w = 34 + tot, bx = c.x, by = c.y - 136;
+  return { bx, by, w, h: 84, icon: i => { let x = bx - tot / 2; for (let j = 0; j < i; j++) x += ws[j]; return { x: x + ws[i] / 2, y: by + 2 }; } };
+}
 
 /* ---------- customers ---------- */
 function spawnCustomer() {
