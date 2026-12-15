@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.36 (aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.37 (cooker placement and drag controls, v0.36 aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -1123,6 +1123,37 @@ function drawTrayFood(o, x, base, k = 0.8) {
     ctx.restore();
   } else drawCupcake({ ...o, state: 'baked' }, x, base - 40 * k, k);
 }
+// Use the same food for the last frame of loading and the first frame of cooking.
+function drawPortion(o, x, y, k, progress) {
+  const burnt = o.st === 'burnt', cooked = o.st === 'done' || (o.st === 'bake' && o.t > P.bakeTime * 0.55);
+  if (o.what === 'g') {
+    drawPizza({ ...o.item, cooked, burnt }, x, y, k);
+  } else if (o.what === 'fill') {
+    if (!burnt) drawFillPile(o.id, x, y, k, cooked);
+    else {
+      ell(x, y - 3, 42 * k, 17 * k, '#4e3429', 3, '#321e18');
+      for (let dx = -9; dx <= 9; dx += 9) line(x + dx - 2, y - 6, x + dx + 2, y, 2, '#201511');
+    }
+  } else if (o.what === 'base') {
+    // Loose strands fold down into the water. The box stays in the pantry.
+    ctx.save(); ctx.translate(x, y - 11); ctx.scale(k, k);
+    const fold = clamp((progress - 0.42) / 0.58, 0, 1);
+    for (let j = 0; j < 8; j++) {
+      const dx = (j - 3.5) * 4;
+      ctx.beginPath(); ctx.moveTo(dx, 3);
+      ctx.bezierCurveTo(dx - 12 * fold, 0, dx - 6 * fold, -6, dx + 4 * fold, -4);
+      ctx.quadraticCurveTo(dx + 10 * fold, -5, dx * (1.2 - 0.6 * fold), lerp(-31, 3, fold));
+      ctx.strokeStyle = burnt ? '#78511f' : j % 2 ? '#ffe391' : '#e6a431';
+      ctx.lineWidth = 2.7; ctx.lineCap = 'round'; ctx.stroke();
+    }
+    ctx.restore();
+  } else if (o.what === 'cookie' && o.st === 'fly') {
+    drawDough(x, y - lerp(14, 20, progress) * k, k * lerp(1, 0.96, progress));
+  } else {
+    const state = burnt ? 'burnt' : o.st === 'done' ? 'baked' : cooked ? 'half' : 'raw';
+    drawOvenFood(o.what, state, x, y, k);
+  }
+}
 function drawOvenFood(what, state, x, base, k) {
   if (what === 'cup') { drawCupcake({ state }, x, base - 40 * k, k); return; }
   if (state === 'burnt') { ctx.save(); ctx.translate(x, base - 14 * k); ctx.scale(k, k); ell(0, 0, 32, 20, '#3a2420', 3, '#1a0a08'); ctx.restore(); return; }
@@ -1542,7 +1573,11 @@ function CL() {
     juicer: { x: lx(COL(6)), y: r1 + 14 }, spr: { x: lx(80), y: 282 }, cherry: { x: lx(186), y: 292 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 }, sides: [{ x: lx(58), y: 178 }, { x: lx(156), y: 178 }] };
 }
 // the spot on the oven rack where each item sits (its base, centred in the oven window)
-const ovenSlotPos = (L, i, n) => (P && P.g ? cookerSlot(L, i, n) : { x: L.oven.x + (n === 3 ? (i - 1) * 44 : (i - 0.5) * 58), y: L.oven.y + 64 });
+function ovenSlotPos(L, i, n) {
+  if (P.g) return cookerSlot(L, i, n);
+  const width = n === 3 ? 42 : 58;
+  return { x: L.oven.x + (i - (n - 1) / 2) * width, y: L.oven.y + 64, width, k: ovenK(n) };
+}
 const ovenK = n => (n === 3 ? 0.44 : 0.5);
 const decorCount = () => ['bunting', 'plants', 'lights', 'wallpaper'].filter(k => save.up[k]).length;
 const has = id => FREE() || P.sp.have.includes(id) || (id === 'juice' && !!P.g && P.sp.have.includes('drink'));
@@ -1667,8 +1702,8 @@ function tapBowl() {
     P.trays[i] = kind === 'cookie' ? { k: 'dough' } : { k: 'batter', fill: 2 }; P.sel = i;
     b.serv--; if (b.serv === 0) { b.add = {}; b.whisk = 0; b.kind = null; }
     stS('bowl').kick(-4); stS('tray' + i).kick(4); sfx.plop(); buzz(6);
-    if (kind === 'cookie') P.flyers.push({ kind: 'item', draw: (x, y) => drawDough(x, y, 0.5), x0: L.bowl.x, y0: L.bowl.y - 20, x1: pl.x, y1: pl.y - 8, t: 0, dur: 0.28 });
-    else P.flyers.push({ kind: 'pourline', x0: L.bowl.x - 30, y0: L.bowl.y - 10, x1: pl.x, y1: pl.y - 12, col: '#ffe1a0', t: 0, dur: 0.28 });
+    if (kind === 'cookie') P.flyers.push({ preparing: P.trays[i], kind: 'item', draw: (x, y, e) => drawDough(x, y, lerp(0.5, trayFoodScale(L), e)), x0: L.bowl.x, y0: L.bowl.y - 20, x1: pl.x, y1: pl.y + TRAY_BASE - 14 * trayFoodScale(L), t: 0, dur: 0.28 });
+    else P.flyers.push({ preparing: P.trays[i], kind: 'pourline', x0: L.bowl.x - 30, y0: L.bowl.y - 10, x1: pl.x, y1: pl.y - 12, col: '#ffe1a0', t: 0, dur: 0.28 });
     return;
   }
   if (bowlFull() && !Object.values(b.add).includes('fly')) {
@@ -1687,39 +1722,128 @@ function emptyBowl() {
   P.flyers.push({ kind: 'item', draw: (x, y) => drawDough(x, y, 0.45), x0: L.bowl.x, y0: L.bowl.y - 20, x1: L.trash.x, y1: L.trash.y - 20, t: 0, dur: 0.45, done: () => { stS('trash').kick(4); sfx.trash(); } });
   stS('bowl').kick(-3); return true;
 }
-function bakeTray(i) {
-  const e = P.oven.findIndex(o => !o); if (e < 0) { wiggle('oven'); return false; }
-  const p = P.trays[i], L = CL(), n = P.oven.length, sp = ovenSlotPos(L, e, n), pl = L.trays[i], what = p.k === 'dough' ? 'cookie' : 'cup';
-  P.trays[i] = null; if (P.sel === i) P.sel = -1; P.oven[e] = { what, st: 'fly', t: 0 };
-  P.flyers.push({ kind: 'item', draw: (x, y) => drawTrayFood(what === 'cookie' ? { k: 'dough' } : { k: 'batter', fill: 2 }, x, y, ovenK(n)), x0: pl.x, y0: pl.y + 2, x1: sp.x, y1: sp.y, t: 0, dur: 0.3,
-    done: () => { if (P.oven[e]) { P.oven[e].st = 'bake'; P.oven[e].t = 0; } stS('oven').kick(3); sfx.oven(); } });
-  sfx.whoosh(); return true;
+// The moving portion and the food resting in the cooker use the same anchor.
+const plateScale = L => P.g ? 0.72 * L.KS * L.TK : trayFoodScale(L);
+const canLoadTray = p => p && !p.arriving && (P.g
+  ? P.g.mode === 'whole' && p.k === 'g' && p.choice && !p.cooked
+  : readyToBake(p));
+
+const trayPortion = p => P.g ? { what: 'g', item: p } : { what: p.k === 'dough' ? 'cookie' : 'cup' };
+function cookerPreview(slot) {
+  const sp = ovenSlotPos(CL(), slot, P.oven.length);
+  return { x: sp.x, y: sp.y - 6, k: sp.k * 1.08 };
 }
-function tapOven() {
-  if (P.g) { tapCookerG(); return; }
-  const L = CL(), n = P.oven.length;
-  const d = P.oven.findIndex(o => o && o.st === 'done');
-  if (d >= 0) {
-    let ti = freeTray();
-    if (ti < 0) { // every tray is busy: swap a waiting raw tray into the oven as the baked one comes out
-      const sw = P.trays.findIndex(q => readyToBake(q) && !q.arriving);
-      if (sw < 0) { wiggle('oven'); P.trays.forEach((_, k) => stS('tray' + k).kick(-3)); return; }
-      const raw = P.trays[sw]; P.trays[sw] = null; ti = sw;
-      const out = P.oven[d]; P.oven[d] = { what: raw.k === 'dough' ? 'cookie' : 'cup', st: 'bake', t: 0 }; sfx.oven();
-      const sp = ovenSlotPos(L, d, n), pl = L.trays[ti], food = out.what === 'cookie' ? { k: 'cookie' } : { k: 'cup', frost: null, tiers: 0, spr: false, cherry: false };
-      P.sel = ti; P.trays[ti] = { ...food, arriving: true };
-      P.flyers.push({ kind: 'item', draw: (x, y) => drawTrayFood(food, x, y, lerp(ovenK(n), trayFoodScale(L), clamp((x - sp.x) / ((pl.x - sp.x) || 1), 0, 1))), x0: sp.x, y0: sp.y, x1: pl.x, y1: pl.y + 2, t: 0, dur: 0.32, done: () => { if (P.trays[ti]) P.trays[ti].arriving = false; stS('tray' + ti).kick(4); sfx.plop(); } });
-      stS('oven').kick(2); sfx.whoosh(); return;
+
+function loadCooker(slot, portion, from, scale, swap = false) {
+  const sp = ovenSlotPos(CL(), slot, P.oven.length);
+  const o = { ...portion, st: 'fly', t: 0 };
+  P.oven[slot] = o;
+  P.flyers.push({ kind: 'item', x0: from.x, y0: from.y, x1: sp.x, y1: sp.y,
+    t: 0, dur: 0.3, lift: swap ? -24 : undefined,
+    draw: (x, y, e) => drawPortion(o, x, y, lerp(scale, sp.k, e), e),
+    done: () => {
+      if (P.oven[slot] !== o) return;
+      o.st = 'bake';
+      stS('oven').kick(3);
+      if (o.what === 'fill') sfx.sizzle();
+      else if (o.what === 'base') sfx.plop();
+      else sfx.oven();
     }
-    const o = P.oven[d], sp = ovenSlotPos(L, d, n), pl = L.trays[ti]; P.oven[d] = null;
-    const food = o.what === 'cookie' ? { k: 'cookie' } : { k: 'cup', frost: null, tiers: 0, spr: false, cherry: false };
-    P.sel = ti; P.trays[ti] = { ...food, arriving: true };
-    P.flyers.push({ kind: 'item', draw: (x, y) => drawTrayFood(food, x, y, lerp(ovenK(n), trayFoodScale(L), clamp((x - sp.x) / ((pl.x - sp.x) || 1), 0, 1))), x0: sp.x, y0: sp.y, x1: pl.x, y1: pl.y + 2, t: 0, dur: 0.32, done: () => { if (P.trays[ti]) P.trays[ti].arriving = false; stS('tray' + ti).kick(4); sfx.plop(); } });
-    stS('oven').kick(2); sfx.whoosh(); return;
+  });
+  sfx.whoosh();
+}
+
+function bakeTray(i, slot = P.oven.findIndex(o => !o), drop = null, swap = false) {
+  const p = P.trays[i];
+  if (!canLoadTray(p)) return false;
+  if (slot < 0 || P.oven[slot]) { wiggle('oven'); return false; }
+  const L = CL(), pl = L.trays[i];
+  const portion = trayPortion(p);
+  // A quick second tap can send dough to the oven before the bowl animation ends.
+  P.flyers = P.flyers.filter(f => f.preparing !== p);
+  P.trays[i] = null;
+  if (P.sel === i) P.sel = -1;
+  const from = drop ?? { x: pl.x, y: pl.y + TRAY_BASE };
+  loadCooker(slot, portion, from, drop?.k ?? plateScale(L), swap);
+  return true;
+}
+
+function collectCooked(slot) {
+  const o = P.oven[slot], L = CL(), sp = ovenSlotPos(L, slot, P.oven.length);
+  let i = -1;
+  if (o.what === 'fill' && !(P.sel >= 0 && !P.trays[P.sel])) {
+    i = trayTarget(p => p?.k === 'g' && !p.choice && !p.arriving);
   }
+  if (i < 0) i = freeTray();
+  if (i < 0) i = trayTarget(canLoadTray);
+  if (i < 0) { wiggle('oven'); P.trays.forEach((_, j) => stS('tray' + j).kick(-3)); return; }
+
+  const previous = P.trays[i], swap = !!canLoadTray(previous), pl = L.trays[i];
+  P.oven[slot] = null;
+  if (swap) bakeTray(i, slot, null, true);
+  let food;
+  if (o.what === 'cup') food = { k: 'cup', frost: null, tiers: 0, spr: false, cherry: false };
+  else if (o.what === 'cookie') food = { k: 'cookie' };
+  else if (o.what === 'g') food = { ...o.item, cooked: true };
+  else food = { k: 'g', choice: o.id || null, tops: [], cooked: true };
+  const plate = { ...food, arriving: true };
+  P.sel = i; P.trays[i] = plate;
+  P.flyers.push({ kind: 'item', x0: sp.x, y0: sp.y, x1: pl.x, y1: pl.y + TRAY_BASE,
+    t: 0, dur: 0.32, lift: swap ? 54 : undefined,
+    draw: (x, y, e) => {
+      const k = lerp(sp.k, plateScale(L), e);
+      if (o.what === 'fill' || o.what === 'base') {
+        // Keep the bun or shell on its plate. Only the filling leaves the grill.
+        const settle = clamp((e - 0.78) / 0.22, 0, 1);
+        const alpha = ctx.globalAlpha;
+        if (previous) {
+          ctx.globalAlpha = alpha * (1 - settle);
+          drawTrayFood(previous, pl.x, pl.y + TRAY_BASE, plateScale(L));
+        }
+        ctx.globalAlpha = alpha * (1 - settle);
+        drawPortion(o, x, y - e * 24, k, 1);
+        ctx.globalAlpha = alpha * settle;
+        drawTrayFood(food, pl.x, pl.y + TRAY_BASE, plateScale(L));
+        ctx.globalAlpha = alpha;
+      } else if (o.what === 'cookie') drawCookie(x, y - lerp(31, 17, e) * k, k);
+      else drawTrayFood(food, x, y, k);
+    },
+    done: () => {
+      if (P.trays[i] !== plate) return;
+      plate.arriving = false; stS('tray' + i).kick(4); sfx.plop();
+    }
+  });
+  stS('oven').kick(2); if (!swap) sfx.whoosh();
+}
+
+function dropSlot(point) {
+  const L = CL();
+  if (!inBox(point, L.oven.x, L.oven.y, 192 * L.KX, 224)) return -1;
+  const i = hitCookerSlot(point);
+  return i >= 0 && !P.oven[i] ? i : P.oven.findIndex(o => !o);
+}
+function hitCookerSlot(point) {
+  const L = CL(), n = P.oven.length;
+  for (let i = 0; i < n; i++) {
+    const sp = ovenSlotPos(L, i, n);
+    if (Math.abs(point.x - sp.x) <= sp.width / 2 && point.y >= sp.y - 68 && point.y <= sp.y + 18) return i;
+  }
+  return -1;
+}
+function tapOven(slot = -1) {
+  if (slot >= 0 && P.oven[slot]) {
+    const o = P.oven[slot];
+    if (o.st === 'done') collectCooked(slot);
+    else if (o.st === 'burnt') discardBurnt(slot);
+    else stS('oven').kick(-2);
+    return;
+  }
+  if (slot >= 0 && canLoadTray(P.trays[P.sel])) { bakeTray(P.sel, slot); return; }
+  const d = P.oven.findIndex(o => o?.st === 'done');
+  if (d >= 0) { collectCooked(d); return; }
   if (discardBurnt()) return;
-  // nothing to take out: put the next ready tray in
-  const r = trayTarget(p => readyToBake(p)); if (r >= 0) { bakeTray(r); return; }
+  const i = trayTarget(canLoadTray);
+  if (i >= 0) { bakeTray(i, slot >= 0 ? slot : undefined); return; }
   wiggle('oven');
 }
 function updateCooking(dt) {
@@ -1798,20 +1922,18 @@ function tapShelf() {
   const L = CL(); P.shelf = null; serveTo(r, L.shelf.x, L.shelf.y - 20, (x, y) => drawGlass(x, y, 1, 0.75), { t: 'juice' });
 }
 // The cooker prioritizes ready food. The bin must only take the burnt slot.
-function discardBurnt() {
-  const i = P.oven.findIndex(o => o && o.st === 'burnt');
+function discardBurnt(i = P.oven.findIndex(o => o?.st === 'burnt')) {
   if (i < 0) return false;
   const L = CL(), n = P.oven.length, sp = ovenSlotPos(L, i, n), o = P.oven[i];
   P.oven[i] = null;
-  const draw = P.g ? (x, y) => circ(x, y, 14, '#3a2420', 2, '#1a0a08')
-    : (x, y) => drawOvenFood(o.what, 'burnt', x, y, ovenK(n));
+  const draw = (x, y) => drawPortion(o, x, y, sp.k, 1);
   P.flyers.push({ kind: 'item', draw, x0: sp.x, y0: sp.y, x1: L.trash.x, y1: L.trash.y - 20,
     t: 0, dur: 0.45, done: () => { stS('trash').kick(4); sfx.trash(); } });
   return true;
 }
 function tapTrash() {
   if (discardBurnt()) return;
-  if (P.sel >= 0 && P.trays[P.sel]) { discardTray(P.sel); return; }
+  if (P.sel >= 0 && P.trays[P.sel]) { if (!P.trays[P.sel].arriving) discardTray(P.sel); return; }
   const st = staleTrayG(); if (st >= 0) { discardTray(st); return; }
   if (bowlStuck() && emptyBowl()) return;
   wiggle('trash', false); sfx.tap();
@@ -1939,6 +2061,7 @@ function freeSuggest() {
 
 /* ---------- dragging: serve by dropping on a customer, throw out by dropping on the bin ---------- */
 function dragItem(d) {
+  if (d.src === 'ingredient') return { t: 'raw' };
   if (d.src === 'tray') { const q = P.trays[d.i]; return q && !q.arriving ? trayItem(q) : null; }
   if (d.src === 'juicer') return P.juicer.fill >= 1 ? { t: 'juice' } : null;
   if (d.src === 'shelf') return P.shelf ? { t: 'juice' } : null;
@@ -2194,10 +2317,11 @@ function CLG() {
     oranges: { x: lx(COL(6)), y: r1 + 14 }, juicer: { x: lx(COL(6)), y: r1 + 14 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 }, sides: [{ x: lx(72), y: 288 }, { x: lx(178), y: 288 }] };
 }
 function cookerSlot(L, i, n) {
-  const g = P.g, o = L.oven;
-  if (g.cooker === 'oven') return { x: o.x + (n === 3 ? (i - 1) * 44 : (i - 0.5) * 56), y: o.y + 40 };
-  if (g.cooker === 'grill') return { x: o.x + (n === 3 ? (i - 1) * 52 : (i - 0.5) * 68), y: o.y - 34 };
-  return { x: o.x + (n === 3 ? (i - 1) * 60 : (i - 0.5) * 78), y: o.y - 58 }; // pots on the stove
+  const oven = P.g.cooker === 'oven', grill = P.g.cooker === 'grill';
+  const width = oven ? (n === 3 ? 42 : 56) : grill ? (n === 3 ? 52 : 68) : (n === 3 ? 60 : 78);
+  const k = oven ? (n === 3 ? 0.36 : 0.46) : grill ? (n === 3 ? 0.47 : 0.55) : (n === 3 ? 0.85 : 1);
+  return { x: L.oven.x + (i - (n - 1) / 2) * width,
+    y: L.oven.y + (oven ? 59 - 22 * k : grill ? -41 : -58), width, k };
 }
 
 /* ---------- the shop's own rules ---------- */
@@ -2208,9 +2332,8 @@ function tapBaseG() {
   const g = P.g, L = CLG();
   if (g.mode === 'base') { // pasta: into a pot
     const e = P.oven.findIndex(o => !o); if (e < 0) { wiggle('gbase'); stS('oven').kick(-3); return; }
-    P.oven[e] = { what: 'base', st: 'fly', t: 0 }; const sp = cookerSlot(L, e, P.oven.length);
-    P.flyers.push({ kind: 'item', draw: (x, y) => drawGIcon('base', x, y, 0.5), x0: L.base.x, y0: L.base.y - 20, x1: sp.x, y1: sp.y - 10, t: 0, dur: 0.3, done: () => { if (P.oven[e]) { P.oven[e].st = 'bake'; P.oven[e].t = 0; } stS('oven').kick(3); sfx.plop(); } });
-    stS('gbase').kick(-5); sfx.whoosh(); return;
+    loadCooker(e, { what: 'base' }, { x: L.base.x, y: L.base.y - 22 }, L.KS);
+    stS('gbase').kick(-5); return;
   }
   const i = trayTarget(p => !p); if (i < 0) { wiggle('gbase'); P.trays.forEach((_, k) => stS('tray' + k).kick(-3)); return; }
   P.trays[i] = { k: 'g', choice: null, tops: [], cooked: g.mode !== 'whole' }; P.sel = i;
@@ -2221,9 +2344,8 @@ function tapChoiceG(ci) {
   if (!has(ch.id)) { wiggle('gch' + ci, false); sfx.tap(); return; }
   if (g.mode === 'fill') { // taco: the filling cooks on the grill first
     const e = P.oven.findIndex(o => !o); if (e < 0) { wiggle('gch' + ci); stS('oven').kick(-3); return; }
-    P.oven[e] = { what: 'fill', id: ch.id, st: 'fly', t: 0 }; const sp = cookerSlot(L, e, P.oven.length);
-    P.flyers.push({ kind: 'item', draw: (x, y) => drawFillPile(ch.id, x, y, 0.6, false), x0: L.choice[ci].x, y0: L.choice[ci].y - 10, x1: sp.x, y1: sp.y, t: 0, dur: 0.3, done: () => { if (P.oven[e]) { P.oven[e].st = 'bake'; P.oven[e].t = 0; } stS('oven').kick(3); sfx.burn(); } });
-    stS('gch' + ci).kick(-5); sfx.whoosh(); return;
+    loadCooker(e, { what: 'fill', id: ch.id }, { x: L.choice[ci].x, y: L.choice[ci].y + 4 }, 0.68 * L.KS);
+    stS('gch' + ci).kick(-5); return;
   }
   const i = trayTarget(p => p && p.k === 'g' && !p.arriving && !p.choice && !(g.mode === 'whole' && p.cooked));
   if (i < 0) { wiggle('gch' + ci); return; }
@@ -2247,40 +2369,14 @@ function tapTopG(ti) {
   stS('gtop' + ti).kick(-5); stS('tray' + i).kick(3); sfx.sprinkle(); buzz(8);
   P.flyers.push({ kind: 'item', draw: (x, y) => topBit(tp.id, x, y, 7, false), x0: L.tops[ti].x, y0: L.tops[ti].y - 10, x1: pl.x, y1: pl.y - 14, t: 0, dur: 0.25 });
 }
-function bakeTrayG(i) {
-  const e = P.oven.findIndex(o => !o); if (e < 0) { wiggle('oven'); return false; }
-  const L = CLG(), p = P.trays[i], sp = cookerSlot(L, e, P.oven.length), pl = L.trays[i];
-  P.trays[i] = null; if (P.sel === i) P.sel = -1; P.oven[e] = { what: 'g', item: p, st: 'fly', t: 0 };
-  P.flyers.push({ kind: 'item', draw: (x, y) => drawPizza(p, x, y, 0.5), x0: pl.x, y0: pl.y, x1: sp.x, y1: sp.y, t: 0, dur: 0.3, done: () => { if (P.oven[e]) { P.oven[e].st = 'bake'; P.oven[e].t = 0; } stS('oven').kick(3); sfx.oven(); } });
-  sfx.whoosh(); return true;
-}
-function tapCookerG() {
-  const g = P.g, L = CLG(), n = P.oven.length;
-  const d = P.oven.findIndex(o => o && o.st === 'done');
-  if (d >= 0) {
-    const o = P.oven[d], sp = cookerSlot(L, d, n);
-    let ti = -1, food = null;
-    if (o.what === 'g') { ti = freeTray(); if (ti < 0) { const sw = P.trays.findIndex(q => q && q.k === 'g' && q.choice && !q.cooked && !q.arriving); if (sw >= 0) { const raw = P.trays[sw]; P.trays[sw] = null; P.oven[d] = { what: 'g', item: raw, st: 'bake', t: 0 }; ti = sw; food = { ...o.item, cooked: true }; sfx.oven(); } } else { P.oven[d] = null; food = { ...o.item, cooked: true }; } }
-    else if (o.what === 'fill') { ti = P.sel >= 0 && !P.trays[P.sel] ? -1 : trayTarget(p => p && p.k === 'g' && !p.choice && !p.arriving); if (ti >= 0) { P.oven[d] = null; P.sel = ti; const p = P.trays[ti]; p.choice = o.id; const pl = L.trays[ti]; P.flyers.push({ kind: 'item', draw: (x, y) => drawFillPile(o.id, x, y, 0.6, true), x0: sp.x, y0: sp.y, x1: pl.x, y1: pl.y - 20, t: 0, dur: 0.3, done: () => { stS('tray' + ti).kick(4); sfx.plop(); } }); stS('oven').kick(2); sfx.whoosh(); return; }
-      ti = freeTray(); if (ti >= 0) { P.oven[d] = null; food = { k: 'g', choice: o.id, tops: [], cooked: true }; } }
-    else if (o.what === 'base') { ti = freeTray(); if (ti >= 0) { P.oven[d] = null; food = { k: 'g', choice: null, tops: [], cooked: true }; } }
-    if (ti < 0 || !food) { wiggle('oven'); P.trays.forEach((_, k) => stS('tray' + k).kick(-3)); return; }
-    const pl = L.trays[ti], f2 = { ...food }; P.sel = ti; P.trays[ti] = { ...food, arriving: true };
-    P.flyers.push({ kind: 'item', draw: (x, y) => g.draw(f2, x, y, 0.72 * L.KS * L.TK), x0: sp.x, y0: sp.y, x1: pl.x, y1: pl.y + 2, t: 0, dur: 0.32, done: () => { if (P.trays[ti]) P.trays[ti].arriving = false; stS('tray' + ti).kick(4); sfx.plop(); } });
-    stS('oven').kick(2); sfx.whoosh(); return;
-  }
-  if (discardBurnt()) return;
-  if (g.mode === 'whole') { const r = trayTarget(p => p && p.k === 'g' && p.choice && !p.cooked && !p.arriving); if (r >= 0) { bakeTrayG(r); return; } }
-  wiggle('oven');
-}
 function tapTrayG(i) {
   const g = P.g, p = P.trays[i], L = CLG(), pl = L.trays[i];
-  if (!p) { if (P.oven.some(o => o && o.st === 'done')) { P.sel = i; tapCookerG(); return; } P.sel = P.sel === i ? -1 : i; stS('tray' + i).kick(3); sfx.tap(i + 2); return; }
+  if (!p) { if (P.oven.some(o => o && o.st === 'done')) { P.sel = i; tapOven(); return; } P.sel = P.sel === i ? -1 : i; stS('tray' + i).kick(3); sfx.tap(i + 2); return; }
   if (p.arriving) return;
   if (FREE() && P.sel !== i) {
     P.sel = i; stS('tray' + i).kick(3); sfx.tap(i + 2); return;
   }
-  if (g.mode === 'whole' && p.choice && !p.cooked) { bakeTrayG(i); return; }
+  if (g.mode === 'whole' && p.choice && !p.cooked) { bakeTray(i); return; }
   if (gDone(p)) { const it = trayItem(p), r = findCustomer(it); if (r) { const dr = trayDraw(p); P.trays[i] = null; if (P.sel === i) P.sel = -1; serveTo(r, pl.x, pl.y - 28, dr, it); return; } }
   P.sel = P.sel === i ? -1 : i; stS('tray' + i).kick(3); sfx.tap(i + 2);
 }
@@ -2470,19 +2566,10 @@ function drawStationsG(L, dim) {
       ctx.restore();
     }
     if (!o || o.st === 'fly') return;
-    if (o.what === 'g') {
-      const it = { ...o.item, cooked: o.st !== 'bake' || o.t / P.bakeTime > 0.6, burnt: o.st === 'burnt' };
-      const size = n === 3 ? 0.37 : 0.46;
-      const floor = L.oven.y + 59;
-      ell(sp.x, floor - 1, 51 * size, 4, 'rgba(70,24,12,.35)', 0);
-      drawPizza(it, sp.x, floor - 22 * size, size);
-    } else if (o.what === 'fill' && o.st === 'burnt') {
-      ell(sp.x, sp.y - 3, 20, 8, '#4e3429', 3, '#321e18');
-      for (let dx = -9; dx <= 9; dx += 9) line(sp.x + dx - 2, sp.y - 6, sp.x + dx + 2, sp.y, 2, '#201511');
-    } else if (o.what === 'fill') drawFillPile(o.id, sp.x, sp.y, n === 3 ? 0.47 : 0.55, o.st !== 'bake' || o.t / P.bakeTime > 0.5);
-    else if (o.what === 'base') { ctx.save(); ctx.strokeStyle = o.st === 'burnt' ? '#8a6a30' : '#f2cf6a'; ctx.lineWidth = 2.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(sp.x - 12 + k * 8, sp.y - 11, 10, 3, k, 0, TAU); ctx.stroke(); } ctx.restore(); }
+    if (o.what === 'g') ell(sp.x, L.oven.y + 58, 51 * sp.k, 4, 'rgba(70,24,12,.35)', 0);
+    drawPortion(o, sp.x, sp.y, sp.k, 1);
     if (o.st === 'bake' && g.cooker !== 'oven') cookingDetails(sp, g.cooker === 'pot', o.t + i * 0.2);
-    drawCookTimer(o, sp.x, sp.y - (g.cooker === 'oven' ? 44 : 40));
+    drawCookTimer(o, sp.x, sp.y - (g.cooker === 'oven' ? 50 : 40));
   });
   counterItem(L.base, L.KS, stS('gbase').v, 0.94, 32, 45, () => drawGIcon('base', 0, 0, 1));
   g.choices.forEach((ch, i) => {
@@ -2513,7 +2600,7 @@ function targetsG() {
   g.tops.forEach((_, ti) => add('gtop' + ti, L.tops[ti], 90, ti < 2 ? 104 : 110, () => tapTopG(ti), ti < 2 ? -2 : 0));
   add('juicer', L.juicer, 100, 112, tapJuicer, -16);
   if (P.cs && P.cs.length) P.cs.forEach((c, k) => add('side' + k, L.sides[k], 100, 104, () => tapSide(k), -4));
-  add('oven', L.oven, 192, 224, tapCookerG);
+  add('oven', L.oven, 192, 224, tapOven);
   if (save.up.drinkSlot) add('shelf', L.shelf, 92, 110, tapShelf, -4);
   add('trash', L.trash, 92, 112, tapTrash, 0);
   return t;
@@ -3967,8 +4054,7 @@ screens.play = {
       if (i === 0) line(L.oven.x - 62, sp.y + 3, L.oven.x + 62, sp.y + 3, 3, 'rgba(255,255,255,.22)');
       ell(sp.x, sp.y + 1, 22, 5, 'rgba(0,0,0,.28)', 0);
       if (!o || o.st === 'fly') return;
-      const state = o.st === 'bake' ? (o.t / P.bakeTime < 0.5 ? 'raw' : 'half') : o.st === 'done' ? 'baked' : 'burnt';
-      drawOvenFood(o.what, state, sp.x, sp.y, ovenK(n));
+      drawPortion(o, sp.x, sp.y, sp.k, 1);
       drawCookTimer(o, sp.x, sp.y - 53);
     });
     for (const id of ING) {
@@ -3987,7 +4073,8 @@ screens.play = {
     P.trays.forEach((p, i) => {
       const pl = L.trays[i], k = stS('tray' + i).v, dragging = P.drag && P.drag.i === i;
       if (P.sel === i) selMark(pl.x, pl.y, k * L.KS * L.TK); blit(trayGlowSprite(P.sel === i), pl.x, pl.y, 140, 70, k * L.KS * L.TK);
-      if (p && !p.arriving && !dragging) drawTrayFood(p, pl.x, pl.y + TRAY_BASE, trayFoodScale(L) * Math.min(1.04, k));
+      const preparing = p?.k === 'dough' && P.flyers.some(f => f.preparing === p);
+      if (p && !p.arriving && !dragging && !preparing) drawTrayFood(p, pl.x, pl.y + TRAY_BASE, trayFoodScale(L) * Math.min(1.04, k));
       if (P.hintT > 0 && !dragging) drawTrayHint(p, pl, L);
     });
     }
@@ -4012,10 +4099,27 @@ screens.play = {
         // light up the bin and every customer who wants this
         const L = CL(), ob = overBin(P.drag), pul = S().reduceMotion ? 0 : Math.sin(T * 8) * 3;
         ctx.save(); ctx.setLineDash([12, 9]); ctx.lineDashOffset = -T * 40; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.arc(L.trash.x, L.trash.y, 58 + pul + (ob ? 8 : 0), 0, TAU); ctx.strokeStyle = ob ? '#ff6a5a' : 'rgba(255,106,90,.6)'; ctx.stroke();
-        for (const c of P.slots) if (c && c.state === 'wait' && findCustomerPeek(it, c)) { const over = dropCustomer(P.drag) === c; ctx.beginPath(); ctx.arc(c.x, c.y, c.r + 14 + pul + (over ? 8 : 0), 0, TAU); ctx.strokeStyle = over ? '#4fcf7a' : 'rgba(79,207,122,.7)'; ctx.stroke(); }
+        const cooking = P.drag.src === 'ingredient' || (P.drag.src === 'tray' && canLoadTray(P.trays[P.drag.i]));
+        const slot = cooking ? dropSlot(P.drag) : -1;
+        if (cooking) {
+          ctx.strokeStyle = P.oven.every(Boolean) ? '#ff725b' : '#47c886';
+          rr(L.oven.x - 96 * L.KX, L.oven.y - 112, 192 * L.KX, 224, 22); ctx.stroke();
+          if (slot >= 0) {
+            const sp = ovenSlotPos(L, slot, P.oven.length);
+            ell(sp.x, sp.y - 6, sp.width * 0.42, 7, 'rgba(85,255,173,.22)', 2, '#79efb6');
+          }
+        }
+        if (P.drag.src !== 'ingredient') {
+          ctx.beginPath(); ctx.arc(L.trash.x, L.trash.y, 58 + pul + (ob ? 8 : 0), 0, TAU); ctx.strokeStyle = ob ? '#ff6a5a' : 'rgba(255,106,90,.6)'; ctx.stroke();
+        }
+        if (!cooking) for (const c of P.slots) if (c && c.state === 'wait' && findCustomerPeek(it, c)) { const over = dropCustomer(P.drag) === c; ctx.beginPath(); ctx.arc(c.x, c.y, c.r + 14 + pul + (over ? 8 : 0), 0, TAU); ctx.strokeStyle = over ? '#4fcf7a' : 'rgba(79,207,122,.7)'; ctx.stroke(); }
         ctx.restore();
-        if (P.drag.src === 'tray') drawTrayFood(P.trays[P.drag.i], P.drag.x, P.drag.y + 34, 0.78); else drawGlass(P.drag.x, P.drag.y, 1, 0.8);
+        if (slot >= 0) {
+          const preview = cookerPreview(slot);
+          const portion = P.drag.portion ?? trayPortion(P.trays[P.drag.i]);
+          drawPortion({ ...portion, st: 'fly' }, preview.x, preview.y, preview.k, 0);
+        } else if (P.drag.src === 'ingredient') drawPortion({ ...P.drag.portion, st: 'fly' }, P.drag.x, P.drag.y, 0.78, 0);
+        else if (P.drag.src === 'tray') drawTrayFood(P.trays[P.drag.i], P.drag.x, P.drag.y + 34, 0.78); else drawGlass(P.drag.x, P.drag.y, 1, 0.8);
       }
     }
     for (const f of P.flyers) {
@@ -4023,7 +4127,7 @@ screens.play = {
       if (f.kind === 'pourline') { ctx.globalAlpha = 1 - f.t / f.dur; ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.quadraticCurveTo((f.x0 + f.x1) / 2, Math.min(f.y0, f.y1) - 30, f.x1, f.y1); ctx.lineWidth = 12; ctx.strokeStyle = f.col; ctx.lineCap = 'round'; ctx.stroke(); ctx.globalAlpha = 1; continue; }
       const t = Math.min(1, f.t / f.dur), still = S().reduceMotion;
       const e = still ? 1 : t * t * (3 - 2 * t);
-      const lift = Math.min(68, Math.hypot(f.x1 - f.x0, f.y1 - f.y0) * 0.24);
+      const lift = f.lift ?? Math.min(68, Math.hypot(f.x1 - f.x0, f.y1 - f.y0) * 0.24);
       const x = lerp(f.x0, f.x1, e), y = lerp(f.y0, f.y1, e) - 4 * e * (1 - e) * lift;
       ctx.save();
       if (still) ctx.globalAlpha *= t;
@@ -4031,7 +4135,7 @@ screens.play = {
         const k = 1 - 0.32 * e;
         ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y);
       }
-      if (f.kind === 'coin') coinIcon(x, y, 13); else f.draw(x, y);
+      if (f.kind === 'coin') coinIcon(x, y, 13); else f.draw(x, y, e);
       ctx.restore();
     }
     drawParts();
@@ -4064,9 +4168,17 @@ screens.play = {
     P.orderFocus = null;
     for (const t of this.targets()) if (inBox(s, t.x, t.y, t.w, t.h)) {
       if (t.id.startsWith('tray')) { const i = +t.id[4], q = P.trays[i]; if (q && !q.arriving) { p.data.drag = { src: 'tray', i }; return true; } }
+      if (t.id === 'gbase' && P.g.mode === 'base') {
+        p.data.drag = { src: 'ingredient', portion: { what: 'base' }, tap: t.tap }; return true;
+      }
+      if (t.id.startsWith('gch') && P.g.mode === 'fill') {
+        const id = P.g.choices[Number(t.id.slice(3))].id;
+        if (has(id)) { p.data.drag = { src: 'ingredient', portion: { what: 'fill', id }, tap: t.tap }; return true; }
+      }
       if (t.id === 'juicer' && P.juicer.fill >= 1) { p.data.drag = { src: 'juicer' }; return true; }
       if (t.id === 'shelf' && P.shelf) { p.data.drag = { src: 'shelf' }; return true; }
-      t.tap(); return true;
+      if (t.id === 'oven') tapOven(hitCookerSlot(s)); else t.tap();
+      return true;
     }
     for (const c of waiting()) {
       const b = bubbleLayout(c);
@@ -4086,15 +4198,29 @@ screens.play = {
   },
   move(p) {
     if (!P || !p.data.drag || P.intro || P.paused || P.result) return;
-    if (!P.drag && p.moved > 14) { P.drag = { ...p.data.drag, x: p.s.x, y: p.s.y }; sfx.tap(3); }
+    if (P.drag && P.drag.owner !== p.id) return;
+    if (!P.drag && p.moved > 14) { P.drag = { owner: p.id, ...p.data.drag, x: p.s.x, y: p.s.y }; sfx.tap(3); }
     if (P.drag) { P.drag.x = p.s.x; P.drag.y = p.s.y; }
   },
   up(p) {
     if (!P || !p.data.drag) return;
     const d = p.data.drag;
-    if (!P.drag) { if (d.src === 'tray') tapTray(d.i); else if (d.src === 'juicer') tapJuicer(); else tapShelf(); return; }
+    if (!P.drag || (P.drag.owner != null && P.drag.owner !== p.id)) {
+      if (d.src === 'ingredient') d.tap();
+      else if (d.src === 'tray') tapTray(d.i); else if (d.src === 'juicer') tapJuicer(); else tapShelf(); return; }
     const L = CL(), s = p.s; P.drag = null;
     const item = dragItem(d); if (!item) return;
+    if (d.src === 'ingredient' || (d.src === 'tray' && canLoadTray(P.trays[d.i]))) {
+      const slot = dropSlot(s);
+      if (slot >= 0) {
+        const preview = cookerPreview(slot);
+        if (d.src === 'ingredient') loadCooker(slot, d.portion, preview, preview.k);
+        else bakeTray(d.i, slot, preview);
+        return;
+      }
+      if (inBox(s, L.oven.x, L.oven.y, 192 * L.KX, 224)) { wiggle('oven'); return; }
+      if (d.src === 'ingredient') return;
+    }
     // dropped on the bin: throw it out
     if (overBin(s)) { dropInBin(d); return; }
     // dropped on a customer: serve it if they want it

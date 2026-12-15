@@ -192,6 +192,9 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Anchored the ingredients, press and bowl to continuous boards in all five kitchens. Aligned the plate sheet and lower shelf for three, four and five plates.
   - Rebuilt burger stacks, separated cooking indicators, and moved decorations clear of the shelves.
   - Adjusted menu cards, map stars, shop prices, rank badges, sticker descriptions, Snack Time plates, guest accessories and online food tiles.
+- [x] **v0.37 Cooking and pickup** (Dec 15)
+  - Tap or drag prepared food to cook. The preview, landing and resting food share the same position and scale for each slot.
+  - Start cooking on arrival, collect the tapped portion and keep plates reserved during pickup across all five shops.
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)

@@ -130,6 +130,37 @@ function drawTrayFood(o, x, base, k = 0.8) {
     ctx.restore();
   } else drawCupcake({ ...o, state: 'baked' }, x, base - 40 * k, k);
 }
+// Use the same food for the last frame of loading and the first frame of cooking.
+function drawPortion(o, x, y, k, progress) {
+  const burnt = o.st === 'burnt', cooked = o.st === 'done' || (o.st === 'bake' && o.t > P.bakeTime * 0.55);
+  if (o.what === 'g') {
+    drawPizza({ ...o.item, cooked, burnt }, x, y, k);
+  } else if (o.what === 'fill') {
+    if (!burnt) drawFillPile(o.id, x, y, k, cooked);
+    else {
+      ell(x, y - 3, 42 * k, 17 * k, '#4e3429', 3, '#321e18');
+      for (let dx = -9; dx <= 9; dx += 9) line(x + dx - 2, y - 6, x + dx + 2, y, 2, '#201511');
+    }
+  } else if (o.what === 'base') {
+    // Loose strands fold down into the water. The box stays in the pantry.
+    ctx.save(); ctx.translate(x, y - 11); ctx.scale(k, k);
+    const fold = clamp((progress - 0.42) / 0.58, 0, 1);
+    for (let j = 0; j < 8; j++) {
+      const dx = (j - 3.5) * 4;
+      ctx.beginPath(); ctx.moveTo(dx, 3);
+      ctx.bezierCurveTo(dx - 12 * fold, 0, dx - 6 * fold, -6, dx + 4 * fold, -4);
+      ctx.quadraticCurveTo(dx + 10 * fold, -5, dx * (1.2 - 0.6 * fold), lerp(-31, 3, fold));
+      ctx.strokeStyle = burnt ? '#78511f' : j % 2 ? '#ffe391' : '#e6a431';
+      ctx.lineWidth = 2.7; ctx.lineCap = 'round'; ctx.stroke();
+    }
+    ctx.restore();
+  } else if (o.what === 'cookie' && o.st === 'fly') {
+    drawDough(x, y - lerp(14, 20, progress) * k, k * lerp(1, 0.96, progress));
+  } else {
+    const state = burnt ? 'burnt' : o.st === 'done' ? 'baked' : cooked ? 'half' : 'raw';
+    drawOvenFood(o.what, state, x, y, k);
+  }
+}
 function drawOvenFood(what, state, x, base, k) {
   if (what === 'cup') { drawCupcake({ state }, x, base - 40 * k, k); return; }
   if (state === 'burnt') { ctx.save(); ctx.translate(x, base - 14 * k); ctx.scale(k, k); ell(0, 0, 32, 20, '#3a2420', 3, '#1a0a08'); ctx.restore(); return; }

@@ -434,8 +434,7 @@ screens.play = {
       if (i === 0) line(L.oven.x - 62, sp.y + 3, L.oven.x + 62, sp.y + 3, 3, 'rgba(255,255,255,.22)');
       ell(sp.x, sp.y + 1, 22, 5, 'rgba(0,0,0,.28)', 0);
       if (!o || o.st === 'fly') return;
-      const state = o.st === 'bake' ? (o.t / P.bakeTime < 0.5 ? 'raw' : 'half') : o.st === 'done' ? 'baked' : 'burnt';
-      drawOvenFood(o.what, state, sp.x, sp.y, ovenK(n));
+      drawPortion(o, sp.x, sp.y, sp.k, 1);
       drawCookTimer(o, sp.x, sp.y - 53);
     });
     for (const id of ING) {
@@ -454,7 +453,8 @@ screens.play = {
     P.trays.forEach((p, i) => {
       const pl = L.trays[i], k = stS('tray' + i).v, dragging = P.drag && P.drag.i === i;
       if (P.sel === i) selMark(pl.x, pl.y, k * L.KS * L.TK); blit(trayGlowSprite(P.sel === i), pl.x, pl.y, 140, 70, k * L.KS * L.TK);
-      if (p && !p.arriving && !dragging) drawTrayFood(p, pl.x, pl.y + TRAY_BASE, trayFoodScale(L) * Math.min(1.04, k));
+      const preparing = p?.k === 'dough' && P.flyers.some(f => f.preparing === p);
+      if (p && !p.arriving && !dragging && !preparing) drawTrayFood(p, pl.x, pl.y + TRAY_BASE, trayFoodScale(L) * Math.min(1.04, k));
       if (P.hintT > 0 && !dragging) drawTrayHint(p, pl, L);
     });
     }
@@ -479,10 +479,27 @@ screens.play = {
         // light up the bin and every customer who wants this
         const L = CL(), ob = overBin(P.drag), pul = S().reduceMotion ? 0 : Math.sin(T * 8) * 3;
         ctx.save(); ctx.setLineDash([12, 9]); ctx.lineDashOffset = -T * 40; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.arc(L.trash.x, L.trash.y, 58 + pul + (ob ? 8 : 0), 0, TAU); ctx.strokeStyle = ob ? '#ff6a5a' : 'rgba(255,106,90,.6)'; ctx.stroke();
-        for (const c of P.slots) if (c && c.state === 'wait' && findCustomerPeek(it, c)) { const over = dropCustomer(P.drag) === c; ctx.beginPath(); ctx.arc(c.x, c.y, c.r + 14 + pul + (over ? 8 : 0), 0, TAU); ctx.strokeStyle = over ? '#4fcf7a' : 'rgba(79,207,122,.7)'; ctx.stroke(); }
+        const cooking = P.drag.src === 'ingredient' || (P.drag.src === 'tray' && canLoadTray(P.trays[P.drag.i]));
+        const slot = cooking ? dropSlot(P.drag) : -1;
+        if (cooking) {
+          ctx.strokeStyle = P.oven.every(Boolean) ? '#ff725b' : '#47c886';
+          rr(L.oven.x - 96 * L.KX, L.oven.y - 112, 192 * L.KX, 224, 22); ctx.stroke();
+          if (slot >= 0) {
+            const sp = ovenSlotPos(L, slot, P.oven.length);
+            ell(sp.x, sp.y - 6, sp.width * 0.42, 7, 'rgba(85,255,173,.22)', 2, '#79efb6');
+          }
+        }
+        if (P.drag.src !== 'ingredient') {
+          ctx.beginPath(); ctx.arc(L.trash.x, L.trash.y, 58 + pul + (ob ? 8 : 0), 0, TAU); ctx.strokeStyle = ob ? '#ff6a5a' : 'rgba(255,106,90,.6)'; ctx.stroke();
+        }
+        if (!cooking) for (const c of P.slots) if (c && c.state === 'wait' && findCustomerPeek(it, c)) { const over = dropCustomer(P.drag) === c; ctx.beginPath(); ctx.arc(c.x, c.y, c.r + 14 + pul + (over ? 8 : 0), 0, TAU); ctx.strokeStyle = over ? '#4fcf7a' : 'rgba(79,207,122,.7)'; ctx.stroke(); }
         ctx.restore();
-        if (P.drag.src === 'tray') drawTrayFood(P.trays[P.drag.i], P.drag.x, P.drag.y + 34, 0.78); else drawGlass(P.drag.x, P.drag.y, 1, 0.8);
+        if (slot >= 0) {
+          const preview = cookerPreview(slot);
+          const portion = P.drag.portion ?? trayPortion(P.trays[P.drag.i]);
+          drawPortion({ ...portion, st: 'fly' }, preview.x, preview.y, preview.k, 0);
+        } else if (P.drag.src === 'ingredient') drawPortion({ ...P.drag.portion, st: 'fly' }, P.drag.x, P.drag.y, 0.78, 0);
+        else if (P.drag.src === 'tray') drawTrayFood(P.trays[P.drag.i], P.drag.x, P.drag.y + 34, 0.78); else drawGlass(P.drag.x, P.drag.y, 1, 0.8);
       }
     }
     for (const f of P.flyers) {
@@ -490,7 +507,7 @@ screens.play = {
       if (f.kind === 'pourline') { ctx.globalAlpha = 1 - f.t / f.dur; ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.quadraticCurveTo((f.x0 + f.x1) / 2, Math.min(f.y0, f.y1) - 30, f.x1, f.y1); ctx.lineWidth = 12; ctx.strokeStyle = f.col; ctx.lineCap = 'round'; ctx.stroke(); ctx.globalAlpha = 1; continue; }
       const t = Math.min(1, f.t / f.dur), still = S().reduceMotion;
       const e = still ? 1 : t * t * (3 - 2 * t);
-      const lift = Math.min(68, Math.hypot(f.x1 - f.x0, f.y1 - f.y0) * 0.24);
+      const lift = f.lift ?? Math.min(68, Math.hypot(f.x1 - f.x0, f.y1 - f.y0) * 0.24);
       const x = lerp(f.x0, f.x1, e), y = lerp(f.y0, f.y1, e) - 4 * e * (1 - e) * lift;
       ctx.save();
       if (still) ctx.globalAlpha *= t;
@@ -498,7 +515,7 @@ screens.play = {
         const k = 1 - 0.32 * e;
         ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y);
       }
-      if (f.kind === 'coin') coinIcon(x, y, 13); else f.draw(x, y);
+      if (f.kind === 'coin') coinIcon(x, y, 13); else f.draw(x, y, e);
       ctx.restore();
     }
     drawParts();
@@ -531,9 +548,17 @@ screens.play = {
     P.orderFocus = null;
     for (const t of this.targets()) if (inBox(s, t.x, t.y, t.w, t.h)) {
       if (t.id.startsWith('tray')) { const i = +t.id[4], q = P.trays[i]; if (q && !q.arriving) { p.data.drag = { src: 'tray', i }; return true; } }
+      if (t.id === 'gbase' && P.g.mode === 'base') {
+        p.data.drag = { src: 'ingredient', portion: { what: 'base' }, tap: t.tap }; return true;
+      }
+      if (t.id.startsWith('gch') && P.g.mode === 'fill') {
+        const id = P.g.choices[Number(t.id.slice(3))].id;
+        if (has(id)) { p.data.drag = { src: 'ingredient', portion: { what: 'fill', id }, tap: t.tap }; return true; }
+      }
       if (t.id === 'juicer' && P.juicer.fill >= 1) { p.data.drag = { src: 'juicer' }; return true; }
       if (t.id === 'shelf' && P.shelf) { p.data.drag = { src: 'shelf' }; return true; }
-      t.tap(); return true;
+      if (t.id === 'oven') tapOven(hitCookerSlot(s)); else t.tap();
+      return true;
     }
     for (const c of waiting()) {
       const b = bubbleLayout(c);
@@ -553,15 +578,29 @@ screens.play = {
   },
   move(p) {
     if (!P || !p.data.drag || P.intro || P.paused || P.result) return;
-    if (!P.drag && p.moved > 14) { P.drag = { ...p.data.drag, x: p.s.x, y: p.s.y }; sfx.tap(3); }
+    if (P.drag && P.drag.owner !== p.id) return;
+    if (!P.drag && p.moved > 14) { P.drag = { owner: p.id, ...p.data.drag, x: p.s.x, y: p.s.y }; sfx.tap(3); }
     if (P.drag) { P.drag.x = p.s.x; P.drag.y = p.s.y; }
   },
   up(p) {
     if (!P || !p.data.drag) return;
     const d = p.data.drag;
-    if (!P.drag) { if (d.src === 'tray') tapTray(d.i); else if (d.src === 'juicer') tapJuicer(); else tapShelf(); return; }
+    if (!P.drag || (P.drag.owner != null && P.drag.owner !== p.id)) {
+      if (d.src === 'ingredient') d.tap();
+      else if (d.src === 'tray') tapTray(d.i); else if (d.src === 'juicer') tapJuicer(); else tapShelf(); return; }
     const L = CL(), s = p.s; P.drag = null;
     const item = dragItem(d); if (!item) return;
+    if (d.src === 'ingredient' || (d.src === 'tray' && canLoadTray(P.trays[d.i]))) {
+      const slot = dropSlot(s);
+      if (slot >= 0) {
+        const preview = cookerPreview(slot);
+        if (d.src === 'ingredient') loadCooker(slot, d.portion, preview, preview.k);
+        else bakeTray(d.i, slot, preview);
+        return;
+      }
+      if (inBox(s, L.oven.x, L.oven.y, 192 * L.KX, 224)) { wiggle('oven'); return; }
+      if (d.src === 'ingredient') return;
+    }
     // dropped on the bin: throw it out
     if (overBin(s)) { dropInBin(d); return; }
     // dropped on a customer: serve it if they want it
