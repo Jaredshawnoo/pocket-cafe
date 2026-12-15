@@ -9,7 +9,7 @@ const PORT = process.env.PORT || 10000;
 const ALLOWED = (process.env.ALLOWED_ORIGINS || 'https://jaredshawnoo.github.io').split(',').map(s => s.trim());
 const FOODS = 8, CODE_LEN = 4;            // 8 food pictures, 4 in a code = 4096 codes
 const ROOM_WAIT_MS = 10 * 60 * 1000;      // a code nobody joins expires after 10 minutes
-const ROOM_MAX_MS = 45 * 60 * 1000;       // a linked pair is closed after 45 minutes
+const ROOM_MAX_MS = 3 * 60 * 60 * 1000;   // a linked pair is closed after 3 hours (friends can play many battles in a row)
 const MAX_ROOMS = 400, MAX_MSG = 600, MAX_PER_SEC = 40;
 
 const rooms = new Map(); // key "1-4-0-7" -> { host, guest, born, linked }

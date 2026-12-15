@@ -144,6 +144,12 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Sauce pots have a picture label: a tomato, a basil leaf, or a garlic bulb for white/cream sauce
   - Each drink has its own fruit on the rim (orange, lemon, lime, grapes), and the strawberry shake has whipped cream and a cherry
   - Tested: all 5 shops on phone and iPad, 2,200 random taps: 0 errors
+- [x] **v0.29 Stay together after an online battle** (Dec 15; Jared: stay in the lobby instead of getting kicked out)
+  - The result card keeps both players linked. The player who made the code gets Play again (same arena), Lobby (both go back to the lobby to pick another arena) and Done. The friend gets Lobby and Done, and jumps into the next battle when it starts
+  - The link stays awake on the result card and in the lobby (a ping every 20 seconds)
+  - If the friend leaves the lobby: "Your friend left. Make a new code to play again!"
+  - Server: a linked pair now lasts 3 hours instead of 45 minutes. This needs a redeploy on Fly to take effect (`fly deploy --ha=false` in `server/`); until then the game still works, but long sessions end after 45 minutes
+  - Tested with a local copy of the relay and two browser windows: battle, Lobby, new arena, guest Lobby then host Play again, host Done: all worked, 0 errors
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)
