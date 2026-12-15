@@ -376,6 +376,8 @@ screens.play = {
     if (P.result) { P.result.t += dt; return; }
     if (P.paused) return;
     P.t += dt;
+    const focus = P.orderFocus;
+    if (focus && (P.t >= focus.until || focus.c.state !== 'wait' || focus.it.done || focus.it.pending)) P.orderFocus = null;
     if (P.free) updateFree(dt);
     else if (!P.ended) {
       const present = P.slots.filter(Boolean).length;
@@ -383,7 +385,7 @@ screens.play = {
     }
     updateCustomers(dt); updateCooking(dt); if (!P.cs) initSides(); updateSides(dt);
     // steam from the oven while something bakes
-    if (P.oven.some(o => o && o.st === 'bake') && !S().reduceMotion && Math.random() < dt * 2.5) { const L = CL(); burst(L.oven.x + rnd(-50, 50), L.oven.y - 92, 1, { shape: 'smoke', color: '#ffffff', speed: 25, g: -60, size: 10, life: 1.1, angle: -Math.PI / 2, spread: 0.5 }); }
+    if (P.oven.some(o => o && o.st === 'bake') && (!P.g || P.g.cooker === 'oven') && !S().reduceMotion && Math.random() < dt * 2.5) { const L = CL(); burst(L.oven.x + rnd(-50, 50), L.oven.y - 92, 1, { shape: 'smoke', color: '#ffffff', speed: 25, g: -60, size: 10, life: 1.1, angle: -Math.PI / 2, spread: 0.5 }); }
     for (let i = P.flyers.length - 1; i >= 0; i--) { const f = P.flyers[i]; f.t += dt; if (f.t >= f.dur) { P.flyers.splice(i, 1); if (f.done) f.done(); } }
     if (P.chal) chalUpdate();
     if (!P.free && !P.ended && P.spawned >= P.sp.n && P.slots.every(s => !s) && !P.flyers.length) { P.ended = true; later(0.8, finishLevel); }
@@ -404,7 +406,12 @@ screens.play = {
     // happiness faces on the counter (Rush only): smiley -> straight face -> sad, and the ring empties as they wait
     if (!relaxed()) for (const c of P.slots) if (c && c.state === 'wait') { const f = clamp(c.pat / c.patMax, 0, 1), wob = f < 0.3 && !S().reduceMotion ? Math.sin(T * 14) * 2 : 0; drawMoodFace(c.x + wob, 336, f, 16); }
     const dim = (on, fn) => { if (!on) ctx.globalAlpha = 0.35; fn(); ctx.globalAlpha = 1; };
+    contactShadow(L.oven, P.g?.cooker === 'grill' ? 95 : 100, 116);
+    contactShadow(L.trash, 41, 42, L.KS);
+    if (has('juice')) contactShadow(L.juicer, 53, 52, L.KS);
     if (P.g) drawStationsG(L, dim); else {
+    if (has('spr')) contactShadow(L.spr, 41, 38, L.KS);
+    if (has('cherry')) contactShadow(L.cherry, 33, 42, L.KS);
     // counter: toppings on the left, juice shelf and bin on the right
     dim(has('spr'), () => blit(sprinkleJarSprite(), L.spr.x, L.spr.y, 110, 120, 0.8 * L.KS * stS('spr').v)); if (!has('spr')) lockIcon(L.spr.x, L.spr.y, 0.8);
     dim(has('cherry'), () => blit(cherryBowlSprite(), L.cherry.x, L.cherry.y, 120, 100, 0.8 * L.KS * stS('cherry').v)); if (!has('cherry')) lockIcon(L.cherry.x, L.cherry.y - 4, 0.8);
@@ -413,7 +420,7 @@ screens.play = {
     // oven
     const n = P.oven.length;
     blit(ovenSprite(), L.oven.x, L.oven.y, 220, 250, OVEN_K * (P.oven.some(Boolean) ? 1 : 1 + (stS('oven').v - 1) * 0.5));
-    if (P.oven.some(o => o && o.st === 'bake')) { ctx.globalAlpha = 0.35 + 0.15 * Math.sin(T * 8); rr(L.oven.x - 61, L.oven.y - 2, 122, 64, 8); fs('#ffb347', 0); ctx.globalAlpha = 1; }
+    if (P.oven.some(o => o && o.st === 'bake')) ovenLight(L.oven);
     P.oven.forEach((o, i) => {
       const sp = ovenSlotPos(L, i, n);
       if (i === 0) line(L.oven.x - 62, sp.y + 3, L.oven.x + 62, sp.y + 3, 3, 'rgba(255,255,255,.22)');
@@ -423,9 +430,11 @@ screens.play = {
       drawOvenFood(o.what, state, sp.x, sp.y, ovenK(n));
       const ty = sp.y - 49;
       if (o.st === 'bake') { ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#2c6f62'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * (o.t / P.bakeTime)); ctx.closePath(); fs('#4fcf7a', 0); }
-      if (o.st === 'done') { if (!relaxed()) { const k = clamp(o.t / BURN(), 0, 1); ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#9a2a1a'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); fs(k > 0.6 ? '#ff5a3a' : '#ffb347', 0); } starIcon(sp.x + 20, sp.y - 42, 9 + Math.sin(T * 8) * 1.5, true); }
+      if (o.st === 'done') { if (!relaxed()) { const k = clamp(o.t / BURN(), 0, 1); ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#9a2a1a'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); fs(k > 0.6 ? '#ff5a3a' : '#ffb347', 0); } starIcon(sp.x + 20, sp.y - 42, S().reduceMotion ? 9 : 9 + Math.sin(T * 8) * 1.5, true); }
     });
     drawKitchenZones(L);
+    for (const id of ING) if (ingOn(id)) contactShadow(L.ing[id], 42, 48, L.KS);
+    for (const f of Object.keys(L.disp)) if (has(f)) contactShadow(L.disp[f], 43, 34, L.KS);
     // row 1: ingredients, mixing bowl, oranges
     ING.forEach(id => { const q = L.ing[id], on = ingOn(id); dim(on, () => blit(ingredientSprite(id), q.x, q.y, 100, 118, 0.88 * L.KS * stS('ing' + id).v)); if (!on) lockIcon(q.x, q.y, 0.8); });
     ctx.save(); ctx.translate(L.bowl.x, L.bowl.y); const bk = L.KS * stS('bowl').v; ctx.scale(bk, bk); drawBowl(0, 0, P.bowl, 1); ctx.restore();
@@ -443,6 +452,7 @@ screens.play = {
     // the top bar goes under the order bubbles, so an order is never hidden
     drawPlayHud();
     for (const c of P.slots) if (c && c.state !== 'enter') drawBubble(c);
+    if (P.orderFocus && !P.drag) drawOrderDetails(P.orderFocus.it);
     // glow on the next useful thing
     // hints show only after the light-bulb button is tapped (for a few seconds)
     const sg = P.hintT > 0 ? hintRing() : null;
@@ -462,8 +472,18 @@ screens.play = {
     for (const f of P.flyers) {
       if (f.t < 0) continue;
       if (f.kind === 'pourline') { ctx.globalAlpha = 1 - f.t / f.dur; ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.quadraticCurveTo((f.x0 + f.x1) / 2, Math.min(f.y0, f.y1) - 30, f.x1, f.y1); ctx.lineWidth = 12; ctx.strokeStyle = f.col; ctx.lineCap = 'round'; ctx.stroke(); ctx.globalAlpha = 1; continue; }
-      const e = easeOut(Math.min(1, f.t / f.dur)), x = lerp(f.x0, f.x1, e), y = lerp(f.y0, f.y1, e) - Math.sin(e * Math.PI) * (f.kind === 'coin' ? 60 : 70);
+      const t = Math.min(1, f.t / f.dur), still = S().reduceMotion;
+      const e = still ? 1 : t * t * (3 - 2 * t);
+      const lift = Math.min(68, Math.hypot(f.x1 - f.x0, f.y1 - f.y0) * 0.24);
+      const x = lerp(f.x0, f.x1, e), y = lerp(f.y0, f.y1, e) - 4 * e * (1 - e) * lift;
+      ctx.save();
+      if (still) ctx.globalAlpha *= t;
+      if (f.serving) {
+        const k = 1 - 0.32 * e;
+        ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y);
+      }
       if (f.kind === 'coin') coinIcon(x, y, 13); else f.draw(x, y);
+      ctx.restore();
     }
     drawParts();
     if (P.intro) drawIntro(); else if (P.result) drawResult(); else if (P.paused) drawPause();
@@ -491,12 +511,26 @@ screens.play = {
     if (P.result) return resultDown(p);
     if (P.paused) return pauseDown(p);
     const s = p.s;
+    const previous = P.orderFocus;
+    P.orderFocus = null;
     for (const t of this.targets()) if (inBox(s, t.x, t.y, t.w, t.h)) {
       if (t.id.startsWith('tray')) { const i = +t.id[4], q = P.trays[i]; if (q && !q.arriving) { p.data.drag = { src: 'tray', i }; return true; } }
       if (t.id === 'juicer' && P.juicer.fill >= 1) { p.data.drag = { src: 'juicer' }; return true; }
       if (t.id === 'shelf' && P.shelf) { p.data.drag = { src: 'shelf' }; return true; }
       t.tap(); return true;
     }
+    for (const c of waiting()) {
+      const b = bubbleLayout(c);
+      if (!c.items.length || !inBox(s, b.bx, b.by, b.w, b.h)) continue;
+      const i = c.items.findIndex((_, j) => { const p = b.icon(j); return s.x <= p.x + p.width / 2; });
+      const it = c.items[i < 0 ? c.items.length - 1 : i];
+      if (!it.done && !it.pending && previous?.it !== it) {
+        P.orderFocus = { c, it, until: P.t + 5 };
+        sfx.tap();
+      }
+      return true;
+    }
+    if (previous && inBox(s, 500, 252, 530, 128)) return true;
     for (const c of P.slots) if (c && Math.abs(s.x - c.x) < 70 && s.y > 150 && s.y < 318) { c.hop = 0; c.sq.kick(2); sfx.giggle(1.1); if (c.state === 'wait' && !(c.moodT > 0)) { c.mood = 'giggle'; c.moodT = 0.9; burst(c.x, c.y - 40, 4, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 160, g: -60, size: 10, life: 0.7 }); } return true; }
     if (P.sel >= 0) { P.sel = -1; sfx.tap(); return true; }
     return false;
@@ -516,7 +550,7 @@ screens.play = {
     if (overBin(s)) { dropInBin(d); return; }
     // dropped on a customer: serve it if they want it
     const c = dropCustomer(s);
-    if (c) { const r = findCustomer(item, c); if (r) { serveDragged(d, r, s, item); return; } c.sq.kick(-2); popup(c.x, c.y - 90, 'Not this one', '#ffffff', 24); }
+    if (c) { const r = findCustomer(item, c); if (r) { serveDragged(d, r, s, item); return; } c.sq.kick(-2); popup(c.x, c.y - 90, item.t === 'cup' && item.tiers < 3 ? 'Finish frosting!' : 'Not this one', '#ffffff', 24); }
     sfx.no(); if (d.src === 'tray') stS('tray' + d.i).kick(3); else stS(d.src).kick(3);
   },
   hint() { if (!P) return; if (P.intro) { showHint({ type: 'tap', x: 500, y: 466 }); return; } if (P.result) { const b = resultButtons(); const n = b[b.length - 1]; showHint({ type: 'tap', x: n.x, y: n.y }); return; }
@@ -537,6 +571,39 @@ function miniFace(x, y, r, mood) {
   circ(x, y, r, glow(x, y, r, col), 2, oc); circ(x - r * 0.35, y - r * 0.2, r * 0.13, INK, 0); circ(x + r * 0.35, y - r * 0.2, r * 0.13, INK, 0);
   ctx.beginPath(); if (mood) ctx.arc(x, y + r * 0.05, r * 0.45, 0.15 * Math.PI, 0.85 * Math.PI); else ctx.arc(x, y + r * 0.65, r * 0.4, 1.15 * Math.PI, 1.85 * Math.PI); ctx.lineWidth = Math.max(1.5, r * 0.18); ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.stroke();
 }
+// Reuse the exact containers on the counter so players can match by shape and colour.
+function drawOrderDetails(it) {
+  const parts = [], g = P.g;
+  if (it.t === 'main') {
+    const i = g.choices.findIndex(c => c.id === it.choice);
+    parts.push([g.choices[i].name, (x, y) => blit(choiceBinSprite(g, i), x, y, 110, 120, 0.65)]);
+    g.tops.forEach((t, j) => {
+      if (it.tops.includes(t.id)) parts.push([t.name, (x, y) => blit(topBinSprite(g, j), x, y, 120, 120, 0.65)]);
+    });
+  } else if (it.t === 'cup') {
+    parts.push([FROST[it.frost].name, (x, y) => blit(dispenserSprite(it.frost), x, y, 120, 130, 0.6)]);
+    if (it.spr) parts.push(['Sprinkles', (x, y) => blit(sprinkleJarSprite(), x, y, 110, 120, 0.61)]);
+    if (it.cherry) parts.push(['Cherry', (x, y) => blit(cherryBowlSprite(), x, y, 120, 100, 0.7)]);
+  } else if (SIDES[it.t]) parts.push([SIDES[it.t].name, (x, y) => drawSide(it.t, x, y, 0.92)]);
+  else if (it.t === 'juice') parts.push(['Orange juice', (x, y) => drawGlass(x, y, 1, 0.85)]);
+  else parts.push(['Chocolate chip cookie', (x, y) => drawCookie(x, y, 0.85)]);
+  const step = Math.min(parts.length === 1 ? 234 : 144, 510 / parts.length);
+  const w = step * parts.length + 20, left = 500 - w / 2;
+  ctx.save(); shadowOn(10, 5, 0.23);
+  rr(left, 191, w, 122, 23); fs('#fff9eb', 4, '#b87b54'); shadowOff();
+  parts.forEach(([name, draw], i) => {
+    const x = left + 10 + (i + 0.5) * step;
+    if (i) line(x - step / 2, 211, x - step / 2, 293, 2, '#efd4b7');
+    const split = step < 130 && name.includes(' ');
+    draw(x, split ? 231 : 235);
+    if (split) {
+      const [first, last] = name.split(' ');
+      fittedLabel(first, x, 276, step - 8, 18);
+      fittedLabel(last, x, 296, step - 8, 18);
+    } else fittedLabel(name, x, 289, step - 10, 21);
+  });
+  ctx.restore();
+}
 function drawBubble(c) {
   if (!c.items.length) return; // Free Kitchen critters have no orders
   const gone = c.state === 'eat' ? c.t : c.state === 'leave' ? (c.bite != null ? 9 : c.t) : null;
@@ -545,12 +612,24 @@ function drawBubble(c) {
   ctx.save(); ctx.translate(b.bx, b.by + 40); ctx.scale(k, k); ctx.translate(-b.bx, -b.by - 40);
   blit(sprite('bub|' + b.w, b.w + 40, b.h + 60, (cx, cy) => { shadowOn(10, 6, 0.25); rr(cx - b.w / 2, cy - b.h / 2, b.w, b.h, 26); fs('#ffffff', 4, '#c9a896'); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2 - 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2 - 2); ctx.closePath(); fs('#ffffff', 0); shadowOff(); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2); ctx.lineWidth = 4; ctx.strokeStyle = '#c9a896'; ctx.stroke(); }), b.bx, b.by, b.w + 40, b.h + 60);
   c.items.forEach((it, i) => {
-    const p = b.icon(i);
+    const p = b.icon(i), start = p.x - p.width / 2;
+    if (i) line(start, p.y - 23, start, p.y + 23, 2, '#f2e2d5');
+    if (P.orderFocus?.it === it) {
+      rr(start + 1, p.y - 36, p.width - 2, 72, 14); fs('#fff0b7', 2, '#ecaa40');
+    }
     ctx.save(); ctx.translate(p.x, p.y); ctx.scale(b.scale, b.scale); ctx.translate(-p.x, -p.y);
     ctx.globalAlpha = it.done ? 0.35 : 1;
-    if (it.t === 'main') P.g.draw({ k: 'g', ...it, cooked: true }, p.x, p.y + (P.g.id === 'pizza' ? 9 : 20), 0.68); else if (it.t === 'cup') drawCupcake({ ...it, state: 'baked' }, p.x, p.y + 11, 0.48); else if (it.t === 'juice') drawGlass(p.x, p.y + 2, 1, 0.62); else if (SIDES[it.t]) drawSide(it.t, p.x, p.y + 2, 0.66); else drawCookie(p.x, p.y + 2, 0.6);
+    if (it.t === 'main') {
+      const burger = P.g.id === 'burger';
+      const base = burger ? 29 : P.g.id === 'pizza' ? 9 : 20;
+      P.g.draw({ k: 'g', ...it, cooked: true }, p.x, p.y + base, burger ? 0.6 : 0.68);
+    } else if (it.t === 'cup') drawCupcake({ ...it, state: 'baked' }, p.x, p.y + 11, 0.48); else if (it.t === 'juice') drawGlass(p.x, p.y + 2, 1, 0.62); else if (SIDES[it.t]) drawSide(it.t, p.x, p.y + 2, 0.66); else drawCookie(p.x, p.y + 2, 0.6);
     ctx.restore();
-    if (it.done) selectionMark(p.x + 7, p.y + 20);
+    if (it.done) {
+      ctx.save(); ctx.translate(p.x, p.y + 16);
+      const size = Math.min(1, p.width / 40);
+      ctx.scale(size, size); selectionMark(0, 0); ctx.restore();
+    }
   });
   ctx.restore();
 }

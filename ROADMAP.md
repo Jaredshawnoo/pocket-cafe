@@ -184,6 +184,10 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Order bubbles stay in separate columns. Kitchen Clash leaves room for orders above and below the clock.
   - Updated the map, shop, Makeovers, Food Street, profiles, multiplayer selectors, results, Sticker Book and parent controls.
 - [x] **v0.34.1** Chocolate chip cookies in every season. The selected plate keeps its gold glow without an arrow.
+- [x] **v0.35 Kitchen feedback and controls** (Dec 15)
+  - Finish all three frosting layers before serving. In Free Kitchen, tap an unselected cupcake to select it, then tap the finished selection or drag to serve.
+  - Repeating a cupcake topping leaves the other plates alone. Free Kitchen uses select-first controls for editable dishes across all five shops, including pizzas before baking. The bin removes burnt food before ready food or the selected plate.
+  - Tap a dish in an order to see its ingredients. Added shop-specific shelves, contact shadows, oven light, grill sizzle, pasta bubbles and smoother food delivery.
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)

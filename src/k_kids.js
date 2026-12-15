@@ -35,14 +35,20 @@ function hintWords(id) {
   const g = P.g, n = s => s.toLowerCase();
   if (id.startsWith('ing')) return { flour: 'Add the flour!', egg: 'Add an egg!', sugar: 'Add the sugar!', milk: 'Add the milk!', chips: 'Add chocolate chips!' }[id.slice(3)] || null;
   if (id === 'bowl') return P.bowl && P.bowl.serv > 0 ? 'Tap the bowl to fill a cup!' : 'Tap the bowl to mix it up!';
-  if (id === 'oven') { const o = P.oven || []; if (o.some(q => q && q.st === 'burnt')) return 'Uh oh, it burned! Tap to throw it out.'; if (o.some(q => q && q.st === 'done')) return 'Ding! Tap to take it out.'; return g && g.cooker === 'pot' ? 'Tap the pot!' : g && g.cooker === 'grill' ? 'Tap the grill!' : 'Tap the oven!'; }
-  if (id.startsWith('tray')) { const q = P.trays[+id.slice(4)]; if (!g && q && typeof readyToBake === 'function' && readyToBake(q)) return 'Put it in the oven!'; return 'Tap it to give it to a friend!'; }
+  if (id === 'oven') { const o = P.oven || []; if (o.some(q => q && q.st === 'done')) return 'Ding! Tap to take it out.'; return g && g.cooker === 'pot' ? 'Tap the pot!' : g && g.cooker === 'grill' ? 'Tap the grill!' : 'Tap the oven!'; }
+  if (id.startsWith('tray')) { const q = P.trays[+id.slice(4)]; if (!g && q && typeof readyToBake === 'function' && readyToBake(q)) return 'Put it in the oven!';
+    if (g && q && FREE()) {
+      if (P.sel !== +id.slice(4)) return 'Tap this plate to select it!';
+      if (g.mode === 'whole' && !q.cooked) return 'Put it in the oven!';
+    }
+    if (q?.k === 'cup' && P.sel !== +id.slice(4) && (FREE() || !findCustomer(trayItem(q)))) return 'Tap this cupcake to select it!';
+    return 'Tap it to give it to a friend!'; }
   if (id.startsWith('disp')) return { straw: 'Add pink frosting!', choc: 'Add chocolate frosting!', vanilla: 'Add vanilla frosting!' }[id.slice(4)] || null;
   if (id === 'spr') return 'Add sprinkles!';
   if (id === 'cherry') return 'Add a cherry on top!';
   if (id === 'juicer') return P.juicer && P.juicer.fill >= 1 ? 'The drink is ready! Tap it.' : 'Make a drink! Tap here.';
   if (id === 'shelf') return 'Tap the drink to serve it!';
-  if (id === 'trash') return 'Throw it in the bin!';
+  if (id === 'trash') return P.oven.some(o => o && o.st === 'burnt') ? 'Tap the bin to clear burnt food!' : 'Throw it in the bin!';
   if (id.startsWith('side')) { const c = P.cs && P.cs[+id.slice(4)]; return c ? `Tap the ${n(SIDES[c.id].name)}!` : null; }
   if (id === 'gbase' && g) return `Start with the ${n(g.baseName)}!`;
   if (id.startsWith('gch') && g) { const c = g.choices[+id.slice(3)]; return c ? `Add the ${n(c.name)}!` : null; }

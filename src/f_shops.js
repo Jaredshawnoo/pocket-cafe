@@ -261,6 +261,8 @@ function tapTopG(ti) {
   if (!has(tp.id)) { wiggle('gtop' + ti, false); sfx.tap(); return; }
   const ok = p => p && p.k === 'g' && !p.arriving && p.choice && !p.tops.includes(tp.id) && !(g.mode === 'whole' && p.cooked);
   let i = -1;
+  // In Free Kitchen the selected dish owns the topping, even on a repeat tap.
+  if (FREE() && P.trays[P.sel] && !ok(P.trays[P.sel])) { wiggle('gtop' + ti); return; }
   if (P.sel >= 0 && ok(P.trays[P.sel])) i = P.sel;
   if (i < 0) i = P.trays.findIndex(p => ok(p) && gNeeds().some(n => n.choice === p.choice && n.tops.includes(tp.id) && fits(p, n)));
   if (i < 0) i = P.trays.findIndex(ok);
@@ -278,7 +280,6 @@ function bakeTrayG(i) {
 }
 function tapCookerG() {
   const g = P.g, L = CLG(), n = P.oven.length;
-  const b = P.oven.findIndex(o => o && o.st === 'burnt');
   const d = P.oven.findIndex(o => o && o.st === 'done');
   if (d >= 0) {
     const o = P.oven[d], sp = cookerSlot(L, d, n);
@@ -289,10 +290,10 @@ function tapCookerG() {
     else if (o.what === 'base') { ti = freeTray(); if (ti >= 0) { P.oven[d] = null; food = { k: 'g', choice: null, tops: [], cooked: true }; } }
     if (ti < 0 || !food) { wiggle('oven'); P.trays.forEach((_, k) => stS('tray' + k).kick(-3)); return; }
     const pl = L.trays[ti], f2 = { ...food }; P.sel = ti; P.trays[ti] = { ...food, arriving: true };
-    P.flyers.push({ kind: 'item', draw: (x, y) => g.draw(f2, x, y, 0.6), x0: sp.x, y0: sp.y, x1: pl.x, y1: pl.y + 2, t: 0, dur: 0.32, done: () => { if (P.trays[ti]) P.trays[ti].arriving = false; stS('tray' + ti).kick(4); sfx.plop(); } });
+    P.flyers.push({ kind: 'item', draw: (x, y) => g.draw(f2, x, y, 0.72 * L.KS * L.TK), x0: sp.x, y0: sp.y, x1: pl.x, y1: pl.y + 2, t: 0, dur: 0.32, done: () => { if (P.trays[ti]) P.trays[ti].arriving = false; stS('tray' + ti).kick(4); sfx.plop(); } });
     stS('oven').kick(2); sfx.whoosh(); return;
   }
-  if (b >= 0) { const sp = cookerSlot(L, b, n); P.oven[b] = null; P.flyers.push({ kind: 'item', draw: (x, y) => { circ(x, y, 14, '#3a2420', 2, '#1a0a08'); }, x0: sp.x, y0: sp.y, x1: L.trash.x, y1: L.trash.y - 20, t: 0, dur: 0.45, done: () => { stS('trash').kick(4); sfx.trash(); } }); return; }
+  if (discardBurnt()) return;
   if (g.mode === 'whole') { const r = trayTarget(p => p && p.k === 'g' && p.choice && !p.cooked && !p.arriving); if (r >= 0) { bakeTrayG(r); return; } }
   wiggle('oven');
 }
@@ -300,6 +301,9 @@ function tapTrayG(i) {
   const g = P.g, p = P.trays[i], L = CLG(), pl = L.trays[i];
   if (!p) { if (P.oven.some(o => o && o.st === 'done')) { P.sel = i; tapCookerG(); return; } P.sel = P.sel === i ? -1 : i; stS('tray' + i).kick(3); sfx.tap(i + 2); return; }
   if (p.arriving) return;
+  if (FREE() && P.sel !== i) {
+    P.sel = i; stS('tray' + i).kick(3); sfx.tap(i + 2); return;
+  }
   if (g.mode === 'whole' && p.choice && !p.cooked) { bakeTrayG(i); return; }
   if (gDone(p)) { const it = trayItem(p), r = findCustomer(it); if (r) { const dr = trayDraw(p); P.trays[i] = null; if (P.sel === i) P.sel = -1; serveTo(r, pl.x, pl.y - 28, dr, it); return; } }
   P.sel = P.sel === i ? -1 : i; stS('tray' + i).kick(3); sfx.tap(i + 2);
@@ -328,7 +332,11 @@ function freeSuggestG() {
   { const sr = sideSuggest(L, 'ready'); if (sr) return sr; }
   for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (!p || p.k !== 'g') continue;
     if (!p.choice) { if (g.mode !== 'fill' || P.oven.some(o => !o)) return ring(L.choice[i % 3], 52); continue; }
-    if (p.tops.length < 2 && !(g.mode === 'whole' && p.cooked)) return ring(L.tops[(i * 2 + p.tops.length) % g.tops.length], 52);
+    if (p.tops.length < 2 && !(g.mode === 'whole' && p.cooked)) {
+      if (P.sel !== i) return ring(L.trays[i], 55);
+      const next = g.tops.findIndex(t => !p.tops.includes(t.id));
+      return ring(L.tops[next], 52);
+    }
     if (g.mode === 'whole' && !p.cooked && P.oven.some(o => !o)) return ring({ x: L.trays[i].x, y: L.trays[i].y - 30 }, 64); }
   if (freeTray() >= 0 && (g.mode !== 'base' || P.oven.some(o => !o))) return ring(L.base, 52);
   return null;
@@ -341,7 +349,7 @@ function suggestG() {
   { const sr = sideSuggest(L, 'ready'); if (sr) return sr; }
   if (P.shelf && findCustomer({ t: 'juice' })) return ring(L.shelf, 56);
   if (P.juicer.fill >= 1 && findCustomer({ t: 'juice' })) return ring({ x: L.juicer.x, y: L.juicer.y - 20 }, 80);
-  if (P.oven.some(o => o && o.st === 'burnt')) return ring(L.oven, 112);
+  if (P.oven.some(o => o && o.st === 'burnt')) return ring(L.trash, 54);
   const doneO = P.oven.find(o => o && o.st === 'done');
   if (doneO) { const can = doneO.what === 'fill' ? (T3.some(p => p && p.k === 'g' && !p.choice) || freeTray() >= 0) : (freeTray() >= 0 || (doneO.what === 'g' && T3.some(p => p && p.choice && !p.cooked))); if (can) return ring(L.oven, 112); }
   const needs = gNeeds(), used = new Set();
@@ -446,14 +454,34 @@ function drawFruit(x, y, k) {
   if (f.key === 's') { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.beginPath(); ctx.moveTo(0, 18); ctx.bezierCurveTo(-20, 6, -18, -14, 0, -12); ctx.bezierCurveTo(18, -14, 20, 6, 0, 18); ctx.closePath(); fs(glow(-4, -2, 18, f.c), 3, f.oc); [[-7, -2], [6, -4], [0, 5], [-4, 10], [5, 9], [-9, 4], [9, 2]].forEach(p => ell(p[0], p[1], 1.4, 2, '#ffe680', 0)); leafPath(0, -15, 7, 1.57); fs('#5fbf5a', 2, '#2f7a2a'); ctx.restore(); return; }
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.beginPath(); ctx.ellipse(0, 0, f.key === 'l' ? 19 : 17, f.key === 'l' ? 15 : 17, 0, 0, TAU); fs(glow(0, 0, 18, f.c), 3, f.oc); leafPath(6, -16, 7, 0.8); fs('#5fbf5a', 2, '#2f7a2a'); gloss(-6, -6, 5, 3, 0.6); ctx.restore();
 }
+function cookingDetails(sp, pot, time) {
+  const still = S().reduceMotion;
+  ctx.save(); ctx.translate(sp.x, sp.y);
+  for (let i = 0; i < 4; i++) {
+    const t = still ? 0.4 : (time * 1.65 + i * 0.37) % 1;
+    const x = (i - 1.5) * 10 + 2 * Math.sin(t * TAU), y = -10 - t * 16;
+    ctx.globalAlpha = 0.88 * Math.sin(t * Math.PI);
+    if (pot) {
+      circ(x, y, 2 + t * 2, '#bcf2ff', 1.5, '#478fb1');
+      circ(x - 1, y - 1, 1.2, '#ffffff', 0);
+    } else {
+      const dx = i < 2 ? -8 : 8;
+      line(x + dx, y, x + dx * 1.25, y - 5, 2.8, '#ffec9d');
+      circ(x + dx * 1.25, y - 10, 1.6, '#fff7df', 0);
+    }
+  }
+  ctx.restore();
+}
 function drawStationsG(L, dim) {
   const g = P.g, n = P.oven.length;
   if (save.up.drinkSlot) { ctx.save(); ctx.translate(L.shelf.x, L.shelf.y); ctx.scale(L.KS * stS('shelf').v, L.KS * stS('shelf').v); drawShelf(0, 0, !!P.shelf && !(P.drag && P.drag.src === 'shelf')); ctx.restore(); }
   blit(trashSprite(), L.trash.x, L.trash.y, 100, 120, 0.8 * L.KS * stS('trash').v);
   // the cooker and what's in it
   blit(cookerSprite(g), L.oven.x, L.oven.y, 220, 250, OVEN_K * (P.oven.some(Boolean) || g.cooker === 'pot' ? 1 : 1 + (stS('oven').v - 1) * 0.5));
+  if (g.cooker === 'oven' && P.oven.some(o => o && o.st === 'bake')) ovenLight(L.oven, true);
   P.oven.forEach((o, i) => {
     const sp = cookerSlot(L, i, n);
+    if (g.cooker === 'grill' && o?.st === 'bake') ell(sp.x, sp.y + 3, 23, 7, '#ff9146', 2, '#ffcb61');
     if (g.cooker === 'pot') {
       const r = n === 3 ? 24 : 29;
       ctx.save(); ctx.translate(sp.x, sp.y);
@@ -468,17 +496,19 @@ function drawStationsG(L, dim) {
     if (!o || o.st === 'fly') return;
     if (o.what === 'g') { const it = { ...o.item, cooked: o.st !== 'bake' || o.t / P.bakeTime > 0.6, burnt: o.st === 'burnt' }; drawPizza(it, sp.x, sp.y + 6, n === 3 ? 0.37 : 0.46); }
     else if (o.what === 'fill') drawFillPile(o.id, sp.x, sp.y, n === 3 ? 0.47 : 0.55, o.st !== 'bake' || o.t / P.bakeTime > 0.5);
-    else if (o.what === 'base') { ctx.save(); ctx.strokeStyle = o.st === 'burnt' ? '#8a6a30' : '#f2cf6a'; ctx.lineWidth = 2.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(sp.x - 12 + k * 8, sp.y - 11, 10, 3, k, 0, TAU); ctx.stroke(); } ctx.restore(); if (o.st === 'bake' && !S().reduceMotion && Math.random() < 0.15) burst(sp.x + rnd(-14, 14), sp.y - 14, 1, { shape: 'smoke', color: '#ffffff', speed: 20, g: -60, size: 8, life: 0.8, angle: -Math.PI / 2, spread: 0.4 }); }
-    if (o.st === 'burnt' && g.cooker !== 'oven' && Math.random() < 0.1) burst(sp.x, sp.y - 20, 1, { shape: 'smoke', color: '#6a6a6a', speed: 30, g: -80, size: 14, life: 1, angle: -Math.PI / 2, spread: 0.6 });
+    else if (o.what === 'base') { ctx.save(); ctx.strokeStyle = o.st === 'burnt' ? '#8a6a30' : '#f2cf6a'; ctx.lineWidth = 2.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(sp.x - 12 + k * 8, sp.y - 11, 10, 3, k, 0, TAU); ctx.stroke(); } ctx.restore(); }
+    if (o.st === 'bake' && g.cooker !== 'oven') cookingDetails(sp, g.cooker === 'pot', o.t + i * 0.2);
     const ty = sp.y - (g.cooker === 'oven' ? 44 : 40);
     if (o.st === 'bake') { ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#2c6f62'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * (o.t / P.bakeTime)); ctx.closePath(); fs('#4fcf7a', 0); }
-    if (o.st === 'done') { if (!relaxed()) { const k = clamp(o.t / BURN(), 0, 1); ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#9a2a1a'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); fs(k > 0.6 ? '#ff5a3a' : '#ffb347', 0); } starIcon(sp.x + 20, ty + 18, 9 + Math.sin(T * 8) * 1.5, true); }
+    if (o.st === 'done') { if (!relaxed()) { const k = clamp(o.t / BURN(), 0, 1); ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#9a2a1a'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); fs(k > 0.6 ? '#ff5a3a' : '#ffb347', 0); } starIcon(sp.x + 20, ty + 18, S().reduceMotion ? 9 : 9 + Math.sin(T * 8) * 1.5, true); }
   });
   // grouping furniture: a pantry shelf under row 1, a baking sheet under the trays
   const xs = a => [Math.min(...a), Math.max(...a)], row1 = [L.base.x, ...L.choice.map(c => c.x)], [p0, p1] = xs(row1), py = L.base.y + 42 * L.KS;
   shadowOn(6, 4, 0.2); rr(p0 - 58, py, p1 - p0 + 116, 13, 6); fs(vgrad(py, py + 13, '#e2ad80', '#c08a5c'), 3, '#8a5a3a'); shadowOff();
   const [t0, t1] = xs(L.trays.map(t => t.x)), ty = L.trays[0].y;
   shadowOn(8, 5, 0.22); rr(t0 - 62 * L.KS * L.TK, ty - 30, t1 - t0 + 124 * L.KS * L.TK, 60, 20); fs(vgrad(ty - 30, ty + 30, '#e4ebf2', '#b9c6d2'), 3.5, '#7a8a9a'); shadowOff();
+  g.choices.forEach((ch, i) => { if (has(ch.id)) contactShadow(L.choice[i], 40, 45, L.KS); });
+  g.tops.forEach((tp, i) => { if (has(tp.id)) contactShadow(L.tops[i], 39, 46, L.KS); });
   // row 1: base, choices, two toppings, fruit
   ctx.save(); ctx.translate(L.base.x, L.base.y); const bk = L.KS * stS('gbase').v; ctx.scale(bk, bk); ell(0, 34, 44, 9, 'rgba(90,50,20,.22)', 0); drawGIcon('base', 0, 6, 1.05); ctx.restore();
   g.choices.forEach((ch, ci) => { const q = L.choice[ci], on = has(ch.id); dim(on, () => blit(choiceBinSprite(g, ci), q.x, q.y, 110, 120, 0.9 * L.KS * stS('gch' + ci).v)); if (!on) lockIcon(q.x, q.y, 0.8); });

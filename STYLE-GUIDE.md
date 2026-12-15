@@ -96,7 +96,7 @@ Read this before you change art, layout or game rules. It records how the game i
   - Counter, right: drink shelf `(814, 286)` and bin `(920, 284)`.
   - Bakery side and dessert stations sit on the top-left shelf `(58/156, 178)`.
 - **Customers:** 3 spots at x 300/500/700, y 254. The order bubble sits above. The happiness face sits on the counter at y 336.
-- **HUD:** pause or home at top left, hints at top right and the goal bar at `(500, 37)`. Keep order bubbles inside each seat’s column. Use the same `bubbleLayout` for serving animations.
+- **HUD:** pause or home at top left, hints at top right and the goal bar at `(500, 37)`. Keep order bubbles inside each seat’s column. Use the same `bubbleLayout` for serving animations and order detail taps. Match the ingredient pictures on the detail card to the counter. Keep the card above the patience faces and clear of stations.
 - **Map screen:**
   - Coin pill and difficulty buttons use `headerY` (58). The shop ribbon and Makeovers selector use `sectionY` (134). Use these coordinates for taps too.
   - Level nodes from `nodePos(i)`: 4 rows of 5 in a snake, scaled by `NODE_K` 0.8. Expert nodes are purple with a star cap.

@@ -419,6 +419,79 @@ function bgLayer(key, draw) {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
 }
 function fillView(c) { ctx.fillStyle = c; ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, VY1 - VY0 + 4); }
+// Painted once into the wall layer. Muted outlines separate decor from tap targets.
+function drawPantryShelf(x, shop, left) {
+  const id = shop ? shop.id : 'bakery', edge = '#87553d';
+  ctx.save(); ctx.translate(x, 183); ctx.globalAlpha = 0.8;
+  for (const dx of [-56, 56]) {
+    rr(dx - 7, 5, 14, 20, 5); fs('#bc7f52', 2.5, edge);
+    circ(dx, 17, 2, '#ffdfa8', 0);
+  }
+  rr(-79, 0, 158, 12, 6); fs(vgrad(0, 12, '#ffda99', '#bb7445'), 3, edge);
+  line(-72, 3, 72, 3, 2, '#fff1c9');
+  // A framed house special, with a different recipe on each wall.
+  const sign = left ? 30 : -30;
+  rr(sign - 37, -62, 74, 62, 8); fs('#d5945b', 3, edge);
+  rr(sign - 32, -57, 64, 52, 5); fs('#fff5da', 2, edge);
+  if (shop) {
+    const choice = shop.choices[left ? 0 : 2].id;
+    shop.draw({ k: 'g', cooked: true, choice, tops: shop.tops.slice(left ? 0 : 2, left ? 2 : 4).map(t => t.id) },
+      sign, id === 'pizza' ? -30 : id === 'burger' ? -11 : -16, id === 'burger' ? 0.42 : 0.52);
+  } else drawCupcake({ state: 'baked', frost: 'straw', cherry: true, spr: true }, sign, -22, 0.32);
+  ctx.translate(-sign * 1.4, 0);
+  if (id === 'burger') {
+    for (const dx of [-12, 12]) {
+      const h = dx < 0 ? -39 : -33;
+      line(dx, h, dx, h - 14, 6, edge);
+      rr(dx - 10, h, 20, -h, 7); fs(dx < 0 ? '#ed5840' : '#ffc343', 2.5, edge);
+      rr(dx - 9, -24, 18, 12, 4); fs('#fff3d4', 0);
+      line(dx - 4, h + 5, dx - 4, h + 9, 3, '#fff6cd');
+    }
+  } else {
+    if (id === 'taco') {
+      for (const [dx, h] of [[-14, -36], [13, -43], [0, -54]]) {
+        rr(dx - 7, h, 14, -h - 12, 7); fs('#6fb878', 2.5, '#446e46');
+        line(dx - 2, h + 6, dx - 2, h + 14, 2, '#cce391');
+      }
+      circ(2, -55, 5, '#ff8b86', 2, edge);
+    } else if (id === 'pasta') {
+      for (let i = -4; i <= 4; i++) line(i * 3, -15, i * 5, -56 + (i % 2) * 3, 4, i % 2 ? '#dc9230' : '#ffd367');
+    } else if (id === 'bakery') {
+      for (const dx of [-12, 10]) {
+        line(dx / 3, -14, dx, -46, 5, edge);
+        ell(dx, -48, 8, 11, dx < 0 ? '#ee9777' : '#ffcf80', 2.5, edge);
+      }
+    } else {
+      for (let i = -2; i <= 2; i++) {
+        ctx.save(); ctx.translate(0, -19); ctx.rotate(i * 0.58);
+        ell(0, -14, 8, 17, i % 2 ? '#75ad54' : '#97c865', 2, '#477043');
+        line(0, 0, 0, -21, 1.5, '#477043'); ctx.restore();
+      }
+    }
+    const h = id === 'pasta' ? 32 : 23;
+    rr(-18, -h, 36, h, 7); fs(id === 'pasta' ? '#74abd2' : '#d97f59', 2.5, edge);
+    rr(-21, -h - 2, 42, 8, 4); fs('#fff1c7', 2, edge);
+    for (const dx of [-9, 0, 9]) circ(dx, -h / 2 + 2, 2, '#fff1c7', 0);
+  }
+  ctx.restore();
+}
+
+function contactShadow(p, offset, width, scale = 1) {
+  ctx.save(); ctx.translate(p.x, p.y + offset * scale); ctx.scale(width * scale, 10 * scale);
+  const fade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  fade.addColorStop(0, 'rgba(78,35,18,.34)'); fade.addColorStop(1, 'rgba(78,35,18,0)');
+  ctx.fillStyle = fade; ctx.fillRect(-1, -1, 2, 2); ctx.restore();
+}
+
+function ovenLight(p, pizza = false) {
+  ctx.save(); ctx.translate(p.x, p.y + (pizza ? 31 : 30));
+  rr(-61, -31, 122, 62, pizza ? 26 : 8); ctx.clip();
+  ctx.globalAlpha = S().reduceMotion ? 0.74 : 0.74 + 0.06 * Math.sin(P.t * 5);
+  const light = ctx.createRadialGradient(0, 28, 4, 0, 28, 80);
+  light.addColorStop(0, '#ffde85'); light.addColorStop(0.6, '#ff8d35'); light.addColorStop(1, 'rgba(255,89,18,0)');
+  ctx.fillStyle = light; ctx.fillRect(-62, -32, 124, 64); ctx.restore();
+}
+
 function drawWallBg() {
   const mint = save.up.wallpaper > 0, cl = cafeLook();
   const xm = xmas();
@@ -451,16 +524,10 @@ function drawWallBg() {
     rr(380, 205, 240, 16, 7); fs(vgrad(205, 221, '#ffffff', '#f0d8c8'), 3, '#c98b6a');
     for (const sx of [368, 632]) { ctx.beginPath(); ctx.moveTo(sx - 18, 50); ctx.lineTo(sx + 18, 50); ctx.quadraticCurveTo(sx + 8, 140, sx + 16, 220); ctx.lineTo(sx - 16, 220); ctx.quadraticCurveTo(sx - 8, 140, sx - 18, 50); ctx.closePath(); fs(vgrad(50, 220, '#ff9ab5', '#ff7aa0'), 3, '#b84a6a'); }
     rr(340, 42, 320, 14, 7); fs('#c98b6a', 0);
-    // Keep the working shelf clear and mute purely decorative jars.
-    ctx.save(); ctx.globalAlpha = 0.65;
+    // Keep the bakery's working shelf clear for the microwave and cocoa.
     for (const sx of gp ? [120, 880] : [880]) {
-      const x = lx(sx);
-      rr(x - 90, 150, 180, 12, 5); fs(vgrad(150, 162, '#d9a07a', '#b8805a'), 3, '#8a5a3a');
-      [['#ffcf5a', -60], ['#ff8fb3', -20], ['#8fe0c8', 22], ['#c3a2f2', 62]].forEach((j, i) => { const h = 40 + (i % 2) * 12; rr(x + j[1] - 16, 150 - h, 32, h, 10); fs(glow(x + j[1], 150 - h / 2, 20, j[0]), 3, shade(j[0], -0.5)); rr(x + j[1] - 18, 150 - h - 8, 36, 10, 4); fs('#ffffff', 2.5, '#a08070'); });
-      rr(x - 90, 70, 180, 12, 5); fs(vgrad(70, 82, '#d9a07a', '#b8805a'), 3, '#8a5a3a');
-      for (let i = 0; i < 3; i++) { const cx2 = x - 50 + i * 50; ctx.beginPath(); ctx.moveTo(cx2 - 18, 70); ctx.quadraticCurveTo(cx2, 30, cx2 + 18, 70); ctx.closePath(); fs(glow(cx2, 56, 18, ['#7fd6c2', '#ffd56b', '#ff9ab5'][i]), 3, '#8a5a3a'); }
+      drawPantryShelf(500 + (lx(sx) - 500) * KXf(), gp ? P.g : null, sx === 120);
     }
-    ctx.restore();
     // wainscot
     rr(VX0 - 10, 255, VX1 - VX0 + 20, 80, 0); fs(mint ? vgrad(255, 335, '#9fdcc8', '#7fc8b0') : gp ? vgrad(255, 335, gp.wains[0], gp.wains[1]) : vgrad(255, 335, cl.wains[0], cl.wains[1]), 0);
     for (let x = Math.floor(VX0 / 80) * 80; x < VX1; x += 80) { rr(x + 10, 268, 60, 58, 8); fs(null, 3, mint ? 'rgba(40,110,90,.3)' : 'rgba(160,80,60,.35)'); }

@@ -139,6 +139,7 @@ function drawSides(L, dim) {
   }
   P.cs.forEach((c, k) => {
     const p = L.sides[k], ok = has(c.id), sk = 0.94 * L.KS * stS('side' + k).v;
+    if (ok) contactShadow(p, 34, 51, L.KS);
     ctx.save(); ctx.translate(p.x, p.y); ctx.scale(sk, sk);
     dim(ok, () => blit(sideStationSprite(c.id), 0, 0, 120, 120));
     if (!ok) lockIcon(27, 16, 0.7);

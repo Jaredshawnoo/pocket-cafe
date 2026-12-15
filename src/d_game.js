@@ -98,6 +98,8 @@ const has = id => FREE() || P.sp.have.includes(id) || (id === 'juice' && !!P.g &
 const waiting = () => P.slots.filter(c => c && c.state === 'wait').sort((a, b) => a.arr - b.arr);
 function matchItem(a, b) { if (a.t !== b.t) return false; if (a.t === 'main') return a.choice === b.choice && a.tops.join() === b.tops.join(); if (a.t !== 'cup') return true; return a.frost === b.frost && !!a.spr === !!b.spr && !!a.cherry === !!b.cherry; }
 function findCustomer(it, only) {
+  // Taps, drag previews and drops all require the final swirl.
+  if (it.t === 'cup' && !(it.tiers >= 3)) return null;
   if (FREE()) { const list = only ? [only] : waiting(); if (!list.length) return null; const c = only || list[(P.rr++) % list.length]; return c.state === 'wait' ? { c, j: -1, free: true } : null; }
   const list = only ? [only] : waiting();
   for (const c of list) { if (c.state !== 'wait') continue; const j = c.items.findIndex(x => !x.done && !x.pending && matchItem(x, it)); if (j >= 0) return { c, j }; }
@@ -107,7 +109,7 @@ function findCustomer(it, only) {
 // Food Street dishes get a wider slot so they can be drawn bigger (easier to see which filling and toppings)
 function bubbleLayout(c) {
   // Give each seat its own column. Serving animations use these same icon centers.
-  const widths = c.items.map(it => P.g ? (it.t === 'main' ? 84 : 58) : 66);
+  const widths = c.items.map(it => it.t === 'main' ? 84 : it.t === 'cup' ? 72 : 58);
   const total = widths.reduce((a, b) => a + b, 0);
   const gap = 200 * KXf();
   const w = Math.min(total + 28, gap - 14);
@@ -116,7 +118,7 @@ function bubbleLayout(c) {
   return { bx, by, w, h: 84, scale, icon(i) {
     let x = bx - total * scale / 2;
     for (let j = 0; j < i; j++) x += widths[j] * scale;
-    return { x: x + widths[i] * scale / 2, y: by };
+    return { x: x + widths[i] * scale / 2, y: by, width: widths[i] * scale };
   } };
 }
 
@@ -168,7 +170,7 @@ function serveTo(r, fx, fy, drawFn, it) {
   if (r.free) { freeServe(r.c, fx, fy, drawFn, it || { t: 'cup' }); return; }
   const { c, j } = r, item = c.items[j]; item.pending = true; if (r.close) c.close = true;
   const ic = bubbleLayout(c).icon(j);
-  P.flyers.push({ kind: 'item', draw: drawFn, x0: fx, y0: fy, x1: ic.x, y1: ic.y, t: 0, dur: 0.38, done: () => {
+  P.flyers.push({ kind: 'item', serving: true, draw: drawFn, x0: fx, y0: fy, x1: ic.x, y1: ic.y, t: 0, dur: 0.38, done: () => {
     item.done = true; item.pending = false; c.hop = 0; c.sq.kick(2.5); sfx.check(); buzz(10); stickerServed(item);
     burst(ic.x, ic.y, 8, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#7fd6c2'], speed: 220, g: 200, size: 10, life: 0.6 });
     if (c.state === 'wait' && c.items.every(x => x.done)) payCustomer(c);
@@ -264,8 +266,7 @@ function tapOven() {
     P.flyers.push({ kind: 'item', draw: (x, y) => drawTrayFood(food, x, y, lerp(ovenK(n), trayFoodScale(L), clamp((x - sp.x) / ((pl.x - sp.x) || 1), 0, 1))), x0: sp.x, y0: sp.y, x1: pl.x, y1: pl.y + 2, t: 0, dur: 0.32, done: () => { if (P.trays[ti]) P.trays[ti].arriving = false; stS('tray' + ti).kick(4); sfx.plop(); } });
     stS('oven').kick(2); sfx.whoosh(); return;
   }
-  const b = P.oven.findIndex(o => o && o.st === 'burnt');
-  if (b >= 0) { const o = P.oven[b], sp = ovenSlotPos(L, b, n); P.oven[b] = null; P.flyers.push({ kind: 'item', draw: (x, y) => drawOvenFood(o.what, 'burnt', x, y, ovenK(n)), x0: sp.x, y0: sp.y, x1: L.trash.x, y1: L.trash.y - 20, t: 0, dur: 0.45, done: () => { stS('trash').kick(4); sfx.trash(); } }); return; }
+  if (discardBurnt()) return;
   // nothing to take out: put the next ready tray in
   const r = trayTarget(p => readyToBake(p)); if (r >= 0) { bakeTray(r); return; }
   wiggle('oven');
@@ -277,7 +278,7 @@ function updateCooking(dt) {
     if (!o || o.st === 'fly') return; o.t += dt;
     if (o.st === 'bake' && o.t >= P.bakeTime) { o.st = 'done'; o.t = 0; sfx.ding(); const sp = ovenSlotPos(L, i, n); burst(sp.x, sp.y - 34, 8, { shape: 'star', color: '#fff3a8', speed: 160, g: 100, size: 9, life: 0.6 }); }
     else if (o.st === 'done' && !relaxed() && o.t >= BURN()) { o.st = 'burnt'; o.t = 0; sfx.burn(); }
-    if (o.st === 'burnt' && Math.random() < dt * 4) { const sp = ovenSlotPos(L, i, n); burst(sp.x, sp.y - 44, 1, { shape: 'smoke', color: '#6a6a6a', speed: 30, g: -80, size: 18, life: 1.2, angle: -Math.PI / 2, spread: 0.6 }); }
+    if (o.st === 'burnt' && !S().reduceMotion && Math.random() < dt * 4) { const sp = ovenSlotPos(L, i, n); burst(sp.x, sp.y - 44, 1, { shape: 'smoke', color: '#6a6a6a', speed: 30, g: -80, size: 18, life: 1.2, angle: -Math.PI / 2, spread: 0.6 }); }
   });
   if (P.bowl.spin > 0) P.bowl.spin = Math.max(0, P.bowl.spin - dt * 2.5);
   const j = P.juicer; if (j.squeeze > 0) j.squeeze = Math.max(0, j.squeeze - dt * 4);
@@ -302,7 +303,11 @@ function tapFrost(f) {
 function tapTopping(kind) {
   if (!has(kind === 'spr' ? 'spr' : 'cherry')) { wiggle(kind, false); sfx.tap(); return; }
   let i = -1;
-  if (P.sel >= 0) { const p = P.trays[P.sel]; if (cupOK(p) && !p[kind]) i = P.sel; }
+  const selected = P.trays[P.sel];
+  if (selected?.k === 'cup') {
+    if (!cupOK(selected) || selected[kind]) { wiggle(kind); return; }
+    i = P.sel;
+  }
   if (i < 0) i = P.trays.findIndex(p => cupDone(p) && !p[kind] && waiting().some(c => c.items.some(it => !it.done && it.t === 'cup' && it.frost === p.frost && it[kind])));
   if (i < 0) i = P.trays.findIndex(p => cupOK(p) && !p[kind]);
   if (i < 0) { wiggle(kind); return; }
@@ -317,8 +322,9 @@ function tapTray(i) {
   if (!p) { if (P.oven.some(o => o && o.st === 'done')) { P.sel = i; tapOven(); return; } P.sel = P.sel === i ? -1 : i; stS('tray' + i).kick(3); sfx.tap(i + 2); return; }
   if (p.arriving) return;
   if (readyToBake(p)) { bakeTray(i); return; }
-  if (cupDone(p) || p.k === 'cookie' || (FREE() && p.k === 'cup')) { const it = trayItem(p), r = findCustomer(it); if (r) { const dr = trayDraw(p); P.trays[i] = null; if (P.sel === i) P.sel = -1; serveTo(r, pl.x, pl.y - 28, dr, it); return; } }
-  P.sel = P.sel === i ? -1 : i; stS('tray' + i).kick(3); sfx.tap(i + 2);
+  if ((cupDone(p) && (!FREE() || P.sel === i)) || p.k === 'cookie') { const it = trayItem(p), r = findCustomer(it); if (r) { const dr = trayDraw(p); P.trays[i] = null; if (P.sel === i) P.sel = -1; serveTo(r, pl.x, pl.y - 28, dr, it); return; } }
+  P.sel = P.sel === i && !(FREE() && p.k === 'cup') ? -1 : i;
+  stS('tray' + i).kick(3); sfx.tap(i + 2);
 }
 function tapOranges() {
   if (!has('juice')) { wiggle('oranges', false); sfx.tap(); return; }
@@ -340,9 +346,21 @@ function tapShelf() {
   const r = findCustomer({ t: 'juice' }); if (!r) { wiggle('shelf'); return; }
   const L = CL(); P.shelf = null; serveTo(r, L.shelf.x, L.shelf.y - 20, (x, y) => drawGlass(x, y, 1, 0.75), { t: 'juice' });
 }
+// The cooker prioritizes ready food. The bin must only take the burnt slot.
+function discardBurnt() {
+  const i = P.oven.findIndex(o => o && o.st === 'burnt');
+  if (i < 0) return false;
+  const L = CL(), n = P.oven.length, sp = ovenSlotPos(L, i, n), o = P.oven[i];
+  P.oven[i] = null;
+  const draw = P.g ? (x, y) => circ(x, y, 14, '#3a2420', 2, '#1a0a08')
+    : (x, y) => drawOvenFood(o.what, 'burnt', x, y, ovenK(n));
+  P.flyers.push({ kind: 'item', draw, x0: sp.x, y0: sp.y, x1: L.trash.x, y1: L.trash.y - 20,
+    t: 0, dur: 0.45, done: () => { stS('trash').kick(4); sfx.trash(); } });
+  return true;
+}
 function tapTrash() {
+  if (discardBurnt()) return;
   if (P.sel >= 0 && P.trays[P.sel]) { discardTray(P.sel); return; }
-  const b = P.oven.findIndex(o => o && o.st === 'burnt'); if (b >= 0) { tapOven(); return; }
   const st = staleTrayG(); if (st >= 0) { discardTray(st); return; }
   if (bowlStuck() && emptyBowl()) return;
   wiggle('trash', false); sfx.tap();
@@ -386,14 +404,16 @@ function suggest() {
   { const sr = sideSuggest(L, 'ready'); if (sr) return sr; }
   if (P.shelf && findCustomer({ t: 'juice' })) return ring(L.shelf, 56);
   if (P.juicer.fill >= 1 && findCustomer({ t: 'juice' })) return ring({ x: L.juicer.x, y: L.juicer.y - 20 }, 80);
-  if (P.oven.some(o => o && o.st === 'burnt')) return ring(L.oven, 112);
+  if (P.oven.some(o => o && o.st === 'burnt')) return ring(L.trash, 54);
   if (P.oven.some(o => o && o.st === 'done') && (freeTray() >= 0 || P.trays.some(q => readyToBake(q)))) return ring(L.oven, 112);
   // what do customers still need?
   const needs = []; W8.forEach(c => c.items.forEach(it => { if (!it.done && !it.pending) needs.push(it); }));
   const cupNeeds = needs.filter(n => n.t === 'cup'), cookieNeeds = needs.filter(n => n.t === 'cookie').length, juiceNeeds = needs.filter(n => n.t === 'juice').length;
   // finish cupcakes already in progress first
   for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (p && p.k === 'cup' && p.tiers < 3) { const f = p.frost || (cupNeeds.find(n => !T3.some(q => q && q.k === 'cup' && q.frost === n.frost && q !== p)) || cupNeeds[0] || { frost: 'straw' }).frost; return ring(L.disp[f], 60); } }
-  for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (!cupDone(p)) continue; const n = cupNeeds.find(x => x.frost === p.frost && ((x.spr && !p.spr) || (x.cherry && !p.cherry)) && (!p.spr || x.spr) && (!p.cherry || x.cherry)); if (n) { const k = n.spr && !p.spr ? 'spr' : 'cherry'; return ring(L[k], 58); } }
+  for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (!cupDone(p)) continue; const n = cupNeeds.find(x => x.frost === p.frost && ((x.spr && !p.spr) || (x.cherry && !p.cherry)) && (!p.spr || x.spr) && (!p.cherry || x.cherry)); if (n) {
+    if (P.sel !== i && T3[P.sel]?.k === 'cup') return ring(L.trays[i], 55);
+    const k = n.spr && !p.spr ? 'spr' : 'cherry'; return ring(L[k], 58); } }
   for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (readyToBake(p) && P.oven.some(o => !o)) return ring({ x: L.trays[i].x, y: L.trays[i].y - 30 }, 64); }
   const juiceReady = (P.juicer.fill >= 1 ? 1 : 0) + (P.shelf ? 1 : 0);
   if (has('juice') && juiceNeeds > juiceReady) { if (P.juicer.orange) return ring({ x: L.juicer.x, y: L.juicer.y - 30 }, 74); if (P.juicer.fill < 1) return ring(L.oranges, 56); }
@@ -442,7 +462,7 @@ function updateFree(dt) {
 // what a critter thinks of the treat: raw batter is silly, a fancy treat gets hearts
 function freeServe(c, fx, fy, drawFn, it) {
   c.state = 'served'; c.t = 0;
-  P.flyers.push({ kind: 'item', draw: drawFn, x0: fx, y0: fy, x1: c.x, y1: c.y + 10, t: 0, dur: 0.38, done: () => {
+  P.flyers.push({ kind: 'item', serving: true, draw: drawFn, x0: fx, y0: fy, x1: c.x, y1: c.y + 10, t: 0, dur: 0.38, done: () => {
     c.fed = (c.fed || 0) + 1; P.fedTotal++; c.eatItem = it; c.state = 'eat'; c.t = 0; c.bite = -1; c.sq.kick(4);
     const fancy = it.t === 'cup' && ((it.tiers || 0) >= 3) && (it.spr || it.cherry || (it.tf && new Set(it.tf).size > 1));
     if (it.t === 'raw') { c.mood = 'silly'; c.moodT = 2; popup(c.x, c.y - 100, pick(['Silly!', 'Bleh!', 'Hee hee!']), '#ffffff', 34); sfx.boing(1.3); burst(c.x, c.y - 20, 10, { shape: 'star', colors: ['#ffd23d', '#c3a2f2', '#7fd6c2'], speed: 240, g: 200, size: 11, life: 0.8 }); }
@@ -480,7 +500,7 @@ function dropCustomer(s) {
   return best;
 }
 // like findCustomer, but only looks (Free Kitchen's round-robin is not advanced)
-function findCustomerPeek(it, c) { if (FREE()) return true; if (it.t === 'raw') return false; return !!findCustomer(it, c); }
+function findCustomerPeek(it, c) { return (FREE() || it.t !== 'raw') && !!findCustomer(it, c); }
 function dropInBin(d) {
   const L = CL();
   if (d.src === 'tray') { discardTray(d.i); return; }
