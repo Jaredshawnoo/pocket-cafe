@@ -80,23 +80,32 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
     const cx0 = L + 0.47 * W, cy0 = T + 0.82 * H, N = 26;
     const edge = []; for (let i = 0; i <= N; i++) { const f = i / N * (TOP_PTS.length - 1), a = Math.floor(f), b = Math.min(a + 1, TOP_PTS.length - 1), r = f - a; edge.push([L + (TOP_PTS[a][0] * (1 - r) + TOP_PTS[b][0] * r) * W, T + (TOP_PTS[a][1] * (1 - r) + TOP_PTS[b][1] * r) * H]); }
     const off = (p, d) => { const dx = p[0] - cx0, dy = p[1] - cy0, m = Math.hypot(dx, dy) || 1; return [p[0] + dx / m * d, p[1] + dy / m * d]; };
-    const fillTex = (t, ti) => { const src = TACO_TOP_SRC[t], a = ART[src[0]], [sx, sy, sw, sh] = src[1], tw = 46, th = tw * sh / sw;
+    const fillTex = (t, ti) => { const src = TACO_TOP_SRC[t], a = ART[src[0]], [sx, sy, sw, sh] = src[1], tw = 62, th = tw * sh / sw;
       for (let yy = T - 18; yy < T + H * 0.8; yy += th - 1) for (let xx = L + 8 - ((ti * 13) % 20); xx < L + W + 8; xx += tw - 1) ctx.drawImage(a.im, sx, sy, sw, sh, xx, yy, tw, th); };
     // lettuce and cheese: heaped bands along the edge (lettuce sticks out furthest, cheese on top of it)
     const band = (t, ti, d0, d1, a0 = 0, a1 = N) => {
-      const outer = () => { const step = a1 - a0 < 10 ? 3 : 4, s0 = off(edge[a0], d0 + 2); ctx.moveTo(s0[0], s0[1]);
-        for (let i = a0; i < a1; i += step) { const m = Math.min(a1, i + step), c = off(edge[Math.round((i + m) / 2)], d1 + 4 + (ti + i) % 3), e = off(edge[m], m === a1 ? d0 + 2 : d1); ctx.quadraticCurveTo(c[0], c[1], e[0], e[1]); } };
+      const outer = () => { const step = Math.max(2, Math.round((a1 - a0) / 2)), s0 = off(edge[a0], d0 + 2); ctx.moveTo(s0[0], s0[1]);
+        for (let i = a0; i < a1; i += step) { const m = Math.min(a1, i + step), c = off(edge[Math.round((i + m) / 2)], d1 + 7), e = off(edge[m], m === a1 ? d0 + 2 : d1); ctx.quadraticCurveTo(c[0], c[1], e[0], e[1]); } };
       ctx.beginPath(); outer(); for (let i = a1; i >= a0; i--) { const q = off(edge[i], d0); ctx.lineTo(q[0], q[1]); } ctx.closePath();
       ctx.save(); ctx.clip(); fillTex(t, ti); ctx.restore();
-      ctx.beginPath(); outer(); ctx.lineWidth = 2.4; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.beginPath(); outer(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+      const g = off(edge[Math.round(a0 + (a1 - a0) * 0.3)], d1 + 2); gloss(g[0], g[1], 3, 1.6, 0.7);
     };
-    const hasL = tops.includes('lettuce');
-    if (hasL) band('lettuce', 0, -7, 7);
-    if (tops.includes('tcheese')) band('tcheese', 1, -7, hasL ? 1 : 5);
-    // salsa, guacamole and corn: each a heap on its own stretch of the edge, on top of the lettuce and cheese
-    const dol = tops.filter(t => t !== 'lettuce' && t !== 'tcheese'), under = hasL || tops.includes('tcheese');
-    if (dol.length) { const span = (N - 4) / dol.length;
-      dol.forEach((t, i) => { const a0 = Math.round(2 + i * span + (dol.length > 1 ? 1 : 0)), a1 = Math.round(2 + (i + 1) * span - (dol.length > 1 ? 1 : 0)); band(t, 2 + i, -6, under ? 2 : 4, a0, a1); }); }
+    // every topping gets its own stretch of the edge, lettuce first, and shows as big clear pieces:
+    // lettuce and cheese shreds use their piece pictures (lettuce made paler to match its bowl),
+    // salsa, guacamole and corn use their piece pictures too
+    if (tops.length) { const span = (N - 2) / tops.length;
+      tops.forEach((t, i) => {
+        const a0 = 1 + i * span, a1 = 1 + (i + 1) * span, n = span > 8 ? 3 : 2;
+        for (let j = 0; j < n; j++) {
+          const ei = Math.round(a0 + (j + 0.5) * (a1 - a0) / n), [px, py] = off(edge[Math.min(N, ei)], 4 + (j % 2) * 2), ang = Math.atan2(py - cy0, px - cx0) + Math.PI / 2;
+          ctx.save(); ctx.translate(px, py); ctx.rotate(ang + (j - 1) * 0.25);
+          if (t === 'lettuce' && artOK('pc_lettuce')) { const c = tintSprite('pc_lettuce', 'rgba(220,255,170,.38)'), h = 26 * c.height / c.width; ctx.drawImage(c, -13, -h / 2, 26, h); }
+          else if (t === 'tcheese' && artOK('pc_tcheese')) pic('pc_tcheese', 0, 0, 24);
+          else if (artOK('pc_' + t)) pic('pc_' + t, 0, 0, t === 'corn' ? 18 : 21);
+          ctx.restore();
+        }
+      }); }
     ctx.restore();
   };
 }
