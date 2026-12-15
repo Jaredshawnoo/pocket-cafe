@@ -21,7 +21,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
     - Monkey test: 0 errors
 
 ## Overnight plan
-- [x] **v0.14 More life** (Dec 14, ~11:50pm)
+- [x] **v0.14 More life** (Dec 14, ~11:00pm)
   - Burger Bar: 5th shop, opens for 1,200 coins
     - Beef, crispy chicken and veggie patties on the grill
     - Cheese, lettuce, tomato, pickles and onion
@@ -36,12 +36,12 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
     - Audit: clean
     - Free Kitchen: works in all 5 shops
   - Known limit: tap targets are about 60px on iPhone SE / 360px-tall Android, because the kitchen grid is full
-- [x] **v0.15 Polish** (Dec 15, ~12:15am)
+- [x] **v0.15 Polish** (Dec 14, ~11:10pm)
   - Every screen screenshotted on iPhone and iPad
   - Fixed: side and dessert names on level cards, the Challenge card layout, duplicate stickers (70 stickers now)
   - 4 new accessories: chef hat, sunglasses, scarf, headphones
   - Each shop's level map uses that shop's colours
-- [x] **v0.16 More levels + makeovers** (Dec 15, ~1:00am)
+- [x] **v0.16 More levels + makeovers** (Dec 14, ~11:30pm)
   - Expert row: levels 16–20 in every shop (100 levels in all)
     - Opens after level 15; purple nodes with a star cap
     - Bigger orders, less patience, more customers
@@ -56,7 +56,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
     - Expert pizza on Normal (expert pace): 3 stars once upgraded
     - Expert bakery on Hard at adult pace: 1–2 stars, very hard
     - Monkey test: 0 errors
-- [x] **v0.17 Family** (Dec 15, ~1:45am)
+- [x] **v0.17 Family** (Dec 14, ~11:40pm)
   - Chef profiles: up to 4 chefs per device, each picked by a critter face, each with their own coins, levels and stickers
     - Jared's wife's existing save stays as chef 1
     - Settings are shared across chefs
