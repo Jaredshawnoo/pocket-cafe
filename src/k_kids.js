@@ -52,7 +52,7 @@ function hintWords(id) {
 function sayHint(sg) { if (sg) Voice.say(hintWords(sg.id)); }
 
 /* ---------- Kids mode ----------
-   A per-chef switch in the parent area. The title shows just two giant buttons (Free Kitchen and Team Cook),
+   A per-chef switch in the parent area. The title shows three giant buttons (Snack Time, Free Kitchen and Team Cook),
    hints come by themselves after a few quiet seconds (and are read out), and every tap in the kitchen
    makes something happen. Grown-up chefs keep everything as it was. */
 let kidsHintT = 0;
@@ -73,7 +73,7 @@ let kidsHintT = 0;
 /* ---------- title screen: kids get two giant buttons, grown-ups get a third for 2 players ---------- */
 function titleButtons() {
   if (isKids()) return [{ id: 'snack', x: 212, w: 268, h: 112 }, { id: 'free', x: 500, w: 268, h: 112 }, { id: 'team', x: 788, w: 268, h: 112 }];
-  return [{ id: 'play', x: 252, w: 226, h: 100 }, { id: 'free', x: 500, w: 240, h: 100 }, { id: 'duo', x: 750, w: 236, h: 100 }];
+  return [{ id: 'play', x: 220, w: 260, h: 100 }, { id: 'free', x: 500, w: 260, h: 100 }, { id: 'duo', x: 780, w: 260, h: 100 }];
 }
 function drawTitleButtons() {
   const kids = isKids();
@@ -85,15 +85,15 @@ function drawTitleButtons() {
     else if (b.id === 'free') {
       button(0, 0, b.w, b.h, kids ? '#4fcf7a' : '#ff8fb3'); const oc = kids ? '#1f7a3e' : '#9a3a5a';
       drawCupcake({ frost: 'straw', tf: ['vanilla', 'straw', 'choc'], spr: true, state: 'baked' }, -b.w / 2 + 50, 12, kids ? 0.46 : 0.38);
-      if (kids) txt('Play!', 34, -4, 50, '#ffffff', 'center', 700, true, oc);
-      else { txt('Free', 22, -20, 30, '#ffffff', 'center', 700, true, oc); txt('Kitchen', 22, 14, 30, '#ffffff', 'center', 700, true, oc); }
+      txt('Free', 26, -20, 31, '#ffffff', 'center', 700, true, oc);
+      txt('Kitchen', 26, 14, 31, '#ffffff', 'center', 700, true, oc);
     } else {
       const team = b.id === 'team'; button(0, 0, b.w, b.h, team ? '#ffb03a' : '#8fc3ff'); const oc = team ? '#9a5a0a' : '#2a5a9a';
       // two little chefs side by side
       drawCritter({ kind: 'bunny', col: '#fff3f6', acc: 'chefhat', mood: 'happy', blink: 0, arr: 1 }, -b.w / 2 + 40, 8, 19);
       drawCritter({ kind: 'bear', col: '#c98a5a', acc: 'chefhat', mood: 'happy', blink: 0, arr: 2 }, -b.w / 2 + 76, 14, 19);
       if (team) { txt('Team', 34, -20, 30, '#ffffff', 'center', 700, true, oc); txt('Cook', 34, 14, 30, '#ffffff', 'center', 700, true, oc); }
-      else { txt('2', 30, -20, 30, '#ffffff', 'center', 700, true, oc); txt('Players', 30, 14, 30, '#ffffff', 'center', 700, true, oc); }
+      else txt('2 Players', 43, -4, 33, '#ffffff', 'center', 700, true, oc);
     }
     ctx.restore();
   }

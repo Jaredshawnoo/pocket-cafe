@@ -178,6 +178,11 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Sticker art for the bakery ingredients (flour sack, egg basket, sugar jar, milk bottle, chocolate chips), frosting bottles (with flavour badges), sprinkle jar, cherry bowl and trash can
   - New bakery oven, flat-top grill and stove (the game still draws its own pots and food on them)
   - Still drawn the old way: the pizza brick oven, juicer, mixing bowl and side-station tubs (they show changing contents)
+- [x] **v0.34 Kitchen and layout polish** (Dec 15)
+  - Layered frosting, visible toppings as soon as they are added, and a short piping animation. Cooked food follows the selected empty plate.
+  - Updated stove, oven, grill, press and mixing bowl. All five kitchens show side dishes in a toaster or display case with a cooking ring and remaining portions.
+  - Order bubbles stay in separate columns. Kitchen Clash leaves room for orders above and below the clock.
+  - Updated the map, shop, Makeovers, Food Street, profiles, multiplayer selectors, results, Sticker Book and parent controls.
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.31 (new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.34 (responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -58,6 +58,22 @@
   .btns { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .link { display:block; margin:14px auto 0; background:none; border:none; color:#7a4e44; font:inherit; text-decoration:underline; min-height:44px; }
   .fine { font-size:18px; opacity:.85; }
+  .card { border-color:#914e39; background:linear-gradient(#fffdfa,#fff1e2); }
+  .card h3 { border-top:2px dashed #e5c0a4; padding-top:14px; color:#913853; }
+  .row input { accent-color:#248052; }
+  .row select { font:inherit; color:inherit; padding:6px 10px; border:3px solid #5a3a33; border-radius:12px; background:white; }
+  .card.wide { padding-bottom:0; }
+  .wide footer { position:sticky; bottom:0; background:#fff3e5; padding:10px 24px; margin:16px -24px 0; border-top:2px solid #dfad8c; text-align:center; }
+  #doneBtn { margin:0; min-width:160px; background:linear-gradient(#86e5a3,#49bf73); box-shadow:0 3px #26623d; }
+  @media (orientation:landscape) and (max-height:610px) {
+    #gateCard { display:grid; grid-template-columns:1fr 1.1fr; width:600px; gap:4px 14px; align-items:center; padding:12px; max-height:96vh; }
+    #gateCard h2 { font-size:clamp(20px,6vh,28px); }
+    #gateCard > * { margin:0; }
+    .gq b { display:block; }
+    .keys { grid-column:2; grid-row:1/5; gap:6px; grid-template-columns:repeat(3,1fr); }
+    .keys button { min-height:40px; height:min(17vh,62px); font-size:23px; }
+    .fine { font-size:16px; }
+  }
 </style>
 </head>
 <body>
@@ -79,7 +95,7 @@
     <p class="fine">Pick a difficulty on the level map. Relaxed has no timers and nothing burns, which suits little ones. Easy, Normal and Hard (1 to 3 chili peppers) add patience, burning, combos and coin goals for 3 stars.</p>
     <h3>Little ones</h3>
     <div class="row"><label for="optKids">Kids mode for <span id="kidsWho">this chef</span></label><input type="checkbox" id="optKids"></div>
-    <p class="fine">Kids mode gives this chef two giant buttons (Free Kitchen and Team Cook), shows the next step by itself after a few quiet seconds and reads it out loud. Nothing can go wrong. Each chef has their own switch: tap the face on the title screen to pick a chef.</p>
+    <p class="fine">Kids mode gives this chef three giant buttons (Snack Time, Free Kitchen and Team Cook), shows the next step by itself after a few quiet seconds and reads it out loud. Nothing can go wrong. Each chef has their own switch: tap the face on the title screen to pick a chef.</p>
     <div class="row"><label for="optVoice">Spoken hints</label><select id="optVoice" style="font:inherit;padding:6px 10px;border-radius:12px;border:3px solid #5a3a33;background:#fff"><option value="kids">Kids mode only</option><option value="on">Always</option><option value="off">Off</option></select></div>
     <h3>Online</h3>
     <div class="row"><label for="optOnline">Online battles</label><input type="checkbox" id="optOnline"></div>
@@ -100,11 +116,12 @@
     <p class="fine" id="codeMsg" aria-live="polite"></p>
     <h3>Privacy</h3>
     <p class="fine">Pocket Café collects nothing: no accounts, ads, tracking or purchases. Coins are earned only by playing. Progress is saved only on this device. Each chef (tap the face on the title screen) has their own save.</p>
+    <h3>Reset progress</h3>
     <div class="btns">
       <button class="btn warn" id="resetBtn">Reset this chef's progress</button>
-      <button class="btn primary" id="doneBtn">Done</button>
     </div>
     <p class="fine" style="margin-top:12px">Tip: on iPhone and iPad, Guided Access (Settings &gt; Accessibility) keeps little ones inside the game.</p>
+    <footer><button class="btn primary" id="doneBtn">Done</button></footer>
   </div>
 </div>
 

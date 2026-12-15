@@ -9,7 +9,7 @@ Read this before you change art, layout or game rules. It records how the game i
 - Food Street holds 5 shops: Pocket Café (bakery), Pizza Place, Taco Town, Pasta Palace and Burger Bar.
 - Each shop has 20 levels (100 in all), plus Free Kitchen and a Chef Challenge.
 - The title has 3 buttons: Play, Free Kitchen and 2 Players (Team Cook or the Kitchen Clash battle).
-- Kids mode is a per-chef switch in the parent area (`PROF.list[i].kids`, read with `isKids()`). A kids chef's title shows 3 giant buttons: Snack Time (`n_snack.js`, a no-fail feeding game for ages 1-3), Play (= Free Kitchen) and Team Cook. Hints come by themselves after 6 quiet seconds and are read out loud.
+- Kids mode is a per-chef switch in the parent area (`PROF.list[i].kids`, read with `isKids()`). A kids chef's title shows 3 giant buttons: Snack Time (`n_snack.js`, a no-fail feeding game for ages 1-3), Free Kitchen and Team Cook. Hints come by themselves after 6 quiet seconds and are read out loud.
   - Levels 1–15 are the main levels (`MAIN_N`).
   - Levels 16–20 are the purple Expert row (`LEVEL_N`), which opens after level 15.
 
@@ -70,6 +70,9 @@ Read this before you change art, layout or game rules. It records how the game i
 - **Ingredients:** each topping sits in a real-life container (`PILE` in `p_items.js`, pieces in `IT`). New toppings need both a container and a matching piece in `topBit`.
 - **Working plate:** `P.sel` is set whenever something is added to a plate; `selMark()` draws the gold glow and arrow.
 
+- **Cupcakes** use a shared `drawIcing` for the animation, final plate, order and menu. Each tap adds a whole swirl. Sprinkles and cherries follow the current number of layers.
+- **Sides** use a toaster or glass display case. Keep the item in view as the progress ring turns into a serving count.
+
 ### Food pictures (v0.30)
 - Food, containers, sides, drinks and cupcakes are pictures made in Figma in the same kawaii sticker style: thick warm dark-brown outlines, soft gradients, a white gloss at the top left, no faces, no text.
 - They live in `src/o_artdata.js` (WebP, base64). `src/q_art.js` draws them and falls back to the old canvas art if a picture can't load.
@@ -84,19 +87,19 @@ Read this before you change art, layout or game rules. It records how the game i
   - `L.KS` is the sprite scale that goes with it.
   - `DYf()` pushes the kitchen down on tall screens.
 - **Columns:** `COL(i) = 222 + (766/7)*(i+0.5)`, i = 0..6 (fractions allowed).
-- **Rows:** `ROW1 = 412` (ingredients), `ROW2 = 548` (plates and toppings). Always wrap x in `lx()` so left-hand mode mirrors it.
+- **Rows:** `ROW1 = 412` (ingredients), `ROW2 = 556` (plates and toppings). Always wrap x in `lx()` so left-hand mode mirrors it.
 - **Kitchen map (both kinds of shop):**
   - Cooker (oven, grill or stove): far left, `x=112`.
   - Row 1: base, 3 choices (sauces or fillings), 2 topping bowls, then the juicer at col 6.
   - Row 2: the plate sheet (3, 4 or 5 plates, from `trayCols`/`trayScale`), then 3 topping bowls.
   - Counter, left: sprinkles and cherries in the bakery; the side and dessert stations in the new shops.
   - Counter, right: drink shelf `(814, 286)` and bin `(920, 284)`.
-  - Bakery side and dessert stations sit on the top-left shelf `(68/166, 178)`.
+  - Bakery side and dessert stations sit on the top-left shelf `(58/156, 178)`.
 - **Customers:** 3 spots at x 300/500/700, y 254. The order bubble sits above. The happiness face sits on the counter at y 336.
-- **HUD:** pause and home top-left, hint bulb top-right, coin and goal bar top-centre `(500, ~100)`.
+- **HUD:** pause or home at top left, hints at top right and the goal bar at `(500, 37)`. Keep order bubbles inside each seat’s column. Use the same `bubbleLayout` for serving animations.
 - **Map screen:**
-  - Coin pill `(297, 95)`, difficulty buttons at y 95 (`diffBtnX`), shop-name ribbon at y 152.
-  - Level nodes from `nodePos(i)`: 4 rows of 5 in a snake, scaled by `NODE_K` 0.84. Expert nodes are purple with a star cap.
+  - Coin pill and difficulty buttons use `headerY` (58). The shop ribbon and Makeovers selector use `sectionY` (134). Use these coordinates for taps too.
+  - Level nodes from `nodePos(i)`: 4 rows of 5 in a snake, scaled by `NODE_K` 0.8. Expert nodes are purple with a star cap.
   - The background takes the shop's wall colours.
 - **Food Street:**
   - Shop cards via `townPos(i)` (192px apart, shop picture at 0.6).
@@ -106,7 +109,7 @@ Read this before you change art, layout or game rules. It records how the game i
 - **Cards:** `drawCard(w, h)` centred at `(500, 320)`, with the Go button at `(500, 466)`.
 - **Tap targets:** registered in `targets()` / `targetsG()` with `add(id, pos, w, h, fn, dy)`. Check with the audit script on 7 screen sizes: no overlaps, nothing off-screen, 75px or more where possible.
 
-- **Battle (Kitchen Clash):** the iPad lies flat between two players. The bottom half is player 1, the top half is player 2 drawn turned around. A bar between them (`barH()`, 62–84px) holds each player's face, 5 hearts and Rush meter, and the clock in the middle (tap it to pause). Each half crops the top 104 stage units (lamps and shelves) so the kitchen is bigger. Only offered when each half is big enough to tap (`canBattle()`: iPads, not phones).
+- **Battle (Kitchen Clash):** the iPad lies flat between two players. The bottom half is player 1, the top half is player 2 drawn turned around. A bar between them (`barH()`, 62–84px) holds each player's face, 5 hearts and Rush meter, and the clock in the middle (tap it to pause). Each half crops the top 46 stage units (`battleTop`) so the kitchen is bigger. Only offered when each half is big enough to tap (`canBattle()`: iPads, not phones).
 
 ## 5. Code map (`src/`)
 | file | what's in it |

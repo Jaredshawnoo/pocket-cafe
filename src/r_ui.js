@@ -45,4 +45,16 @@ function menuBg(c1, c2) {
 // a stitched line just inside a rounded box (cards and panels)
 function stitch(x, y, w, h, r, col = 'rgba(201,139,106,.4)', lw = 2.5) { ctx.setLineDash([7, 7]); rr(x, y, w, h, r); fs(null, lw, col); ctx.setLineDash([]); }
 // HUD button size: a little bigger on iPads so it matches the bigger game
-const hudB = () => Math.min(H * 0.2, 78 * clamp(SC, 1, 1.22));
+const hudB = () => Math.min(H * 0.2, 96, SC * (screenName === 'map' ? 92 : 110));
+
+// Keep fixed-size corner controls outside the central header, even on short screens.
+const headerY = 58, sectionY = 134;
+function selectionMark(x, y) {
+  circ(x, y, 13, '#25855a', 2.5, '#fff');
+  line(x - 6, y, x - 1, y + 5, 3.5, '#fff');
+  line(x - 1, y + 5, x + 7, y - 5, 3.5, '#fff');
+}
+function fittedLabel(label, x, y, width, size, color = INK, weight = 700) {
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  txt(label, x, y, Math.min(size, size * width / Math.max(1, ctx.measureText(label).width)), color, 'center', weight);
+}

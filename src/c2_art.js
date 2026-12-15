@@ -42,7 +42,7 @@ function ingredientSprite(id) {
 function drawBowl(x, y, b, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   // the bowl's shell (with its soft shadow) is drawn once and cached: a live shadow every frame was slow
-  blit(sprite('bowlShell', 150, 100, (cx, cy) => { ctx.translate(cx, cy - 14); shadowOn(10, 6, 0.24); ctx.beginPath(); ctx.moveTo(-60, -14); ctx.quadraticCurveTo(-56, 40, 0, 42); ctx.quadraticCurveTo(56, 40, 60, -14); ctx.closePath(); fs(vgrad(-14, 42, '#ffffff', '#dfe8f0'), 4, '#5a7a94'); shadowOff(); }), 0, 14, 150, 100);
+  blit(sprite('bowlShell', 150, 100, (cx, cy) => { ctx.translate(cx, cy - 14); shadowOn(10, 6, 0.24); ctx.beginPath(); ctx.moveTo(-60, -14); ctx.quadraticCurveTo(-56, 40, 0, 42); ctx.quadraticCurveTo(56, 40, 60, -14); ctx.closePath(); fs(vgrad(-14, 42, '#e8fff5', '#63c4b2'), 4, INK); shadowOff(); }), 0, 14, 150, 100);
   // contents
   const got = ING.filter(i => b.add[i] === true);
   if (b.serv > 0) ell(0, -14, 54, 13, glow(0, -14, 54, b.kind === 'cookie' ? '#f0c98a' : '#ffe1a0'), 3, '#c8a060');
@@ -68,7 +68,7 @@ function drawBowl(x, y, b, k = 1) {
   if (b.serv > 0) { const mx = b.max || 3; for (let i = 0; i < mx; i++) circ(-(mx - 1) * 10 + i * 20, 22, 7, i < b.serv ? (b.kind === 'cookie' ? '#e1a45e' : '#ffe1a0') : 'rgba(0,0,0,.08)', 2.5, '#8a6a3a'); }
   else {
     const kind = bowlKindAdded(), alt = !kind && has('cookie') && Math.sin(T * 2) > 0, need = bowlNeeds(kind || (alt ? 'cookie' : 'cup'));
-    need.forEach((id, i) => { const px = -39 + i * 26, py = 18, ok = b.add[id] === true; circ(px, py, 12, ok ? '#e6f9ec' : '#ffffff', 2.5, ok ? '#4fcf7a' : '#b8c4d0'); ctx.globalAlpha = ok ? 0.45 : 1; drawIngIcon(id, px, py + 1, 0.55); ctx.globalAlpha = 1; if (ok) { ctx.beginPath(); ctx.moveTo(px - 5, py); ctx.lineTo(px - 1, py + 4); ctx.lineTo(px + 6, py - 4); ctx.lineWidth = 3; ctx.strokeStyle = '#1f9a4e'; ctx.stroke(); } });
+    need.forEach((id, i) => { const px = -39 + i * 26, py = 18, ok = b.add[id] === true; circ(px, py, 12, ok ? '#e6f9ec' : '#ffffff', 2.5, ok ? '#4fcf7a' : '#b8c4d0'); ctx.globalAlpha = ok ? 0.45 : 1; blit(ingredientSprite(id), px, py, 100, 110, 0.18); ctx.globalAlpha = 1; if (ok) { ctx.beginPath(); ctx.moveTo(px - 5, py); ctx.lineTo(px - 1, py + 4); ctx.lineTo(px + 6, py - 4); ctx.lineWidth = 3; ctx.strokeStyle = '#1f9a4e'; ctx.stroke(); } });
   }
   ctx.restore();
 }
@@ -81,9 +81,14 @@ function orangeCrateSprite() {
   });
 }
 function drawJuicer(x, y, j) {
-  // the glass sits under the spout and fills as you press
+  // A solid back and matching foot keep the press connected around the live glass.
+  shadowOn(6, 4, 0.2);
+  rr(x - 42, y - 43, 84, 112, 18); fs(vgrad(y - 43, y + 69, '#ffe3ab', '#d78041'), 3.5, INK);
+  shadowOff();
+  rr(x - 31, y - 30, 62, 91, 12); fs(vgrad(y - 30, y + 61, '#9f5841', '#ffdcab'), 3, '#83422c');
+  rr(x - 49, y + 58, 98, 14, 7); fs(vgrad(y + 58, y + 72, '#ffe695', '#f29a32'), 3, INK);
   drawGlass(x, y + 22, j.fill, 0.92);
-  rr(x - 52, y - 58, 104, 30, 12); fs(vgrad(y - 58, y - 28, '#ffffff', '#e2eaf2'), 3.5, '#6a7a8a');
+  rr(x - 52, y - 58, 104, 30, 12); fs(vgrad(y - 58, y - 28, '#fff3a8', '#ffae43'), 3.5, INK);
   rr(x - 8, y - 30, 16, 14, 4); fs('#d6dee6', 3, '#6a7a8a');
   const sq = j.squeeze, cone = y - 62;
   ctx.beginPath(); ctx.moveTo(x - 30, cone); ctx.lineTo(x + 30, cone); ctx.lineTo(x, cone - 32); ctx.closePath(); fs(vgrad(cone - 32, cone, '#fff6c8', '#ffd56b'), 3, '#a8800a');
@@ -112,7 +117,14 @@ function drawTrayFood(o, x, base, k = 0.8) {
   if (o.k === 'batter') drawCupcake({ state: 'raw' }, x, base - 40 * k, k);
   else if (o.k === 'dough') drawDough(x, base - 14 * k, k);
   else if (o.k === 'cookie') drawCookie(x, base - 10 * k, k);
-  else drawCupcake({ frost: o.frost, tf: o.tf, tiers: o.tiers, spr: o.spr, cherry: o.cherry, state: 'baked' }, x, base - 40 * k, k);
+  else if (o.icingStart != null && P.t - o.icingStart < 0.18 && !S().reduceMotion) {
+    // Draw only the brief piping animation live, then reuse the cached cupcake.
+    const y = base - 40 * k;
+    drawCupcake({ state: 'baked' }, x, y, k);
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    drawIcing(0, 0, o, easeOut(clamp((P.t - o.icingStart) / 0.18, 0, 1)));
+    ctx.restore();
+  } else drawCupcake({ ...o, state: 'baked' }, x, base - 40 * k, k);
 }
 function drawOvenFood(what, state, x, base, k) {
   if (what === 'cup') { drawCupcake({ state }, x, base - 40 * k, k); return; }
@@ -136,15 +148,16 @@ function drawNextBadge(kind, x, y) {
 function selMark(x, y, k) {
   const mo = S().reduceMotion, pu = mo ? 0 : Math.sin(T * 7), a = 0.6 + pu * 0.2;
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  ctx.globalAlpha = a; ell(0, 2, 74 + pu * 4, 32 + pu * 2, 'rgba(255,200,40,.55)', 0); ctx.globalAlpha = 1;
-  ell(0, 0, 62, 26, null, 6, '#ff9a1a'); ell(0, 0, 62, 26, null, 2, '#fff3a0');
-  const ay = 50 + (mo ? 0 : Math.abs(Math.sin(T * 6)) * 7);
-  ctx.beginPath(); ctx.moveTo(0, ay - 18); ctx.lineTo(19, ay + 3); ctx.lineTo(8, ay + 3); ctx.lineTo(8, ay + 18); ctx.lineTo(-8, ay + 18); ctx.lineTo(-8, ay + 3); ctx.lineTo(-19, ay + 3); ctx.closePath(); fs('#ffb020', 3.5, '#9a5a0a');
+  ctx.globalAlpha = a; ell(0, 2, 56 + pu * 2, 28 + pu * 2, 'rgba(255,200,40,.55)', 0); ctx.globalAlpha = 1;
+  ell(0, 0, 50, 24, null, 6, '#ff9a1a'); ell(0, 0, 50, 24, null, 2, '#fff3a0');
+  // Keep the pointer just below the plate, even when a spring stretches it.
+  const ay = Math.min(43 + (mo ? 0 : Math.abs(Math.sin(T * 6)) * 5), (Math.max(SH, (H - safe.b - OY) / SC) - y - 4) / k - 14);
+  ctx.beginPath(); ctx.moveTo(0, ay - 14); ctx.lineTo(16, ay + 2); ctx.lineTo(7, ay + 2); ctx.lineTo(7, ay + 14); ctx.lineTo(-7, ay + 14); ctx.lineTo(-7, ay + 2); ctx.lineTo(-16, ay + 2); ctx.closePath(); fs('#ffb020', 3.5, '#9a5a0a');
   ctx.restore();
 }
 function trayGlowSprite(sel) {
   return sprite('tray|' + (sel ? 1 : 0), 140, 70, (cx, cy) => {
-    shadowOn(8, 5, 0.22); ell(cx, cy, 52, 20, sel ? '#fff3c4' : '#ffffff', sel ? 5 : 3.5, sel ? '#ff9a1a' : '#9aa8b4'); shadowOff();
+    shadowOn(8, 5, 0.22); ell(cx, cy, 46, 20, sel ? '#fff3c4' : '#ffffff', sel ? 5 : 3.5, sel ? '#ff9a1a' : '#9aa8b4'); shadowOff();
     ell(cx, cy - 2, 36, 12, null, 2, sel ? 'rgba(224,160,32,.5)' : 'rgba(154,168,180,.5)');
   });
 }

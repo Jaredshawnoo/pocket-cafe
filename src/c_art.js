@@ -11,8 +11,9 @@ function withCtx(g, fn) { const prev = ctx; ctx = g; try { fn(); } finally { ctx
 function sprite(key, w, h, draw) {
   let c = spriteCache.get(key);
   if (!c) {
-    c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * RS)); c.height = Math.max(1, Math.ceil(h * RS));
-    const g = c.getContext('2d'); g.scale(RS, RS); withCtx(g, () => draw(w / 2, h / 2)); spriteCache.set(key, c);
+    const density = /^(shopMini|storeMini|cupA|station)/.test(key) ? Math.max(1.5, RS) : RS;
+    c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * density)); c.height = Math.max(1, Math.ceil(h * density));
+    const g = c.getContext('2d'); g.scale(density, density); withCtx(g, () => draw(w / 2, h / 2)); spriteCache.set(key, c);
   }
   return c;
 }
@@ -41,7 +42,58 @@ function txt(s, x, y, size, color = '#ffffff', align = 'center', weight = 700, o
 const FROST = { straw: { c: '#ff8fb3', name: 'Strawberry' }, choc: { c: '#8a5236', name: 'Chocolate' }, vanilla: { c: '#fff0c4', name: 'Vanilla' } };
 const SPR_NORMAL = ['#ff5a7a', '#ffd34d', '#5fd0b8', '#6fb4ff', '#b48be8', '#ffffff'], SPR_XMAS = ['#ff3a4a', '#ffffff', '#3fb85a', '#ff3a4a', '#ffffff', '#3fb85a'];
 let SPR_COLS = SPR_NORMAL; // candy-cane colours at Christmas (set each frame)
-const SPR_PTS = [[-30, -14], [-12, -8], [10, -18], [28, -10], [-20, -30], [2, -36], [20, -30], [-8, -48], [10, -50], [-36, -22], [36, -24], [0, -22]];
+// Each tap adds one complete ribbon of icing. Adjacent bands overlap at the
+// edges so mixed flavours have a rounded seam even at the smallest order size.
+function drawIcing(x, y, o, growth = 1) {
+  const count = o.tiers ?? 3;
+  if (!o.frost || !count) return;
+  ctx.save(); ctx.translate(x, y); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const rows = [[46, -14], [37, -31], [25, -46]];
+  for (let i = 0; i < count; i++) {
+    const [w, cy] = rows[i], col = FROST[o.tf?.[i] || o.frost].c;
+    const outline = shade(col, -0.63);
+    ctx.save(); ctx.translate(0, cy);
+    if (growth < 1 && i >= o.previousTiers) {
+      // Pipe the new layer from its base while keeping previous flavours still.
+      const t = clamp(growth * (count - o.previousTiers) - (i - o.previousTiers), 0, 1);
+      if (t === 0) { ctx.restore(); continue; }
+      ctx.translate(0, 13 * (1 - t)); ctx.scale(Math.sqrt(t), t);
+    }
+    ctx.beginPath(); ctx.moveTo(-w, 0);
+    if (i === 2) {
+      ctx.bezierCurveTo(-w, -12, 4, -12, 6, -26);
+      ctx.bezierCurveTo(8, -17, w, -14, w, 0);
+    } else {
+      ctx.bezierCurveTo(-w, -20, w - 4, -34, w, -4);
+    }
+    ctx.bezierCurveTo(w + 4, 9, -w + 2, 31, -w, 0);
+    const cream = vgrad(-16, 15, shade(col, 0.42), shade(col, -0.18));
+    cream.addColorStop(0.57, col);
+    fs(cream, 3.2, outline);
+    ctx.beginPath(); ctx.moveTo(-w * 0.76, -2);
+    ctx.quadraticCurveTo(-w * 0.55, -8, -w * 0.26, -9);
+    ctx.strokeStyle = 'rgba(255,255,255,.64)'; ctx.lineWidth = 3.6; ctx.stroke();
+    if (o.spr) {
+      const n = 5 - i;
+      for (let j = 0; j < n; j++) {
+        const u = (j + 0.5) / n * 2 - 1;
+        ctx.save(); ctx.translate(u * w * 0.93, (j % 2 ? -2 : 5) - u * 3);
+        ctx.rotate((j * 1.7 + i) % Math.PI);
+        rr(-5, -2.4, 10, 4.8, 2.4); fs(SPR_COLS[(i * 3 + j) % 6], 1, 'rgba(83,34,24,.45)');
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  if (o.cherry && growth === 1) {
+    const top = [-38, -55, -71][count - 1];
+    ctx.beginPath(); ctx.moveTo(2, top); ctx.quadraticCurveTo(4, top - 17, 16, top - 21);
+    ctx.strokeStyle = '#436029'; ctx.lineWidth = 4; ctx.stroke();
+    circ(0, top, 12, glow(-4, top - 4, 16, '#f33251'), 3, '#8d1c36');
+    gloss(-4, top - 5, 4, 3, 0.9);
+  }
+  ctx.restore();
+}
 function drawCupcakeArt(x, y, o) {
   const state = o.state || 'baked';
   // liner
@@ -55,15 +107,7 @@ function drawCupcakeArt(x, y, o) {
   const h = state === 'raw' ? 8 : state === 'half' ? 18 : 26;
   ctx.beginPath(); ctx.ellipse(x, y - 6, 44, h, 0, Math.PI, 0); ctx.closePath(); fs(glow(x, y - 12, 44, cake), 3.5, shade(cake, -0.5));
   if (state === 'baked' && !o.frost) gloss(x - 14, y - 20, 12, 5, 0.4);
-  if (o.frost) {
-    const c = FROST[o.frost].c, oc = shade(c, o.frost === 'vanilla' ? -0.35 : -0.45), tiers = o.tiers == null ? 3 : o.tiers;
-    [[0, -16, 48, 17], [0, -34, 36, 15], [0, -50, 24, 12]].slice(0, tiers).forEach((t, ti) => { const tc = o.tf && o.tf[ti] ? FROST[o.tf[ti]].c : c, toc = o.tf && o.tf[ti] ? shade(tc, o.tf[ti] === 'vanilla' ? -0.35 : -0.45) : oc; ell(x + t[0], y + t[1], t[2], t[3], glow(x, y + t[1], t[2], tc), 3, toc); gloss(x - t[2] * 0.45, y + t[1] - t[3] * 0.35, t[2] * 0.28, t[3] * 0.28, 0.6); });
-    if (tiers < 3) return;
-    const tipF = o.tf && o.tf[2] ? o.tf[2] : o.frost, tipC = FROST[tipF].c;
-    ctx.beginPath(); ctx.moveTo(x - 10, y - 58); ctx.quadraticCurveTo(x + 2, y - 82, x + 12, y - 58); ctx.closePath(); fs(glow(x, y - 64, 14, tipC), 3, shade(tipC, tipF === 'vanilla' ? -0.35 : -0.45));
-    if (o.spr) SPR_PTS.forEach((p, i) => { ctx.save(); ctx.translate(x + p[0] * (1 - (p[1] < -40 ? 0.4 : 0)), y + p[1]); ctx.rotate(i * 1.7); rr(-5, -1.8, 10, 3.6, 1.8); fs(SPR_COLS[i % 6], 0); ctx.restore(); });
-    if (o.cherry) { ctx.beginPath(); ctx.moveTo(x + 2, y - 80); ctx.quadraticCurveTo(x + 8, y - 98, x + 18, y - 100); ctx.lineWidth = 3; ctx.strokeStyle = '#3f8f3a'; ctx.stroke(); circ(x, y - 76, 12, glow(x, y - 76, 12, '#e8324e'), 3, '#8a1428'); gloss(x - 4, y - 81, 4, 3, 0.8); }
-  }
+  drawIcing(x, y, o);
 }
 function cupcakeSprite(o, k = 1) {
   const key = `cup|${o.tf ? o.tf.join('') : ''}|${SPR_COLS === SPR_XMAS ? 'x' : ''}|${o.frost || '-'}|${o.tiers == null ? 3 : o.tiers}|${o.spr ? 1 : 0}|${o.cherry ? 1 : 0}|${o.state || 'baked'}`;
@@ -414,14 +458,16 @@ function drawWallBg() {
     rr(380, 205, 240, 16, 7); fs(vgrad(205, 221, '#ffffff', '#f0d8c8'), 3, '#c98b6a');
     for (const sx of [368, 632]) { ctx.beginPath(); ctx.moveTo(sx - 18, 50); ctx.lineTo(sx + 18, 50); ctx.quadraticCurveTo(sx + 8, 140, sx + 16, 220); ctx.lineTo(sx - 16, 220); ctx.quadraticCurveTo(sx - 8, 140, sx - 18, 50); ctx.closePath(); fs(vgrad(50, 220, '#ff9ab5', '#ff7aa0'), 3, '#b84a6a'); }
     rr(340, 42, 320, 14, 7); fs('#c98b6a', 0);
-    // shelves with jars
-    for (const sx of [120, 880]) {
+    // Keep the working shelf clear and mute purely decorative jars.
+    ctx.save(); ctx.globalAlpha = 0.65;
+    for (const sx of gp ? [120, 880] : [880]) {
       const x = lx(sx);
       rr(x - 90, 150, 180, 12, 5); fs(vgrad(150, 162, '#d9a07a', '#b8805a'), 3, '#8a5a3a');
       [['#ffcf5a', -60], ['#ff8fb3', -20], ['#8fe0c8', 22], ['#c3a2f2', 62]].forEach((j, i) => { const h = 40 + (i % 2) * 12; rr(x + j[1] - 16, 150 - h, 32, h, 10); fs(glow(x + j[1], 150 - h / 2, 20, j[0]), 3, shade(j[0], -0.5)); rr(x + j[1] - 18, 150 - h - 8, 36, 10, 4); fs('#ffffff', 2.5, '#a08070'); });
       rr(x - 90, 70, 180, 12, 5); fs(vgrad(70, 82, '#d9a07a', '#b8805a'), 3, '#8a5a3a');
       for (let i = 0; i < 3; i++) { const cx2 = x - 50 + i * 50; ctx.beginPath(); ctx.moveTo(cx2 - 18, 70); ctx.quadraticCurveTo(cx2, 30, cx2 + 18, 70); ctx.closePath(); fs(glow(cx2, 56, 18, ['#7fd6c2', '#ffd56b', '#ff9ab5'][i]), 3, '#8a5a3a'); }
     }
+    ctx.restore();
     // wainscot
     rr(VX0 - 10, 255, VX1 - VX0 + 20, 80, 0); fs(mint ? vgrad(255, 335, '#9fdcc8', '#7fc8b0') : gp ? vgrad(255, 335, gp.wains[0], gp.wains[1]) : vgrad(255, 335, cl.wains[0], cl.wains[1]), 0);
     for (let x = Math.floor(VX0 / 80) * 80; x < VX1; x += 80) { rr(x + 10, 268, 60, 58, 8); fs(null, 3, mint ? 'rgba(40,110,90,.3)' : 'rgba(160,80,60,.35)'); }

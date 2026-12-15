@@ -35,7 +35,7 @@ function tapSide(k) {
   const r = findCustomer({ t: c.id });
   if (!r) { wiggle('side' + k); return; }
   c.n--; if (c.n <= 0) { c.st = 'empty'; c.n = 0; }
-  stS('side' + k).kick(-4); serveTo(r, p.x, p.y - 40, (x, y) => drawSide(c.id, x, y, 0.62), { t: c.id });
+  stS('side' + k).kick(-4); serveTo(r, p.x, p.y - 6, (x, y) => drawSide(c.id, x, y, 0.62), { t: c.id });
 }
 // hints: hand over what's ready first, then start a batch someone is waiting for
 function sideSuggest(L, want) {
@@ -98,44 +98,60 @@ function drawSide(id, x, y, k = 1) {
   }
   ctx.restore();
 }
+// The same pair of machines in every shop. The food stays in the window
+// through all three states, so a child can always see what a tap will make.
 function sideStationSprite(id) {
-  const sd = SIDES[id];
-  return sprite('sidest|' + id, 120, 110, (cx, cy) => {
-    shadowOn(8, 5, 0.22);
-    if (sd.kind === 'cook') { // a little countertop fryer / toaster oven
-      rr(cx - 46, cy - 20, 92, 56, 14); fs(glow(cx - 10, cy - 10, 70, id === 'donut' ? '#ffd0e0' : id === 'churro' ? '#ffd9a8' : '#fff0d0'), 3.5, sd.edge); shadowOff();
-      rr(cx - 34, cy - 10, 54, 32, 8); fs('#4a2e28', 2.5, sd.edge); rr(cx - 30, cy - 6, 46, 10, 4); fs('rgba(255,170,80,.35)', 0);
-      circ(cx + 32, cy - 2, 6, '#ffffff', 2.5, sd.edge); line(cx + 32, cy - 2, cx + 32, cy - 7, 2, sd.edge); circ(cx + 32, cy + 14, 4, '#ff5a3a', 2, sd.edge);
-      rr(cx - 40, cy + 34, 10, 6, 2); fs(sd.edge, 0); rr(cx + 30, cy + 34, 10, 6, 2); fs(sd.edge, 0);
-      gloss(cx - 26, cy - 14, 14, 3, 0.55);
-    } else { // a tub / basket for quick desserts
-      ctx.beginPath(); ctx.moveTo(cx - 44, cy - 14); ctx.lineTo(cx + 44, cy - 14); ctx.lineTo(cx + 36, cy + 38); ctx.lineTo(cx - 36, cy + 38); ctx.closePath();
-      fs(glow(cx - 10, cy, 60, id === 'cocoa' ? '#a8c8f8' : id === 'nachos' ? '#ff8a6a' : id === 'sundae' ? '#bfe6ff' : '#ffffff'), 3.5, sd.edge); shadowOff();
-      ell(cx, cy - 14, 44, 10, id === 'cocoa' ? '#7a4a2a' : id === 'nachos' ? '#f4c95a' : (id === 'cone' || id === 'sundae') ? '#ffd6e4' : '#c8f0d0', 3, sd.edge);
-      for (let i = -2; i <= 2; i++) line(cx + i * 16, cy - 2, cx + i * 13, cy + 34, 2, 'rgba(0,0,0,.08)');
-      gloss(cx - 22, cy + 2, 6, 14, 0.4);
+  const hot = SIDES[id].kind === 'cook';
+  return sprite('station|' + id, 120, 120, (cx, cy) => {
+    ctx.translate(cx, cy);
+    shadowOn(6, 4, 0.22);
+    if (hot) {
+      if (artOK('ap_toaster')) pic('ap_toaster', 0, 0, 98);
+      else {
+        rr(-46, -34, 92, 70, 14); fs(vgrad(-34, 36, '#fffbe8', '#edae75'), 3, INK);
+        circ(34, -10, 6, '#ffbc45', 2, INK); circ(34, 11, 5, '#ec5941', 2, INK);
+      }
+      shadowOff();
+      rr(-36, -21, 56, 42, 6); fs(vgrad(-21, 21, '#4f302b', '#ac5b28'), 2, INK);
+      drawSide(id, -8, 0, 0.64);
+    } else {
+      // Glass display case with a brass knob, enamel foot and reflective rim.
+      circ(0, -43, 7, glow(-2, -45, 9, '#ffd35a'), 3, INK);
+      ctx.beginPath(); ctx.moveTo(-39, 21); ctx.lineTo(-39, 1);
+      ctx.bezierCurveTo(-39, -52, 39, -52, 39, 1); ctx.lineTo(39, 21); ctx.closePath();
+      fs(vgrad(-39, 20, '#b4ebe9', '#fffefa'), 3.5, INK); shadowOff();
+      ell(0, 16, 34, 6, 'rgba(71,87,109,.17)', 0);
+      drawSide(id, 0, -7, 0.82);
+      ctx.beginPath(); ctx.moveTo(-31, 1); ctx.quadraticCurveTo(-30, -19, -16, -24);
+      ctx.lineCap = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      rr(-40, 20, 80, 16, 8); fs(vgrad(20, 36, '#80dbca', '#2c9f96'), 3, INK);
+      rr(-45, 16, 90, 10, 5); fs(vgrad(16, 26, '#fff6d7', '#efbc73'), 3, INK);
+      line(-28, 30, -11, 30, 2.5, '#c1fff5');
     }
   });
 }
 function drawSides(L, dim) {
   if (!P.cs || !P.cs.length || !L.sides) return;
+  if (!P.g) {
+    const [a, b] = L.sides, x = Math.min(a.x, b.x) - 51 * L.KS;
+    const w = Math.abs(a.x - b.x) + 102 * L.KS, y = a.y + 34 * L.KS;
+    rr(x, y, w, 12, 6); fs(vgrad(y, y + 12, '#ffda9e', '#ba7548'), 3, '#794531');
+  }
   P.cs.forEach((c, k) => {
-    const p = L.sides[k], ok = has(c.id), sk = 0.95 * L.KS * stS('side' + k).v;
-    dim(ok, () => {
-      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(sk, sk);
-      blit(sideStationSprite(c.id), 0, 0, 120, 110);
-      if (c.st === 'empty') { ctx.globalAlpha = ok ? 0.55 : 0.4; drawSide(c.id, 0, -46, 0.75); ctx.globalAlpha = 1; }
-      else if (c.st === 'cook') {
-        const f = clamp(c.t / sideCookT(c.id), 0, 1);
-        if (SIDES[c.id].kind === 'cook') { rr(-30, -6, 46, 10, 4); fs(`rgba(255,${150 + Math.sin(T * 8) * 30 | 0},60,.8)`, 0); }
-        if (!S().reduceMotion) for (let i = 0; i < 3; i++) { const s = (T * 0.8 + i / 3) % 1; ctx.globalAlpha = 0.5 * (1 - s); circ(-16 + i * 16, -30 - s * 30, 7 + s * 6, '#ffffff', 0); } ctx.globalAlpha = 1;
-        circ(34, -30, 15, '#ffffff', 3, '#c97a5a'); ctx.beginPath(); ctx.moveTo(34, -30); ctx.arc(34, -30, 11, -Math.PI / 2, -Math.PI / 2 + TAU * f); ctx.closePath(); fs('#4fcf7a', 0);
-      } else {
-        for (let i = 0; i < c.n; i++) drawSide(c.id, (i - (c.n - 1) / 2) * 32, -48 - (i % 2) * 8, 0.7);
-        starIcon(40, -56, 10 + Math.sin(T * 8) * 1.5, true);
-      }
-      ctx.restore();
-    });
-    if (!ok) lockIcon(p.x, p.y - 4, 0.8);
+    const p = L.sides[k], ok = has(c.id), sk = 0.94 * L.KS * stS('side' + k).v;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(sk, sk);
+    dim(ok, () => blit(sideStationSprite(c.id), 0, 0, 120, 120));
+    if (!ok) lockIcon(27, 16, 0.7);
+    else if (c.st === 'cook') {
+      const f = clamp(c.t / sideCookT(c.id), 0, 1);
+      circ(30, -29, 16, '#fff9ed', 3, INK);
+      ctx.beginPath(); ctx.arc(30, -29, 10, -Math.PI / 2, TAU * f - Math.PI / 2);
+      ctx.strokeStyle = '#23966a'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.stroke();
+    } else if (c.st === 'ready') {
+      circ(30, -29, 17, '#21814e', 3, '#fff9ed');
+      txt(String(c.n), 30, -29, 24, '#ffffff');
+      starIcon(-32, -30, 12, true);
+    }
+    ctx.restore();
   });
 }

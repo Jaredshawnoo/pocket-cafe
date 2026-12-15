@@ -171,24 +171,15 @@ const DRINK_PIC = { o: 'dr_o', l: 'dr_l', g: 'dr_g', p: 'dr_p', s: 'dr_s' };
   };
 }
 const CUP_PIC = { liner: 'cup_liner', raw: 'cup_raw', half: 'cup_half', baked: 'cup_baked', burnt: 'cup_burnt' };
-const FROST_PIC = { vanilla: 'fr_vanilla', straw: 'fr_straw', choc: 'fr_choc' };
 { const csA = cupcakeSprite;
   cupcakeSprite = function (o, k = 1) {
     const st = o.state || 'baked';
-    if (!artOK(CUP_PIC[st], 'fr_vanilla', 'fr_straw', 'fr_choc', 'sprinkles', 'pc_cherry')) return csA(o, k);
-    const key = `cupA|${o.tf ? o.tf.join('') : ''}|${o.frost || '-'}|${o.tiers == null ? 3 : o.tiers}|${o.spr ? 1 : 0}|${o.cherry ? 1 : 0}|${st}`;
+    if (!artOK(CUP_PIC[st])) return csA(o, k);
+    const key = `cupA|${SPR_COLS === SPR_XMAS ? 'x' : ''}|${o.tf ? o.tf.join('') : ''}|${o.frost || '-'}|${o.tiers == null ? 3 : o.tiers}|${o.spr ? 1 : 0}|${o.cherry ? 1 : 0}|${st}`;
     return sprite(key, 110, 150, (cx, cy) => {
       const x = cx, y = cy + 22;
       shadowOn(6, 4, 0.2); picB(CUP_PIC[st], x, y + 46, 92); shadowOff();
-      if (!o.frost || st === 'liner') return;
-      const tiers = o.tiers == null ? 3 : o.tiers, W = 86, H = W * ART.fr_vanilla.h / ART.fr_vanilla.w, bot = y + 4, cuts = [0, 0.4, 0.7, 1];
-      for (let ti = 0; ti < tiers; ti++) {
-        const fl = (o.tf && o.tf[ti]) || o.frost, y0 = bot - cuts[ti + 1] * H - (ti === 2 ? 2 : 0), y1 = bot - cuts[ti] * H + 0.5;
-        ctx.save(); ctx.beginPath(); ctx.rect(x - W, y0, W * 2, y1 - y0); ctx.clip(); picB(FROST_PIC[fl], x, bot, W); ctx.restore();
-      }
-      if (tiers < 3) return;
-      if (o.spr) pic('sprinkles', x, bot - H * 0.45, 62);
-      if (o.cherry) pic('pc_cherry', x + 3, bot - H - 6, 26);
+      if (st === 'baked') drawIcing(x, y, o);
     });
   };
 }
@@ -246,9 +237,14 @@ function frostBadge(f, x, y) {
 }
 { const ckA = cookerSprite;
   cookerSprite = function (g) {
-    if (g.cooker === 'grill' && artOK('ap_grill')) return sprite('cookerA|grill', 220, 250, (cx, cy) => { shadowOn(14, 8, 0.25); const a = ART.ap_grill, w = 204, h = w * a.h / a.w; ctx.drawImage(a.im, cx - w / 2, cy - 64, w, h); shadowOff(); });
+    if (g.cooker === 'grill' && artOK('ap_grill')) return sprite('cookerA|grill', 220, 250, (cx, cy) => { shadowOn(14, 8, 0.25); const a = ART.ap_grill, w = 204, h = w * a.h / a.w; ctx.drawImage(a.im, cx - w / 2, cy - 76, w, h); shadowOff(); });
     if (g.cooker === 'pot' && artOK('ap_stove')) return sprite('cookerA|pot', 220, 250, (cx, cy) => { // the stove body only: the game draws its own pots on top
-      shadowOn(14, 8, 0.25); const a = ART.ap_stove, sy = a.h * 0.3, w = 200, h = w * (a.h - sy) / a.w; ctx.drawImage(a.im, 0, sy, a.w, a.h - sy, cx - w / 2, cy - 44, w, h); shadowOff(); });
+      const a = ART.ap_stove, sy = Math.ceil(a.h * 0.35);
+      shadowOn(12, 6, 0.22);
+      ctx.drawImage(a.im, 0, sy, a.w, a.h - sy, cx - 100, cy - 34, 200, 148);
+      shadowOff();
+      rr(cx - 99, cy - 45, 198, 14, 6); fs(vgrad(cy - 45, cy - 31, '#77717a', '#37333a'), 3, INK);
+    });
     return ckA(g);
   };
 }

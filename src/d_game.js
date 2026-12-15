@@ -70,7 +70,7 @@ const stS = id => P.stS[id] || (P.stS[id] = new Spring(1));
    counter: sprinkles + cherry (left), juice shelf + bin (right)
    row 1:   flour, eggs, sugar, milk, choc chips, mixing bowl, oranges
    row 2:   oven (both rows, far left), 3 trays, 3 frostings, juicer       */
-const OVEN_K = 0.92, ROW1 = 412, ROW2 = 548;
+const OVEN_K = 0.92, ROW1 = 412, ROW2 = 556;
 // wide phones show more than the 1000-wide stage: spread the kitchen out to use it (bigger gaps, bigger tap zones)
 const KXf = () => clamp((VX1 - VX0 - 30) / 1000, 1, 1.28);
 // 7 even columns to the right of the oven; row 1 sits straight above row 2
@@ -88,7 +88,7 @@ function CL() {
     ing: { flour: { x: lx(COL(0)), y: r1 }, egg: { x: lx(COL(1)), y: r1 }, sugar: { x: lx(COL(2)), y: r1 }, milk: { x: lx(COL(3)), y: r1 }, chips: { x: lx(COL(4)), y: r1 } },
     bowl: { x: lx(COL(5)), y: r1 + 4 }, oranges: { x: lx(COL(6)), y: r1 + 14 },
     disp: { straw: { x: lx(COL(4)), y: r2 - 6 }, choc: { x: lx(COL(5)), y: r2 - 6 }, vanilla: { x: lx(COL(6)), y: r2 - 6 } },
-    juicer: { x: lx(COL(6)), y: r1 + 14 }, spr: { x: lx(80), y: 282 }, cherry: { x: lx(186), y: 292 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 }, sides: [{ x: lx(68), y: 178 }, { x: lx(166), y: 178 }] };
+    juicer: { x: lx(COL(6)), y: r1 + 14 }, spr: { x: lx(80), y: 282 }, cherry: { x: lx(186), y: 292 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 }, sides: [{ x: lx(58), y: 178 }, { x: lx(156), y: 178 }] };
 }
 // the spot on the oven rack where each item sits (its base, centred in the oven window)
 const ovenSlotPos = (L, i, n) => (P && P.g ? cookerSlot(L, i, n) : { x: L.oven.x + (n === 3 ? (i - 1) * 44 : (i - 0.5) * 58), y: L.oven.y + 64 });
@@ -106,15 +106,18 @@ function findCustomer(it, only) {
 }
 // Food Street dishes get a wider slot so they can be drawn bigger (easier to see which filling and toppings)
 function bubbleLayout(c) {
-  const big = typeof P !== 'undefined' && P && P.g, ws = c.items.map(it => (big && it.t === 'main' ? 84 : big ? 58 : 66)), tot = ws.reduce((a, b) => a + b, 0), w = 34 + tot, by = c.y - 136;
-  let bx = c.x;
-  // keep the bubble clear of the corner buttons (pause, hint) on every screen shape
-  if (typeof hudButtons === 'function' && typeof screenName !== 'undefined' && screenName === 'play') for (const hb of hudButtons()) {
-    const x0 = (hb.x - OX) / SC - 6, x1 = (hb.x + hb.w - OX) / SC + 6, y1 = (hb.y + hb.h - OY) / SC + 6;
-    if (by - 42 > y1) continue;
-    if (x1 < 500 && bx - w / 2 < x1) bx = x1 + w / 2; else if (x0 > 500 && bx + w / 2 > x0) bx = x0 - w / 2;
-  }
-  return { bx, by, w, h: 84, icon: i => { let x = bx - tot / 2; for (let j = 0; j < i; j++) x += ws[j]; return { x: x + ws[i] / 2, y: by + 2 }; } };
+  // Give each seat its own column. Serving animations use these same icon centers.
+  const widths = c.items.map(it => P.g ? (it.t === 'main' ? 84 : 58) : 66);
+  const total = widths.reduce((a, b) => a + b, 0);
+  const gap = 200 * KXf();
+  const w = Math.min(total + 28, gap - 14);
+  const scale = Math.min(1, (w - 20) / Math.max(1, total));
+  const bx = c.x, by = P.online ? 138 : 118;
+  return { bx, by, w, h: 84, scale, icon(i) {
+    let x = bx - total * scale / 2;
+    for (let j = 0; j < i; j++) x += widths[j] * scale;
+    return { x: x + widths[i] * scale / 2, y: by };
+  } };
 }
 
 /* ---------- customers ---------- */
@@ -175,7 +178,7 @@ function serveTo(r, fx, fy, drawFn, it) {
 
 /* ---------- trays: the 3 work spots where food is made ----------
    tray states: {k:'batter', fill:2} (batter in a paper case) {k:'dough'} {k:'cup', frost, tiers, spr, cherry} {k:'cookie'} */
-const freeTray = () => P.trays.findIndex(p => !p);
+const freeTray = () => trayTarget(p => !p);
 function wiggle(id, snd = true) { stS(id).kick(-4); if (snd) sfx.no(); }
 function trayTarget(pred) {
   if (P.sel >= 0 && P.trays[P.sel] !== undefined && pred(P.trays[P.sel], P.sel)) return P.sel;
@@ -251,14 +254,14 @@ function tapOven() {
       const raw = P.trays[sw]; P.trays[sw] = null; ti = sw;
       const out = P.oven[d]; P.oven[d] = { what: raw.k === 'dough' ? 'cookie' : 'cup', st: 'bake', t: 0 }; sfx.oven();
       const sp = ovenSlotPos(L, d, n), pl = L.trays[ti], food = out.what === 'cookie' ? { k: 'cookie' } : { k: 'cup', frost: null, tiers: 0, spr: false, cherry: false };
-      P.trays[ti] = { ...food, arriving: true };
-      P.flyers.push({ kind: 'item', draw: (x, y) => drawTrayFood(food, x, y, lerp(ovenK(n), 0.72 * L.KS, clamp((x - sp.x) / ((pl.x - sp.x) || 1), 0, 1))), x0: sp.x, y0: sp.y, x1: pl.x, y1: pl.y + 2, t: 0, dur: 0.32, done: () => { if (P.trays[ti]) P.trays[ti].arriving = false; stS('tray' + ti).kick(4); sfx.plop(); } });
+      P.sel = ti; P.trays[ti] = { ...food, arriving: true };
+      P.flyers.push({ kind: 'item', draw: (x, y) => drawTrayFood(food, x, y, lerp(ovenK(n), trayFoodScale(L), clamp((x - sp.x) / ((pl.x - sp.x) || 1), 0, 1))), x0: sp.x, y0: sp.y, x1: pl.x, y1: pl.y + 2, t: 0, dur: 0.32, done: () => { if (P.trays[ti]) P.trays[ti].arriving = false; stS('tray' + ti).kick(4); sfx.plop(); } });
       stS('oven').kick(2); sfx.whoosh(); return;
     }
     const o = P.oven[d], sp = ovenSlotPos(L, d, n), pl = L.trays[ti]; P.oven[d] = null;
     const food = o.what === 'cookie' ? { k: 'cookie' } : { k: 'cup', frost: null, tiers: 0, spr: false, cherry: false };
-    P.trays[ti] = { ...food, arriving: true };
-    P.flyers.push({ kind: 'item', draw: (x, y) => drawTrayFood(food, x, y, lerp(ovenK(n), 0.72 * L.KS, clamp((x - sp.x) / ((pl.x - sp.x) || 1), 0, 1))), x0: sp.x, y0: sp.y, x1: pl.x, y1: pl.y + 2, t: 0, dur: 0.32, done: () => { if (P.trays[ti]) P.trays[ti].arriving = false; stS('tray' + ti).kick(4); sfx.plop(); } });
+    P.sel = ti; P.trays[ti] = { ...food, arriving: true };
+    P.flyers.push({ kind: 'item', draw: (x, y) => drawTrayFood(food, x, y, lerp(ovenK(n), trayFoodScale(L), clamp((x - sp.x) / ((pl.x - sp.x) || 1), 0, 1))), x0: sp.x, y0: sp.y, x1: pl.x, y1: pl.y + 2, t: 0, dur: 0.32, done: () => { if (P.trays[ti]) P.trays[ti].arriving = false; stS('tray' + ti).kick(4); sfx.plop(); } });
     stS('oven').kick(2); sfx.whoosh(); return;
   }
   const b = P.oven.findIndex(o => o && o.st === 'burnt');
@@ -285,13 +288,16 @@ function tapFrost(f) {
   if (!has(f)) { wiggle('disp' + f, false); sfx.tap(); return; }
   const i = trayTarget(p => p && p.k === 'cup' && !p.arriving && p.tiers < 3 && (FREE() || !p.frost || p.frost === f));
   if (i < 0) { wiggle('disp' + f); return; }
-  const p = P.trays[i], L = CL(), d = L.disp[f], pl = L.trays[i];
+  const p = P.trays[i], L = CL(), pl = L.trays[i];
   const was = p.tiers; P.sel = i; p.frost = p.frost || f; p.tiers = Math.min(3, p.tiers + frostStep());
-  if (FREE() || p.tf) { p.tf = p.tf || []; for (let k = was; k < p.tiers; k++) p.tf[k] = f; } // Free Kitchen: each swirl can be a different flavour stS('disp' + f).kick(-5); stS('tray' + i).kick(3); sfx.squish(); buzz(8);
-  const top = cupTop(pl, L, p.tiers);
-  burst(pl.x, top, 8, { color: FROST[f].c, speed: 180, g: 500, size: 9, life: 0.45 });
-  P.flyers.push({ kind: 'pourline', x0: d.x, y0: d.y + 44, x1: pl.x, y1: top, col: FROST[f].c, t: 0, dur: 0.22 });
-  if (p.tiers === 3) burst(pl.x, cupTop(pl, L, 3) - 20, 6, { shape: 'star', color: '#ffffff', speed: 140, g: 100, size: 8, life: 0.5 });
+  if (FREE() || p.tf) { p.tf = p.tf || []; for (let k = was; k < p.tiers; k++) p.tf[k] = f; } // Free Kitchen: each swirl can be a different flavour
+  if (!S().reduceMotion) {
+    stS('disp' + f).kick(-5);
+    p.icingStart = P.t;
+    p.previousTiers = was;
+  }
+  sfx.squish(); buzz(8);
+  if (p.tiers === 3 && !S().reduceMotion) burst(pl.x, cupTop(pl, L, 3), 5, { shape: 'star', color: '#ffffff', speed: 140, g: 100, size: 8, life: 0.5 });
 }
 function tapTopping(kind) {
   if (!has(kind === 'spr' ? 'spr' : 'cherry')) { wiggle(kind, false); sfx.tap(); return; }
@@ -302,13 +308,13 @@ function tapTopping(kind) {
   if (i < 0) { wiggle(kind); return; }
   const L = CL(), pl = L.trays[i];
   P.trays[i][kind] = true; P.sel = i; stS(kind).kick(-5); stS('tray' + i).kick(3); buzz(8);
-  if (kind === 'spr') { sfx.sprinkle(); burst(pl.x, cupTop(pl, L, 2), 12, { shape: 'confetti', colors: SPR_COLS, speed: 160, g: 600, size: 7, life: 0.5 }); }
-  else { sfx.pop(1.2); burst(pl.x, cupTop(pl, L, 3) - 26, 6, { color: '#ff5a7a', speed: 150, g: 300, size: 8, life: 0.4 }); }
+  if (kind === 'spr') { sfx.sprinkle(); burst(pl.x, cupTop(pl, L, P.trays[i].tiers) + 12, 12, { shape: 'confetti', colors: SPR_COLS, speed: 160, g: 600, size: 7, life: 0.5 }); }
+  else { sfx.pop(1.2); burst(pl.x, cupTop(pl, L, P.trays[i].tiers) - 4, 6, { color: '#ff5a7a', speed: 150, g: 300, size: 8, life: 0.4 }); }
 }
 function tapTray(i) {
   if (P.g) { tapTrayG(i); return; }
   const p = P.trays[i], L = CL(), pl = L.trays[i];
-  if (!p) { if (P.oven.some(o => o && o.st === 'done')) { tapOven(); return; } P.sel = P.sel === i ? -1 : i; stS('tray' + i).kick(3); sfx.tap(i + 2); return; }
+  if (!p) { if (P.oven.some(o => o && o.st === 'done')) { P.sel = i; tapOven(); return; } P.sel = P.sel === i ? -1 : i; stS('tray' + i).kick(3); sfx.tap(i + 2); return; }
   if (p.arriving) return;
   if (readyToBake(p)) { bakeTray(i); return; }
   if (cupDone(p) || p.k === 'cookie' || (FREE() && p.k === 'cup')) { const it = trayItem(p), r = findCustomer(it); if (r) { const dr = trayDraw(p); P.trays[i] = null; if (P.sel === i) P.sel = -1; serveTo(r, pl.x, pl.y - 28, dr, it); return; } }
@@ -347,7 +353,9 @@ function discardTray(i) {
   P.flyers.push({ kind: 'item', draw: dr, x0: pl.x, y0: pl.y - 20, x1: L.trash.x, y1: L.trash.y - 20, t: 0, dur: 0.4, done: () => { stS('trash').kick(4); sfx.trash(); } });
 }
 // height of the frosting on a cupcake sitting on a tray (tier 1-3)
-const TRAY_BASE = 2, cupTop = (pl, L, tier) => { const k = 0.72 * L.KS * (L.TK || 1); return pl.y + TRAY_BASE - 40 * k + [-6, -16, -34, -50][tier] * k; };
+// Keep a fully decorated cupcake below the ingredient shelf.
+const trayFoodScale = L => Math.min(0.61, 0.72 * L.KS * L.TK);
+const TRAY_BASE = 2, cupTop = (pl, L, tier) => { const k = trayFoodScale(L); return pl.y + TRAY_BASE - 40 * k + [0, -25, -47, -69][tier] * k; };
 // a full bowl of something nobody wants any more (tap the bin to empty it)
 function bowlStuck() {
   const bw = P.bowl; if (!bw.serv) return false;

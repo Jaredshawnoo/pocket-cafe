@@ -16,7 +16,9 @@ function duoChefs() {
 }
 const barH = () => clamp(H * 0.1, 62, 84);
 // each player's half has to be big enough to tap: iPads yes, phones no
-const canBattle = () => Math.min(W / SW, (H - barH()) / 2 / (SH - 104)) >= 0.5;
+// Leave room above the bubbles for the clock extending past the divider.
+const battleTop = 46;
+const canBattle = () => Math.min(W / SW, (H - barH()) / 2 / (SH - battleTop)) >= 0.5;
 
 /* ---------- the 2-player menu ---------- */
 const duoCardX = i => 500 + (i - 2) * 178;
@@ -69,7 +71,7 @@ screens.duo = {
       const x = duoCardX(i), sel = id === duoShop, k = bS('ds' + id).v, ar = ARENA[id];
       ctx.save(); ctx.translate(x, 262); ctx.scale(k, k);
       shadowOn(10, 5, 0.22); rr(-80, -104, 160, 208, 24); fs(sel ? '#fff1a8' : '#ffffff', sel ? 6 : 4, sel ? '#ffb020' : '#c98b6a'); shadowOff();
-      blit(shopMini(id), 0, -44, 300, 230, 0.44);
+      blit(shopMini(id), 0, -44, 300, 230, 0.44); if (sel) selectionMark(65, -88);
       if (duoPick === 'battle') { txt(ar[0], 0, 30, 19, INK, 'center', 700); txt(ar[1], 0, 54, 14, '#8a5a4a', 'center', 600); for (let c = 0; c < ar[2]; c++) drawChili((c - (ar[2] - 1) / 2) * 20, 82, 0.62); }
       else { const nm = SHOP_NAME(id).split(' '); txt(nm[0], 0, 36, 20, INK, 'center', 700); if (nm[1]) txt(nm.slice(1).join(' '), 0, 62, 20, INK, 'center', 700); }
       ctx.restore();
@@ -83,11 +85,12 @@ screens.duo = {
       });
       txt('VS', 500, 420, 30, '#ff5a7a', 'center', 700, true, '#ffffff');
       // 1 round, or best of 3 (2-minute rounds)
-      [[1, 432, '1 round'], [3, 568, 'Best of 3']].forEach(([n, x, t]) => { const sel = duoRounds === n; rr(x - 66, 470, 132, 44, 22); fs(sel ? '#fff1a8' : '#ffffff', sel ? 4.5 : 3, sel ? '#ffb020' : '#c98b6a'); txt(t, x, 492, 19, sel ? INK : '#8a5a4a', 'center', 700); });
+      [[1, 432, '1 round'], [3, 568, 'Best of 3']].forEach(([n, x, t]) => { const sel = duoRounds === n; rr(x - 66, 470, 132, 44, 22); fs(sel ? '#fff1a8' : '#ffffff', sel ? 4.5 : 3, sel ? '#ffb020' : '#c98b6a'); if (sel) selectionMark(x - 46, 492); txt(t, x + (sel ? 10 : 0), 492, 19, sel ? INK : '#8a5a4a', 'center', 700); });
     } else {
       [['dLittle', 380, 'little', 'Little chefs', 'Short orders'], ['dBig', 620, 'big', 'Big chefs', 'More to make']].forEach(([id, x, v, t, sub]) => {
         const sel = duoSize === v, k = bS(id).v; ctx.save(); ctx.translate(x, 440); ctx.scale(k, k);
         rr(-104, -38, 208, 76, 26); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3.5, sel ? '#ffb020' : '#c98b6a');
+        if (sel) selectionMark(91, -26);
         drawCupcake({ frost: 'straw', state: 'baked', tiers: 3, spr: v === 'big', cherry: v === 'big' }, -70, 20, v === 'big' ? 0.3 : 0.24);
         txt(t, 14, -10, 22, INK, 'center', 700); txt(sub, 14, 16, 15, '#8a5a4a', 'center', 600); ctx.restore();
       });
@@ -168,7 +171,7 @@ const POWERS = { heart: 'Heart soup', freeze: 'Freeze!', shield: 'Shield', golde
 const roundTime = () => BATTLE.bo3 ? 120 : BATTLE_TIME; // best-of-3 rounds are 2 minutes
 function halfGeom(h) {
   // the top of the room (lamps, shelves) is cropped off so the kitchen itself can be bigger
-  const bh = barH(), hh = Math.max(40, (H - bh) / 2), top = 104, sc = Math.min(W / SW, hh / (SH - top)), ox = (W - SW * sc) / 2, oy = (hh - (SH - top) * sc) / 2 - top * sc;
+  const bh = barH(), hh = Math.max(40, (H - bh) / 2), top = battleTop, sc = Math.min(W / SW, hh / (SH - top)), ox = (W - SW * sc) / 2, oy = (hh - (SH - top) * sc) / 2 - top * sc;
   const cw = Math.round(W * DPR), ch = Math.round(hh * DPR);
   if (!h.cv) h.cv = document.createElement('canvas');
   if (h.cv.width !== cw || h.cv.height !== ch) { h.cv.width = cw; h.cv.height = ch; h.g = h.cv.getContext('2d'); h.bgc.clear(); }

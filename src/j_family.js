@@ -15,7 +15,7 @@ function chefStars(p) {
   try { const s = p.id === PROF.list[PROF.cur].id ? save : JSON.parse(localStorage.getItem(profKey(p.id)) || '{}'); let n = 0;
     Object.values(s.levels || {}).forEach(v => (n += v || 0)); Object.values(s.lv || {}).forEach(o => Object.values(o || {}).forEach(v => (n += v || 0))); return n; } catch (e) { return 0; }
 }
-const chefPos = i => ({ x: 500 + (i - 1.5) * 210, y: 330 });
+const chefPos = i => ({ x: 500 + (i - (Math.min(MAX_CHEFS, PROF.list.length + 1) - 1) / 2) * 210, y: 330 });
 const pickPos = i => ({ x: 500 + ((i % 5) - 2) * 150, y: 268 + ((i / 5) | 0) * 160 });
 screens.chefs = {
   enter() { Snd.setMood('menu'); chefPick = false; },
@@ -99,7 +99,10 @@ function menuItems(shop) {
   const dish = o => (x, y) => { const sv = P; P = { g }; g.draw({ k: 'g', cooked: true, ...o }, x, y + 24, 0.72); P = sv; };
   const row1 = g.choices.map(c => ({ id: c.id, lvl: lvlOf(c.id), name: c.name, draw: dish({ choice: c.id, tops: [] }) }));
   row1.push({ id: 'drink', lvl: lvlOf('drink'), name: g.fruit.name, draw: (x, y) => { const sv = P; P = { g }; drawGlass(x, y, 1, 0.8); P = sv; } });
-  const row2 = g.tops.map(t => ({ id: t.id, lvl: lvlOf(t.id), name: t.name, draw: (x, y) => { [[-14, -4], [0, -10], [14, -4], [-7, 6], [7, 6]].forEach(([a, b]) => topBit(t.id, x + a, y + b, 8, true)); } }));
+  const row2 = g.tops.map((t, i) => ({
+    id: t.id, lvl: lvlOf(t.id), name: t.name,
+    draw: (x, y) => blit(topBinSprite(g, i), x, y, 120, 120, 0.74)
+  }));
   SIDE_OF[shop].forEach(id => row2.push({ id, lvl: lvlOf(id), name: SIDES[id].name, draw: (x, y) => drawSide(id, x, y, 1) }));
   return [row1, row2];
 }
@@ -114,8 +117,12 @@ screens.menu = {
       const x = 500 + (i - (row.length - 1) / 2) * (row.length >= 7 ? 130 : 140), y = 248 + ri * 200, open = it.lvl <= 0 || unlocked(it.lvl, shop);
       shadowOn(8, 4, 0.2); rr(x - 62, y - 74, 124, 160, 22); fs(open ? '#ffffff' : '#f2ebe6', 3.5, open ? '#e0c0b0' : '#d8ccc4'); shadowOff();
       ctx.save(); if (!open) ctx.globalAlpha = 0.35; it.draw(x, y - 14); ctx.restore();
-      if (open) { const words = it.name.split(' '), l2 = words.length > 1 && it.name.length > 12; txt(l2 ? words.slice(0, Math.ceil(words.length / 2)).join(' ') : it.name, x, y + 46, 16, INK, 'center', 700); if (l2) txt(words.slice(Math.ceil(words.length / 2)).join(' '), x, y + 66, 16, INK, 'center', 700); }
-      else { lockIcon(x, y - 14, 0.8); txt(`Level ${it.lvl + 1}`, x, y + 52, 16, '#a89890', 'center', 700); }
+      if (open) {
+        const words = it.name.split(' '), split = words.length > 1 && it.name.length > 10;
+        const mid = Math.ceil(words.length / 2);
+        fittedLabel(split ? words.slice(0, mid).join(' ') : it.name, x, y + (split ? 43 : 54), 114, 19);
+        if (split) fittedLabel(words.slice(mid).join(' '), x, y + 65, 114, 19);
+      } else { lockIcon(x, y - 14, 0.8); txt(`Level ${it.lvl + 1}`, x, y + 54, 19, '#806255'); }
     }));
     drawParts();
   },
@@ -124,27 +131,27 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.33', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.34', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
-  ['All-new food art', 'Cute, detailed food in every shop', (x, y) => { const sv = P; P = { g: SHOPS.burger }; drawBurger({ k: 'g', choice: 'patty', tops: ['bcheese', 'lettuce', 'btomato'] }, x, y + 16, 0.36); P = sv; }],
-  ['Better tacos', 'A real shell with the filling on top', (x, y) => { const sv = P; P = { g: SHOPS.taco }; drawTaco({ k: 'g', choice: 'beef', tops: ['lettuce', 'tcheese'] }, x, y + 14, 0.42); P = sv; }],
-  ['Matching kitchens', 'New ovens, grill, stove and jars', (x, y) => blit(ovenSprite(), x, y + 2, 220, 250, 0.2)],
-  ['Neat toppings', 'Spread out evenly, no piles', (x, y) => { const sv = P; P = { g: SHOPS.pizza }; drawPizza({ k: 'g', choice: 'tomato', tops: ['pepperoni', 'olive'], cooked: true }, x, y + 12, 0.36); P = sv; }],
-  ['Orders stay in view', 'The top bar never hides them', (x, y) => { rr(x - 20, y - 14, 40, 28, 10); fs('#ffffff', 2.5, '#c9a896'); }],
-  ['Upgrade any shop', 'Pick a shop on the Café tab', (x, y) => { rr(x - 22, y - 10, 44, 20, 10); fs('#ff8fb3', 2.5, '#b8406a'); }],
+  ['Clear orders', 'More room for each order', (x, y) => drawCupcake({ state: 'baked', frost: 'straw' }, x, y + 9, 0.4)],
+  ['Kitchen Clash', 'See both chefs’ orders', (x, y) => trophyIcon(x, y, 0.8)],
+  ['Level map', 'Easier difficulty buttons', (x, y) => mapIcon(x, y, 38)],
+  ['Makeovers', 'Preview all five shops', (x, y) => blit(storeMini(1), x, y, 300, 200, 0.19)],
+  ['Sticker Book', 'Find your page at the top', (x, y) => starIcon(x, y, 22, true)],
+  ['New menus', 'See every ingredient', (x, y) => blit(topBinSprite(SHOPS.pizza, 0), x, y, 120, 120, 0.46)]
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = easeOutBack(Math.min(1, wnT * 3));
   ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
   ctx.save(); ctx.translate(500, 322); ctx.scale(k, k); ctx.translate(-500, -322);
-  shadowOn(20, 8, 0.3); rr(150, 92, 700, 470, 36); fs('#fff8f0', 6, '#c98b6a'); shadowOff();
+  drawCard(800, 490);
   txt("What's new!", 500, 140, 42, '#ff5a7a', 'center', 700, true, '#8a3a2e');
-  WN_ITEMS.forEach(([t, d, draw], i) => { const x = i % 2 ? 530 : 190, y = 216 + ((i / 2) | 0) * 92;
+  WN_ITEMS.forEach(([t, d, draw], i) => { const x = i % 2 ? 516 : 136, y = 216 + ((i / 2) | 0) * 92;
     circ(x + 34, y, 34, '#ffffff', 3, '#e8d0c0'); draw(x + 34, y);
-    txt(t, x + 84, y - 12, 22, INK, 'left', 700); txt(d, x + 84, y + 16, 16, '#8a5a4a', 'left', 600); });
+    txt(t, x + 84, y - 12, 22, INK, 'left', 700); txt(d, x + 84, y + 18, 19, '#815244', 'left', 600); });
   button(500, 510, 260, 70, '#4fcf7a'); txt("Let's cook!", 500, 506, 32, '#ffffff', 'center', 700, true, '#1f7a3e');
   ctx.restore();
 }
