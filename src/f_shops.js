@@ -274,7 +274,7 @@ function tapTopG(ti) {
     P.flyers.push({ kind: 'item', taco: p, topping: tp.id, x0: L.tops[ti].x, y0: L.tops[ti].y - 10,
       x1: pl.x + (u - 50) * k, y1: pl.y + TRAY_BASE + (v + 2 - tacoHeight(p.choice)) * k, t: 0, dur: 0.22,
       draw: (x, y, e) => {
-        if (P.trays[i] === p && P.drag?.i !== i) tacoPiece(tp.id, x, y, lerp(18, w * k, e), lerp(15, h * k, e), angle * e);
+        if (P.trays[i] === p && P.drag?.i !== i) tacoPiece(tp.id, x, y, lerp(18, w * k, e), lerp(18 * h / w, h * k, e), angle * e);
       }
     });
     return;

@@ -65,21 +65,62 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
 // starts at the landing point for the animation. Keep the filling visible
 // between pieces even when every topping is present. [x, y, width, height, tilt]
 const TACO_PIECES = {
-  lettuce: [[54,3,20,12,0.18],[26,7,16,11,-0.45],[39,2,20,12,-0.18],
-    [68,9,20,13,0.54],[80,18,18,13,0.77],[88,30,19,13,1.05],[92,42,16,10,1.28]],
-  tcheese: [[55,8,20,10,0.16],[28,8,15,10,-0.34],[41,6,18,10,-0.1],
-    [69,14,18,11,0.7],[80,24,18,10,0.85],[88,37,18,11,1.2]],
-  guac: [[69,12,17,11,0.52],[41,6,17,11,-0.18],[90,41,15,10,1.2]],
-  salsa: [[55,6,13,10,0.25],[26,8,13,10,-0.4],[81,23,14,11,0.94]],
-  corn: [[62,11,10,9,0.2],[34,7,10,9,-0.2],[76,18,9,8,0.65],[87,31,11,10,1]]
+  lettuce: [[54,3,23,14,0.25],[27,7,19,12,-0.5],[40,2,21,15,-0.1],
+    [67,9,22,14,0.55],[79,18,19,14,1.05],[88,29,20,13,0.89],[92,41,15,10,1.35]],
+  guac: [[66,11,24,14,0.49],[39,5,23,15,-0.22],[88,36,19,13,1.11]],
+  tcheese: [[53,9,17,5,0.3],[28,7,15,6,-0.6],[39,10,17,5,0.17],[46,5,15,5,-0.56],
+    [62,6,17,5,0.18],[67,17,15,5,0.63],[77,20,21,6,0.58],[83,28,15,5,1.5],
+    [86,36,15,5,1.04],[35,9,13,5,-0.12],[57,4,14,5,-0.36]],
+  salsa: [[53,5,12,10,0.3],[25,9,9,8,-0.24],[31,5,8,7,0.19],[60,9,8,7,-0.41],
+    [79,20,11,10,0.58],[84,26,8,8,-0.18],[91,43,7,7,0.38]],
+  corn: [[64,13,8,7,-0.22],[34,9,7,7,0.42],[40,7,6,6,-0.44],[72,15,7,6,0.82],
+    [84,32,7,7,0.65],[90,30,6,7,-0.35],[48,3,6,6,0.2]]
 };
 function tacoHeight(choice) {
   const a = ART['tc_' + (choice || 'empty')];
   return 100 * a.h / a.w;
 }
+// Cache the individual cuts, not the assembled dish. The same art travels from the bowl.
+function tacoCut(id) {
+  const key = 'tacoCut:' + id;
+  if (spriteCache.has(key)) return spriteCache.get(key);
+  const cut = document.createElement('canvas');
+  cut.width = 96; cut.height = 64;
+  withCtx(cut.getContext('2d', { willReadFrequently: true }), () => {
+    ctx.translate(48, 32); ctx.scale(4, 4); ctx.lineJoin = ctx.lineCap = 'round';
+    const shape = (d, color, edge, width = 1) => {
+      const path = new Path2D(d);
+      ctx.fillStyle = color; ctx.fill(path);
+      if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = width; ctx.stroke(path); }
+    };
+    if (id === 'lettuce') {
+      shape('M-10 2 Q-9 -5 -4 -3 Q0 -8 3 -4 Q9 -5 10 1 L6 5 Q2 2 -5 6 Z', '#64ae29', '#345a16');
+      shape('M-9 -3 Q-6 -6 -4 -5 Q-1 1 4 0 L9 -3 L8 2 Q-1 6 -5 0 L-8 1 Z', '#b5e543', '#54851d', 0.8);
+      shape('M-7 4 Q-4 -2 2 -2 L6 -5 L7 -2 Q1 0 -4 5 Z', '#dcf681', '#77ac25', 0.65);
+    } else if (id === 'tcheese') {
+      shape('M-10 -3 Q-4 -6 1 -3 L10 -5 L9 3 L1 6 L-9 4 Z', '#ff9612', '#a94b08', 1.25);
+      shape('M-9 -2 L-4 -3 L2 -1 L9 -3 L8 0 L2 2 L-9 1 Z', '#ffdf64');
+    } else if (id === 'guac') {
+      shape('M-10 3 Q-10 -1 -6 -2 Q-4 -7 2 -5 Q7 -4 8 0 Q12 3 8 5 Q1 7 -8 5 Z', '#7db91e', '#3b6113');
+      shape('M-8 2 Q-4 -5 1 -4 Q5 -4 6 0 Q0 -1 -1 2 Z', '#b6df3a');
+      shape('M-5 0 Q-2 -4 2 -3 Q-1 -2 -3 0 Z', '#edffab');
+      ell(4, 2, 1.7, 0.9, '#548a1b', 0); ell(-3, 3, 1.2, 0.75, '#609626', 0);
+    } else if (id === 'salsa') {
+      shape('M-9 -3 L-3 -6 L8 -4 Q11 -1 8 4 L1 6 L-9 4 Z', '#dc2f1c', '#842413', 1.4);
+      shape('M-9 -3 L-3 -5 L8 -3 L2 1 L-7 0 Z', '#ff6e47');
+      shape('M-6 -3 L-2 -4 L2 -3 L-4 -2 Z', '#ffe0ad');
+      shape('M3 2 L8 -2 L7 3 L3 5 Z', '#ad2111');
+    } else if (id === 'corn') {
+      shape('M-9 -1 Q-9 -7 3 -6 Q11 -6 9 1 L5 5 Q0 7 -6 5 Z', '#ffbd14', '#9a5107', 1.55);
+      ell(-1, -1, 7, 3.7, '#ffe74a', 0); ell(-3, -2, 3.5, 1.4, '#fffbc4', 0);
+    }
+  });
+  spriteCache.set(key, cut);
+  return cut;
+}
 function tacoPiece(id, x, y, w, h, angle) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
-  if (!pic('pc_' + id, 0, 0, w, h)) topBit(id, 0, 0, w / PIECE_W[id], true);
+  blit(tacoCut(id), 0, 0, w * 1.2, h * 4 / 3);
   ctx.restore();
 }
 { const fallback = drawTaco;
