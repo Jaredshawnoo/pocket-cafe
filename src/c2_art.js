@@ -327,17 +327,46 @@ function drawStickerToast(dt) {
 // the moments that earn stickers
 function stickerServed(it) {
   if (!it) return;
-  if (it.t === 'main' && P && P.shop) award('first_' + P.shop);
+  if (it.t === 'main' && P && P.shop) { award('first_' + P.shop); if (it.tops && it.tops.length >= 4) award('loaded'); }
+  if (typeof SIDES !== 'undefined' && SIDES[it.t]) award('first_' + it.t);
   if (it.t === 'cup') { award('first_cup'); if (it.spr) award('sprinkles'); if (it.cherry) award('cherry'); if (it.frost) { save.stats.fl[it.frost] = 1; if (['straw', 'choc', 'vanilla'].every(f => save.stats.fl[f])) award('flavours'); } }
   else if (it.t === 'cookie') award('first_cookie'); else if (it.t === 'juice') award('first_juice');
 }
 function stickerCustomer(c) {
   award('meet_' + c.kind); if (c.vip) award('star_guest');
-  save.stats.served = (save.stats.served || 0) + 1; if (save.stats.served >= 50) award('smiles'); persist();
+  save.stats.served = (save.stats.served || 0) + 1; if (save.stats.served >= 50) award('smiles'); if (save.stats.served >= 250) award('smiles_250'); persist();
 }
 function onFed(c, it, fancy) {
-  stickerServed(it); award('meet_' + c.kind);
+  stickerServed(it); award('meet_' + c.kind); if (typeof stickersFreeFed === 'function') stickersFreeFed();
   if (it.t === 'raw') award('silly');
   if (it.t === 'cup' && it.tf && new Set(it.tf).size >= 3) award('rainbow');
   if (xmas()) award('snow');
+}
+
+// a little chili pepper (difficulty badges). s = size scale, col = body colour
+function drawChili(x, y, s = 1, col = '#ff4a3a') {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(-0.35);
+  ctx.beginPath(); ctx.moveTo(-6, -12); ctx.bezierCurveTo(10, -12, 12, 4, 4, 14); ctx.bezierCurveTo(1, 18, -4, 20, -6, 16); ctx.bezierCurveTo(-2, 8, -14, -4, -6, -12); ctx.closePath();
+  fs(glow(-2, -4, 16, col), 2.5, shade(col, -0.5));
+  ctx.beginPath(); ctx.ellipse(-3, -11, 6, 3.5, 0.2, 0, TAU); fs('#4fae4a', 2, '#1f5a2a');
+  line(-3, -13, 1, -20, 3, '#3f8f3a'); gloss(-5, -5, 3, 5, 0.55);
+  ctx.restore();
+}
+const DIFF_UI = [['relaxed', 'Relaxed', '#7fd6c2', 0], ['easy', 'Easy', '#7fcf6a', 1], ['normal', 'Normal', '#ffb03a', 2], ['hard', 'Hard', '#ff5a4a', 3]];
+const diffBtnX = id => ({ relaxed: 466, easy: 590, normal: 680, hard: 770 })[id];
+function drawDiffButtons(y) {
+  DIFF_UI.forEach(([id, label, col, n]) => {
+    const on = save.mode === id, k = bS(id).v, w = id === 'relaxed' ? 136 : 84;
+    ctx.save(); ctx.translate(diffBtnX(id), y); ctx.scale(k, k);
+    if (on) button(0, 0, w, 70, col); else { rr(-w / 2, -35, w, 64, 26); fs('#ffffff', 4, '#e0c0b0'); }
+    if (id === 'relaxed') { leafPath(-44, -4, 13, 0.7); fs(on ? '#ffffff' : col, 3); txt(label, 14, -4, 24, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }
+    else { for (let c = 0; c < n; c++) drawChili((c - (n - 1) / 2) * 17, -14, 0.62, on ? '#ff4a3a' : '#f0a090');
+      txt(label, 0, 14, 17, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }
+    ctx.restore();
+  });
+}
+function diffDown(p, y) {
+  for (const [id] of DIFF_UI) if (inBox(p.s, diffBtnX(id), y, id === 'relaxed' ? 140 : 88, 80)) {
+    pressBtn(id); if (save.mode !== id) { save.mode = id; persist(); sfx.star(); } return true; }
+  return false;
 }

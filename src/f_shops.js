@@ -27,6 +27,8 @@ function topBit(id, x, y, s, cooked) {
     case 'meatball': circ(x, y, s, glow(x, y, s, '#8a4a2a'), s * 0.15, '#4a2214'); circ(x - s * 0.3, y - s * 0.3, s * 0.2, 'rgba(255,255,255,.4)', 0); break;
     case 'parmesan': for (let i = 0; i < 4; i++) { ctx.save(); ctx.translate(x + (i - 1.5) * s * 0.55, y + (i % 2) * s * 0.4); ctx.rotate(i); rr(-s * 0.3, -s * 0.12, s * 0.6, s * 0.24, s * 0.08); fs('#fffbe8', s * 0.06, '#d8c890'); ctx.restore(); } break;
     case 'basil': leafPath(x, y, s * 1.1, 0.6); fs('#3fae4a', s * 0.12, '#1f6a2a'); line(x - s * 0.5, y + s * 0.5, x + s * 0.4, y - s * 0.4, s * 0.1, '#1f6a2a'); break;
+    case 'corn': for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(x + (i - 1) * s * 0.62, y + (i % 2) * s * 0.3, s * 0.36, s * 0.42, 0, 0, TAU); fs(glow(x, y, s, '#ffd84a'), s * 0.1, '#c89a10'); } break;
+    case 'peas': for (let i = 0; i < 3; i++) circ(x + (i - 1) * s * 0.6, y + (i === 1 ? -s * 0.3 : s * 0.15), s * 0.38, glow(x, y - s * 0.2, s, '#7fd05a'), s * 0.1, '#3a7a1a'); break;
     case 'pmushroom': ctx.beginPath(); ctx.arc(x, y, s, Math.PI, 0); ctx.closePath(); fs('#d8c0a0', s * 0.15, '#7a5a3a'); rr(x - s * 0.28, y, s * 0.56, s * 0.6, s * 0.2); fs('#efe2cc', s * 0.12, '#7a5a3a'); break;
   }
 }
@@ -88,7 +90,7 @@ const SHOPS = {
   taco: {
     id: 'taco', name: 'Taco Town', main: 'Taco', mode: 'fill', cooker: 'grill', price: 9,
     choices: [{ id: 'beef', name: 'Beef', c: '#7a4428' }, { id: 'chicken', name: 'Chicken', c: '#e2a868' }, { id: 'beans', name: 'Beans', c: '#7a2f2a' }],
-    tops: [{ id: 'lettuce', name: 'Lettuce' }, { id: 'tcheese', name: 'Cheese' }, { id: 'salsa', name: 'Salsa' }, { id: 'guac', name: 'Guacamole' }],
+    tops: [{ id: 'lettuce', name: 'Lettuce' }, { id: 'tcheese', name: 'Cheese' }, { id: 'salsa', name: 'Salsa' }, { id: 'guac', name: 'Guacamole' }, { id: 'corn', name: 'Sweet corn' }],
     fruit: { key: 'g', c: '#8fd44f', oc: '#3f8a1a', drink: ['#d8f7a0', '#8fd44f'], name: 'Limeade' },
     pal: { wall: ['#fff4cc', '#ffe08a'], wains: ['#3fb8a8', '#2a9a8a'], counter: ['#fffaf0', '#f0dcc0'], trim: '#e8763a', awn: ['#ff8a3a', '#ffe066'], awnEdge: '#8a3a0a', bar: '#e8432f', body: ['#ffd98a', '#f4b84a'], edge: '#8a5a1a', door: ['#3fb8a8', '#2a9a8a'], doorEdge: '#1a5a52' },
     draw: drawTaco, baseName: 'Tortillas'
@@ -96,7 +98,7 @@ const SHOPS = {
   pasta: {
     id: 'pasta', name: 'Pasta Palace', main: 'Pasta', mode: 'base', cooker: 'pot', price: 10,
     choices: [{ id: 'tomato', name: 'Tomato sauce', c: '#e0402c' }, { id: 'cream', name: 'Creamy sauce', c: '#fff4dc' }, { id: 'pesto', name: 'Pesto sauce', c: '#5ea84a' }],
-    tops: [{ id: 'parmesan', name: 'Parmesan' }, { id: 'meatball', name: 'Meatballs' }, { id: 'basil', name: 'Basil' }, { id: 'pmushroom', name: 'Mushrooms' }],
+    tops: [{ id: 'parmesan', name: 'Parmesan' }, { id: 'meatball', name: 'Meatballs' }, { id: 'basil', name: 'Basil' }, { id: 'pmushroom', name: 'Mushrooms' }, { id: 'peas', name: 'Peas' }],
     fruit: { key: 'p', c: '#a85ad8', oc: '#5a2a8a', drink: ['#e2b8f4', '#a85ad8'], name: 'Grape soda', grape: true },
     pal: { wall: ['#f0f6ff', '#dce8fa'], wains: ['#5a8ad8', '#3f6ab8'], counter: ['#ffffff', '#e2e8f0'], trim: '#3f6ab8', awn: ['#3fae4a', '#ffffff'], awnEdge: '#1f6a2a', bar: '#e8432f', body: ['#f6efe4', '#e8d8c0'], edge: '#7a5a3a', door: ['#e8432f', '#b8301f'], doorEdge: '#6a1a10' },
     draw: drawPasta, baseName: 'Spaghetti'
@@ -107,14 +109,14 @@ const SHOP_COST = { pizza: 250, taco: 500, pasta: 800 };
 const SHOP_NAME = id => (id === 'bakery' ? 'Pocket Café' : SHOPS[id].name);
 const levelsOf = id => (id === 'bakery' ? save.levels : (save.lv[id] = save.lv[id] || {}));
 const shopStars = id => Object.values(levelsOf(id)).reduce((a, b) => a + (b || 0), 0);
-// new things unlock one per level: [first choice + first topping], drink, topping 2, choice 2, topping 3, choice 3, topping 4, topping 5
-function unlockList(g) { return [[g.choices[0].id, g.tops[0].id], ['drink'], [g.tops[1].id], [g.choices[1].id], [g.tops[2].id], [g.choices[2].id], g.tops[3] ? [g.tops[3].id] : [], g.tops[4] ? [g.tops[4].id] : []]; }
+// new things unlock one per level: [first choice + first topping], drink, topping 2, choice 2, topping 3, choice 3, topping 4, topping 5, side (level 9), dessert (level 12)
+function unlockList(g) { return [[g.choices[0].id, g.tops[0].id], ['drink'], [g.tops[1].id], [g.choices[1].id], [g.tops[2].id], [g.choices[2].id], g.tops[3] ? [g.tops[3].id] : [], g.tops[4] ? [g.tops[4].id] : [], [SIDE_OF[g.id][0]], [], [], [SIDE_OF[g.id][1]]]; }
 function levelSpecG(shop, i) {
   const g = SHOPS[shop], ul = unlockList(g), have = [].concat(...ul.slice(0, Math.min(ul.length, i + 1)));
   const fresh = i < ul.length ? ul[i][ul[i].length - 1] : null;
   return { i, shop, have, newItem: fresh ? shop + ':' + fresh : null,
-    n: [4, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12, 13][i], maxItems: i < 2 ? 1 : i < 6 ? 2 : 3,
-    patience: Math.max(42, 62 - i * 1.5), gap: Math.max(7, 13 - i * 0.4) };
+    n: [4, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12, 13][i] + (relaxed() ? 0 : D().more), maxItems: clamp((i < 2 ? 1 : i < 6 ? 2 : 3) + (relaxed() ? 0 : D().items), 1, 4),
+    patience: Math.max(42, 62 - i * 1.5) * D().pat, gap: Math.max(7, 13 - i * 0.4) * (relaxed() ? 1 : D().gap) };
 }
 function newInfo(ni) {
   if (!ni.includes(':')) return NEW_INFO[ni];
@@ -129,13 +131,16 @@ function genCustomersG(sp) {
     const kd = pk(KINDS), nItems = Math.max(1, 1 + ((r() * sp.maxItems) | 0) - (r() < 0.3 && sp.maxItems > 1 ? 1 : 0)), items = [];
     for (let j = 0; j < nItems; j++) {
       let t = sp.have.includes('drink') && r() < 0.25 ? 'juice' : 'main';
+      const sides = SIDE_OF[sp.shop].filter(id => sp.have.includes(id)), nwS = sp.newItem && sp.newItem.split(':')[1];
+      if (t === 'main' && sides.length && r() < 0.24) t = pk(sides);
       if (sp.newItem === sp.shop + ':drink' && k % 2 === 1 && j === 0) t = 'juice';
-      if (t === 'juice') { items.push({ t }); continue; }
+      if (SIDES[nwS] && k % 2 === 1 && j === 0) t = nwS;
+      if (t !== 'main') { items.push({ t }); continue; }
       let choice = pk(ch); const nw = sp.newItem && sp.newItem.split(':')[1];
       if (ch.includes(nw) && k % 2 === 1) choice = nw;
       const tops = [];
-      tp.forEach(id => { const want = (sp.shop === 'pizza' && id === 'cheese') ? 0.75 : 0.35; if (r() < want || (id === nw && k % 2 === 1)) tops.push(id); });
-      while (tops.length > 3) tops.splice((r() * tops.length) | 0, 1);
+      tp.forEach(id => { const want = ((sp.shop === 'pizza' && id === 'cheese') ? 0.75 : 0.35) + (relaxed() ? 0 : D().tops); if (r() < want || (id === nw && k % 2 === 1)) tops.push(id); });
+      while (tops.length > (relaxed() ? 3 : D().maxTops)) tops.splice((r() * tops.length) | 0, 1);
       items.push({ t: 'main', choice, tops: tops.sort() });
     }
     list.push({ kind: kd.kind, col: kd.cols[(r() * 2) | 0], acc: pk(ACCS), items });
@@ -145,7 +150,7 @@ function genCustomersG(sp) {
 }
 function startLevelG(shop, i) {
   const sp = levelSpecG(shop, i), q = genCustomersG(sp), u = save.up;
-  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45;
+  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * (relaxed() ? 1 : D().coin);
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { shop, g: SHOPS[shop], lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
     oven: Array(2 + u.ovenSlot).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
@@ -162,7 +167,7 @@ function CLG() {
   return { KX, KS: 1 + (KX - 1) * 0.45, g: true, spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P.trays.length).map(c => ({ x: lx(COL(c)), y: r2 })), TK: trayScale(P.trays.length),
     base: { x: lx(COL(0)), y: r1 }, choice: [1, 2, 3].map(c => ({ x: lx(COL(c)), y: r1 })),
     tops: [{ x: lx(COL(4)), y: r1 }, { x: lx(COL(5)), y: r1 }, { x: lx(COL(4)), y: r2 - 4 }, { x: lx(COL(5)), y: r2 - 4 }, { x: lx(COL(6)), y: r2 - 4 }],
-    oranges: { x: lx(COL(6)), y: r1 + 14 }, juicer: { x: lx(COL(6)), y: r1 + 14 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 } };
+    oranges: { x: lx(COL(6)), y: r1 + 14 }, juicer: { x: lx(COL(6)), y: r1 + 14 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 }, sides: [{ x: lx(72), y: 288 }, { x: lx(178), y: 288 }] };
 }
 function cookerSlot(L, i, n) {
   const g = P.g, o = L.oven;
@@ -266,10 +271,26 @@ function staleTrayG() {
   return P.trays.findIndex(p => p && p.k === 'g' && !p.arriving && (p.choice || p.tops.length) &&
     (gDone(p) && findCustomer(trayItem(p)) ? false : (P.g.mode === 'whole' && p.cooked) ? true : !needs.some(n => fits(p, n))));
 }
+// Free Kitchen hints: finish what's on the plates, then start something new
+function freeSuggestG() {
+  const g = P.g, L = CLG(), ring = (o, r) => ({ x: o.x, y: o.y, r }), T3 = P.trays.map(p => (p && !p.arriving ? p : null));
+  if (!waiting().length) return null;
+  for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (gDone(p) && p.tops.length >= 1) return ring({ x: L.trays[i].x, y: L.trays[i].y - 30 }, 70); }
+  if (P.oven.some(o => o && o.st === 'done') && (freeTray() >= 0 || T3.some(p => p && p.k === 'g' && !p.choice))) return ring(L.oven, 112);
+  { const sr = sideSuggest(L, 'ready'); if (sr) return sr; }
+  for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (!p || p.k !== 'g') continue;
+    if (!p.choice) { if (g.mode !== 'fill' || P.oven.some(o => !o)) return ring(L.choice[i % 3], 52); continue; }
+    if (p.tops.length < 2 && !(g.mode === 'whole' && p.cooked)) return ring(L.tops[(i * 2 + p.tops.length) % g.tops.length], 52);
+    if (g.mode === 'whole' && !p.cooked && P.oven.some(o => !o)) return ring({ x: L.trays[i].x, y: L.trays[i].y - 30 }, 64); }
+  if (freeTray() >= 0 && (g.mode !== 'base' || P.oven.some(o => !o))) return ring(L.base, 52);
+  return null;
+}
 function suggestG() {
+  if (FREE()) return freeSuggestG();
   const g = P.g, L = CLG(), W8 = waiting(); if (!W8.length) return null;
   const ring = (o, r) => ({ x: o.x, y: o.y, r }), T3 = P.trays.map(p => (p && !p.arriving ? p : null));
   for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (gDone(p) && findCustomer(trayItem(p))) return ring({ x: L.trays[i].x, y: L.trays[i].y - 30 }, 70); }
+  { const sr = sideSuggest(L, 'ready'); if (sr) return sr; }
   if (P.shelf && findCustomer({ t: 'juice' })) return ring(L.shelf, 56);
   if (P.juicer.fill >= 1 && findCustomer({ t: 'juice' })) return ring({ x: L.juicer.x, y: L.juicer.y - 20 }, 80);
   if (P.oven.some(o => o && o.st === 'burnt')) return ring(L.oven, 112);
@@ -286,6 +307,7 @@ function suggestG() {
   }
   const juiceNeeds = W8.reduce((a, c) => a + c.items.filter(it => !it.done && !it.pending && it.t === 'juice').length, 0), juiceReady = (P.juicer.fill >= 1 ? 1 : 0) + (P.shelf ? 1 : 0);
   if (has('drink') && juiceNeeds > juiceReady) { if (P.juicer.orange) return ring({ x: L.juicer.x, y: L.juicer.y - 30 }, 74); if (P.juicer.fill < 1) return ring(L.oranges, 56); }
+  { const se = sideSuggest(L, 'empty'); if (se) return se; }
   if (staleTrayG() >= 0) return ring(L.trash, 54);
   // start something new
   const making = T3.filter(Boolean).length + P.oven.filter(o => o && o.st !== 'burnt').length;
@@ -381,7 +403,7 @@ function drawStationsG(L, dim) {
     if (o.st === 'burnt' && g.cooker !== 'oven' && Math.random() < 0.1) burst(sp.x, sp.y - 20, 1, { shape: 'smoke', color: '#6a6a6a', speed: 30, g: -80, size: 14, life: 1, angle: -Math.PI / 2, spread: 0.6 });
     const ty = sp.y - (g.cooker === 'oven' ? 44 : 40);
     if (o.st === 'bake') { ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#2c6f62'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * (o.t / P.bakeTime)); ctx.closePath(); fs('#4fcf7a', 0); }
-    if (o.st === 'done') { if (!relaxed()) { const k = clamp(o.t / 7, 0, 1); ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#9a2a1a'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); fs(k > 0.6 ? '#ff5a3a' : '#ffb347', 0); } starIcon(sp.x + 20, ty + 18, 9 + Math.sin(T * 8) * 1.5, true); }
+    if (o.st === 'done') { if (!relaxed()) { const k = clamp(o.t / BURN(), 0, 1); ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#9a2a1a'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); fs(k > 0.6 ? '#ff5a3a' : '#ffb347', 0); } starIcon(sp.x + 20, ty + 18, 9 + Math.sin(T * 8) * 1.5, true); }
   });
   // grouping furniture: a pantry shelf under row 1, a baking sheet under the trays
   const xs = a => [Math.min(...a), Math.max(...a)], row1 = [L.base.x, ...L.choice.map(c => c.x)], [p0, p1] = xs(row1), py = L.base.y + 42 * L.KS;
@@ -407,6 +429,7 @@ function targetsG() {
   g.choices.forEach((_, ci) => add('gch' + ci, L.choice[ci], 90, 104, () => tapChoiceG(ci), -2));
   g.tops.forEach((_, ti) => add('gtop' + ti, L.tops[ti], 90, ti < 2 ? 104 : 110, () => tapTopG(ti), ti < 2 ? -2 : 0));
   add('juicer', L.juicer, 100, 112, tapJuicer, -16);
+  if (P.cs && P.cs.length) P.cs.forEach((c, k) => add('side' + k, L.sides[k], 100, 104, () => tapSide(k), -14));
   add('oven', L.oven, 192, 224, tapCookerG);
   if (save.up.drinkSlot) add('shelf', L.shelf, 92, 110, tapShelf, -4);
   add('trash', L.trash, 92, 112, tapTrash, 0);

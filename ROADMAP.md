@@ -1,0 +1,44 @@
+# Pocket Café roadmap
+
+Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
+Each version is tested with the bots (all shops, all difficulties) before it's pushed.
+
+## Done
+- v0.12: Food Street (bakery, pizza, taco, pasta), 60 levels, more plates as levels go up, home-screen icon, offline play
+- v0.13 Challenge update (Dec 14, ~10:40pm). Combined the planned v0.13, v0.14 and v0.15 into one release:
+  - Relaxed / Easy / Normal / Hard (chili peppers); Hard gives +25% coins
+  - Sides and desserts in every shop (levels 9 and 12): donuts and cocoa, garlic bread and cones, churros and nachos, breadsticks and gelato
+  - 5th toppings: corn (tacos), peas (pasta)
+  - Free Kitchen in all 4 shops (no coins needed)
+  - Save backup code in the parent area
+  - Chef Challenge (endless, 3 hearts) per shop, unlocking after level 5
+  - Chef ranks on Food Street
+  - Sticker book page 2: 60 stickers in all
+  - STYLE-GUIDE.md
+  - Tests:
+    - Normal and Hard, expert bot: 3 stars on all 60 levels, 0 lost
+    - Hard at an adult pace (1 tap/sec): 1–2 stars on late levels, which is the challenge we want
+    - Monkey test: 0 errors
+
+## Overnight plan
+- [ ] **v0.14 More life** (in progress)
+  - 4 new critters: cat, panda, fox, penguin
+  - Music for each shop (accordion pizza, maraca tacos, waltz pasta)
+  - 5th shop (Burger Bar)
+  - Small-phone tap targets are a known limit: about 60px on iPhone SE / 360px-tall Android, because the kitchen grid is full
+- [ ] **v0.16 Look & feel**
+  - Makeovers and music for each shop
+  - Animation polish
+  - Screen-by-screen styling pass
+- [ ] **v0.17 (stretch)**
+  - 5th shop on Food Street
+- [ ] **Battle mode mockup** for Jared, due in the morning (Jared's idea, 10:05pm)
+  - Invite a friend by code, pick an arena (cooking style), Guitar Hero-style heart battle; last one standing wins
+  - Extras: combos send "rush attacks" to the other player, power-ups, sudden death
+  - Show two versions: online invite code (needs a server, so it breaks the offline/kid-safe rule; the COPPA and Kids Category rules have to be checked first) and same-device split screen (works offline)
+  - Mockup only, not built: wait for Jared's go-ahead
+
+## Notes for whoever picks this up
+- Source lives in `src/`. Build with `python3 build.py` (in /home/claude/cafe), then `python3 build_site.py`.
+- Bump `CACHE` in `sw.js` on every release so home-screen copies update.
+- Read STYLE-GUIDE.md before changing art or layout.

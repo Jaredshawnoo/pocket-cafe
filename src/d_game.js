@@ -6,16 +6,16 @@
       Juice:   orange on the juicer -> press it -> serve
    ===================================================================== */
 const PRICE = { cup: 8, juice: 5, cookie: 4 };
-const UNLOCKS = ['straw', 'juice', 'choc', 'spr', 'cookie', 'vanilla', 'cherry'];
+const UNLOCKS = ['straw', 'juice', 'choc', 'spr', 'cookie', 'vanilla', 'cherry', null, 'donut', null, null, 'cocoa']; // null = no new item that level
 const NEW_INFO = { straw: 'Strawberry cupcakes', juice: 'Fresh orange juice', choc: 'Chocolate frosting', spr: 'Rainbow sprinkles', cookie: 'Choc-chip cookies', vanilla: 'Vanilla frosting', cherry: 'Cherry on top' };
 const LEVEL_N = 15;
 function levelSpec(i) {
-  const have = UNLOCKS.slice(0, Math.min(UNLOCKS.length, i + 1));
+  const have = UNLOCKS.slice(0, Math.min(UNLOCKS.length, i + 1)).filter(Boolean);
   return { i, have, newItem: i < UNLOCKS.length ? UNLOCKS[i] : null,
     // a prettier café (shop makeovers) brings more customers each day
-    n: [4, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12, 13][i] + CAFE[cafeTier()].more,
-    maxItems: i < 2 ? 1 : i < 6 ? 2 : 3,
-    patience: Math.max(42, 62 - i * 1.5), gap: Math.max(7, 13 - i * 0.4) * (1 - 0.05 * cafeTier()) };
+    n: [4, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12, 13][i] + CAFE[cafeTier()].more + (relaxed() ? 0 : D().more),
+    maxItems: clamp((i < 2 ? 1 : i < 6 ? 2 : 3) + (relaxed() ? 0 : D().items), 1, 4),
+    patience: Math.max(42, 62 - i * 1.5) * D().pat, gap: Math.max(7, 13 - i * 0.4) * (1 - 0.05 * cafeTier()) * (relaxed() ? 1 : D().gap) };
 }
 const itemPrice = it => (it.t === 'main' ? (P && P.g ? P.g.price : 10) + 2 * it.tops.length : it.t === 'cup' ? PRICE.cup + (it.spr ? 2 : 0) + (it.cherry ? 2 : 0) : PRICE[it.t]);
 function genCustomers(sp) {
@@ -27,13 +27,15 @@ function genCustomers(sp) {
       const pool = ['cup', 'cup', 'cup'];
       if (sp.have.includes('juice')) pool.push('juice');
       if (sp.have.includes('cookie')) pool.push('cookie');
+      SIDE_OF.bakery.forEach(id => { if (sp.have.includes(id)) pool.push(id); });
       let t = pk(pool);
       if (sp.newItem === 'juice' && k % 2 === 1 && j === 0) t = 'juice';
       if (sp.newItem === 'cookie' && k % 2 === 1 && j === 0) t = 'cookie';
+      if (SIDES[sp.newItem] && k % 2 === 1 && j === 0) t = sp.newItem;
       if (t === 'cup') {
         let frost = pk(frosts); if (FROST[sp.newItem] && k % 2 === 1) frost = sp.newItem;
-        const spr = sp.have.includes('spr') && (r() < 0.4 || (sp.newItem === 'spr' && k % 2 === 1));
-        const cherry = sp.have.includes('cherry') && (r() < 0.35 || (sp.newItem === 'cherry' && k % 2 === 1));
+        const spr = sp.have.includes('spr') && (r() < 0.4 + (relaxed() ? 0 : D().tops) || (sp.newItem === 'spr' && k % 2 === 1));
+        const cherry = sp.have.includes('cherry') && (r() < 0.35 + (relaxed() ? 0 : D().tops) || (sp.newItem === 'cherry' && k % 2 === 1));
         items.push({ t, frost, spr, cherry });
       } else items.push({ t });
     }
@@ -48,7 +50,7 @@ const whisks = () => 3 - save.up.mixer, bowlServ = () => 3 + save.up.bigBowl, fr
 const ING = ['flour', 'egg', 'sugar', 'milk', 'chips'];
 function startLevel(i) {
   const sp = levelSpec(i), q = genCustomers(sp), u = save.up;
-  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45;
+  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * (relaxed() ? 1 : D().coin);
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
     oven: Array(2 + u.ovenSlot).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
@@ -80,7 +82,7 @@ function CL() {
     ing: { flour: { x: lx(COL(0)), y: r1 }, egg: { x: lx(COL(1)), y: r1 }, sugar: { x: lx(COL(2)), y: r1 }, milk: { x: lx(COL(3)), y: r1 }, chips: { x: lx(COL(4)), y: r1 } },
     bowl: { x: lx(COL(5)), y: r1 + 4 }, oranges: { x: lx(COL(6)), y: r1 + 14 },
     disp: { straw: { x: lx(COL(4)), y: r2 - 6 }, choc: { x: lx(COL(5)), y: r2 - 6 }, vanilla: { x: lx(COL(6)), y: r2 - 6 } },
-    juicer: { x: lx(COL(6)), y: r1 + 14 }, spr: { x: lx(80), y: 282 }, cherry: { x: lx(186), y: 292 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 } };
+    juicer: { x: lx(COL(6)), y: r1 + 14 }, spr: { x: lx(80), y: 282 }, cherry: { x: lx(186), y: 292 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 }, sides: [{ x: lx(68), y: 178 }, { x: lx(166), y: 178 }] };
 }
 // the spot on the oven rack where each item sits (its base, centred in the oven window)
 const ovenSlotPos = (L, i, n) => (P && P.g ? cookerSlot(L, i, n) : { x: L.oven.x + (n === 3 ? (i - 1) * 44 : (i - 0.5) * 58), y: L.oven.y + 64 });
@@ -129,11 +131,11 @@ function updateCustomers(dt) {
   }
 }
 function payCustomer(c) {
-  const base = c.items.reduce((a, it) => a + itemPrice(it), 0), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
+  const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * (relaxed() ? 1 : D().coin) * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
   const tip = Math.round(base * 0.5 * (relaxed() ? 1 : frac) * (1 + 0.25 * save.up.tips) * (c.close ? 0.6 : 1) * (c.vip ? 2 : 1));
   let bonus = 0;
   if (!relaxed()) { P.combo = P.t - P.lastPay < 8 ? P.combo + 1 : 0; P.lastPay = P.t; if (P.combo > 0) { bonus = P.combo * 3; later(0.25, () => { popup(500, 200, `Combo ×${P.combo + 1}!`, '#ffd23d', 44); sfx.combo(P.combo); }); } }
-  const total = base + tip + bonus; P.coins += total; P.served++; stickerCustomer(c); if (P.combo >= 2) award('combo');
+  const total = base + tip + bonus; P.coins += total; P.served++; if (P.chal) chalServed(); stickerCustomer(c); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');
   c.state = 'eat'; c.t = 0; c.bite = -1; c.mood = 'giggle'; c.moodT = 9; c.sq.kick(4); later(1.0, () => sfx.giggle(1 + (c.arr % 3) * 0.1));
   popup(c.x, c.y - 60, `+${total}`, '#ffd23d', 42);
   const word = c.vip ? 'Star tip!' : relaxed() ? pick(['Yum!', 'Yummy!', 'Thank you!']) : frac > 0.6 ? 'Perfect!' : frac > 0.3 ? 'Thanks!' : 'Phew!';
@@ -252,7 +254,7 @@ function updateCooking(dt) {
   P.oven.forEach((o, i) => {
     if (!o || o.st === 'fly') return; o.t += dt;
     if (o.st === 'bake' && o.t >= P.bakeTime) { o.st = 'done'; o.t = 0; sfx.ding(); const sp = ovenSlotPos(L, i, n); burst(sp.x, sp.y - 34, 8, { shape: 'star', color: '#fff3a8', speed: 160, g: 100, size: 9, life: 0.6 }); }
-    else if (o.st === 'done' && !relaxed() && o.t >= 7) { o.st = 'burnt'; o.t = 0; sfx.burn(); }
+    else if (o.st === 'done' && !relaxed() && o.t >= BURN()) { o.st = 'burnt'; o.t = 0; sfx.burn(); }
     if (o.st === 'burnt' && Math.random() < dt * 4) { const sp = ovenSlotPos(L, i, n); burst(sp.x, sp.y - 44, 1, { shape: 'smoke', color: '#6a6a6a', speed: 30, g: -80, size: 18, life: 1.2, angle: -Math.PI / 2, spread: 0.6 }); }
   });
   if (P.bowl.spin > 0) P.bowl.spin = Math.max(0, P.bowl.spin - dt * 2.5);
@@ -354,6 +356,7 @@ function suggest() {
   const T3 = P.trays.map(p => (p && !p.arriving ? p : null));
   const ring = (o, r) => ({ x: o.x, y: o.y, r });
   for (let i = 0; i < T3.length; i++) { const p = T3[i]; if ((cupDone(p) || (p && p.k === 'cookie')) && findCustomer(trayItem(p))) return ring({ x: L.trays[i].x, y: L.trays[i].y - 40 }, 70); }
+  { const sr = sideSuggest(L, 'ready'); if (sr) return sr; }
   if (P.shelf && findCustomer({ t: 'juice' })) return ring(L.shelf, 56);
   if (P.juicer.fill >= 1 && findCustomer({ t: 'juice' })) return ring({ x: L.juicer.x, y: L.juicer.y - 20 }, 80);
   if (P.oven.some(o => o && o.st === 'burnt')) return ring(L.oven, 112);
@@ -367,6 +370,7 @@ function suggest() {
   for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (readyToBake(p) && P.oven.some(o => !o)) return ring({ x: L.trays[i].x, y: L.trays[i].y - 30 }, 64); }
   const juiceReady = (P.juicer.fill >= 1 ? 1 : 0) + (P.shelf ? 1 : 0);
   if (has('juice') && juiceNeeds > juiceReady) { if (P.juicer.orange) return ring({ x: L.juicer.x, y: L.juicer.y - 30 }, 74); if (P.juicer.fill < 1) return ring(L.oranges, 56); }
+  { const se = sideSuggest(L, 'empty'); if (se) return se; }
   const bw = P.bowl, bowlCups = bw.kind === 'cup' ? bw.serv : 0, bowlCookies = bw.kind === 'cookie' ? bw.serv : 0;
   const cupsMaking = T3.filter(p => p && (p.k === 'cup' || p.k === 'batter')).length + P.oven.filter(o => o && o.what === 'cup' && o.st !== 'burnt').length;
   const cookiesMaking = T3.filter(p => p && (p.k === 'cookie' || p.k === 'dough')).length + P.oven.filter(o => o && o.what === 'cookie' && o.st !== 'burnt').length;
@@ -390,11 +394,13 @@ function suggest() {
    burns, there are no orders, timers or coins. Make anything (rainbow
    frosting, raw batter...) and feed it to a critter to see their face.
    ===================================================================== */
-function startFree() {
-  startLevel(0);
+// Free Kitchen works in every shop (all of them, even ones not bought yet: it's the toddlers' sandbox)
+function startFree(shop = 'bakery') {
+  if (shop === 'bakery') startLevel(0); else startLevelG(shop, 14);
   P.free = true; P.intro = false; P.rr = 0; P.fedTotal = 0; P.respawn = [0.3, 0.6, 0.9];
-  P.sp = { ...P.sp, have: UNLOCKS.slice(), newItem: null, n: 0, patience: 999 };
-  P.queue = []; P.slots = [null, null, null]; P.trays = [null, null, null, null];
+  const g = P.g, have = g ? [...g.choices.map(c => c.id), ...g.tops.map(t => t.id), 'drink'] : UNLOCKS.filter(Boolean);
+  P.sp = { ...P.sp, have: have.concat(SIDE_OF[shop]), newItem: null, n: 0, patience: 999 };
+  P.queue = []; P.slots = [null, null, null]; P.trays = [null, null, null, null]; P.cs = undefined;
 }
 function spawnFreeCritter(slot) {
   const L = CL(), kd = pick(KINDS), fromLeft = L.spots[slot].x < 500;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.12 (Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.13 (Challenge update: Relaxed/Easy/Normal/Hard, sides and desserts, Free Kitchen in every shop, Chef Challenge, chef ranks, sticker book page 2, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -86,6 +86,11 @@
     <div class="row"><label for="optHoliday">Christmas look</label><select id="optHoliday"><option value="auto">December only</option><option value="on">Always on</option><option value="off">Off</option></select></div>
     <div class="row"><label for="optSleepy">Play-time reminder</label>
       <select id="optSleepy" style="font:inherit;padding:6px 10px;border-radius:12px;border:3px solid #5a3a33;background:#fff"><option value="0">Off</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option></select></div>
+    <h3>Back up progress</h3>
+    <p class="fine">Save code: copy it somewhere safe, like the Notes app. To bring progress back (even on another device), paste a code here and tap Restore.</p>
+    <textarea id="saveCode" rows="3" spellcheck="false" autocomplete="off" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;border:3px solid #5a3a33;border-radius:12px;padding:8px;resize:none"></textarea>
+    <div class="btns"><button class="btn" id="copyCode">Copy save code</button><button class="btn" id="loadCode">Restore from code</button></div>
+    <p class="fine" id="codeMsg" aria-live="polite"></p>
     <h3>Privacy</h3>
     <p class="fine">Pocket Café collects nothing: no accounts, ads, tracking or purchases. Coins are earned only by playing. Progress is saved only on this device.</p>
     <div class="btns">

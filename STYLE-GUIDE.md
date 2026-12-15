@@ -1,0 +1,126 @@
+# Pocket Café style guide
+
+Read this before you change art, layout or game rules. It records how the game is built and how it should look and feel, so every new piece matches what's already there.
+
+## 1. What the game is
+- A cozy cooking game for one family: kids aged 1, 2 and 7, plus two adults who like a challenge.
+- It runs in the browser on iPhone and iPad first, then Android. Landscape only.
+- It's one self-contained HTML file. Everything is drawn on a Canvas 2D: no images, no libraries, no network.
+- Food Street holds the shops: Pocket Café (bakery), Pizza Place, Taco Town and Pasta Palace. Each shop has 15 levels.
+
+## 2. Rules that never bend (kid safety)
+- No ads, analytics, accounts, chat, outside links or purchases.
+  - Anything for grown-ups sits behind the parent gate.
+- Works offline. The font is built in as base64 and there are no outside requests at all.
+- No dark patterns:
+  - no streaks or daily-login pressure
+  - no "you'll lose it" timers
+  - no loot boxes
+- Losing is gentle. Customers walk off with a sad face and nothing is taken away.
+- Relaxed mode has no timers at all. It's for the little ones.
+- Big targets (75px goal), icons over text, and colours that work for colourblind players.
+  - Never use colour as the only signal; add a shape or icon.
+- Every tap does something: a wiggle plus a soft sound when it can't act. No dead taps.
+- Hints show only after the light bulb is tapped.
+- Apple Kids Category, Google Play Families, COPPA and Canadian privacy rules all apply. If unsure about a rule, check the official source; don't guess.
+
+## 3. Look and feel
+- **Style:** soft, round, "kawaii sticker" cartoon. Thick dark outlines, radial-glow fills, a white gloss highlight on the top-left of round things, and soft drop shadows.
+- **Ink (outlines and text):** `INK = #4a2a22` (warm dark brown). Never pure black.
+- **Outline widths:**
+  - 3–3.5px on station sprites
+  - 2–2.5px on small food
+  - 4–6px on cards and buttons
+- **Fills:** `glow(x, y, r, colour)` for anything round or 3D-ish, and `vgrad()` for flat panels. The highlight is `gloss(x, y, rx, ry, a)`.
+- **Font:** Fredoka 500/600/700 (`FONT`), always through `txt(s, x, y, size, colour, align, weight, outline, outlineColour)`.
+  - Titles: 40–46px, weight 700, with an outline.
+  - Buttons: 24–46px, white text with a darker outline of the button colour.
+  - Body and info: 18–28px, `INK` or `#8a5a4a`.
+- **Palette:**
+  - Base: cream `#fff8f0` cards, peach `#ffe3d3` map background, pink `#ff5a7a`/`#ff8fb3` headings, green `#4fcf7a` Go buttons, gold `#ffd23d` stars, coin gold `#ffcf3d`.
+  - Each shop has its own `pal` in `SHOPS` (wall, wainscot, counter, awning, door).
+  - Confetti: `CONFETTI`.
+- **Difficulty colours:**
+  - Relaxed: mint `#7fd6c2` with a leaf.
+  - Easy: green `#7fcf6a` with 1 chili.
+  - Normal: orange `#ffb03a` with 2 chilis.
+  - Hard: red `#ff5a4a` with 3 chilis.
+- **Motion:** everything springs (`Spring`, `stS(id).kick(n)`, `bS(id).kick(n)`). Taps squash, then bounce. Respect `S().reduceMotion`: no bobbing, wobble or steam when it's on.
+- **Sound:** short, soft, cheerful (`sfx.*`). Music volume is low by default.
+- **Characters:** round critters (`drawCritter`) with big shiny eyes and blush (`drawFace` moods: idle, happy, wow, sad, giggle, silly). Never scary. No real brands or known characters.
+- **Christmas:** `xmas()` adds snow, Santa hats, garland and candy-cane sprinkles. It's on by itself in December, and parents can switch it in the parent area.
+
+## 4. Layout (stage coordinates)
+- **Stage:** 1000×625 (`SW`, `SH`), scaled to fit (`SC`, `OX`, `OY`). Visible bounds are `VX0..VX1`, `VY0..VY1`.
+  - Wide phones show more on the sides.
+  - Tall iPads show more on top and bottom.
+- **Kitchen:**
+  - `KXf()` spreads the kitchen sideways on wide phones (up to 1.28×).
+  - `L.KS` is the sprite scale that goes with it.
+  - `DYf()` pushes the kitchen down on tall screens.
+- **Columns:** `COL(i) = 222 + (766/7)*(i+0.5)`, i = 0..6 (fractions allowed).
+- **Rows:** `ROW1 = 412` (ingredients), `ROW2 = 548` (plates and toppings). Always wrap x in `lx()` so left-hand mode mirrors it.
+- **Kitchen map (both kinds of shop):**
+  - Cooker (oven, grill or stove): far left, `x=112`.
+  - Row 1: base, 3 choices (sauces or fillings), 2 topping bowls, then the juicer at col 6.
+  - Row 2: the plate sheet (3, 4 or 5 plates, from `trayCols`/`trayScale`), then 3 topping bowls.
+  - Counter, left: sprinkles and cherries in the bakery; the side and dessert stations in the new shops.
+  - Counter, right: drink shelf `(814, 286)` and bin `(920, 284)`.
+  - Bakery side and dessert stations sit on the top-left shelf `(68/166, 178)`.
+- **Customers:** 3 spots at x 300/500/700, y 254. The order bubble sits above. The happiness face sits on the counter at y 336.
+- **HUD:** pause and home top-left, hint bulb top-right, coin and goal bar top-centre `(500, ~100)`.
+- **Map screen:** coin pill `(297, 95)`, difficulty buttons at y 95 (`diffBtnX`), shop-name ribbon at y 152, level nodes from `nodePos(i)` (3 rows of 5 in a snake).
+- **Cards:** `drawCard(w, h)` centred at `(500, 320)`, with the Go button at `(500, 466)`.
+- **Tap targets:** registered in `targets()` / `targetsG()` with `add(id, pos, w, h, fn, dy)`. Check with the audit script on 7 screen sizes: no overlaps, nothing off-screen, 75px or more where possible.
+
+## 5. Code map (`src/`)
+| file | what's in it |
+|---|---|
+| `a_head.html` | page head, CSS, built-in font, parent area HTML |
+| `b_core.js` | save data, settings, difficulty (`DIFFS`, `D()`, `BURN()`), audio, input, springs, particles |
+| `c_art.js` | drawing helpers (`rr`, `fs`, `circ`, `ell`, `glow`, `gloss`, `txt`, `sprite`, `blit`), cupcakes, critters, faces, backgrounds |
+| `c2_art.js` | bakery ingredients, bowl, juicer, trays, decor, storefronts, stickers, chili and difficulty buttons |
+| `d_game.js` | bakery rules: level specs, customers, cooking, serving, hints (`suggest`), bin, drag, Free Kitchen |
+| `f_shops.js` | pizza/taco/pasta: `SHOPS` data, toppings art, dishes, `levelSpecG`, `genCustomersG`, taps, `suggestG`, layout `CLG` |
+| `g_sides.js` | side and dessert counter stations (`SIDES`, `SIDE_OF`), their art and hints |
+| `e_screens.js` | screens: title, Food Street (`town`), map, play, results, shop, sticker book; HUD; intro cards |
+
+Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.py` adds the home-screen bits for GitHub Pages (`index.html`).
+
+## 6. How content is added
+- **New thing in a level:** levels unlock one new item each (see `UNLOCKS` for the bakery and `unlockList()` for the new shops). The level card shows a "New!" picture and name from `NEW_INFO` / `newInfo()`.
+  - On a new item's level, every other customer orders it so the player practises.
+- **Unlock schedule (new shops):**
+  - Level 1: first choice and first topping
+  - Level 2: drink
+  - Levels 3–8: the remaining toppings and choices, one per level
+  - Level 9: side
+  - Level 12: dessert
+- **Unlock schedule (bakery):**
+  - Levels 1–7: strawberry, juice, chocolate, sprinkles, cookies, vanilla, cherry
+  - Level 9: donuts
+  - Level 12: hot cocoa
+- **New topping:** add `{ id, name }` to the shop's `tops` and a `case` in `topBit()`. The 5 topping slots are full in every shop now.
+- **New side or dessert:** add it to `SIDES` and `SIDE_OF`, then add a drawing in `drawSide()`. Its station sprite comes from `kind` (`cook` = toaster/fryer, `prep` = tub).
+- **New shop:**
+  - Add it to `SHOPS` with: choices, tops, fruit drink, palette, `mode` ('whole' = build then bake, 'fill' = cook the filling, 'base' = cook the base), cooker type and dish `draw`.
+  - Then add it to `SHOP_LIST`, `SHOP_COST` and `SIDE_OF`, its storefront art, and its 2 stickers.
+- **Difficulty:** tune only through `DIFFS` in `b_core.js`. Relaxed ignores timers. Easy, Normal and Hard scale patience, customer gap, order size, extra customers, burn time, topping odds and coins (goals scale with coins).
+
+## 7. Testing before every push
+Scripts live outside the repo, in the dev box's `test3/`:
+- `campaign.py MODE PACE` (bakery) and `campaignG.py MODE PACE SHOP` play all 15 levels at 3× speed, buy upgrades and print stars, served, lost and errors.
+  - Target: Normal gets 3★ on every level with 0 lost at a 0.5 s pace.
+  - Hard should be beatable but busy.
+- `monkey.py N`: random taps and drags on every screen. Must show 0 errors.
+- `audit*.py`: tap-target overlap, size and off-screen check on 7 screen sizes.
+- `shops.py`, `sides_shot.py`: screenshots to look at with your own eyes.
+
+## 8. Release checklist
+1. Bump the version line in `a_head.html`.
+2. `python3 build.py && python3 build_site.py`.
+3. Run the tests above.
+4. Bump `CACHE` in `sw.js` so home-screen copies update.
+5. Copy the site files into the repo and commit, with a plain message saying what players will notice.
+6. Push. GitHub Pages serves `main` / root.
+7. Republish the Claude artifact too. Update `ROADMAP.md`.

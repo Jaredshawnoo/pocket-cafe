@@ -27,12 +27,12 @@ const SAVE_KEY = 'pocketcafe.v1';
 function defaultSave() {
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   return { settings: { music: 0.35, sfx: 0.85, reduceMotion: !!reduce, leftHand: false, sleepyMin: 0, holiday: 'auto' },
-           mode: 'relaxed', coins: 0, levels: {}, up: { ovenSpeed: 0, ovenSlot: 0, drinkSpeed: 0, drinkSlot: 0, patience: 0, tips: 0, mixer: 0, bigBowl: 0, piping: 0, bunting: 0, lights: 0, wallpaper: 0, plants: 0, cafe: 0 }, seenNew: {}, stickers: {}, newSticker: false, stats: { served: 0, fl: {} }, lv: { pizza: {}, taco: {}, pasta: {} }, open: { bakery: true } };
+           mode: 'relaxed', coins: 0, levels: {}, up: { ovenSpeed: 0, ovenSlot: 0, drinkSpeed: 0, drinkSlot: 0, patience: 0, tips: 0, mixer: 0, bigBowl: 0, piping: 0, bunting: 0, lights: 0, wallpaper: 0, plants: 0, cafe: 0 }, seenNew: {}, stickers: {}, newSticker: false, stats: { served: 0, fl: {} }, lv: { pizza: {}, taco: {}, pasta: {} }, open: { bakery: true }, hard: {}, chal: {} };
 }
 function loadSave() {
   const d = defaultSave();
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const s = JSON.parse(raw);
-    return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) } }; } } catch (e) {}
+    return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) }; } } catch (e) {}
   return d;
 }
 let save = loadSave();
@@ -40,7 +40,16 @@ function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 const S = () => save.settings;
 // Christmas café: on by itself in December (parents can switch it on or off in the parent area)
 const xmas = () => S().holiday === 'on' || (S().holiday !== 'off' && new Date().getMonth() === 11);
-const relaxed = () => save.mode === 'relaxed' || FREE();
+const relaxed = () => (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE();
+// Difficulty: Relaxed (no timers) for little kids, then Easy / Normal / Hard (1-3 chili peppers) for grown-ups who want a challenge.
+// pat = patience, gap = time between customers, items = order size change, more = extra customers, burn = seconds before food burns,
+// coin = coin bonus (goals scale with it too), tops = extra chance of each topping, maxTops = most toppings on one dish
+const DIFFS = {
+  easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 1,    tops: -0.08, maxTops: 2 },
+  normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 1,    tops: 0,     maxTops: 3 },
+  hard:   { pat: 0.78, gap: 0.8,  items: 1,  more: 2, burn: 5,  coin: 1.25, tops: 0.14,  maxTops: 4 } };
+const D = () => DIFFS[save.mode] || DIFFS.normal;
+const BURN = () => D().burn;
 // Free Kitchen: the toddler sandbox (no customers to please, no timers, no coins)
 const FREE = () => typeof P !== 'undefined' && !!P && !!P.free;
 
