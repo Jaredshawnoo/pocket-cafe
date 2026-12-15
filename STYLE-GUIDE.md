@@ -86,6 +86,9 @@ Read this before you change art, layout or game rules. It records how the game i
   - `KXf()` spreads the kitchen sideways on wide phones (up to 1.28×).
   - `L.KS` is the sprite scale that goes with it.
   - `DYf()` pushes the kitchen down on tall screens.
+  - Use `counterItem` to anchor each sprite to its board at the bottom of the artwork. Tap animations should keep that edge fixed.
+  - `trayY` aligns the baking sheet with the lower shelf. Draw and hit-test plates using `L.trays`.
+  - Burger layers use culinary order and the visible height of each filling in `BURGER_LAYERS`. Keep ticket matching independent of the drawing order.
 - **Columns:** `COL(i) = 222 + (766/7)*(i+0.5)`, i = 0..6 (fractions allowed).
 - **Rows:** `ROW1 = 412` (ingredients), `ROW2 = 556` (plates and toppings). Always wrap x in `lx()` so left-hand mode mirrors it.
 - **Kitchen map (both kinds of shop):**
@@ -99,7 +102,7 @@ Read this before you change art, layout or game rules. It records how the game i
 - **HUD:** pause or home at top left, hints at top right and the goal bar at `(500, 37)`. Keep order bubbles inside each seat’s column. Use the same `bubbleLayout` for serving animations and order detail taps. Match the ingredient pictures on the detail card to the counter. Keep the card above the patience faces and clear of stations.
 - **Map screen:**
   - Coin pill and difficulty buttons use `headerY` (58). The shop ribbon and Makeovers selector use `sectionY` (134). Use these coordinates for taps too.
-  - Level nodes from `nodePos(i)`: 4 rows of 5 in a snake, scaled by `NODE_K` 0.8. Expert nodes are purple with a star cap.
+  - Level nodes from `nodePos(i)`: 4 rows of 5 in a snake, scaled by `NODE_K` 0.75. Expert nodes are purple with a star cap.
   - The background takes the shop's wall colours.
 - **Food Street:**
   - Shop cards via `townPos(i)` (192px apart, shop picture at 0.6).

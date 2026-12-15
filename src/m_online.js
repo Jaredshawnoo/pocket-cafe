@@ -177,7 +177,7 @@ function onlineEndDown(p) {
 /* ---------- the online lobby: make a code, or type in a friend's code ---------- */
 function foodTile(i, x, y, s, sel) {
   ctx.save(); ctx.translate(x, y); rr(-s / 2, -s / 2, s, s, s * 0.22); fs(sel ? '#fff1a8' : '#ffffff', 4, sel ? '#ffb020' : '#c98b6a');
-  const st = STICKERS.find(q => q.id === CODE_FOODS[i][0]); if (st) { ctx.save(); ctx.translate(0, -s * 0.08); st.draw(s * 0.34); ctx.restore(); }
+  const st = STICKERS.find(q => q.id === CODE_FOODS[i][0]); if (st) { ctx.save(); ctx.translate(0, -s * 0.1); ctx.scale(s / 116, s / 116); st.draw(38); ctx.restore(); }
   txt(CODE_FOODS[i][1], 0, s * 0.36, s * 0.15, INK, 'center', 700); ctx.restore();
 }
 const keyX = i => 500 + ((i % 4) - 1.5) * 140, keyY = i => (i < 4 ? 336 : 460);

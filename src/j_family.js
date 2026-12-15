@@ -90,13 +90,13 @@ function drawRecords() {
 function menuItems(shop) {
   if (shop === 'bakery') {
     const L = (id, lvl, name, draw) => ({ id, lvl, name, draw });
-    return [[L('straw', 0, 'Strawberry cupcake', (x, y) => drawCupcake({ frost: 'straw', state: 'baked' }, x, y + 22, 0.62)), L('choc', 2, 'Chocolate cupcake', (x, y) => drawCupcake({ frost: 'choc', state: 'baked' }, x, y + 22, 0.62)), L('vanilla', 5, 'Vanilla cupcake', (x, y) => drawCupcake({ frost: 'vanilla', state: 'baked' }, x, y + 22, 0.62)),
+    return [[L('straw', 0, 'Strawberry cupcake', (x, y) => drawCupcake({ frost: 'straw', state: 'baked' }, x, y + 12, 0.56)), L('choc', 2, 'Chocolate cupcake', (x, y) => drawCupcake({ frost: 'choc', state: 'baked' }, x, y + 12, 0.56)), L('vanilla', 5, 'Vanilla cupcake', (x, y) => drawCupcake({ frost: 'vanilla', state: 'baked' }, x, y + 12, 0.56)),
       L('cookie', 4, 'Chocolate chip cookie', (x, y) => drawCookie(x, y, 0.9)), L('juice', 1, 'Orange juice', (x, y) => drawGlass(x, y, 1, 0.8))],
-      [L('spr', 3, 'Rainbow sprinkles', (x, y) => drawCupcake({ frost: 'straw', spr: true, state: 'baked' }, x, y + 22, 0.62)), L('cherry', 6, 'Cherry on top', (x, y) => drawCupcake({ frost: 'vanilla', cherry: true, state: 'baked' }, x, y + 22, 0.62)),
+      [L('spr', 3, 'Rainbow sprinkles', (x, y) => drawCupcake({ frost: 'straw', spr: true, state: 'baked' }, x, y + 12, 0.56)), L('cherry', 6, 'Cherry on top', (x, y) => drawCupcake({ frost: 'vanilla', cherry: true, state: 'baked' }, x, y + 12, 0.56)),
       L('donut', 8, SIDES.donut.name, (x, y) => drawSide('donut', x, y, 1)), L('cocoa', 11, SIDES.cocoa.name, (x, y) => drawSide('cocoa', x, y, 1))]];
   }
   const g = SHOPS[shop], ul = unlockList(g), lvlOf = id => ul.findIndex(a => a.includes(id));
-  const dish = o => (x, y) => { const sv = P; P = { g }; g.draw({ k: 'g', cooked: true, ...o }, x, y + 24, 0.72); P = sv; };
+  const dish = o => (x, y) => { const sv = P; P = { g }; g.draw({ k: 'g', cooked: true, ...o }, x, y + (shop === 'pizza' ? 9 : shop === 'burger' ? 26 : 17), 0.69); P = sv; };
   const row1 = g.choices.map(c => ({ id: c.id, lvl: lvlOf(c.id), name: c.name, draw: dish({ choice: c.id, tops: [] }) }));
   row1.push({ id: 'drink', lvl: lvlOf('drink'), name: g.fruit.name, draw: (x, y) => { const sv = P; P = { g }; drawGlass(x, y, 1, 0.8); P = sv; } });
   const row2 = g.tops.map((t, i) => ({
@@ -114,15 +114,15 @@ screens.menu = {
     const shop = curShop, rows = menuItems(shop);
     pill(300, 66, 400, 58, '#fff8ee'); txt(SHOP_NAME(shop) + ' menu', 500, 96, 30, '#ff5a7a', 'center', 700);
     rows.forEach((row, ri) => row.forEach((it, i) => {
-      const x = 500 + (i - (row.length - 1) / 2) * (row.length >= 7 ? 130 : 140), y = 248 + ri * 200, open = it.lvl <= 0 || unlocked(it.lvl, shop);
+      const x = 500 + (i - (row.length - 1) / 2) * (row.length >= 7 ? 137 : 142), y = 248 + ri * 200, open = it.lvl <= 0 || unlocked(it.lvl, shop);
       shadowOn(8, 4, 0.2); rr(x - 62, y - 74, 124, 160, 22); fs(open ? '#ffffff' : '#f2ebe6', 3.5, open ? '#e0c0b0' : '#d8ccc4'); shadowOff();
-      ctx.save(); if (!open) ctx.globalAlpha = 0.35; it.draw(x, y - 14); ctx.restore();
+      ctx.save(); if (!open) ctx.globalAlpha = 0.35; it.draw(x, y - 18); ctx.restore();
       if (open) {
         const words = it.name.split(' '), split = words.length > 1 && it.name.length > 10;
         const mid = it.id === 'cookie' ? 1 : Math.ceil(words.length / 2);
         fittedLabel(split ? words.slice(0, mid).join(' ') : it.name, x, y + (split ? 43 : 54), 114, 19);
         if (split) fittedLabel(words.slice(mid).join(' '), x, y + 65, 114, 19);
-      } else { lockIcon(x, y - 14, 0.8); txt(`Level ${it.lvl + 1}`, x, y + 54, 19, '#806255'); }
+      } else { lockIcon(x, y - 18, 0.8); txt(`Level ${it.lvl + 1}`, x, y + 54, 19, '#806255'); }
     }));
     drawParts();
   },

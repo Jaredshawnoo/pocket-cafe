@@ -339,22 +339,27 @@ function drawCritter(c, x, y, r, sq = 1) {
   gloss(-r * 0.4, -r * 0.5, r * 0.24, r * 0.12, 0.5);
   drawFace(0, -r * 0.08, r, c.mood, c.blink, { ...face, look });
   // accessories make every visitor a little different
-  const acc = c.kind === 'frog' && ['glasses', 'beanie', 'santa', 'shades', 'chefhat', 'phones', 'witch', 'hearts', 'flowercrown', 'sunhat'].includes(c.acc) ? 'none' : c.acc; // a frog's eyes sit on top of its head
-  if (acc === 'bow') { ctx.save(); ctx.translate(r * 0.55, -r * 0.62); ctx.rotate(0.3); ell(-12, 0, 13, 9, '#ff5a8a', 3, '#9a1a4a'); ell(12, 0, 13, 9, '#ff5a8a', 3, '#9a1a4a'); circ(0, 0, 6, '#ff8fb0', 3, '#9a1a4a'); ctx.restore(); }
+  // Special guests already wear a crown or beret. Frogs have raised eyes,
+  // so their small accessories sit on the side of the face instead.
+  const frog = c.kind === 'frog';
+  const acc = c.critic || c.vip || (frog && !['bow', 'flower', 'scarf'].includes(c.acc)) ? 'none' : c.acc;
+  if (acc === 'bow') { ctx.save(); ctx.translate(frog ? r * 0.81 : r * 0.55, frog ? -r * 0.34 : -r * 0.62);
+    const size = r / (frog ? 88 : 64); ctx.scale(size, size); ctx.rotate(0.3); ell(-12, 0, 13, 9, '#ff5a8a', 3, '#9a1a4a'); ell(12, 0, 13, 9, '#ff5a8a', 3, '#9a1a4a'); circ(0, 0, 6, '#ff8fb0', 3, '#9a1a4a'); ctx.restore(); }
   else if (acc === 'glasses') { for (const sg of [-1, 1]) circ(sg * r * 0.3, -r * 0.14, r * 0.2, 'rgba(255,255,255,.15)', 3.5, '#3a3a5a'); line(-r * 0.1, -r * 0.16, r * 0.1, -r * 0.16, 3.5, '#3a3a5a'); }
   else if (acc === 'beanie') { ctx.beginPath(); ctx.arc(0, -r * 0.58, r * 0.62, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); fs(glow(0, -r * 0.8, r * 0.6, '#6fb4ff'), 4, '#2a5a9a'); rr(-r * 0.62, -r * 0.66, r * 1.24, r * 0.18, r * 0.09); fs('#4f94e0', 3.5, '#2a5a9a'); circ(0, -r * 1.22, r * 0.12, '#ffffff', 3, '#2a5a9a'); }
   else if (acc === 'chefhat') { ctx.save(); ctx.translate(r * 0.08, -r * 0.82); ctx.rotate(0.12); [[-0.22, -0.2, 0.2], [0, -0.3, 0.24], [0.22, -0.2, 0.2]].forEach(([a, b, q]) => circ(a * r, b * r, q * r, '#ffffff', 3, '#b8a49a')); rr(-r * 0.32, -r * 0.18, r * 0.64, r * 0.26, 6); fs('#ffffff', 3, '#b8a49a'); ctx.restore(); }
   else if (acc === 'shades') { for (const sg of [-1, 1]) { rr(sg * r * 0.3 - r * 0.2, -r * 0.26, r * 0.4, r * 0.24, r * 0.1); fs('#2a2a3a', 3, '#1a1a24'); gloss(sg * r * 0.3 - r * 0.08, -r * 0.2, r * 0.07, r * 0.03, 0.6); } line(-r * 0.1, -r * 0.18, r * 0.1, -r * 0.18, 3.5, '#1a1a24'); }
   else if (acc === 'scarf') { ctx.save(); ctx.beginPath(); ctx.ellipse(0, r * 0.66, r * 0.66, r * 0.17, 0, 0, TAU); fs(glow(0, r * 0.62, r * 0.6, '#ff6a6a'), 3, '#9a1a2a'); for (let i = -2; i <= 2; i++) line(i * r * 0.22, r * 0.52, i * r * 0.22, r * 0.8, 3, 'rgba(255,255,255,.55)'); rr(r * 0.28, r * 0.66, r * 0.2, r * 0.36, 5); fs('#ff6a6a', 3, '#9a1a2a'); ctx.restore(); }
   else if (acc === 'phones') { ctx.beginPath(); ctx.arc(0, -r * 0.2, r * 0.86, Math.PI * 1.1, Math.PI * 1.9); ctx.lineWidth = r * 0.1; ctx.strokeStyle = '#5a6ad8'; ctx.lineCap = 'round'; ctx.stroke(); for (const sg of [-1, 1]) { rr(sg * r * 0.86 - r * 0.13, -r * 0.42, r * 0.26, r * 0.38, r * 0.1); fs(glow(sg * r * 0.86, -r * 0.3, r * 0.2, '#7a8af0'), 3, '#2a3a9a'); } }
-  else if (acc === 'flower') { ctx.save(); ctx.translate(-r * 0.6, -r * 0.62); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; circ(Math.cos(a) * 8, Math.sin(a) * 8, 7, '#ffd34d', 2.5, '#a8800a'); } circ(0, 0, 5, '#ff7a3a', 2, '#a84a0a'); ctx.restore(); }
+  else if (acc === 'flower') { ctx.save(); ctx.translate(frog ? -r * 0.87 : -r * 0.6, frog ? -r * 0.34 : -r * 0.62);
+    ctx.scale(r / 64, r / 64); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; circ(Math.cos(a) * 8, Math.sin(a) * 8, 7, '#ffd34d', 2.5, '#a8800a'); } circ(0, 0, 5, '#ff7a3a', 2, '#a84a0a'); ctx.restore(); }
   else if (acc === 'santa') { ctx.save(); ctx.translate(0, -r * 0.7); ctx.beginPath(); ctx.moveTo(-r * 0.55, 0); ctx.quadraticCurveTo(-r * 0.1, -r * 0.75, r * 0.45, -r * 0.62); ctx.quadraticCurveTo(r * 0.35, -r * 0.3, r * 0.55, 0); ctx.closePath(); fs(glow(0, -r * 0.3, r * 0.6, '#ff3a4a'), 3.5, '#8a1428'); rr(-r * 0.62, -r * 0.08, r * 1.24, r * 0.22, r * 0.11); fs('#ffffff', 3, '#b8c4d0'); circ(r * 0.5, -r * 0.62, r * 0.13, '#ffffff', 3, '#b8c4d0'); ctx.restore(); }
   else if (acc && acc !== 'none') seasonAcc(acc, r);
   // a food critic wears a beret and a monocle
-  if (c.critic) { const fr = c.kind === 'frog'; ctx.save(); ctx.translate(-r * 0.1, fr ? -r * 1.12 : -r * 0.8); ctx.rotate(-0.25); ell(0, 0, r * 0.58, r * 0.2, glow(0, -4, r * 0.5, '#7a3a8a'), 3, '#3a1a4a'); circ(0, -r * 0.18, r * 0.06, '#7a3a8a', 2.5, '#3a1a4a'); ctx.restore();
+  if (c.critic) { const fr = frog; ctx.save(); ctx.translate(-r * 0.1, fr ? -r * 1.17 : -r * 0.8); if (fr) ctx.scale(0.82, 0.68); ctx.rotate(-0.25); ell(0, 0, r * 0.58, r * 0.2, glow(0, -4, r * 0.5, '#7a3a8a'), 3, '#3a1a4a'); circ(0, -r * 0.18, r * 0.06, '#7a3a8a', 2.5, '#3a1a4a'); ctx.restore();
     if (!fr) circ(r * 0.3, -r * 0.12, r * 0.2, 'rgba(255,255,255,.18)', 3.5, '#c8a040'); if (!fr) { ctx.beginPath(); ctx.moveTo(r * 0.48, -r * 0.04); ctx.quadraticCurveTo(r * 0.62, r * 0.3, r * 0.46, r * 0.5); ctx.lineWidth = 2; ctx.strokeStyle = '#c8a040'; ctx.stroke(); } }
   // a star guest wears a little gold crown
-  if (c.vip) { ctx.save(); ctx.translate(0, -r * 0.92); ctx.beginPath(); ctx.moveTo(-r * 0.34, 0); ctx.lineTo(-r * 0.38, -r * 0.34); ctx.lineTo(-r * 0.17, -r * 0.16); ctx.lineTo(0, -r * 0.42); ctx.lineTo(r * 0.17, -r * 0.16); ctx.lineTo(r * 0.38, -r * 0.34); ctx.lineTo(r * 0.34, 0); ctx.closePath(); fs(glow(0, -r * 0.2, r * 0.4, '#ffd23d'), 3.5, '#9a6a0a'); circ(0, -r * 0.08, r * 0.06, '#ff5a7a', 2, '#9a1a3a'); ctx.restore(); }
+  if (c.vip && !c.critic) { ctx.save(); ctx.translate(0, -r * 0.92); if (frog) ctx.scale(0.56, 0.85); ctx.beginPath(); ctx.moveTo(-r * 0.34, 0); ctx.lineTo(-r * 0.38, -r * 0.34); ctx.lineTo(-r * 0.17, -r * 0.16); ctx.lineTo(0, -r * 0.42); ctx.lineTo(r * 0.17, -r * 0.16); ctx.lineTo(r * 0.38, -r * 0.34); ctx.lineTo(r * 0.34, 0); ctx.closePath(); fs(glow(0, -r * 0.2, r * 0.4, '#ffd23d'), 3.5, '#9a6a0a'); circ(0, -r * 0.08, r * 0.06, '#ff5a7a', 2, '#9a1a3a'); ctx.restore(); }
   ctx.restore();
 }
 
@@ -556,8 +561,8 @@ function drawLamps() {
   for (const x of [250, 750]) {
     const sw = S().reduceMotion ? 0 : Math.sin(T * 1.2 + x) * 0.03;
     ctx.save(); ctx.translate(x, VY0); ctx.rotate(sw);
-    line(0, 0, 0, 40 - VY0, 3, '#8a5a4a');
-    const y = 40 - VY0;
+    const y = 12 - VY0;
+    line(0, 0, 0, y, 3, '#8a5a4a');
     const lc = cafeLook().lamp;
     ctx.beginPath(); ctx.moveTo(-34, y + 34); ctx.quadraticCurveTo(-30, y, 0, y); ctx.quadraticCurveTo(30, y, 34, y + 34); ctx.closePath(); fs(vgrad(y, y + 34, lc[0], lc[1]), 3.5, lc[2]);
     ell(0, y + 34, 34, 7, '#fff6c8', 3, lc[2]);

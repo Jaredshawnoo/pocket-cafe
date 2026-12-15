@@ -68,7 +68,7 @@ function drawBowl(x, y, b, k = 1) {
   if (b.serv > 0) { const mx = b.max || 3; for (let i = 0; i < mx; i++) circ(-(mx - 1) * 10 + i * 20, 22, 7, i < b.serv ? (b.kind === 'cookie' ? '#e1a45e' : '#ffe1a0') : 'rgba(0,0,0,.08)', 2.5, '#8a6a3a'); }
   else {
     const kind = bowlKindAdded(), alt = !kind && has('cookie') && Math.sin(T * 2) > 0, need = bowlNeeds(kind || (alt ? 'cookie' : 'cup'));
-    need.forEach((id, i) => { const px = -39 + i * 26, py = 18, ok = b.add[id] === true; circ(px, py, 12, ok ? '#e6f9ec' : '#ffffff', 2.5, ok ? '#4fcf7a' : '#b8c4d0'); ctx.globalAlpha = ok ? 0.45 : 1; blit(ingredientSprite(id), px, py, 100, 110, 0.18); ctx.globalAlpha = 1; if (ok) { ctx.beginPath(); ctx.moveTo(px - 5, py); ctx.lineTo(px - 1, py + 4); ctx.lineTo(px + 6, py - 4); ctx.lineWidth = 3; ctx.strokeStyle = '#1f9a4e'; ctx.stroke(); } });
+    need.forEach((id, i) => { const px = -34.5 + i * 23, py = 14, ok = b.add[id] === true; circ(px, py, 10.6, ok ? '#e6f9ec' : '#ffffff', 2.5, ok ? '#4fcf7a' : '#b8c4d0'); ctx.globalAlpha = ok ? 0.45 : 1; blit(ingredientSprite(id), px, py, 100, 118, 0.155); ctx.globalAlpha = 1; if (ok) { ctx.beginPath(); ctx.moveTo(px - 5, py); ctx.lineTo(px - 1, py + 4); ctx.lineTo(px + 6, py - 4); ctx.lineWidth = 3; ctx.strokeStyle = '#1f9a4e'; ctx.stroke(); } });
   }
   ctx.restore();
 }
@@ -87,10 +87,10 @@ function drawJuicer(x, y, j) {
   shadowOff();
   rr(x - 31, y - 30, 62, 91, 12); fs(vgrad(y - 30, y + 61, '#9f5841', '#ffdcab'), 3, '#83422c');
   rr(x - 49, y + 58, 98, 14, 7); fs(vgrad(y + 58, y + 72, '#ffe695', '#f29a32'), 3, INK);
-  drawGlass(x, y + 22, j.fill, 0.92);
+  drawGlass(x, y + 28, j.fill, 0.88);
   rr(x - 52, y - 58, 104, 30, 12); fs(vgrad(y - 58, y - 28, '#fff3a8', '#ffae43'), 3.5, INK);
   rr(x - 8, y - 30, 16, 14, 4); fs('#d6dee6', 3, '#6a7a8a');
-  const sq = j.squeeze, cone = y - 62;
+  const sq = j.squeeze, cone = y - 58;
   ctx.beginPath(); ctx.moveTo(x - 30, cone); ctx.lineTo(x + 30, cone); ctx.lineTo(x, cone - 32); ctx.closePath(); fs(vgrad(cone - 32, cone, '#fff6c8', '#ffd56b'), 3, '#a8800a');
   for (let k = -2; k <= 2; k++) line(x + k * 5, cone - 2, x, cone - 30, 1.5, 'rgba(168,128,10,.5)');
   if (j.orange) {
@@ -102,7 +102,11 @@ function drawJuicer(x, y, j) {
 }
 function drawShelf(x, y, glass) {
   rr(x - 40, y + 30, 80, 12, 5); fs(vgrad(y + 30, y + 42, '#d9a07a', '#b8805a'), 3, '#8a5a3a');
-  if (glass) drawGlass(x, y, 1, 0.85); else { ctx.globalAlpha = 0.35; drawGlass(x, y, 0, 0.85); ctx.globalAlpha = 1; }
+  if (glass) drawGlass(x, y + 3, 1, 0.85);
+  else {
+    rr(x - 18, y + 22, 36, 10, 5); fs('#e2b488', 2, '#a16d4d');
+    ctx.save(); ctx.globalAlpha = 0.68; drawGlass(x, y - 2, 0, 0.8); ctx.restore();
+  }
 }
 function drawDough(x, y, k = 1) {
   // three soft scoops of raw cookie dough
@@ -116,7 +120,7 @@ function drawTrayFood(o, x, base, k = 0.8) {
   if (o.k === 'g') { P.g.draw(o, x, base, k); return; }
   if (o.k === 'batter') drawCupcake({ state: 'raw' }, x, base - 40 * k, k);
   else if (o.k === 'dough') drawDough(x, base - 14 * k, k);
-  else if (o.k === 'cookie') drawCookie(x, base - 10 * k, k);
+  else if (o.k === 'cookie') drawCookie(x, base - 17 * k, k);
   else if (o.icingStart != null && P.t - o.icingStart < 0.18 && !S().reduceMotion) {
     // Draw only the brief piping animation live, then reuse the cached cupcake.
     const y = base - 40 * k;
@@ -129,10 +133,19 @@ function drawTrayFood(o, x, base, k = 0.8) {
 function drawOvenFood(what, state, x, base, k) {
   if (what === 'cup') { drawCupcake({ state }, x, base - 40 * k, k); return; }
   if (state === 'burnt') { ctx.save(); ctx.translate(x, base - 14 * k); ctx.scale(k, k); ell(0, 0, 32, 20, '#3a2420', 3, '#1a0a08'); ctx.restore(); return; }
-  if (state === 'baked') { drawCookie(x, base - 10 * k, k); return; }
-  drawDough(x, base - 14 * k, k * (state === 'half' ? 1.04 : 0.96));
+  if (state === 'baked') { drawCookie(x, base - 31 * k, k); return; }
+  drawDough(x, base - 20 * k, k * (state === 'half' ? 1.04 : 0.96));
 }
 // "what next?" badge shown beside each tray
+function drawTrayHint(p, pl, L) {
+  const next = trayNext(p);
+  if (!next) return;
+  ctx.save();
+  ctx.translate(pl.x + (S().leftHand ? -1 : 1) * 39 * L.KS * L.TK, pl.y - 59);
+  ctx.scale(0.8 * L.TK, 0.8 * L.TK);
+  drawNextBadge(next, 0, 0);
+  ctx.restore();
+}
 function drawNextBadge(kind, x, y) {
   const bob = S().reduceMotion ? 0 : Math.sin(T * 4) * 3;
   ctx.save(); ctx.translate(x, y + bob);
@@ -144,7 +157,7 @@ function drawNextBadge(kind, x, y) {
   else { const f = kind.split(':')[1]; ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(10, -10); ctx.lineTo(2, 12); ctx.lineTo(-2, 12); ctx.closePath(); fs(f ? FROST[f].c : '#ffffff', 2, f ? shade(FROST[f].c, -0.5) : '#c9a896'); if (!f) { ctx.globalAlpha = 0.9; line(-4, -4, 4, -4, 2, '#ff8fb3'); line(-3, 0, 3, 0, 2, '#8a5236'); ctx.globalAlpha = 1; } }
   ctx.restore();
 }
-// the plate you're working on: a pulsing gold glow underneath and a bouncing arrow below it, easy to spot at a glance
+// the plate you're working on: a pulsing gold rim
 function selMark(x, y, k) {
   const mo = S().reduceMotion, pu = mo ? 0 : Math.sin(T * 7), a = 0.6 + pu * 0.2;
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
@@ -165,33 +178,74 @@ function drawDecor() {
   if (u.plants) for (const px of [418, 582]) { rr(px - 15, 186, 30, 22, 6); fs('#e98a5f', 3, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 12 + k * 6, 176 - (k % 2) * 9, 11, (k - 2) * 0.45); fs('#6fc25c', 2.5, '#2f7a2a'); } }
   if (u.bunting) for (const side of [0, 1]) {
     const x0 = side ? 650 : VX0 - 10, x1 = side ? VX1 + 10 : 350, n = Math.max(4, Math.round((x1 - x0) / 46));
-    ctx.beginPath(); ctx.moveTo(x0, 96); ctx.quadraticCurveTo((x0 + x1) / 2, 136, x1, 96); ctx.lineWidth = 3; ctx.strokeStyle = '#8a5a4a'; ctx.stroke();
-    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, fx = lerp(x0, x1, t), fy = 96 + 40 * 2 * t * (1 - t), sw = S().reduceMotion ? 0 : Math.sin(T * 2 + i) * 2;
-      ctx.beginPath(); ctx.moveTo(fx - 13, fy); ctx.lineTo(fx + 13, fy); ctx.lineTo(fx + sw, fy + 28); ctx.closePath(); fs(['#ff8fb3', '#ffd56b', '#7fd6c2', '#9fd6ff', '#c3a2f2'][i % 5], 2.5, '#8a5a4a'); }
+    ctx.beginPath(); ctx.moveTo(x0, 62); ctx.quadraticCurveTo((x0 + x1) / 2, 94, x1, 62); ctx.lineWidth = 3; ctx.strokeStyle = '#8a5a4a'; ctx.stroke();
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, fx = lerp(x0, x1, t), fy = 62 + 32 * 2 * t * (1 - t), sw = S().reduceMotion ? 0 : Math.sin(T * 2 + i) * 2;
+      ctx.beginPath(); ctx.moveTo(fx - 13, fy); ctx.lineTo(fx + 13, fy); ctx.lineTo(fx + sw, fy + 22); ctx.closePath(); fs(['#ff8fb3', '#ffd56b', '#7fd6c2', '#9fd6ff', '#c3a2f2'][i % 5], 2.5, '#8a5a4a'); }
   }
   if (u.lights) {
     const x0 = VX0 - 10, x1 = VX1 + 10, n = Math.round((x1 - x0) / 40);
-    ctx.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; ctx.lineTo(lerp(x0, x1, t), 246 + Math.sin(t * Math.PI * 6) * 6); } ctx.lineWidth = 2.5; ctx.strokeStyle = '#5a6a4a'; ctx.stroke();
-    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, bx = lerp(x0, x1, t), by = 246 + Math.sin(t * Math.PI * 6) * 6 + 8, c = ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0'][i % 4], tw = S().reduceMotion ? 1 : 0.65 + 0.35 * Math.sin(T * 3 + i * 1.7);
+    ctx.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; ctx.lineTo(lerp(x0, x1, t), 226 + Math.sin(t * Math.PI * 6) * 3); } ctx.lineWidth = 2.5; ctx.strokeStyle = '#5a6a4a'; ctx.stroke();
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, bx = lerp(x0, x1, t), by = 226 + Math.sin(t * Math.PI * 6) * 3 + 8, c = ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0'][i % 4], tw = S().reduceMotion ? 1 : 0.65 + 0.35 * Math.sin(T * 3 + i * 1.7);
       ctx.globalAlpha = tw * 0.35; circ(bx, by, 13, c, 0); ctx.globalAlpha = 1; circ(bx, by, 6, c, 2, 'rgba(0,0,0,.3)'); }
   }
 }
 /* ---------- kitchen furniture that groups the stations ---------- */
+// All seven columns share one worktop. Anchor the artwork at its feet, including
+// during tap animations. The same slot centres are used for drawing and input.
+function prepBoard(first, last, y, k, accent) {
+  const x = Math.min(first, last) - 51 * k, w = Math.abs(first - last) + 102 * k;
+  ctx.save();
+  shadowOn(5, 4, 0.18);
+  rr(x, y - 16 * k, w, 30 * k, 12 * k);
+  fs(vgrad(y, y + 14 * k, '#e0a56d', '#b8794e'), 3, '#895031');
+  shadowOff();
+  rr(x, y - 25 * k, w, 31 * k, 12 * k);
+  fs(vgrad(y - 25 * k, y + 6 * k, '#ffe5b7', '#ffd197'), 2.5, '#a4633d');
+  line(x + 13, y + 2, x + w - 13, y + 2, 2, '#fff0cc');
+  if (accent != null) line(accent, y - 21 * k, accent, y + k, 2, '#d69961');
+  ctx.restore();
+}
+// Keep the timer and ready indicator inside one cooking slot, including three-slot ovens.
+function drawCookTimer(o, x, y) {
+  if (o.st === 'burnt') {
+    circ(x, y, 13, '#5c3b37', 2.5, '#fff6da');
+    txt('!', x, y, 19, '#ffffff'); return;
+  }
+  const ready = o.st === 'done';
+  if (ready && relaxed()) { starIcon(x, y, 13, true); return; }
+  const f = clamp(o.t / (ready ? BURN() : P.bakeTime), 0, 1);
+  circ(x, y, 13, '#ffffff', 3, ready ? '#9a2a1a' : '#2c6f62');
+  ctx.beginPath(); ctx.moveTo(x, y);
+  ctx.arc(x, y, 10, -Math.PI / 2, -Math.PI / 2 + TAU * f); ctx.closePath();
+  fs(ready ? (f > 0.6 ? '#ff5a3a' : '#ffb347') : '#4fcf7a', 0);
+  if (ready) starIcon(x + 11, y - 10, 8, true);
+}
 function drawKitchenZones(L) {
-  const xs = a => [Math.min(...a), Math.max(...a)];
-  // pantry shelf: the five ingredients stand on one plank
-  const [p0, p1] = xs(ING.map(i => L.ing[i].x)), py = L.ing.flour.y + 40 * L.KS;
-  rr(p0 - 52, py - 106 * L.KS, p1 - p0 + 104, 106 * L.KS, 18); fs('rgba(255,248,236,.45)', 3, 'rgba(150,90,50,.22)');
-  shadowOn(6, 4, 0.2); rr(p0 - 58, py, p1 - p0 + 116, 13, 6); fs(vgrad(py, py + 13, '#e2ad80', '#c08a5c'), 3, '#8a5a3a'); shadowOff();
-  // a placemat under the bowl and a crate mat under the oranges
-  ell(L.bowl.x, L.bowl.y + 38 * L.KS, 66 * L.KS, 12 * L.KS, 'rgba(159,214,255,.55)', 3, 'rgba(47,95,143,.3)');
-  // baking sheet under the trays
-  const [t0, t1] = xs(L.trays.map(t => t.x)), ty = L.trays[0].y, tk = L.KS * (L.TK || 1);
-  shadowOn(8, 5, 0.22); rr(t0 - 62 * tk, ty - 30, t1 - t0 + 124 * tk, 60, 20); fs(vgrad(ty - 30, ty + 30, '#e4ebf2', '#b9c6d2'), 3.5, '#7a8a9a'); shadowOff();
-  rr(t0 - 54 * tk, ty - 22, t1 - t0 + 108 * tk, 44, 15); fs(null, 2, 'rgba(255,255,255,.7)');
-  // frosting stand
-  const fx = ['straw', 'choc', 'vanilla'].map(f => L.disp[f].x), [f0, f1] = xs(fx), fy = L.disp.straw.y + 36 * L.KS;
-  shadowOn(6, 4, 0.2); rr(f0 - 50 * L.KS, fy, f1 - f0 + 100 * L.KS, 16, 7); fs(vgrad(fy, fy + 16, '#ffffff', '#e8dcd2'), 3, '#a08a80'); shadowOff();
+  const k = L.KS, items = P.g ? [L.base, ...L.choice, ...L.tops.slice(0, 2)] : [...ING.map(i => L.ing[i]), L.bowl];
+  const lower = P.g ? L.tops.slice(2) : Object.values(L.disp);
+  prepBoard(items[0].x, L.juicer.x, items[0].y + 41 * k, k, (items[5].x + L.juicer.x) / 2);
+  prepBoard(lower[0].x, lower[2].x, lower[0].y + 41 * k, k);
+  // Leave a rim around the outer plates, even with all five slots unlocked.
+  const xs = L.trays.map(t => t.x), ty = L.trays[0].y;
+  const half = 51 * k + (COL(trayInset(xs.length)) - COL(0)) * L.KX;
+  const tx = Math.min(...xs) - half;
+  const tw = Math.max(...xs) - Math.min(...xs) + 2 * half, th = 32 * k;
+  shadowOn(7, 5, 0.2); rr(tx, ty - th, tw, th * 2, 19);
+  fs(vgrad(ty - th, ty + th, '#ecf3f8', '#afbdca'), 3, '#748798'); shadowOff();
+  rr(tx + 5, ty - th + 5, tw - 10, th * 2 - 10, 15); fs(null, 2, '#f7fbff');
+}
+function counterItem(p, k, pulse, scale, foot, width, draw) {
+  const y = p.y + 41 * k;
+  const size = k * scale * clamp(pulse, 0.94, 1.04);
+  contactShadow({ x: p.x, y }, 0, width, k);
+  ctx.save(); ctx.translate(p.x, y); ctx.scale(size, size); ctx.translate(0, -foot);
+  draw(); ctx.restore();
+}
+function drawPress(L, dim) {
+  const q = L.juicer, on = has('juice');
+  dim(on, () => counterItem({ x: q.x, y: q.y - 14 }, L.KS, stS('juicer').v, 0.59, 72, 41,
+    () => drawJuicer(0, 0, P.drag?.src === 'juicer' ? { ...P.juicer, fill: 0 } : P.juicer)));
+  if (!on) lockIcon(q.x, q.y - 14, 0.8);
 }
 
 /* ---------- café makeovers: each look is prettier and brings more customers each day ---------- */
@@ -213,8 +267,12 @@ function drawStorefront(t) {
   rr(228, 286, 290, 194, 18); fs(vgrad(286, 480, '#ffe9b8', '#ffc98a'), 5, c.edge);
   ctx.save(); rr(228, 286, 290, 194, 18); ctx.clip();
   rr(228, 430, 290, 50, 0); fs('#d79a6c', 0); line(228, 430, 518, 430, 4, '#8a5a3a');
-  const cups = t >= 2 ? [['straw', 263, 1], ['choc', 323, 0], ['vanilla', 383, 1], ['straw', 443, 0]] : [['straw', 293, 1], ['choc', 373, 1], ['vanilla', 453, 1]];
-  cups.forEach(q => { ctx.save(); ctx.translate(q[1], 420); ctx.scale(t >= 2 ? 0.66 : 0.78, t >= 2 ? 0.66 : 0.78); drawCupcakeArt(0, 0, { frost: q[0], spr: true, cherry: t >= 1 && q[2] }); ctx.restore(); });
+  const cups = t >= 2 ? [['straw', 274, 1], ['choc', 340, 0], ['vanilla', 406, 1], ['straw', 472, 0]] : [['straw', 293, 1], ['choc', 373, 1], ['vanilla', 453, 1]];
+  const size = t >= 2 ? 0.64 : 0.78;
+  for (const [frost, x, cherry] of cups) {
+    ell(x, 442, 42 * size, 6, 'rgba(92,40,20,.19)', 0);
+    drawCupcake({ frost, spr: true, cherry: t >= 1 && cherry, state: 'baked' }, x, 442 - 43 * size, size);
+  }
   ctx.restore(); rr(228, 286, 290, 194, 18); fs(null, 5, c.edge);
   // tier 1+: flower box under the window
   if (t >= 1) { rr(220, 474, 306, 22, 8); fs(vgrad(474, 496, '#c98a5a', '#9a6438'), 3.5, '#6a3a1a'); for (let i = 0; i < 11; i++) { const fx = 236 + i * 27.5; circ(fx, 470 - (i % 2) * 5, 8, ['#ff8fb3', '#ffd56b', '#ffffff', '#c3a2f2'][i % 4], 2.5, 'rgba(0,0,0,.35)'); circ(fx, 470 - (i % 2) * 5, 2.5, '#ff9a2a', 0); } }
@@ -379,9 +437,9 @@ function drawDiffButtons(y) {
     const on = save.mode === id, k = bS(id).v, w = id === 'relaxed' ? 130 : 78;
     ctx.save(); ctx.translate(diffBtnX(id), y); ctx.scale(k, k);
     if (on) button(0, 0, w, 70, col); else { pill(-w / 2, -35, w, 64, '#ffffff', '#e0c0b0'); }
-    if (id === 'relaxed') { leafPath(-44, -4, 13, 0.7); fs(on ? '#ffffff' : col, 3); txt(label, 14, -4, 24, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }
+    if (id === 'relaxed') { leafPath(-44, -4, 13, 0.7); fs(on ? '#ffffff' : col, 3); txt(label, 12, -4, 20, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }
     else { for (let c = 0; c < n; c++) drawChili((c - (n - 1) / 2) * 17, -14, 0.62, on ? '#ff4a3a' : '#f0a090');
-      txt(label, 0, 14, 17, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }
+      txt(label, 0, 12, 16, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }
     ctx.restore();
   });
 }

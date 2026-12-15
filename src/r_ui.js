@@ -13,7 +13,7 @@ function pill(x, y, w, h, fill = '#ffffff', edge = '#c98b6a') {
 function coinPill(x0, y = 66, w = 170) {
   pill(x0, y, w, 58);
   const cx = x0 + 36, cy = y + 29; circ(cx, cy, 25, 'rgba(255,207,61,.28)', 0); coinIcon(cx, cy, 19);
-  txt(String(save.coins), x0 + 36 + (w - 36) / 2 + 4, y + 30, 32, INK, 'center', 700);
+  fittedLabel(String(save.coins), x0 + (w + 46) / 2, y + 30, w - 76, 32);
 }
 // a banner with folded tails (shop names, headings)
 function ribbon(x, y, w, h, col, edge = '#8a3a2e') {

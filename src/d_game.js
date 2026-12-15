@@ -77,14 +77,21 @@ const KXf = () => clamp((VX1 - VX0 - 30) / 1000, 1, 1.28);
 const COL = i => 222 + (766 / 7) * (i + 0.5);
 // more plates as the levels go up: 3, then 4 from level 5, then 5 from level 10 (all within columns 0-3)
 const trayCount = lvl => (lvl >= 9 ? 5 : lvl >= 4 ? 4 : 3);
-const trayCols = n => { const span = Math.min(3, (n - 1) * (n === 5 ? 0.75 : n === 4 ? 1 : 1.15)), c0 = 1.5 - span / 2; return Array.from({ length: n }, (_, i) => c0 + (n > 1 ? (i * span) / (n - 1) : 0)); };
-const trayScale = n => (n >= 5 ? 0.82 : 1);
+const trayInset = n => n >= 5 ? 0 : 0.075;
+const trayCols = n => {
+  const inset = trayInset(n);
+  return Array.from({ length: n }, (_, i) => n > 1 ? inset + i * (3 - 2 * inset) / (n - 1) : 1.5);
+};
+const trayScale = n => (n >= 5 ? 0.78 : 0.96);
+// A 32-unit tray rim and the 55-unit wooden shelf meet at the same lower edge.
+const kitchenScale = stretch => 1 + (stretch - 1) * 0.45;
+const trayY = (row, stretch) => row - 6 + 23 * kitchenScale(stretch);
 // tall screens (iPad) show more worktop below the stage: move the kitchen down to sit in the middle of it
 const DYf = () => clamp((VY1 - SH) * 0.5, 0, 60);
 function CL() {
   if (P && P.g) return CLG();
   const KX = KXf(), DY = DYf(), r1 = ROW1 + DY, r2 = ROW2 + DY, lx = x => (S().leftHand ? SW - (500 + (x - 500) * KX) : 500 + (x - 500) * KX);
-  return { KX, KS: 1 + (KX - 1) * 0.45, spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P ? P.trays.length : 3).map(c => ({ x: lx(COL(c)), y: r2 })), TK: trayScale(P ? P.trays.length : 3),
+  return { KX, KS: kitchenScale(KX), spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P ? P.trays.length : 3).map(c => ({ x: lx(COL(c)), y: trayY(r2, KX) })), TK: trayScale(P ? P.trays.length : 3),
     ing: { flour: { x: lx(COL(0)), y: r1 }, egg: { x: lx(COL(1)), y: r1 }, sugar: { x: lx(COL(2)), y: r1 }, milk: { x: lx(COL(3)), y: r1 }, chips: { x: lx(COL(4)), y: r1 } },
     bowl: { x: lx(COL(5)), y: r1 + 4 }, oranges: { x: lx(COL(6)), y: r1 + 14 },
     disp: { straw: { x: lx(COL(4)), y: r2 - 6 }, choc: { x: lx(COL(5)), y: r2 - 6 }, vanilla: { x: lx(COL(6)), y: r2 - 6 } },
@@ -330,7 +337,7 @@ function tapOranges() {
   if (!has('juice')) { wiggle('oranges', false); sfx.tap(); return; }
   const j = P.juicer; if (j.orange || j.fill >= 1) { wiggle('oranges'); return; }
   const L = CL(); j.orange = true; j.press = 0; stS('oranges').kick(-5); sfx.pop(0.8);
-  P.flyers.push({ kind: 'item', draw: (x, y) => drawFruit(x, y, 0.8), x0: L.juicer.x + 60, y0: L.juicer.y - 90, x1: L.juicer.x, y1: L.juicer.y - 52 * L.KS * 0.75, t: 0, dur: 0.3, done: () => { stS('juicer').kick(3); sfx.plop(); } });
+  P.flyers.push({ kind: 'item', draw: (x, y) => drawFruit(x, y, 0.8), x0: L.juicer.x + (S().leftHand ? -32 : 32), y0: L.juicer.y - 75, x1: L.juicer.x, y1: L.juicer.y - 14 - 5 * L.KS, t: 0, dur: 0.3, done: () => { stS('juicer').kick(3); sfx.plop(); } });
 }
 function tapJuicer() {
   if (!has('juice')) { wiggle('juicer', false); sfx.tap(); return; }
@@ -519,5 +526,6 @@ function hintRing() {
   let best = null, bd = 1e9;
   for (const t of screens.play.targets()) { const dd = dist(sg.x, sg.y, t.x, t.y); if (dd < bd) { bd = dd; best = t; } }
   if (!best || bd > 120) return sg;
-  return { x: best.x, y: best.y, r: Math.max(46, Math.min(110, Math.max(best.w, best.h) * 0.56)), id: best.id };
+  const w = Math.min(best.w, best.id === 'oven' ? 202 : 110);
+  return { x: best.x, y: best.y, w, h: best.h, r: Math.min(w, best.h) / 2, id: best.id };
 }

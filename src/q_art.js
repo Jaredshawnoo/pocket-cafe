@@ -81,22 +81,31 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
 }
 
 /* ---------- burger: stacked side-view layers ---------- */
-const BLAYER = { bcheese: ['ly_bcheese', 88, 0.3], lettuce: ['ly_lettuce', 96, 0.3], btomato: ['ly_btomato', 84, 0.42], pickle: ['ly_pickle', 80, 0.42], onion: ['ly_onion', 80, 0.42] };
-const bh = (n, w) => w * ART[n].h / ART[n].w;
-{ const dbA = drawBurger;
+// Each step is the exposed front edge of a layer. The rest overlaps the food below.
+// Keep assembly order independent of the alphabetic order used to match tickets.
+const BURGER_LAYERS = [
+  ['bcheese', 92, 9, 10], ['lettuce', 96, 10, 4], ['btomato', 84, 10, 0],
+  ['pickle', 82, 8, 0], ['onion', 82, 9, 0]
+];
+{ const fallback = drawBurger;
   drawBurger = function (o, x, base, k = 1) {
-    if (!artOK('bun_bot', 'bun_top', 'pat_patty', 'pat_chickp', 'pat_veggie', 'ly_bcheese', 'ly_lettuce', 'ly_btomato', 'ly_pickle', 'ly_onion')) return dbA(o, x, base, k);
-    const tops = (o.tops || []).filter(t => BLAYER[t]);
-    // tall burgers shrink a little so they still fit in order bubbles and on plates
-    let total = bh('bun_bot', 84) * 0.5 + (o.choice ? bh('pat_' + o.choice, 88) * 0.55 : 0) + tops.reduce((a, t) => a + bh(BLAYER[t][0], BLAYER[t][1]) * BLAYER[t][2], 0) + bh('bun_top', 86) - 6;
-    const f = Math.min(1, 100 / total);
-    ctx.save(); ctx.translate(x, base - 4 * k); ctx.scale(k, k);
-    ell(0, 3, 44, 7, 'rgba(0,0,0,.12)', 0);
-    ctx.scale(f, f);
-    let y = 6; y -= picB('bun_bot', 0, y, 84) * 0.5;
-    if (o.choice) y -= picB('pat_' + o.choice, 0, y, 88) * 0.55;
-    tops.forEach(t => { const L = BLAYER[t]; y -= picB(L[0], 0, y + 2, L[1]) * L[2]; });
-    picB('bun_top', 0, y + 6, 86);
+    const layers = BURGER_LAYERS.filter(([id]) => o.tops?.includes(id));
+    if (!artOK('bun_bot', 'bun_top') || (o.choice && !artOK('pat_' + o.choice)) ||
+        layers.some(([id]) => !artOK('ly_' + id))) return fallback(o, x, base, k);
+    const depth = layers.reduce((sum, layer) => sum + layer[2], 0);
+    const bunY = o.choice ? -33 : -14;
+    const h = depth - bunY + 86 * ART.bun_top.h / ART.bun_top.w;
+    const fit = Math.min(1, 100 / h);
+    ctx.save(); ctx.translate(x, base); ctx.scale(k * Math.sqrt(fit), k * fit);
+    ell(0, 0, 44, 6, 'rgba(72,34,13,.16)', 0);
+    picB('bun_bot', 0, 2, 84);
+    if (o.choice) picB('pat_' + o.choice, 0, -13, 88);
+    let y = bunY;
+    for (const [id, width, step, drape] of layers) {
+      picB('ly_' + id, 0, y + drape, width);
+      y -= step;
+    }
+    picB('bun_top', 0, y, 86);
     ctx.restore();
   };
 }
@@ -124,10 +133,11 @@ function tintSprite(n, col) { // a paler "raw" copy of a picture
     if (PATTY[id]) {
       if (!artOK('pat_' + id, 'pat_raw')) return dfA(id, x, y, k, cooked);
       ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-      const one = (a, b) => { if (id === 'patty') { picB(cooked ? 'pat_patty' : 'pat_raw', a, b + 8, 48); return; }
-        if (cooked) { picB('pat_' + id, a, b + 8, 48); return; }
-        const c = tintSprite('pat_' + id, 'rgba(255,236,220,.45)'), h = 40 * ART['pat_' + id].h / ART['pat_' + id].w; ctx.drawImage(c, a - 24, b + 8 - h * 1.2, 48, h * 1.2); };
-      one(0, -10); one(-20, 2); one(20, 2);
+      // A grill slot cooks one patty, pictured at the same angle as the burger.
+      const n = cooked || id !== 'patty' ? 'pat_' + id : 'pat_raw';
+      const im = !cooked && id !== 'patty' ? tintSprite(n, 'rgba(255,236,220,.45)') : ART[n].im;
+      const h = 84 * ART[n].h / ART[n].w;
+      ctx.drawImage(im, -42, 9 - h, 84, h);
       ctx.restore(); return;
     }
     const n = (cooked ? 'fill_' : 'rawf_') + id; if (!artOK(n)) return dfA(id, x, y, k, cooked);
@@ -161,7 +171,7 @@ const DRINK_PIC = { o: 'dr_o', l: 'dr_l', g: 'dr_g', p: 'dr_p', s: 'dr_s' };
   drawGlass = function (x, y, fill, k = 1) {
     const f = FRUIT(), n = f && DRINK_PIC[f.key];
     if (!(fill >= 1) || !n || !artOK(n)) return dgA(x, y, fill, k);
-    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picB(n, n === 'dr_l' || n === 'dr_g' ? -6 : 0, 34, n === 'dr_l' || n === 'dr_g' ? 66 : n === 'dr_p' ? 52 : 46); ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picB(n, n === 'dr_l' || n === 'dr_g' ? -6 : 0, 36, n === 'dr_l' || n === 'dr_g' ? 66 : n === 'dr_p' ? 52 : 46); ctx.restore();
   };
 }
 { const dsA = drawSide;

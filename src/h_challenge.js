@@ -76,17 +76,17 @@ function chefHat(x, y, k = 1, band = '#ff8fb3') {
 function checkRanks() { const r = rankIdx(); for (let i = 1; i <= Math.min(4, r); i++) award('rank_' + i); }
 function drawRankBadge(y) {
   const s = totalStars(), r = rankIdx(s), next = RANKS[r + 1], name = RANKS[r][1];
-  ctx.font = `700 24px ${FONT}`; const w = Math.max(250, ctx.measureText(name).width + 170);
-  rr(500 - w / 2, y - 26, w, 52, 26); fs('rgba(255,255,255,.92)', 3.5, '#c98b6a');
+  ctx.font = `700 24px ${FONT}`; const w = Math.max(250, ctx.measureText(name).width + (next ? 162 : 88));
+  rr(500 - w / 2, y - 29, w, 58, 29); fs('rgba(255,255,255,.92)', 3.5, '#c98b6a');
   chefHat(500 - w / 2 + 32, y + 2, 0.72, ['#ff8fb3', '#7fd6c2', '#ffb03a', '#8fc3ff', '#c3a2f2', '#ffd23d', '#ff5a4a'][r]);
-  txt(name, 500 - w / 2 + 62, y - 4, 24, INK, 'left', 700);
-  if (next) { const f = (s - RANKS[r][0]) / (next[0] - RANKS[r][0]), bx = 500 - w / 2 + 62, bw = w - 120; rr(bx, y + 12, bw, 8, 4); fs('#f3e3d8', 0); rr(bx, y + 12, Math.max(8, bw * f), 8, 4); fs('#ffc23d', 0);
-    starIcon(bx + bw + 22, y + 4, 11, true); txt(String(next[0] - s), bx + bw + 22, y + 26, 13, '#9a6a0a', 'center', 700); }
+  txt(name, 500 - w / 2 + 62, y + (next ? -7 : 0), 24, INK, 'left', 700);
+  if (next) { const f = (s - RANKS[r][0]) / (next[0] - RANKS[r][0]), bx = 500 - w / 2 + 62, bw = w - 132; rr(bx, y + 12, bw, 8, 4); fs('#f3e3d8', 0); rr(bx, y + 12, Math.max(8, bw * f), 8, 4); fs('#ffc23d', 0);
+    starIcon(bx + bw + 29, y - 9, 10, true); txt(String(next[0] - s), bx + bw + 29, y + 13, 16, '#9a6a0a', 'center', 700); }
 }
 
 /* ---------- sticker book, page 2 ---------- */
 const stkSide = id => r => drawSide(id, 0, 4, r / 40);
-const stkShopDish = (shop, o) => r => { const sv = P; P = { g: SHOPS[shop] }; SHOPS[shop].draw({ k: 'g', cooked: true, ...o }, 0, 14, r / 52); P = sv; };
+const stkShopDish = (shop, o) => r => { const sv = P; P = { g: SHOPS[shop] }; SHOPS[shop].draw({ k: 'g', cooked: true, ...o }, 0, r * ({ burger: 0.68, pizza: 0.18, pasta: 0.38, taco: 0.52 }[shop]), r / 68); P = sv; };
 const stkChilis = n => r => { for (let i = 0; i < n; i++) drawChili((i - (n - 1) / 2) * r * 0.36, 2, r / 34); };
 STICKERS.push(
   ...Object.keys(SIDES).filter(id => SIDES[id].shop !== 'burger').map(id => ({ id: 'first_' + id, name: SIDES[id].name, how: `Serve ${SIDES[id].name.toLowerCase()}`, bg: { donut: '#ffd6e2', cocoa: '#dce8fa', gbread: '#fff0c4', cone: '#ffe0ea', churro: '#ffe7c4', nachos: '#fff3b8', bstick: '#f6e6cc', gelato: '#d6f4e2' }[id], draw: stkSide(id) })),

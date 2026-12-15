@@ -188,6 +188,10 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Finish all three frosting layers before serving. In Free Kitchen, tap an unselected cupcake to select it, then tap the finished selection or drag to serve.
   - Repeating a cupcake topping leaves the other plates alone. Free Kitchen uses select-first controls for editable dishes across all five shops, including pizzas before baking. The bin removes burnt food before ready food or the selected plate.
   - Tap a dish in an order to see its ingredients. Added shop-specific shelves, contact shadows, oven light, grill sizzle, pasta bubbles and smoother food delivery.
+- [x] **v0.36 Kitchen and menu alignment** (Dec 15)
+  - Anchored the ingredients, press and bowl to continuous boards in all five kitchens. Aligned the plate sheet and lower shelf for three, four and five plates.
+  - Rebuilt burger stacks, separated cooking indicators, and moved decorations clear of the shelves.
+  - Adjusted menu cards, map stars, shop prices, rank badges, sticker descriptions, Snack Time plates, guest accessories and online food tiles.
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)

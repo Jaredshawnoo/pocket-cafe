@@ -8,19 +8,22 @@
 const SNACKS = {
   cupcake: { name: 'cupcake', draw: (x, y, s) => drawCupcake({ frost: 'straw', tf: ['straw', 'vanilla', 'straw'], spr: true, cherry: true, state: 'baked' }, x, y + 12 * s, 0.62 * s) },
   cookie:  { name: 'cookie', draw: (x, y, s) => drawCookie(x, y, 1.05 * s) },
-  donut:   { name: 'donut', draw: (x, y, s) => drawSide('donut', x, y, 1.75 * s) },
+  donut:   { name: 'donut', draw: (x, y, s) => drawSide('donut', x, y, 1.42 * s) },
   pizza:   { name: 'pizza', draw: (x, y, s) => snackDish('pizza', { choice: 'tomato', tops: ['cheese', 'pepperoni'] }, x, y, s) },
   taco:    { name: 'taco', draw: (x, y, s) => snackDish('taco', { choice: 'beef', tops: ['lettuce', 'tcheese'] }, x, y, s) },
   burger:  { name: 'burger', draw: (x, y, s) => snackDish('burger', { choice: 'patty', tops: ['bcheese', 'lettuce'] }, x, y, s) },
   juice:   { name: 'juice', draw: (x, y, s) => drawJuiceIcon(x, y, 1.1 * s) },
-  cone:    { name: 'ice cream', draw: (x, y, s) => drawSide('cone', x, y, 1.75 * s) },
-  fries:   { name: 'fries', draw: (x, y, s) => drawSide('fries', x, y, 1.75 * s) },
+  cone:    { name: 'ice cream', draw: (x, y, s) => drawSide('cone', x, y, 1.42 * s) },
+  fries:   { name: 'fries', draw: (x, y, s) => drawSide('fries', x, y, 1.42 * s) },
   pasta:   { name: 'spaghetti', draw: (x, y, s) => snackDish('pasta', { choice: 'tomato', tops: ['meatball'] }, x, y, s) }
 };
 const SNACK_IDS = Object.keys(SNACKS);
-function snackDish(shop, o, x, y, s) { const sv = P; P = { g: SHOPS[shop] }; SHOPS[shop].draw({ k: 'g', cooked: true, ...o }, x, y + 18 * s, 1.15 * s); P = sv; }
+function snackDish(shop, o, x, y, s) { const sv = P; P = { g: SHOPS[shop] }; SHOPS[shop].draw({ k: 'g', cooked: true, ...o }, x, y + ({ burger: 45, taco: 31, pasta: 24, pizza: 12 }[shop]) * s, 1.05 * s); P = sv; }
 
-const SNACK_FULL = 6, SNACK_K = 1.3;
+// Distance from the icon centre to its point of contact with the plate.
+const SNACK_FOOT = { cupcake: 39, cookie: 34, donut: 40, pizza: 30, taco: 39,
+  burger: 45, juice: 37, cone: 40, fries: 40, pasta: 35 };
+const SNACK_FULL = 6, SNACK_K = 1.18;
 const SN = { buddy: null, x: 500, slots: [], fly: [], drag: null, eaten: 0, phase: 'in', pt: 0, chew: 0, want: null, hop: 0, sq: new Spring(1), idleT: 0, said: 0 };
 const snackSlotX = i => 500 + (i - 1.5) * 200, SNACK_Y = 520, BUDDY_Y = 262, BUDDY_R = 104;
 const snackMouth = () => ({ x: SN.x, y: BUDDY_Y + BUDDY_R * 0.32 });
@@ -108,7 +111,7 @@ screens.snack = {
       if (!s) return; const x = snackSlotX(i); ell(x, SNACK_Y + 46, 88, 22, '#ffffff', 3.5, '#c9a896'); ell(x, SNACK_Y + 44, 62, 14, null, 2, 'rgba(201,168,150,.5)');
       if (s.out || (SN.drag && SN.drag.i === i)) return;
       const k = s.sp.v * (s.id === SN.want && !mo ? 1 + Math.sin(T * 5) * 0.05 : 1);
-      ctx.save(); ctx.translate(x, SNACK_Y); ctx.scale(k, k); SNACKS[s.id].draw(0, 0, SNACK_K); ctx.restore();
+      ctx.save(); ctx.translate(x, SNACK_Y + 46); ctx.scale(k, k); SNACKS[s.id].draw(0, -SNACK_FOOT[s.id] * SNACK_K, SNACK_K); ctx.restore();
     });
     if (SN.drag) { const s = SN.slots[SN.drag.i]; if (s) { ctx.save(); ctx.translate(SN.drag.x, SN.drag.y); ctx.scale(1.12, 1.12); SNACKS[s.id].draw(0, 0, SNACK_K); ctx.restore(); } }
     for (const f of SN.fly) { const t = clamp(f.t, 0, 1), x = lerp(f.x0, f.x1, t), y = lerp(f.y0, f.y1, t) - Math.sin(t * Math.PI) * 120, k = 1 - t * 0.55;
