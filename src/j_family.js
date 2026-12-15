@@ -91,7 +91,7 @@ function menuItems(shop) {
   if (shop === 'bakery') {
     const L = (id, lvl, name, draw) => ({ id, lvl, name, draw });
     return [[L('straw', 0, 'Strawberry cupcake', (x, y) => drawCupcake({ frost: 'straw', state: 'baked' }, x, y + 22, 0.62)), L('choc', 2, 'Chocolate cupcake', (x, y) => drawCupcake({ frost: 'choc', state: 'baked' }, x, y + 22, 0.62)), L('vanilla', 5, 'Vanilla cupcake', (x, y) => drawCupcake({ frost: 'vanilla', state: 'baked' }, x, y + 22, 0.62)),
-      L('cookie', 4, xmas() ? 'Gingerbread cookie' : 'Choc-chip cookie', (x, y) => drawCookie(x, y, 0.9)), L('juice', 1, 'Orange juice', (x, y) => drawGlass(x, y, 1, 0.8))],
+      L('cookie', 4, 'Chocolate chip cookie', (x, y) => drawCookie(x, y, 0.9)), L('juice', 1, 'Orange juice', (x, y) => drawGlass(x, y, 1, 0.8))],
       [L('spr', 3, 'Rainbow sprinkles', (x, y) => drawCupcake({ frost: 'straw', spr: true, state: 'baked' }, x, y + 22, 0.62)), L('cherry', 6, 'Cherry on top', (x, y) => drawCupcake({ frost: 'vanilla', cherry: true, state: 'baked' }, x, y + 22, 0.62)),
       L('donut', 8, SIDES.donut.name, (x, y) => drawSide('donut', x, y, 1)), L('cocoa', 11, SIDES.cocoa.name, (x, y) => drawSide('cocoa', x, y, 1))]];
   }
@@ -119,7 +119,7 @@ screens.menu = {
       ctx.save(); if (!open) ctx.globalAlpha = 0.35; it.draw(x, y - 14); ctx.restore();
       if (open) {
         const words = it.name.split(' '), split = words.length > 1 && it.name.length > 10;
-        const mid = Math.ceil(words.length / 2);
+        const mid = it.id === 'cookie' ? 1 : Math.ceil(words.length / 2);
         fittedLabel(split ? words.slice(0, mid).join(' ') : it.name, x, y + (split ? 43 : 54), 114, 19);
         if (split) fittedLabel(words.slice(mid).join(' '), x, y + 65, 114, 19);
       } else { lockIcon(x, y - 14, 0.8); txt(`Level ${it.lvl + 1}`, x, y + 54, 19, '#806255'); }

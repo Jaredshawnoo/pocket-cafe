@@ -185,7 +185,7 @@ const CUP_PIC = { liner: 'cup_liner', raw: 'cup_raw', half: 'cup_half', baked: '
 }
 { const dcA = drawCookie;
   drawCookie = function (x, y, k = 1) {
-    if (xmas() || !artOK('cookie')) return dcA(x, y, k);
+    if (!artOK('cookie')) return dcA(x, y, k);
     blit(sprite('cookieA', 90, 90, (cx, cy) => { shadowOn(6, 4, 0.2); pic('cookie', cx, cy, 74); shadowOff(); }), x, y, 90, 90, k);
   };
 }

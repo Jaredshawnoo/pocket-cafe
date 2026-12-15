@@ -115,13 +115,6 @@ function cupcakeSprite(o, k = 1) {
 }
 function drawCupcake(o, x, y, k = 1) { blit(cupcakeSprite(o), x, y - 22 * k, 110, 150, k); }
 function drawCookie(x, y, k = 1) {
-  // in the Christmas look the cookies are little gingerbread people
-  if (xmas()) { blit(sprite('cookieG', 90, 90, (cx, cy) => { shadowOn(6, 4, 0.22);
-    ctx.beginPath(); circ(cx, cy - 22, 13, glow(cx, cy - 26, 13, '#c97a3a'), 3.5, '#6a3a14');
-    ctx.beginPath(); ctx.moveTo(cx - 10, cy - 12); ctx.lineTo(cx - 30, cy - 6); ctx.quadraticCurveTo(cx - 34, cy + 2, cx - 26, cy + 3); ctx.lineTo(cx - 12, cy + 2); ctx.lineTo(cx - 20, cy + 28); ctx.quadraticCurveTo(cx - 16, cy + 36, cx - 8, cy + 32); ctx.lineTo(cx, cy + 18);
-    ctx.lineTo(cx + 8, cy + 32); ctx.quadraticCurveTo(cx + 16, cy + 36, cx + 20, cy + 28); ctx.lineTo(cx + 12, cy + 2); ctx.lineTo(cx + 26, cy + 3); ctx.quadraticCurveTo(cx + 34, cy + 2, cx + 30, cy - 6); ctx.lineTo(cx + 10, cy - 12); ctx.closePath(); fs(glow(cx, cy, 30, '#c97a3a'), 3.5, '#6a3a14'); shadowOff();
-    circ(cx - 5, cy - 24, 2.4, '#3a1a08', 0); circ(cx + 5, cy - 24, 2.4, '#3a1a08', 0); ctx.beginPath(); ctx.arc(cx, cy - 20, 5, 0.3, Math.PI - 0.3); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    [cy - 4, cy + 6].forEach(by => circ(cx, by, 3, '#ff4a5a', 1.5, '#ffffff')); [[-24, -2], [24, -2], [-14, 26], [14, 26]].forEach(([a, b]) => line(cx + a - 3, cy + b, cx + a + 3, cy + b, 2.5, '#ffffff')); }), x, y, 90, 90, k); return; }
   blit(sprite('cookie', 90, 90, (cx, cy) => { shadowOn(6, 4, 0.22); circ(cx, cy, 34, glow(cx, cy, 34, '#e1a45e'), 3.5, '#8a5428'); shadowOff();
     [[-14, -10], [10, -16], [16, 8], [-6, 12], [-18, 10], [4, -2]].forEach(p => ell(cx + p[0], cy + p[1], 5, 4, '#5b3322', 0)); gloss(cx - 12, cy - 16, 10, 5, 0.4); }), x, y, 90, 90, k);
 }

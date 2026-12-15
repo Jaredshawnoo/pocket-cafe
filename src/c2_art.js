@@ -150,9 +150,6 @@ function selMark(x, y, k) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   ctx.globalAlpha = a; ell(0, 2, 56 + pu * 2, 28 + pu * 2, 'rgba(255,200,40,.55)', 0); ctx.globalAlpha = 1;
   ell(0, 0, 50, 24, null, 6, '#ff9a1a'); ell(0, 0, 50, 24, null, 2, '#fff3a0');
-  // Keep the pointer just below the plate, even when a spring stretches it.
-  const ay = Math.min(43 + (mo ? 0 : Math.abs(Math.sin(T * 6)) * 5), (Math.max(SH, (H - safe.b - OY) / SC) - y - 4) / k - 14);
-  ctx.beginPath(); ctx.moveTo(0, ay - 14); ctx.lineTo(16, ay + 2); ctx.lineTo(7, ay + 2); ctx.lineTo(7, ay + 14); ctx.lineTo(-7, ay + 14); ctx.lineTo(-7, ay + 2); ctx.lineTo(-16, ay + 2); ctx.closePath(); fs('#ffb020', 3.5, '#9a5a0a');
   ctx.restore();
 }
 function trayGlowSprite(sel) {

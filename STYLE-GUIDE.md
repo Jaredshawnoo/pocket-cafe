@@ -64,11 +64,11 @@ Read this before you change art, layout or game rules. It records how the game i
   - Burgers: bright square with claps.
 - **Characters:** 10 round critters (`drawCritter`: bunny, bear, chick, frog, cloud, hedgehog, cat, panda, fox, penguin) with big shiny eyes and blush (`drawFace` moods: idle, happy, wow, sad, giggle, silly). Never scary. No real brands or known characters.
 - **Seasons:** `season()` returns `xmas`, `halloween`, `valentine`, `spring`, `summer` or null, from the date (December; October; Feb 1–14; Mar 20–May; Jun 21–Aug) or the parent setting (`S().holiday`: auto, off or a season name; the old value `on` means Christmas).
-  - Christmas (`xmas()`): snow, Santa hats, garland, candy-cane sprinkles, gingerbread cookies.
+  - Christmas (`xmas()`): snow, Santa hats, garland, candy-cane sprinkles.
   - Other seasons: `drawSeasonFx()` (falling leaves, rising hearts, petals, bubbles), a hat for visitors (`seasonAccOf()`: witch hat, heart headband, flower crown, sun hat), a garland and two things outside the shop (`drawSeasonFront()`), and two small things on the kitchen window sill (`drawSeasonSill()`). Each season has a sticker (`seasonSticker()`).
 
 - **Ingredients:** each topping sits in a real-life container (`PILE` in `p_items.js`, pieces in `IT`). New toppings need both a container and a matching piece in `topBit`.
-- **Working plate:** `P.sel` is set whenever something is added to a plate; `selMark()` draws the gold glow and arrow.
+- **Working plate:** `P.sel` is set whenever something is added to a plate; `selMark()` draws a gold ring and glow.
 
 - **Cupcakes** use a shared `drawIcing` for the animation, final plate, order and menu. Each tap adds a whole swirl. Sprinkles and cherries follow the current number of layers.
 - **Sides** use a toaster or glass display case. Keep the item in view as the progress ring turns into a serving count.

@@ -593,7 +593,7 @@ function drawIntro() {
     txt('New!', 580, 252, 36, '#ff5a7a', 'center', 700); txt(newInfo(ni), 580, 294, 26, INK, 'center', 600);
   }
   else if (recipe) {
-    txt(recipe === 'cup' ? 'Make cupcakes, step by step!' : recipe === 'cookie' ? 'New! Choc-chip cookies' : 'New! Fresh orange juice', 500, 210, 28, recipe === 'cup' ? INK : '#ff5a7a', 'center', 700);
+    txt(recipe === 'cup' ? 'Make cupcakes, step by step!' : recipe === 'cookie' ? 'New! Chocolate chip cookies' : 'New! Fresh orange juice', 500, 210, 28, recipe === 'cup' ? INK : '#ff5a7a', 'center', 700);
     drawRecipeStrip(recipe, 500, 266);
   } else if (ni) {
     const t = ni, cx = 400;

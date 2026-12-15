@@ -183,6 +183,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Updated stove, oven, grill, press and mixing bowl. All five kitchens show side dishes in a toaster or display case with a cooking ring and remaining portions.
   - Order bubbles stay in separate columns. Kitchen Clash leaves room for orders above and below the clock.
   - Updated the map, shop, Makeovers, Food Street, profiles, multiplayer selectors, results, Sticker Book and parent controls.
+- [x] **v0.34.1** Chocolate chip cookies in every season. The selected plate keeps its gold glow without an arrow.
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)

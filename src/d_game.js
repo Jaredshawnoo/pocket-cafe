@@ -7,7 +7,7 @@
    ===================================================================== */
 const PRICE = { cup: 8, juice: 5, cookie: 4 };
 const UNLOCKS = ['straw', 'juice', 'choc', 'spr', 'cookie', 'vanilla', 'cherry', null, 'donut', null, null, 'cocoa']; // null = no new item that level
-const NEW_INFO = { straw: 'Strawberry cupcakes', juice: 'Fresh orange juice', choc: 'Chocolate frosting', spr: 'Rainbow sprinkles', cookie: 'Choc-chip cookies', vanilla: 'Vanilla frosting', cherry: 'Cherry on top' };
+const NEW_INFO = { straw: 'Strawberry cupcakes', juice: 'Fresh orange juice', choc: 'Chocolate frosting', spr: 'Rainbow sprinkles', cookie: 'Chocolate chip cookies', vanilla: 'Vanilla frosting', cherry: 'Cherry on top' };
 const LEVEL_N = 20, MAIN_N = 15; // 15 main levels + an Expert row (16-20) that opens after level 15
 // expert levels: bigger orders, less patience, customers closer together
 const patienceOf = i => (i < MAIN_N ? Math.max(42, 62 - i * 1.5) : 40 - (i - MAIN_N) * 1.5);
