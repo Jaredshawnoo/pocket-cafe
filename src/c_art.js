@@ -417,8 +417,11 @@ function drawWallBg() {
     // shelves with jars
     for (const sx of [120, 880]) {
       const x = lx(sx);
+      const bakeL = sx === 120 && typeof P !== 'undefined' && P && !P.g && !P.team && !P.battle; // bakery side dishes sit here, so no jar shelf behind them
+      if (!bakeL) {
       rr(x - 90, 150, 180, 12, 5); fs(vgrad(150, 162, '#d9a07a', '#b8805a'), 3, '#8a5a3a');
       [['#ffcf5a', -60], ['#ff8fb3', -20], ['#8fe0c8', 22], ['#c3a2f2', 62]].forEach((j, i) => { const h = 40 + (i % 2) * 12; rr(x + j[1] - 16, 150 - h, 32, h, 10); fs(glow(x + j[1], 150 - h / 2, 20, j[0]), 3, shade(j[0], -0.5)); rr(x + j[1] - 18, 150 - h - 8, 36, 10, 4); fs('#ffffff', 2.5, '#a08070'); });
+      }
       rr(x - 90, 70, 180, 12, 5); fs(vgrad(70, 82, '#d9a07a', '#b8805a'), 3, '#8a5a3a');
       for (let i = 0; i < 3; i++) { const cx2 = x - 50 + i * 50; ctx.beginPath(); ctx.moveTo(cx2 - 18, 70); ctx.quadraticCurveTo(cx2, 30, cx2 + 18, 70); ctx.closePath(); fs(glow(cx2, 56, 18, ['#7fd6c2', '#ffd56b', '#ff9ab5'][i]), 3, '#8a5a3a'); }
     }

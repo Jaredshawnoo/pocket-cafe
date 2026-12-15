@@ -108,6 +108,23 @@ Read this before you change art, layout or game rules. It records how the game i
 
 - **Battle (Kitchen Clash):** the iPad lies flat between two players. The bottom half is player 1, the top half is player 2 drawn turned around. A bar between them (`barH()`, 62–84px) holds each player's face, 5 hearts and Rush meter, and the clock in the middle (tap it to pause). Each half crops the top 104 stage units (lamps and shelves) so the kitchen is bigger. Only offered when each half is big enough to tap (`canBattle()`: iPads, not phones).
 
+## 4b. Layout and touch rules (v0.34)
+Reuse these instead of picking new numbers. They apply to every screen.
+
+- **Spacing scale:** 4, 8, 12, 16, 24, 32 stage units (`GAP.xs`..`GAP.xxl` in `d_game.js`). Menus use the same steps through the helpers in `r_ui.js` (`pill`, `coinPill`, `ribbon`, `hudB`).
+- **Gutters:** keep controls inside the safe area (`safe.l/r/t/b`, notch and home bar) plus 8. HUD buttons sit 14 in from the safe edge.
+- **Touch size:** 44 CSS px is the floor, 75 CSS px is the goal. Measure on screen (`size * SC`), never in stage units.
+  - Kitchen tap zones are listed in `targets()` / `targetsG()` and passed through `growTargets()`. It grows each zone toward 75 px into empty counter without moving anything, keeps zones 8 apart (16 around the bin so it isn't hit by mistake), never past 1.4x the drawn size, and only 12 upward so the counter edge and customers stay free.
+  - Known exception: on phones under about 900 px wide the 5-plate sheet is 45-62 px per plate, because the plates sit edge to edge. Everything else is 49 px or more on the smallest phone (568x320) and 48 px or more in iPad split-screen.
+- **Stable positions:** stations never move when orders arrive, timers change or labels switch. Only the order bubbles move, and only sideways.
+- **Order bubbles:** `bubbleLayout()` keeps neighbouring bubbles `BUB_GAP` (12) apart, inside the view and clear of HUD buttons. The tail always points at its customer.
+- **Pop-ups and toasts:** never cover what the player needs next. Sticker toasts slide in at the top during play and at the bottom on the map, shop and Food Street (where the top holds pills).
+- **Dragging:** the dragged dish is drawn above the finger (food 22 up, glasses 52 up) so the finger never hides it or the drop target.
+- **Warnings:** never colour alone. A burning dish gets a red badge with "!", timers are rings that empty, sad faces show on the counter.
+- **Wide screens:** the kitchen spreads at most 1.28x (`KXf`), the stage stays centred, and extra width is decoration.
+- **Tall or split windows:** the game plays letterboxed whenever the device lies sideways (iPad split-screen, narrow desktop windows). The rotate card only shows when the device itself is upright (`devUpright()`).
+- **Crowded screens:** move or shrink decoration before shrinking controls or text.
+
 ## 5. Code map (`src/`)
 | file | what's in it |
 |---|---|
@@ -156,6 +173,12 @@ Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.p
 - **Difficulty:** tune only through `DIFFS` in `b_core.js`. Relaxed ignores timers. Easy, Normal and Hard scale patience, customer gap, order size, extra customers, burn time, topping odds and coins (goals scale with coins).
 
 ## 7. Testing before every push
+Layout scripts (v0.34) live in the repo in `tools/test/` and run with Playwright (`NODE_PATH=/opt/node22/lib/node_modules node <script> index.html`):
+- `audit7.mjs`: every kitchen tap zone on 7 sizes (SE 568x320, 667x375, 844x390 and 932x430 with notches, iPad split 590x820, iPad 1180x820, iPad Pro 1366x1024), in CSS px, both hands, Team Cook and both Kitchen Clash halves. Must show 0 overlaps, 0 off-screen and 0 stolen taps.
+- `cap2.mjs`: the same seeded busy shift and every overlay, on phone, notch phone, iPad split-screen and iPad, for before/after pictures.
+- `shift.mjs`: plays a real shift with real touch or mouse input, picking each tap from the hint.
+- `bub.mjs`: the gaps between three customers' order bubbles.
+
 Scripts live outside the repo, in the dev box's `test3/`:
 - `campaign.py MODE PACE` (bakery) and `campaignG.py MODE PACE SHOP` play all 15 levels at 3× speed, buy upgrades and print stars, served, lost and errors.
   - Target: Normal gets 3★ on every level with 0 lost at a 0.5 s pace.

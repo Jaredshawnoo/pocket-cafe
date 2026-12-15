@@ -327,7 +327,7 @@ function drawStickerToast(dt) {
   if (screenName === 'battle' || (screenName === 'play' && P && !P.free && !P.result && !P.team)) return;
   if (screenName === 'play' && P && P.result && P.result.t < 1.2) return;
   q.t += dt; if (q.t > 2.6) { stickerToasts.shift(); return; }
-  const k = q.t < 0.35 ? easeOutBack(q.t / 0.35) : q.t > 2.2 ? 1 - (q.t - 2.2) / 0.4 : 1, y = (screenName === 'play' && P && P.result ? 62 : 92) + (1 - Math.min(1, k)) * -140;
+  const k = q.t < 0.35 ? easeOutBack(q.t / 0.35) : q.t > 2.2 ? 1 - (q.t - 2.2) / 0.4 : 1, top = !['map', 'shop', 'town'].includes(screenName), y = top ? (screenName === 'play' && P && P.result ? 62 : 92) + (1 - Math.min(1, k)) * -140 : VY1 - 70 + (1 - Math.min(1, k)) * 160; // on menus with a top bar, slide in from the bottom
   ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.translate(500, y);
   blit(sprite('toastCard', 420, 130, (cx, cy) => { shadowOn(14, 6, 0.3); rr(cx - 190, cy - 46, 380, 92, 46); fs('#fff8f0', 5, '#c98b6a'); shadowOff(); }), 0, 0, 420, 130);
   const sk = 0.7 + (S().reduceMotion ? 0 : Math.sin(q.t * 6) * 0.03); ctx.save(); ctx.translate(-138, 0); ctx.rotate(-0.12); blit(stickerSprite(q.st, true), 0, 0, 120, 120, sk); ctx.restore();

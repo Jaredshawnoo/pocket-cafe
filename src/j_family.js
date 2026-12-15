@@ -124,17 +124,17 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.33', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.34', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
-  ['All-new food art', 'Cute, detailed food in every shop', (x, y) => { const sv = P; P = { g: SHOPS.burger }; drawBurger({ k: 'g', choice: 'patty', tops: ['bcheese', 'lettuce', 'btomato'] }, x, y + 16, 0.36); P = sv; }],
-  ['Better tacos', 'A real shell with the filling on top', (x, y) => { const sv = P; P = { g: SHOPS.taco }; drawTaco({ k: 'g', choice: 'beef', tops: ['lettuce', 'tcheese'] }, x, y + 14, 0.42); P = sv; }],
-  ['Matching kitchens', 'New ovens, grill, stove and jars', (x, y) => blit(ovenSprite(), x, y + 2, 220, 250, 0.2)],
-  ['Neat toppings', 'Spread out evenly, no piles', (x, y) => { const sv = P; P = { g: SHOPS.pizza }; drawPizza({ k: 'g', choice: 'tomato', tops: ['pepperoni', 'olive'], cooked: true }, x, y + 12, 0.36); P = sv; }],
-  ['Orders stay in view', 'The top bar never hides them', (x, y) => { rr(x - 20, y - 14, 40, 28, 10); fs('#ffffff', 2.5, '#c9a896'); }],
-  ['Upgrade any shop', 'Pick a shop on the Café tab', (x, y) => { rr(x - 22, y - 10, 44, 20, 10); fs('#ff8fb3', 2.5, '#b8406a'); }],
+  ['Easier to tap', 'Bigger touch spots, no mix-ups', (x, y) => { circ(x, y, 15, 'rgba(255,143,179,.35)', 2.5, '#ff8fb3'); circ(x, y, 6, '#ff8fb3', 0); }],
+  ['Split-screen iPad', 'Play next to another app', (x, y) => { rr(x - 22, y - 14, 26, 28, 5); fs('#ffffff', 2.5, '#c9a896'); rr(x + 7, y - 14, 15, 28, 5); fs('#ffe2cc', 2.5, '#c9a896'); }],
+  ['Prettier cupcakes', 'Each layer is a swirl', (x, y) => blit(cupcakeSprite({ frost: 'straw', tf: ['straw', 'vanilla', 'choc'], tiers: 3, cherry: true }), x, y + 2, 110, 150, 0.27)],
+  ['Juicer and stove', 'New juicer, pots sit right', (x, y) => { ctx.save(); ctx.translate(x, y + 12); ctx.scale(0.3, 0.3); drawJuicer(0, 0, { orange: false, press: 0, fill: 0.7, squeeze: 0 }); ctx.restore(); }],
+  ['Orders stay apart', 'Bubbles never overlap', (x, y) => { rr(x - 22, y - 12, 20, 22, 8); fs('#ffffff', 2.5, '#c9a896'); rr(x + 2, y - 12, 20, 22, 8); fs('#ffffff', 2.5, '#c9a896'); }],
+  ['Burn warning', 'A red ! before food burns', (x, y) => { circ(x, y, 13, '#ff4a4a', 2.5, '#8a1a1a'); txt('!', x, y + 1, 18, '#ffffff', 'center', 700); }],
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = easeOutBack(Math.min(1, wnT * 3));

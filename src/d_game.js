@@ -81,6 +81,35 @@ const trayCols = n => { const span = Math.min(3, (n - 1) * (n === 5 ? 0.75 : n =
 const trayScale = n => (n >= 5 ? 0.82 : 1);
 // tall screens (iPad) show more worktop below the stage: move the kitchen down to sit in the middle of it
 const DYf = () => clamp((VY1 - SH) * 0.5, 0, 60);
+/* ---------- shared kitchen spacing (see STYLE-GUIDE.md section 4b) ----------
+   GAP is the spacing scale in stage units. TAP_GOAL is the touch size we aim for in on-screen CSS px. */
+const GAP = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 };
+const TAP_GOAL = 75;
+// Grow every tap zone toward TAP_GOAL into the empty counter around it, without moving anything. Zones never touch
+// (GAP.s apart, GAP.l around the bin so it is hard to hit by mistake), never pass 1.4x what is drawn, stay inside the
+// safe area, and grow up by at most GAP.m so the counter edge and customers stay free. vx/vy/vw/vh keep the drawn box.
+function growTargets(t) {
+  const goal = TAP_GOAL / SC, pad = q => (q.id === 'trash' ? GAP.l : GAP.s) / 2;
+  const X0 = VX0 + safe.l / SC, X1 = VX1 - safe.r / SC, Y1 = VY1 - safe.b / SC;
+  t.forEach(q => { q.vx = q.x; q.vy = q.y; q.vw = q.w; q.vh = q.h; q.e = [q.x - q.w / 2, q.x + q.w / 2, q.y - q.h / 2, q.y + q.h / 2]; });
+  // the gap between two boxes (negative when they overlap); a step is fine if it keeps the padding or makes no gap smaller
+  const gap = (e, b) => Math.max(b[0] - e[1], e[0] - b[1], b[2] - e[3], e[2] - b[3]);
+  const clear = (a, e) => t.every(b => { if (b === a) return true; const g = gap(e, b.e); return g >= pad(a) + pad(b) || g >= gap(a.e, b.e); });
+  const top = q => q.vy - q.vh / 2 - GAP.m;
+  for (let k = 0; k < 40; k++) {
+    let grew = false;
+    t.forEach(q => {
+      const e = q.e, mw = Math.min(goal, q.vw * 1.4), mh = Math.min(goal, q.vh * 1.4);
+      const tries = [];
+      if (e[1] - e[0] < mw) tries.push([0, -1, X0, 1], [1, 1, X1, -1]);
+      if (e[3] - e[2] < mh) tries.push([3, 1, Y1, -1], [2, -1, top(q), 1]);
+      tries.forEach(([i, d, lim, sg]) => { const n = e.slice(); n[i] += d; if ((n[i] - lim) * sg >= 0 && clear(q, n)) { q.e = n; grew = true; } });
+    });
+    if (!grew) break;
+  }
+  t.forEach(q => { const e = q.e; q.x = (e[0] + e[1]) / 2; q.y = (e[2] + e[3]) / 2; q.w = e[1] - e[0]; q.h = e[3] - e[2]; delete q.e; });
+  return t;
+}
 function CL() {
   if (P && P.g) return CLG();
   const KX = KXf(), DY = DYf(), r1 = ROW1 + DY, r2 = ROW2 + DY, lx = x => (S().leftHand ? SW - (500 + (x - 500) * KX) : 500 + (x - 500) * KX);
@@ -105,16 +134,29 @@ function findCustomer(it, only) {
   return null;
 }
 // Food Street dishes get a wider slot so they can be drawn bigger (easier to see which filling and toppings)
+function bubbleBase(c) {
+  const big = typeof P !== 'undefined' && P && P.g, ws = c.items.map(it => (big && it.t === 'main' ? 84 : big ? 58 : 66)), tot = ws.reduce((a, b) => a + b, 0);
+  return { ws, tot, w: 34 + tot, bx: c.x, by: c.y - 136 };
+}
+// an order bubble sits over its customer, but slides sideways so it never overlaps a neighbour's bubble or the corner buttons
+const BUB_GAP = 12;
 function bubbleLayout(c) {
-  const big = typeof P !== 'undefined' && P && P.g, ws = c.items.map(it => (big && it.t === 'main' ? 84 : big ? 58 : 66)), tot = ws.reduce((a, b) => a + b, 0), w = 34 + tot, by = c.y - 136;
-  let bx = c.x;
-  // keep the bubble clear of the corner buttons (pause, hint) on every screen shape
+  const B = bubbleBase(c), { ws, tot, w, by } = B; let bx = B.bx;
+  if (typeof P !== 'undefined' && P && P.slots && c.slot != null && c.items.length) {
+    const others = P.slots.filter(o => o && o !== c && o.items && o.items.length && o.state !== 'enter').map(bubbleBase);
+    for (const o of others) {
+      if (o.bx > bx && bx + w / 2 + BUB_GAP > o.bx - o.w / 2) { const need = bx + w / 2 + BUB_GAP - (o.bx - o.w / 2); bx -= c.slot === 1 && o.bx - bx < 400 ? need / 2 : need; }
+      else if (o.bx < bx && bx - w / 2 - BUB_GAP < o.bx + o.w / 2) { const need = o.bx + o.w / 2 + BUB_GAP - (bx - w / 2); bx += c.slot === 1 && bx - o.bx < 400 ? need / 2 : need; }
+    }
+    if (c.slot === 1) bx = B.bx; // the middle bubble stays put; its neighbours make room
+  }
+  if (typeof VX0 !== 'undefined') bx = Math.max(VX0 + 8 + w / 2, Math.min(VX1 - 8 - w / 2, bx));
   if (typeof hudButtons === 'function' && typeof screenName !== 'undefined' && screenName === 'play') for (const hb of hudButtons()) {
     const x0 = (hb.x - OX) / SC - 6, x1 = (hb.x + hb.w - OX) / SC + 6, y1 = (hb.y + hb.h - OY) / SC + 6;
     if (by - 42 > y1) continue;
     if (x1 < 500 && bx - w / 2 < x1) bx = x1 + w / 2; else if (x0 > 500 && bx + w / 2 > x0) bx = x0 - w / 2;
   }
-  return { bx, by, w, h: 84, icon: i => { let x = bx - tot / 2; for (let j = 0; j < i; j++) x += ws[j]; return { x: x + ws[i] / 2, y: by + 2 }; } };
+  return { bx, by, w, h: 84, tail: Math.max(-(w / 2 - 30), Math.min(w / 2 - 30, c.x - bx)), icon: i => { let x = bx - tot / 2; for (let j = 0; j < i; j++) x += ws[j]; return { x: x + ws[i] / 2, y: by + 2 }; } };
 }
 
 /* ---------- customers ---------- */
@@ -489,7 +531,7 @@ function serveDragged(d, r, s, item) {
 function hintRing() {
   const sg = suggest(); if (!sg) return null;
   let best = null, bd = 1e9;
-  for (const t of screens.play.targets()) { const dd = dist(sg.x, sg.y, t.x, t.y); if (dd < bd) { bd = dd; best = t; } }
+  for (const t of screens.play.targets()) { const dd = dist(sg.x, sg.y, t.vx ?? t.x, t.vy ?? t.y); if (dd < bd) { bd = dd; best = t; } }
   if (!best || bd > 120) return sg;
-  return { x: best.x, y: best.y, r: Math.max(46, Math.min(110, Math.max(best.w, best.h) * 0.56)), id: best.id };
+  return { x: best.vx ?? best.x, y: best.vy ?? best.y, r: Math.max(46, Math.min(110, Math.max(best.vw || best.w, best.vh || best.h) * 0.56)), id: best.id };
 }

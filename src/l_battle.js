@@ -15,15 +15,18 @@ function duoChefs() {
   return [{ kind: pr.kind, col: pr.col }, { kind: k2.kind, col: k2.cols[0] }];
 }
 const barH = () => clamp(H * 0.1, 62, 84);
-// each player's half has to be big enough to tap: iPads yes, phones no
-const canBattle = () => Math.min(W / SW, (H - barH()) / 2 / (SH - 104)) >= 0.5;
+// each player's half has to be big enough to tap (iPads yes, phones no), and the middle bar needs room for both
+// players' faces, hearts and Rush buttons either side of the clock (904 bar units), or the Rush buttons would cross
+const canBattle = () => Math.min(W / SW, (H - barH()) / 2 / (SH - 104)) >= 0.5 && W >= 904 * barH() / 77;
+// an iPad in split-screen is told to go full screen instead of to find an iPad
+const bigDevice = () => { const sc = window.REAL_SCREEN; return !!sc && Math.min(sc.width, sc.height) >= 700; };
 
 /* ---------- the 2-player menu ---------- */
 const duoCardX = i => 500 + (i - 2) * 178;
 // the cards on the 2 Players menu (Online Clash only when a parent has switched it on)
 function duoModes() {
   const ok = canBattle(), on = typeof onlineOK === 'function' && onlineOK();
-  const list = [{ id: 'dBattle', title: 'Kitchen Clash', sub: ok ? 'Battle on one iPad' : 'Needs an iPad-size screen', bg: '#ffe2cc', ok }];
+  const list = [{ id: 'dBattle', title: 'Kitchen Clash', sub: ok ? 'Battle on one iPad' : bigDevice() ? 'Needs the full screen' : 'Needs an iPad-size screen', bg: '#ffe2cc', ok }];
   if (on) list.push({ id: 'dOnline', title: 'Online Clash', sub: 'Battle a friend far away', bg: '#dcefff', ok: true });
   list.push({ id: 'dTeam', title: 'Team Cook', sub: 'Cook together, win together', bg: '#ffe4ee', ok: true });
   const n = list.length, xs = n === 3 ? [180, 500, 820] : [290, 710], k = n === 3 ? 0.84 : 1;
@@ -101,7 +104,7 @@ screens.duo = {
     if (!duoPick) {
       for (const cd of duoModes()) if (inBox(s, cd.x, 330, 360 * cd.k, 340 * cd.k)) {
         pressBtn(cd.id);
-        if (cd.id === 'dBattle') { if (!canBattle()) { sfx.no(); popup(cd.x, 300, 'Try it on an iPad!', '#ffffff', 28); return true; } duoPick = 'battle'; }
+        if (cd.id === 'dBattle') { if (!canBattle()) { sfx.no(); popup(cd.x, 300, bigDevice() ? 'Use the full screen!' : 'Try it on an iPad!', '#ffffff', 28); return true; } duoPick = 'battle'; }
         else if (cd.id === 'dOnline') later(0.15, () => go('online'));
         else duoPick = 'team';
         return true;

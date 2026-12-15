@@ -206,7 +206,10 @@ function resize() {
 const toStage = (x, y) => ({ x: (x - OX) / SC, y: (y - OY) / SC });
 const toScreen = (x, y) => ({ x: OX + x * SC, y: OY + y * SC });
 const lx = x => (S().leftHand ? SW - x : x);
-const portrait = () => H > W * 1.05;
+// The rotate prompt only shows when the device itself is upright. In iPad split-screen or a narrow
+// desktop window the window can be taller than wide while the device lies sideways: play letterboxed then.
+const devUpright = () => { const sc = window.REAL_SCREEN, o = sc && sc.orientation && sc.orientation.type; if (o) return o.startsWith('portrait'); if (typeof window.orientation === 'number') return Math.abs(window.orientation) !== 90; return true; };
+const portrait = () => H > W * 1.05 && devUpright();
 let T = 0, lastInteract = 0;
 const pointers = new Map();
 function onDown(e) {

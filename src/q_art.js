@@ -181,14 +181,19 @@ const FROST_PIC = { vanilla: 'fr_vanilla', straw: 'fr_straw', choc: 'fr_choc' };
       const x = cx, y = cy + 22;
       shadowOn(6, 4, 0.2); picB(CUP_PIC[st], x, y + 46, 92); shadowOff();
       if (!o.frost || st === 'liner') return;
-      const tiers = o.tiers == null ? 3 : o.tiers, W = 86, H = W * ART.fr_vanilla.h / ART.fr_vanilla.w, bot = y + 4, cuts = [0, 0.4, 0.7, 1];
+      // each layer is a whole little swirl stacked on the one below (wide and low at the bottom, a small peak on top),
+      // so the cupcake grows into a soft tower as you add layers, and mixed flavours read as neat stripes
+      const tiers = o.tiers == null ? 3 : o.tiers, R = ART.fr_vanilla.h / ART.fr_vanilla.w;
+      const LW = [86, 68, 48], LH = [0.46, 0.52, 0.72], SINK = [0, 0.52, 0.45];
+      let bot = y + 3, topY = bot;
       for (let ti = 0; ti < tiers; ti++) {
-        const fl = (o.tf && o.tf[ti]) || o.frost, y0 = bot - cuts[ti + 1] * H - (ti === 2 ? 2 : 0), y1 = bot - cuts[ti] * H + 0.5;
-        ctx.save(); ctx.beginPath(); ctx.rect(x - W, y0, W * 2, y1 - y0); ctx.clip(); picB(FROST_PIC[fl], x, bot, W); ctx.restore();
+        const fl = (o.tf && o.tf[ti]) || o.frost, w = LW[ti], h = w * R * LH[ti];
+        if (ti) bot = topY + h * SINK[ti];
+        ctx.save(); ctx.translate(x, bot); ctx.scale(1, LH[ti]); if (ti) shadowOn(4, 2, 0.16); picB(FROST_PIC[fl], 0, 0, w); shadowOff(); ctx.restore();
+        topY = bot - h;
       }
-      if (tiers < 3) return;
-      if (o.spr) pic('sprinkles', x, bot - H * 0.45, 62);
-      if (o.cherry) pic('pc_cherry', x + 3, bot - H - 6, 26);
+      if (o.spr) pic('sprinkles', x, y + 3 - (y + 3 - topY) * 0.5, tiers === 3 ? 60 : tiers === 2 ? 66 : 70);
+      if (o.cherry) pic('pc_cherry', x + 2, topY - 1, 25);
     });
   };
 }
@@ -248,7 +253,36 @@ function frostBadge(f, x, y) {
   cookerSprite = function (g) {
     if (g.cooker === 'grill' && artOK('ap_grill')) return sprite('cookerA|grill', 220, 250, (cx, cy) => { shadowOn(14, 8, 0.25); const a = ART.ap_grill, w = 204, h = w * a.h / a.w; ctx.drawImage(a.im, cx - w / 2, cy - 64, w, h); shadowOff(); });
     if (g.cooker === 'pot' && artOK('ap_stove')) return sprite('cookerA|pot', 220, 250, (cx, cy) => { // the stove body only: the game draws its own pots on top
-      shadowOn(14, 8, 0.25); const a = ART.ap_stove, sy = a.h * 0.3, w = 200, h = w * (a.h - sy) / a.w; ctx.drawImage(a.im, 0, sy, a.w, a.h - sy, cx - w / 2, cy - 44, w, h); shadowOff(); });
+      shadowOn(14, 8, 0.25); const a = ART.ap_stove, sy = a.h * 0.3, w = 200, h = w * (a.h - sy) / a.w; ctx.drawImage(a.im, 0, sy, a.w, a.h - sy, cx - w / 2, cy - 18, w, h); shadowOff(); });
     return ckA(g);
+  };
+}
+
+/* ---------- v0.34: juicer and stove pots in sticker style ---------- */
+{ const djA = drawJuicer;
+  drawJuicer = function (x, y, j) {
+    const I = INK, f = FRUIT();
+    // body: a rounded tower behind the glass, on a little base
+    ell(x, y + 54, 50, 9, 'rgba(0,0,0,.12)', 0);
+    rr(x - 46, y + 40, 92, 16, 8); fs(vgrad(y + 40, y + 56, '#ffffff', '#e8dcd2'), 3.5, I);
+    rr(x - 38, y - 64, 76, 108, 22); fs(vgrad(y - 64, y + 44, '#ffffff', '#f2e6dc'), 3.5, I); gloss(x - 22, y - 50, 8, 14, 0.6);
+    // press dots: how many squeezes are left
+    if (j.orange) for (let k = 0; k < PRESSES(); k++) circ(x - (PRESSES() - 1) * 9 + k * 18, y - 18, 5.5, k < j.press ? f.c : '#ffffff', 2, I);
+    // spout, then the glass under it
+    rr(x - 7, y - 14, 14, 12, 4); fs('#d6dee6', 2.5, I);
+    if (j.fill > 0 && j.fill < 1 && j.squeeze > 0.05) line(x, y - 2, x, y + 20, 3, f.drink ? f.drink[1] : '#ffb347');
+    drawGlass(x, y + 22, j.fill, 0.82);
+    // the bowl and reamer cone on top
+    const sq = j.squeeze, cy = y - 64;
+    ctx.beginPath(); ctx.ellipse(x, cy, 44, 14, 0, 0, Math.PI); ctx.closePath(); fs(vgrad(cy, cy + 14, '#f4f8fb', '#c8d4de'), 3.5, I);
+    ell(x, cy, 44, 9, '#e2eaf0', 3.5, I);
+    ctx.beginPath(); ctx.moveTo(x - 22, cy); ctx.quadraticCurveTo(x - 6, cy - 30, x, cy - 34); ctx.quadraticCurveTo(x + 6, cy - 30, x + 22, cy); ctx.closePath(); fs(glow(x - 4, cy - 20, 24, '#fff2b0'), 3, I);
+    for (let k = -2; k <= 2; k++) line(x + k * 7, cy - 1, x + k * 1.5, cy - 30, 1.6, 'rgba(168,128,10,.55)');
+    gloss(x - 8, cy - 18, 3, 6, 0.7);
+    if (j.orange) {
+      ctx.save(); ctx.translate(x, cy - 26 + sq * 10); ctx.scale(1 + sq * 0.15, 1 - sq * 0.25);
+      ctx.beginPath(); ctx.arc(0, 0, 25, Math.PI, 0); ctx.closePath(); fs(glow(-6, -12, 25, f.c), 3.5, I);
+      ell(0, 0, 25, 6, shade(f.c, 0.45), 3, I); gloss(-10, -14, 5, 3, 0.7); ctx.restore();
+    }
   };
 }

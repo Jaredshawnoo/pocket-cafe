@@ -410,7 +410,7 @@ screens.play = {
       drawOvenFood(o.what, state, sp.x, sp.y, ovenK(n));
       const ty = sp.y - 62;
       if (o.st === 'bake') { ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#2c6f62'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * (o.t / P.bakeTime)); ctx.closePath(); fs('#4fcf7a', 0); }
-      if (o.st === 'done') { if (!relaxed()) { const k = clamp(o.t / BURN(), 0, 1); ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#9a2a1a'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); fs(k > 0.6 ? '#ff5a3a' : '#ffb347', 0); } starIcon(sp.x + 20, sp.y - 42, 9 + Math.sin(T * 8) * 1.5, true); }
+      if (o.st === 'done') { if (!relaxed()) { const k = clamp(o.t / BURN(), 0, 1); ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#9a2a1a'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); fs(k > 0.6 ? '#ff5a3a' : '#ffb347', 0); if (k > 0.6) { circ(sp.x + 15, ty - 11, 8, '#ff5a3a', 2.5, '#ffffff'); txt('!', sp.x + 15, ty - 11, 13, '#ffffff', 'center', 700); } } starIcon(sp.x + 20, sp.y - 42, 9 + Math.sin(T * 8) * 1.5, true); }
     });
     drawKitchenZones(L);
     // row 1: ingredients, mixing bowl, oranges
@@ -443,7 +443,8 @@ screens.play = {
         ctx.beginPath(); ctx.arc(L.trash.x, L.trash.y, 58 + pul + (ob ? 8 : 0), 0, TAU); ctx.strokeStyle = ob ? '#ff6a5a' : 'rgba(255,106,90,.6)'; ctx.stroke();
         for (const c of P.slots) if (c && c.state === 'wait' && findCustomerPeek(it, c)) { const over = dropCustomer(P.drag) === c; ctx.beginPath(); ctx.arc(c.x, c.y, c.r + 14 + pul + (over ? 8 : 0), 0, TAU); ctx.strokeStyle = over ? '#4fcf7a' : 'rgba(79,207,122,.7)'; ctx.stroke(); }
         ctx.restore();
-        if (P.drag.src === 'tray') drawTrayFood(P.trays[P.drag.i], P.drag.x, P.drag.y + 34, 0.78); else drawGlass(P.drag.x, P.drag.y, 1, 0.8);
+        // lifted above the finger so the finger never hides what you're carrying
+        if (P.drag.src === 'tray') drawTrayFood(P.trays[P.drag.i], P.drag.x, P.drag.y - 22, 0.78); else drawGlass(P.drag.x, P.drag.y - 52, 1, 0.8);
       }
     }
     for (const f of P.flyers) {
@@ -459,18 +460,18 @@ screens.play = {
   targets() {
     if (P.g) return targetsG();
     const L = CL(), t = [], X = L.KX, add = (id, q, w, h, tap, dy = 0) => t.push({ id, x: q.x, y: q.y + dy, w: w * X, h, tap });
-    P.trays.forEach((_, i) => add('tray' + i, L.trays[i], 100 * L.TK, 122, () => tapTray(i), -26));
+    P.trays.forEach((_, i) => add('tray' + i, L.trays[i], 100 * L.TK, 110, () => tapTray(i), -20));
     ING.forEach(id => add('ing' + id, L.ing[id], 84, 104, () => tapIngredient(id), -2));
     add('bowl', L.bowl, 112, 104, tapBowl, -4);
     ['straw', 'choc', 'vanilla'].forEach(f => add('disp' + f, L.disp[f], 88, 122, () => tapFrost(f)));
     add('juicer', L.juicer, 100, 112, tapJuicer, -16);
-  if (P.cs && P.cs.length) P.cs.forEach((c, k) => add('side' + k, L.sides[k], 100, 104, () => tapSide(k), -14));
+  if (P.cs && P.cs.length) P.cs.forEach((c, k) => add('side' + k, L.sides[k], 88, 104, () => tapSide(k), -14));
     add('oven', L.oven, 192, 224, tapOven);
     add('spr', L.spr, 96, 112, () => tapTopping('spr'), 0);
     add('cherry', L.cherry, 104, 108, () => tapTopping('cherry'), -6);
     if (save.up.drinkSlot) add('shelf', L.shelf, 92, 110, tapShelf, -4);
     add('trash', L.trash, 92, 112, tapTrash, 0);
-    return t;
+    return growTargets(t);
   },
   down(p) {
     if (!P) return false;
@@ -529,8 +530,8 @@ function drawBubble(c) {
   const gone = c.state === 'eat' ? c.t : c.state === 'leave' ? (c.bite != null ? 9 : c.t) : null;
   const b = bubbleLayout(c), n = c.items.length, k = gone != null ? Math.max(0, 1 - gone * 3) : Math.min(1, c.t * 4 + (c.state === 'wait' ? 0 : 1));
   if (k <= 0) return;
-  ctx.save(); ctx.translate(b.bx, b.by + 40); ctx.scale(k, k); ctx.translate(-b.bx, -b.by - 40);
-  blit(sprite('bub|' + b.w, b.w + 40, b.h + 60, (cx, cy) => { shadowOn(10, 6, 0.25); rr(cx - b.w / 2, cy - b.h / 2, b.w, b.h, 26); fs('#ffffff', 4, '#c9a896'); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2 - 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2 - 2); ctx.closePath(); fs('#ffffff', 0); shadowOff(); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2); ctx.lineWidth = 4; ctx.strokeStyle = '#c9a896'; ctx.stroke(); }), b.bx, b.by, b.w + 40, b.h + 60);
+  ctx.save(); ctx.translate(b.bx + b.tail, b.by + 40); ctx.scale(k, k); ctx.translate(-b.bx - b.tail, -b.by - 40);
+  blit(sprite('bub|' + b.w + '|' + Math.round(b.tail), b.w + 40, b.h + 60, (cx, cy) => { const tx = b.tail; cx += 0; shadowOn(10, 6, 0.25); rr(cx - b.w / 2, cy - b.h / 2, b.w, b.h, 26); fs('#ffffff', 4, '#c9a896'); ctx.beginPath(); ctx.moveTo(cx + tx - 14, cy + b.h / 2 - 2); ctx.lineTo(cx + tx, cy + b.h / 2 + 18); ctx.lineTo(cx + tx + 14, cy + b.h / 2 - 2); ctx.closePath(); fs('#ffffff', 0); shadowOff(); ctx.beginPath(); ctx.moveTo(cx + tx - 14, cy + b.h / 2); ctx.lineTo(cx + tx, cy + b.h / 2 + 18); ctx.lineTo(cx + tx + 14, cy + b.h / 2); ctx.lineWidth = 4; ctx.strokeStyle = '#c9a896'; ctx.stroke(); }), b.bx, b.by, b.w + 40, b.h + 60);
   c.items.forEach((it, i) => {
     const p = b.icon(i);
     ctx.globalAlpha = it.done ? 0.35 : 1;

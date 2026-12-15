@@ -452,15 +452,18 @@ function drawStationsG(L, dim) {
   blit(cookerSprite(g), L.oven.x, L.oven.y, 220, 250, OVEN_K * (1 + (stS('oven').v - 1) * 0.5));
   P.oven.forEach((o, i) => {
     const sp = cookerSlot(L, i, n);
-    if (g.cooker === 'pot') { ell(sp.x, sp.y + 22, 30, 6, 'rgba(0,0,0,.25)', 0); rr(sp.x - 30, sp.y - 10, 60, 34, 10); fs(vgrad(sp.y - 10, sp.y + 24, '#c8d2dc', '#8a9aaa'), 3, '#4a5a6a'); ell(sp.x, sp.y - 10, 30, 7, o && o.st !== 'fly' ? (o.st === 'burnt' ? '#6a5a40' : '#cfe6f4') : '#5a6a7a', 3, '#4a5a6a'); line(sp.x - 36, sp.y - 2, sp.x - 30, sp.y - 2, 5, '#4a5a6a'); line(sp.x + 30, sp.y - 2, sp.x + 36, sp.y - 2, 5, '#4a5a6a'); }
+    if (g.cooker === 'pot') { // a steel pot sitting on the burner
+      ell(sp.x, sp.y + 25, 28, 5, 'rgba(0,0,0,.22)', 0); rr(sp.x - 32, sp.y - 2, 10, 8, 4); fs('#9aa8b4', 3, INK); rr(sp.x + 22, sp.y - 2, 10, 8, 4); fs('#9aa8b4', 3, INK);
+      rr(sp.x - 24, sp.y - 8, 48, 32, 10); fs(vgrad(sp.y - 10, sp.y + 24, '#eef2f6', '#a8b4c0'), 3.5, INK); gloss(sp.x - 15, sp.y + 4, 3, 8, 0.6);
+      ell(sp.x, sp.y - 8, 24, 7, o && o.st !== 'fly' ? (o.st === 'burnt' ? '#6a5a40' : '#cfe6f4') : '#6a7682', 3.5, INK); }
     if (!o || o.st === 'fly') return;
     if (o.what === 'g') { const it = { ...o.item, cooked: o.st !== 'bake' || o.t / P.bakeTime > 0.6, burnt: o.st === 'burnt' }; drawPizza(it, sp.x, sp.y, 0.46); }
-    else if (o.what === 'fill') drawFillPile(o.id, sp.x, sp.y, 0.55, o.st !== 'bake' || o.t / P.bakeTime > 0.5);
-    else if (o.what === 'base') { ctx.save(); ctx.strokeStyle = o.st === 'burnt' ? '#8a6a30' : '#f2cf6a'; ctx.lineWidth = 2.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(sp.x - 12 + k * 8, sp.y - 11, 10, 3, k, 0, TAU); ctx.stroke(); } ctx.restore(); if (o.st === 'bake' && !S().reduceMotion && Math.random() < 0.15) burst(sp.x + rnd(-14, 14), sp.y - 14, 1, { shape: 'smoke', color: '#ffffff', speed: 20, g: -60, size: 8, life: 0.8, angle: -Math.PI / 2, spread: 0.4 }); }
+    else if (o.what === 'fill') drawFillPile(o.id, sp.x, sp.y, 0.78, o.st !== 'bake' || o.t / P.bakeTime > 0.5);
+    else if (o.what === 'base') { ctx.save(); ctx.strokeStyle = o.st === 'burnt' ? '#8a6a30' : '#f2cf6a'; ctx.lineWidth = 2.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(sp.x - 9 + k * 6, sp.y - 9, 8, 2.6, k, 0, TAU); ctx.stroke(); } ctx.restore(); if (o.st === 'bake' && !S().reduceMotion && Math.random() < 0.15) burst(sp.x + rnd(-14, 14), sp.y - 14, 1, { shape: 'smoke', color: '#ffffff', speed: 20, g: -60, size: 8, life: 0.8, angle: -Math.PI / 2, spread: 0.4 }); }
     if (o.st === 'burnt' && g.cooker !== 'oven' && Math.random() < 0.1) burst(sp.x, sp.y - 20, 1, { shape: 'smoke', color: '#6a6a6a', speed: 30, g: -80, size: 14, life: 1, angle: -Math.PI / 2, spread: 0.6 });
     const ty = sp.y - (g.cooker === 'oven' ? 44 : 40);
     if (o.st === 'bake') { ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#2c6f62'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * (o.t / P.bakeTime)); ctx.closePath(); fs('#4fcf7a', 0); }
-    if (o.st === 'done') { if (!relaxed()) { const k = clamp(o.t / BURN(), 0, 1); ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#9a2a1a'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); fs(k > 0.6 ? '#ff5a3a' : '#ffb347', 0); } starIcon(sp.x + 20, ty + 18, 9 + Math.sin(T * 8) * 1.5, true); }
+    if (o.st === 'done') { if (!relaxed()) { const k = clamp(o.t / BURN(), 0, 1); ctx.beginPath(); ctx.arc(sp.x, ty, 13, 0, TAU); fs('#ffffff', 3, '#9a2a1a'); ctx.beginPath(); ctx.moveTo(sp.x, ty); ctx.arc(sp.x, ty, 10, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); fs(k > 0.6 ? '#ff5a3a' : '#ffb347', 0); if (k > 0.6) { circ(sp.x + 15, ty - 11, 8, '#ff5a3a', 2.5, '#ffffff'); txt('!', sp.x + 15, ty - 11, 13, '#ffffff', 'center', 700); } } starIcon(sp.x + 20, ty + 18, 9 + Math.sin(T * 8) * 1.5, true); }
   });
   // grouping furniture: a pantry shelf under row 1, a baking sheet under the trays
   const xs = a => [Math.min(...a), Math.max(...a)], row1 = [L.base.x, ...L.choice.map(c => c.x)], [p0, p1] = xs(row1), py = L.base.y + 42 * L.KS;
@@ -481,16 +484,16 @@ function drawStationsG(L, dim) {
 }
 function targetsG() {
   const L = CLG(), t = [], X = L.KX, g = P.g, add = (id, q, w, h, tap, dy = 0) => t.push({ id, x: q.x, y: q.y + dy, w: w * X, h, tap });
-  P.trays.forEach((_, i) => add('tray' + i, L.trays[i], 100 * L.TK, 122, () => tapTrayG(i), -26));
+  P.trays.forEach((_, i) => add('tray' + i, L.trays[i], 100 * L.TK, 110, () => tapTrayG(i), -20));
   add('gbase', L.base, 96, 104, tapBaseG, -2);
   g.choices.forEach((_, ci) => add('gch' + ci, L.choice[ci], 90, 104, () => tapChoiceG(ci), -2));
   g.tops.forEach((_, ti) => add('gtop' + ti, L.tops[ti], 90, ti < 2 ? 104 : 110, () => tapTopG(ti), ti < 2 ? -2 : 0));
   add('juicer', L.juicer, 100, 112, tapJuicer, -16);
-  if (P.cs && P.cs.length) P.cs.forEach((c, k) => add('side' + k, L.sides[k], 100, 104, () => tapSide(k), -14));
+  if (P.cs && P.cs.length) P.cs.forEach((c, k) => add('side' + k, L.sides[k], 88, 104, () => tapSide(k), -14));
   add('oven', L.oven, 192, 224, tapCookerG);
   if (save.up.drinkSlot) add('shelf', L.shelf, 92, 110, tapShelf, -4);
   add('trash', L.trash, 92, 112, tapTrash, 0);
-  return t;
+  return growTargets(t);
 }
 // level-1 picture strip for each new shop
 function drawRecipeStripG(g, cx, y) {

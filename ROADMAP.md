@@ -178,6 +178,15 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Sticker art for the bakery ingredients (flour sack, egg basket, sugar jar, milk bottle, chocolate chips), frosting bottles (with flavour badges), sprinkle jar, cherry bowl and trash can
   - New bakery oven, flat-top grill and stove (the game still draws its own pots and food on them)
   - Still drawn the old way: the pizza brick oven, juicer, mixing bowl and side-station tubs (they show changing contents)
+- [x] **v0.34 Layout and touch pass** (Dec 15; Jared's layout briefs. On branch `claude/layout-pass` for review before it goes to main)
+  - iPad split-screen plays (letterboxed) instead of showing "rotate your device"; Kitchen Clash asks for the full screen when the middle bar can't fit both Rush buttons
+  - Every kitchen tap zone grows toward 75 px into empty counter (`growTargets()`), never overlapping; bin keeps extra room
+  - Order bubbles never overlap (12 apart), tails point at their customer; toasts no longer cover menu pills
+  - Dragged food lifts above the finger; burning food gets a red "!" badge, not just colour
+  - Plates no longer touch the shelf row; bakery jar shelf moved out of the way of the side stations
+  - New sticker juicer, pots sit on the stove, bigger grill food, cupcakes build up as stacked swirls
+  - Layout rules in STYLE-GUIDE.md 4b; test scripts in `tools/test/`
+  - Known exception: 5-plate sheet is 45-62 px per plate on phones under ~900 px wide
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)
