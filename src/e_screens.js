@@ -301,7 +301,8 @@ screens.town = {
 
 /* ---------- sticker book ---------- */
 const stkPos = i => { i %= 30; return { x: 500 + ((i % 6) - 2.5) * 140, y: 184 + ((i / 6) | 0) * 94 }; };
-let stkPage = 0; const stkPages = () => Math.ceil(STICKERS.length / 30), onPage = i => ((i / 30) | 0) === stkPage;
+let stkPage = 0; const stkPages = () => Math.ceil(STICKERS.length / 30) + 1, onPage = i => ((i / 30) | 0) === stkPage; // the last page is Chef records
+const recordsPage = () => stkPage === stkPages() - 1;
 let stkTip = null;
 screens.book = {
   enter() { Snd.setMood('menu'); save.newSticker = false; persist(); stkTip = null; },
@@ -309,8 +310,9 @@ screens.book = {
   draw() {
     drawMapBg(false);
     const got = STICKERS.filter(st => save.stickers[st.id]).length;
-    rr(330, 66, 340, 58, 29); fs('#ffffff', 4, '#c98b6a'); txt('Sticker Book', 470, 96, 30, '#8a5ae0', 'center', 700); txt(`${got}/${STICKERS.length}`, 616, 96, 24, INK, 'center', 700);
-    STICKERS.forEach((st, i) => { if (!onPage(i)) return; const p = stkPos(i), on = !!save.stickers[st.id], k = bS('s' + st.id).v; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(on ? ((i * 37) % 11 - 5) * 0.025 : 0); ctx.scale(k, k); blit(stickerSprite(st, on), 0, 0, 120, 120, 0.8); ctx.restore(); });
+    rr(330, 66, 340, 58, 29); fs('#ffffff', 4, '#c98b6a'); if (recordsPage()) txt('Chef records', 500, 96, 30, '#8a5ae0', 'center', 700); else { txt('Sticker Book', 470, 96, 30, '#8a5ae0', 'center', 700); txt(`${got}/${STICKERS.length}`, 616, 96, 24, INK, 'center', 700); }
+    if (recordsPage()) drawRecords();
+    STICKERS.forEach((st, i) => { if (recordsPage() || !onPage(i)) return; const p = stkPos(i), on = !!save.stickers[st.id], k = bS('s' + st.id).v; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(on ? ((i * 37) % 11 - 5) * 0.025 : 0); ctx.scale(k, k); blit(stickerSprite(st, on), 0, 0, 120, 120, 0.8); ctx.restore(); });
     if (stkPages() > 1) { [[-1, 52], [1, 948]].forEach(([d, x]) => { const can = stkPage + d >= 0 && stkPage + d < stkPages(), k = bS('pg' + d).v; ctx.save(); ctx.translate(x, 372); ctx.scale(k, k);
         circ(0, 0, 34, can ? glow(0, 0, 34, '#c3a2f2') : '#e8dcd4', 4, can ? '#6a4aa8' : '#c8b8b0'); ctx.beginPath(); ctx.moveTo(-8 * d, -13); ctx.lineTo(10 * d, 0); ctx.lineTo(-8 * d, 13); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); });
       for (let i = 0; i < stkPages(); i++) circ(500 + (i - (stkPages() - 1) / 2) * 28, 640, 8, i === stkPage ? '#8a5ae0' : '#e0d0f0', 2, '#6a4aa8'); }
@@ -320,7 +322,7 @@ screens.book = {
   },
   down(p) {
     if (stkPages() > 1) for (const [d, x] of [[-1, 52], [1, 948]]) if (dist(p.s.x, p.s.y, x, 372) < 48) { bS('pg' + d).kick(-5); if (stkPage + d >= 0 && stkPage + d < stkPages()) { stkPage += d; stkTip = null; sfx.paper ? sfx.paper() : sfx.pop(); } else sfx.no(); return true; }
-    for (let i = 0; i < STICKERS.length; i++) { if (!onPage(i)) continue; const q = stkPos(i); if (dist(p.s.x, p.s.y, q.x, q.y) < 47) { const st = STICKERS[i]; bS('s' + st.id).kick(save.stickers[st.id] ? 5 : -3); stkTip = { st, i, t: 0 }; if (save.stickers[st.id]) sfx.pop(1.2); else sfx.tap(i); return true; } } return false; },
+    for (let i = 0; i < STICKERS.length; i++) { if (recordsPage() || !onPage(i)) continue; const q = stkPos(i); if (dist(p.s.x, p.s.y, q.x, q.y) < 47) { const st = STICKERS[i]; bS('s' + st.id).kick(save.stickers[st.id] ? 5 : -3); stkTip = { st, i, t: 0 }; if (save.stickers[st.id]) sfx.pop(1.2); else sfx.tap(i); return true; } } return false; },
   hint() { const i = STICKERS.findIndex(st => save.stickers[st.id]); const q = stkPos(Math.max(0, i)); showHint({ type: 'tap', x: q.x, y: q.y }); }
 };
 
@@ -597,7 +599,10 @@ function finishLevel() {
   stickersAfterLevel(stars);
   save.coins += P.coins; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; persist();
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (xmas() && P.served > 0) award('snow');
-  P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false] };
+  // tell players when something new opens up
+  const nextShop = SHOP_LIST.find((id, i) => !save.open[id] && (i === 0 || save.open[SHOP_LIST[i - 1]]));
+  const unlock = stars > 0 && !prev && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!' : stars > 0 && !prev && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' : nextShop && save.coins >= SHOP_COST[nextShop] ? `You can open ${SHOP_NAME(nextShop)}!` : null;
+  P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock };
   stickersExpert();
   if (stars > 0) { sfx.fanfare(); burst(500, 100, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); } else sfx.aww();
 }
@@ -622,7 +627,8 @@ function drawResult() {
   }
   { ctx.font = `700 40px ${FONT}`; const tw = ctx.measureText(`+${P.coins}`).width, x0 = 500 - (52 + tw) / 2; coinIcon(x0 + 22, 320, 22); txt(`+${P.coins}`, x0 + 52, 322, 40, INK, 'left', 700); }
   ctx.save(); ctx.globalAlpha = 0.85; const hx = P.lost ? 450 : 486; miniFace(hx, 362, 11, 2); txt(String(P.served), hx + 26, 364, 22, INK, 'center', 600); if (P.lost) { miniFace(hx + 74, 362, 11, 0); txt(String(P.lost), hx + 100, 364, 22, '#a89890', 'center', 600); } ctx.restore();
-  if (r.newBest && r.stars > 0) txt('New best!', 500, 398, 24, '#2fae5a', 'center', 700);
+  if (r.newBest && r.stars > 0) txt('New best!', r.unlock ? 650 : 500, r.unlock ? 364 : 398, r.unlock ? 20 : 24, '#2fae5a', 'center', 700);
+  if (r.unlock && r.t > 1.2) { const uk = easeOutBack(Math.min(1, (r.t - 1.2) * 3)); ctx.save(); ctx.translate(500, 402); ctx.scale(uk, uk); ctx.font = `700 20px ${FONT}`; const w = ctx.measureText(r.unlock).width + 56; shadowOn(8, 3, 0.25); rr(-w / 2, -20, w, 40, 20); fs(glow(0, -6, w / 2, '#c3a2f2'), 3, '#4a2a8a'); shadowOff(); starPath(-w / 2 + 22, 0, 9, 5, 0.5); fs('#fff1a8', 0); txt(r.unlock, 12, 1, 20, '#ffffff', 'center', 700, true, '#4a2a8a'); ctx.restore(); }
   resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, 112, 92, b.c); if (b.id === 'next') playIcon(4, -4, 40); else if (b.id === 'retry') retryIcon(0, -4, 44); else if (b.id === 'shop') shopIcon(0, -4, b.c, 0.9); else mapIcon(0, -4, 44); ctx.restore(); });
   ctx.restore();
 }

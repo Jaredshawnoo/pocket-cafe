@@ -62,3 +62,26 @@ screens.chefs = {
   hint() { const q = chefPos(PROF.cur); showHint({ type: 'tap', x: q.x, y: q.y }); }
 };
 useChefLook();
+
+/* ---------- Chef records: the last page of the sticker book ---------- */
+function drawRecords() {
+  const pr = PROF.list[PROF.cur], st = save.stats || {}, dish = st.dish || {};
+  rr(130, 140, 740, 54, 27); fs('#ffffff', 3.5, '#c98b6a');
+  drawCritter({ kind: pr.kind, col: pr.col, acc: 'chefhat', mood: 'happy', blink: 0 }, 168, 166, 22);
+  txt(RANKS[rankIdx()][1], 200, 167, 24, INK, 'left', 700);
+  drawMoodFace(600, 167, 1, 13); txt(`${st.served || 0} customers`, 624, 168, 20, INK, 'left', 700);
+  SHOP_LIST.forEach((id, i) => {
+    const y = 240 + i * 74, open = save.open[id], lv = levelsOf(id);
+    rr(130, y - 31, 740, 62, 20); fs(open ? '#ffffff' : 'rgba(255,255,255,.55)', 3, '#e0c8b8');
+    ctx.save(); if (!open) ctx.globalAlpha = 0.45; blit(shopMini(id), 196, y, 300, 230, 0.26); ctx.restore();
+    txt(SHOP_NAME(id), 262, y - 10, 20, open ? INK : '#b8a49a', 'left', 700);
+    if (!open) { txt('Not open yet', 262, y + 14, 16, '#b8a49a', 'left', 600); return; }
+    let stars = 0, ex = 0, hard = 0; for (let k = 0; k < LEVEL_N; k++) { stars += lv[k] || 0; if (k >= MAIN_N && (lv[k] || 0) > 0) ex++; if (save.hard[id + ':' + k]) hard++; }
+    txt(`${dish[id] || 0} dishes`, 262, y + 14, 16, '#8a5a4a', 'left', 600);
+    starIcon(470, y, 13, stars > 0); txt(`${stars}/${LEVEL_N * 3}`, 512, y + 1, 18, INK, 'center', 700);
+    starPath(574, y, 12, 5, 0.5); fs(ex ? '#c3a2f2' : '#e8dcf0', 2.5, ex ? '#4a2a8a' : '#c8b8d8'); txt(`${ex}/5`, 606, y + 1, 18, INK, 'center', 700);
+    drawChili(664, y, 0.7, hard ? '#ff4a3a' : '#f0c0b8'); txt(String(hard), 690, y + 1, 18, INK, 'center', 700);
+    trophyIcon(744, y, 0.5); txt(String((save.chal || {})[id] || 0), 778, y + 1, 18, INK, 'center', 700);
+  });
+  txt('Stars · Expert · Hard wins · Best Challenge', 500, 606, 16, '#a07a6a', 'center', 600);
+}

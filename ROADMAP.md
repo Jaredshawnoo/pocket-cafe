@@ -79,6 +79,9 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Taco fillings differ by shape: beef crumbles, chicken strips, beans
   - Veggie patties have seeds
   - Checked with a deuteranopia simulation
+- [x] **v0.20 Discover & records** (Dec 15, ~12:55am)
+  - The results card announces unlocks: "Chef Challenge unlocked on Food Street!", "Expert levels unlocked!", "You can open Taco Town!"
+  - Chef records: the last page of the sticker book shows each shop's stars, Expert progress, Hard wins, best Challenge and dishes served, plus the chef's rank and total customers
 - [ ] **Next ideas**
   - Same-iPad battle mode (waiting for Jared's answer on the mockup)
   - Seasonal looks beyond Christmas
