@@ -35,13 +35,12 @@ const PIECE_W = { pepperoni: 2.3, mushroom: 2.5, pmushroom: 2.5, olive: 2.1, pep
     ctx.save(); ctx.translate(x, y); if (!round && PIECE_W[id] < 3) ctx.rotate(r); pic(n, 0, 0, s * PIECE_W[id]); ctx.restore();
   };
 }
-// scatter pieces over a flat oval (pizza, pasta, taco top), seen a little from above
+// spread pieces evenly over a flat oval (pizza, pasta): a sunflower pattern, toppings take turns so pieces never pile up
+function spreadPts(n) { const out = []; for (let i = 0; i < n; i++) { const r = Math.sqrt((i + 0.6) / n), a = i * 2.39996 + 0.4; out.push([Math.cos(a) * r, Math.sin(a) * r]); } return out; }
 function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
-  (tops || []).forEach((t, ti) => {
-    if (skip && skip(t)) return;
-    const n = t === 'meatball' ? 3 : 5;
-    for (let i = 0; i < n; i++) { const sp = SPOTS[(i * 2 + ti * 3) % SPOTS.length]; ctx.save(); ctx.translate(cx + sp[0] * rx + ti * 2, cy + sp[1] * ry); ctx.scale(1, 0.82); topBit(t, 0, 0, s, cooked); ctx.restore(); }
-  });
+  const list = (tops || []).filter(t => !(skip && skip(t))); if (!list.length) return;
+  const per = list.length <= 2 ? 5 : list.length === 3 ? 4 : 3, n = per * list.length, pts = spreadPts(n);
+  for (let i = 0; i < n; i++) { const t = list[i % list.length], [u, v] = pts[i]; ctx.save(); ctx.translate(cx + u * rx, cy + v * ry); ctx.scale(1, 0.82); topBit(t, 0, 0, t === 'meatball' ? s * 1.05 : s, cooked); ctx.restore(); }
 }
 
 /* ---------- pizza: dough or crust, sauce, melted cheese, toppings ---------- */
@@ -55,25 +54,28 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
       if (o.choice) pic('sauce_' + (o.choice === 'tomato' ? 'tomato' : o.choice === 'pesto' ? 'pesto' : 'white'), 0, 0, 84);
       const tops = o.tops || [];
       if (tops.includes('cheese') && o.cooked) { ctx.globalAlpha = 0.92; pic('cheese_melt', 0, -1, 76); ctx.globalAlpha = 1; }
-      scatterTops(tops, 0, -1, 32, 17, 6, o.cooked, t => t === 'cheese' && o.cooked);
+      scatterTops(tops, 0, 0, 30, 15, 5.6, o.cooked, t => t === 'cheese' && o.cooked);
     }
     ctx.restore();
   };
 }
 
-/* ---------- taco: back of the shell, filling, toppings, then the front lip ---------- */
+/* ---------- taco: a side-view shell, the filling and toppings poke out of the open top ---------- */
 { const dtA = drawTaco;
   drawTaco = function (o, x, base, k = 1) {
-    if (!artOK('taco_shell', 'fill_beef', 'fill_chicken', 'fill_beans')) return dtA(o, x, base, k);
+    if (!artOK('taco_side', 'fill_beef', 'fill_chicken', 'fill_beans')) return dtA(o, x, base, k);
     ctx.save(); ctx.translate(x, base - 26 * k); ctx.scale(k, k);
     ell(0, 26, 46, 7, 'rgba(0,0,0,.12)', 0);
-    const W = 104, H = W * ART.taco_shell.h / ART.taco_shell.w, top = 28 - H; // shell bottom sits at y = 28
-    picB('taco_shell', 0, 28, W);
-    if (o.choice) for (let i = -1; i <= 1; i++) pic('fill_' + o.choice, i * 24, top + H * 0.3 - (i ? 0 : 4), 40);
-    (o.tops || []).forEach((t, ti) => { for (let i = 0; i < 3; i++) topBit(t, -22 + i * 22 + ti * 3, top + H * 0.2 - ti * 3 - (i === 1 ? 3 : 0), 6, true); });
-    // redraw just the front lip of the shell so the filling sits inside it
-    ctx.save(); ctx.beginPath(); ctx.moveTo(-W / 2, top + H * 0.08); ctx.quadraticCurveTo(0, top + H * 0.62, W / 2, top + H * 0.08); ctx.lineTo(W / 2, 40); ctx.lineTo(-W / 2, 40); ctx.closePath(); ctx.clip();
-    picB('taco_shell', 0, 28, W); ctx.restore();
+    const a = ART.taco_side, W = 92, H = W * a.h / a.w * 1.12, top = 26 - H; // the shell stands with its fold at the bottom
+    ctx.rotate(-0.1);
+    const shell = (dy, im) => { ctx.save(); ctx.translate(0, top + H / 2 + 8 + dy); ctx.scale(1, -1); ctx.drawImage(im, -W / 2, -H / 2, W, H); ctx.restore(); };
+    // the back half of the shell, a little darker, peeks up behind the filling
+    shell(-12, tintSprite('taco_side', 'rgba(150,90,0,.22)'));
+    if (o.choice) [[-28, 10], [-9, 4], [10, 4], [28, 10]].forEach(([u, v]) => pic('fill_' + o.choice, u, top + v, 34));
+    const tops = o.tops || [];
+    // toppings take turns along the opening so each one shows
+    if (tops.length) { const n = Math.max(4, Math.min(6, tops.length * 2)); for (let i = 0; i < n; i++) { const u = -32 + i * 64 / (n - 1), t = tops[i % tops.length]; topBit(t, u, top - 4 + Math.pow(u / 40, 2) * 8 - (i % 2) * 3, 6.2, true); } }
+    shell(0, a.im);
     ctx.restore();
   };
 }
@@ -107,7 +109,7 @@ const bh = (n, w) => w * ART[n].h / ART[n].w;
     ell(0, 24, 44, 7, 'rgba(0,0,0,.12)', 0);
     const W = 104, H = picB('pasta_bowl', 0, 28, W), cy = 28 - H * 0.66;
     if (o.choice) pic('sauce_' + (o.choice === 'tomato' ? 'tomato' : o.choice === 'pesto' ? 'pesto' : 'white'), 0, cy, 62);
-    scatterTops(o.tops, 0, cy - 2, 24, 9, 5.4, true);
+    scatterTops(o.tops, 0, cy - 1, 22, 8, 5, true);
     ctx.restore();
   };
 }
@@ -198,3 +200,13 @@ const FROST_PIC = { vanilla: 'fr_vanilla', straw: 'fr_straw', choc: 'fr_choc' };
 }
 // the shop list kept the old drawing functions, so point it at the new ones
 SHOPS.pizza.draw = drawPizza; SHOPS.taco.draw = drawTaco; SHOPS.pasta.draw = drawPasta; SHOPS.burger.draw = drawBurger;
+
+// the base station for each shop: dough on a floured board, buns in a basket, a taco rack, a box of spaghetti
+const BASE_PIC = { pizza: 'dough_board', burger: 'bun_basket', taco: 'taco_rack', pasta: 'pasta_box' };
+{ const giA = drawGIcon;
+  drawGIcon = function (kind, x, y, k) {
+    const n = kind === 'base' && P && P.g && BASE_PIC[P.g.id];
+    if (!n || !artOK(n)) return giA(kind, x, y, k);
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picFit(n, 0, 34, 96, n === 'pasta_box' ? 96 : 80); ctx.restore();
+  };
+}

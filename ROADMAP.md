@@ -169,6 +169,11 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - HUD buttons grow a little on iPad so they match the bigger game
   - New helpers in `src/r_ui.js`: `pill`, `coinPill`, `ribbon`, `menuBg`, `stitch`, `hudB`
   - Tested: screenshots of 14 screens on iPhone SE, iPhone Pro Max and iPad; 2,400 random taps and drags on 4 sizes: 0 errors
+- [x] **v0.32 Better tacos, pasta box, dough, spacing** (Dec 15; Jared: fix the tacos, pasta boxes and dough, spacing when placing items; keep the sticker look, everything must match it)
+  - Tacos are now a side-view shell standing up, with the back of the shell behind the filling and toppings along the opening
+  - New base stations in sticker art: dough ball on a floured board (pizza), box of spaghetti (pasta), taco rack (taco), bun basket (burger)
+  - Toppings on pizza and pasta are spread evenly (sunflower pattern, toppings take turns) so pieces no longer pile up
+  - Compared a chunky 3D game-model sample; Jared chose to keep the cute sticker look
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)

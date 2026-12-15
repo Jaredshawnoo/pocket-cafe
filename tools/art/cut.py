@@ -13,6 +13,7 @@ sheets = {
  'b1_burger.png':(3,4,'bun_bot bun_top pat_patty pat_chickp pat_veggie ly_bcheese ly_lettuce ly_btomato ly_pickle ly_onion pat_raw pat_burnt',280),
  'k1_bake.png':(4,3,'cup_liner cup_raw cup_half cup_baked cup_burnt cookie fr_vanilla fr_straw fr_choc taco_old pasta_bowl glass_empty',280),
  'd1_sides.png':(4,3,'sd_donut sd_cocoa sd_gbread sd_cone sd_churro sd_nachos sd_bstick sd_gelato sd_fries sd_sundae dr_o dr_s',220),
+ 's7_bases2.png':(3,2,'taco_side pasta_box dough_board bun_basket pasta_pot taco_rack',300),
  'd2_drinks.png':(2,2,'dr_l dr_g dr_p taco_shell',280),
 }
 
