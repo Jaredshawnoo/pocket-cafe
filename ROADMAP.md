@@ -174,6 +174,10 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - New base stations in sticker art: dough ball on a floured board (pizza), box of spaghetti (pasta), taco rack (taco), bun basket (burger)
   - Toppings on pizza and pasta are spread evenly (sunflower pattern, toppings take turns) so pieces no longer pile up
   - Compared a chunky 3D game-model sample; Jared chose to keep the cute sticker look
+- [x] **v0.33 Matching kitchens** (Dec 15; Jared: keep the sticker look, everything in the app has to match it)
+  - Sticker art for the bakery ingredients (flour sack, egg basket, sugar jar, milk bottle, chocolate chips), frosting bottles (with flavour badges), sprinkle jar, cherry bowl and trash can
+  - New bakery oven, flat-top grill and stove (the game still draws its own pots and food on them)
+  - Still drawn the old way: the pizza brick oven, juicer, mixing bowl and side-station tubs (they show changing contents)
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)

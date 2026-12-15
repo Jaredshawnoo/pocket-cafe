@@ -14,6 +14,8 @@ sheets = {
  'k1_bake.png':(4,3,'cup_liner cup_raw cup_half cup_baked cup_burnt cookie fr_vanilla fr_straw fr_choc taco_old pasta_bowl glass_empty',280),
  'd1_sides.png':(4,3,'sd_donut sd_cocoa sd_gbread sd_cone sd_churro sd_nachos sd_bstick sd_gelato sd_fries sd_sundae dr_o dr_s',220),
  's7_bases2.png':(3,2,'taco_side pasta_box dough_board bun_basket pasta_pot taco_rack',300),
+ 's8_bakery.png':(4,3,'ing_flour ing_eggs ing_sugar ing_milk ing_choc mix_bowl jar_sprinkles bowl_cherries disp_straw disp_choc disp_vanilla trash',260),
+ 's9_appl.png':(3,2,'ap_oven ap_pizza ap_grill ap_stove ap_juicer ap_toaster',360),
  'd2_drinks.png':(2,2,'dr_l dr_g dr_p taco_shell',280),
 }
 

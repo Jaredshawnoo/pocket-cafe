@@ -210,3 +210,45 @@ const BASE_PIC = { pizza: 'dough_board', burger: 'bun_basket', taco: 'taco_rack'
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picFit(n, 0, 34, 96, n === 'pasta_box' ? 96 : 80); ctx.restore();
   };
 }
+
+/* ---------- v0.33: kitchen stations in the same sticker art ---------- */
+const ING_PIC = { flour: 'ing_flour', egg: 'ing_eggs', sugar: 'ing_sugar', milk: 'ing_milk', chips: 'ing_choc' };
+{ const isA = ingredientSprite;
+  ingredientSprite = function (id) { const n = ING_PIC[id]; if (!n || !artOK(n)) return isA(id);
+    return sprite('ingA|' + id, 100, 118, (cx, cy) => { shadowOn(8, 5, 0.2); picFit(n, cx, cy + 54, 92, 104); shadowOff(); }); };
+}
+// frosting bottles keep a little picture badge, so flavours differ by more than colour
+function frostBadge(f, x, y) {
+  circ(x, y, 13, '#ffffff', 2.5, '#c9a896');
+  if (f === 'straw') { heartPath(x, y + 1, 7); fs('#ff5a7a', 1.5, '#9a1a3a'); }
+  else if (f === 'choc') { ell(x, y, 6, 8, '#8a5236', 1.5, '#4a2414'); line(x, y - 6, x, y + 6, 1.5, '#4a2414'); }
+  else { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; circ(x + Math.cos(a) * 4.5, y + Math.sin(a) * 4.5, 3.2, '#fff6c8', 1.2, '#c8a040'); } circ(x, y, 2.6, '#ffd23d', 0); }
+}
+{ const dsA = dispenserSprite;
+  dispenserSprite = function (f) { const n = 'disp_' + f; if (!artOK(n)) return dsA(f);
+    return sprite('dispA|' + f, 120, 130, (cx, cy) => { shadowOn(8, 5, 0.2); picFit(n, cx, cy + 60, 100, 118); shadowOff(); frostBadge(f, cx + 22, cy + 22); }); };
+}
+{ const sjA = sprinkleJarSprite;
+  sprinkleJarSprite = function () { if (!artOK('jar_sprinkles')) return sjA();
+    return sprite('sprJarA', 110, 120, (cx, cy) => { shadowOn(8, 5, 0.2); picFit('jar_sprinkles', cx, cy + 56, 96, 110); shadowOff(); }); };
+}
+{ const cbA = cherryBowlSprite;
+  cherryBowlSprite = function () { if (!artOK('bowl_cherries')) return cbA();
+    return sprite('cherryBowlA', 120, 100, (cx, cy) => { shadowOn(8, 5, 0.2); picFit('bowl_cherries', cx, cy + 46, 112, 92); shadowOff(); }); };
+}
+{ const tsA = trashSprite;
+  trashSprite = function () { if (!artOK('trash')) return tsA();
+    return sprite('trashA', 100, 120, (cx, cy) => { shadowOn(8, 5, 0.2); picFit('trash', cx, cy + 56, 88, 110); shadowOff(); }); };
+}
+{ const osA = ovenSprite;
+  ovenSprite = function () { if (!artOK('ap_oven')) return osA();
+    return sprite('ovenA', 220, 250, (cx, cy) => { shadowOn(14, 8, 0.25); const a = ART.ap_oven, w = 196, h = w * a.h / a.w; ctx.drawImage(a.im, cx - w / 2, cy + 114 - h, w, h); shadowOff(); }); };
+}
+{ const ckA = cookerSprite;
+  cookerSprite = function (g) {
+    if (g.cooker === 'grill' && artOK('ap_grill')) return sprite('cookerA|grill', 220, 250, (cx, cy) => { shadowOn(14, 8, 0.25); const a = ART.ap_grill, w = 204, h = w * a.h / a.w; ctx.drawImage(a.im, cx - w / 2, cy - 64, w, h); shadowOff(); });
+    if (g.cooker === 'pot' && artOK('ap_stove')) return sprite('cookerA|pot', 220, 250, (cx, cy) => { // the stove body only: the game draws its own pots on top
+      shadowOn(14, 8, 0.25); const a = ART.ap_stove, sy = a.h * 0.3, w = 200, h = w * (a.h - sy) / a.w; ctx.drawImage(a.im, 0, sy, a.w, a.h - sy, cx - w / 2, cy - 44, w, h); shadowOff(); });
+    return ckA(g);
+  };
+}
