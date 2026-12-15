@@ -91,21 +91,17 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
       ctx.beginPath(); outer(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
       const g = off(edge[Math.round(a0 + (a1 - a0) * 0.3)], d1 + 2); gloss(g[0], g[1], 3, 1.6, 0.7);
     };
-    // every topping gets its own stretch of the edge, lettuce first, and shows as big clear pieces:
-    // lettuce and cheese shreds use their piece pictures (lettuce made paler to match its bowl),
-    // salsa, guacamole and corn use their piece pictures too
-    if (tops.length) { const span = (N - 2) / tops.length;
-      tops.forEach((t, i) => {
-        const a0 = 1 + i * span, a1 = 1 + (i + 1) * span, n = span > 8 ? 3 : 2;
-        for (let j = 0; j < n; j++) {
-          const ei = Math.round(a0 + (j + 0.5) * (a1 - a0) / n), [px, py] = off(edge[Math.min(N, ei)], 4 + (j % 2) * 2), ang = Math.atan2(py - cy0, px - cx0) + Math.PI / 2;
-          ctx.save(); ctx.translate(px, py); ctx.rotate(ang + (j - 1) * 0.25);
-          if (t === 'lettuce' && artOK('pc_lettuce')) { const c = tintSprite('pc_lettuce', 'rgba(220,255,170,.38)'), h = 26 * c.height / c.width; ctx.drawImage(c, -13, -h / 2, 26, h); }
-          else if (t === 'tcheese' && artOK('pc_tcheese')) pic('pc_tcheese', 0, 0, 24);
-          else if (artOK('pc_' + t)) pic('pc_' + t, 0, 0, t === 'corn' ? 18 : 21);
-          ctx.restore();
-        }
-      }); }
+    // like a real hard-shell taco: shredded lettuce runs the whole length of the opening on top of the filling,
+    // then cheese, salsa, corn and guacamole are sprinkled along it in layers, each spread over the whole length
+    const piece = (t, ei, d, sz, tilt) => { const [px, py] = off(edge[clamp(ei, 0, N)], d), ang = Math.atan2(py - cy0, px - cx0) + Math.PI / 2;
+      ctx.save(); ctx.translate(px, py); ctx.rotate(ang + tilt);
+      if (t === 'lettuce') { const c = tintSprite('pc_lettuce', 'rgba(220,255,170,.38)'), h = sz * c.height / c.width; ctx.drawImage(c, -sz / 2, -h / 2, sz, h); }
+      else pic('pc_' + t, 0, 0, sz);
+      ctx.restore(); };
+    if (tops.includes('lettuce') && artOK('pc_lettuce')) for (let e = 2; e <= N - 2; e += 3) piece('lettuce', e, 3 + (e % 2) * 1.5, 19, (e % 3 - 1) * 0.3);
+    const rest = ['tcheese', 'salsa', 'corn', 'guac'].filter(t => tops.includes(t) && artOK('pc_' + t)), hl = tops.includes('lettuce') ? 2 : 0;
+    rest.forEach((t, i) => { const step = rest.length > 2 ? 6 : 5, sz = { tcheese: 17, salsa: 14, corn: 11, guac: 15 }[t];
+      for (let e = 3 + i * 2 + (i % 2); e <= N - 2; e += step) piece(t, e, 3 + hl + (t === 'tcheese' ? 0.5 : 1.5), sz, ((e + i) % 3 - 1) * 0.35); });
     ctx.restore();
   };
 }
