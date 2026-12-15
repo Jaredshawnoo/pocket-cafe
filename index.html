@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.22 (small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.23 ("What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -3487,6 +3487,36 @@ screens.menu = {
   down() { return false; },
   hint() {}
 };
+
+/* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
+const WN_VER = 'v0.23', WN_KEY = 'pocketcafe.whatsnew';
+let wnShow = false, wnT = 0;
+try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
+  if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
+const WN_ITEMS = [
+  ['Burger Bar', 'A 5th shop on Food Street', (x, y) => { const sv = P; P = { g: SHOPS.burger }; SHOPS.burger.draw({ k: 'g', cooked: true, choice: 'patty', tops: ['bcheese', 'lettuce'] }, x, y + 22, 0.5); P = sv; }],
+  ['Expert levels', 'Levels 16-20 in every shop', (x, y) => { starPath(x, y, 22, 5, 0.5); fs(glow(x, y, 22, '#c3a2f2'), 3, '#4a2a8a'); }],
+  ['Pick a challenge', 'Relaxed, Easy, Normal or Hard', (x, y) => { [-1, 0, 1].forEach(k => drawChili(x + k * 15, y, 0.75)); }],
+  ['Chef Challenge', 'Endless mode after level 5', (x, y) => trophyIcon(x, y, 0.85)],
+  ['Who’s cooking?', 'Up to 4 chefs, own saves each', (x, y) => { drawCritter({ kind: PROF.list[0].kind, col: PROF.list[0].col, acc: 'chefhat', mood: 'happy', blink: 0 }, x, y + 4, 22); }],
+  ['Sides & desserts', 'Makeovers and a Menu book', (x, y) => drawSide('donut', x, y, 0.8)]
+];
+function drawWhatsNew() {
+  wnT += 1 / 60; const k = easeOutBack(Math.min(1, wnT * 3));
+  ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
+  ctx.save(); ctx.translate(500, 322); ctx.scale(k, k); ctx.translate(-500, -322);
+  shadowOn(20, 8, 0.3); rr(150, 92, 700, 470, 36); fs('#fff8f0', 6, '#c98b6a'); shadowOff();
+  txt("What's new!", 500, 140, 42, '#ff5a7a', 'center', 700, true, '#8a3a2e');
+  WN_ITEMS.forEach(([t, d, draw], i) => { const x = i % 2 ? 530 : 190, y = 216 + ((i / 2) | 0) * 92;
+    circ(x + 34, y, 34, '#ffffff', 3, '#e8d0c0'); draw(x + 34, y);
+    txt(t, x + 84, y - 12, 22, INK, 'left', 700); txt(d, x + 84, y + 16, 16, '#8a5a4a', 'left', 600); });
+  button(500, 510, 260, 70, '#4fcf7a'); txt("Let's cook!", 500, 506, 32, '#ffffff', 'center', 700, true, '#1f7a3e');
+  ctx.restore();
+}
+{ const tDraw = screens.title.draw, tDown = screens.title.down;
+  screens.title.draw = function () { tDraw.call(this); if (wnShow) drawWhatsNew(); };
+  screens.title.down = function (p) { if (wnShow) { if (inBox(p.s, 500, 510, 280, 90) || wnT > 1.5) { wnShow = false; sfx.pop(1.2); try { localStorage.setItem(WN_KEY, WN_VER); } catch (e) {} } return true; } return tDown.call(this, p); };
+}
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>

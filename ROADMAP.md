@@ -92,6 +92,8 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Every new screen checked on iPhone SE
   - Fix: on iPhone SE the Hard button was partly under the sticker book button, so the map's coin pill and difficulty row moved left
   - Christmas look: the bakery's cookies become gingerbread people
+- [x] **v0.23 What's new** (Dec 15, ~3:20am)
+  - Returning players see a one-time "What's new!" card on the title screen with the 6 biggest overnight additions; new players skip it
 - [ ] **Next ideas**
   - Same-iPad battle mode (waiting for Jared's answer on the mockup)
   - Seasonal looks beyond Christmas
