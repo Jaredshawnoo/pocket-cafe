@@ -60,48 +60,46 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
   };
 }
 
-/* ---------- taco: the sticker taco pictures (tc_*, Figma), toppings along the open edge ---------- */
-{ const dtA = drawTaco;
-  const TOP_PTS = [[0.27, 0.13], [0.40, 0.05], [0.53, 0.05], [0.66, 0.12], [0.77, 0.24], [0.86, 0.40], [0.92, 0.58]];
-  const TACO_TOP_ORDER = ['lettuce', 'tcheese', 'salsa', 'guac', 'corn'];
-  // [bowl picture, the part of it that is just the food (x, y, w, h in picture pixels)]
-  const TACO_TOP_SRC = { lettuce: ['bin_lettuce_t', [60, 25, 190, 70]], tcheese: ['bin_tcheese', [60, 25, 190, 70]], salsa: ['bin_salsa', [70, 30, 170, 80]],
-    guac: ['bin_guac', [62, 34, 128, 52]], corn: ['bin_corn', [52, 20, 200, 90]] };
+/* ---------- upright tacos ---------- */
+// Positions in the 100-wide sticker, measured from its top left. Each group
+// starts at the landing point for the animation. Keep the filling visible
+// between pieces even when every topping is present. [x, y, width, height, tilt]
+const TACO_PIECES = {
+  lettuce: [[54,3,20,12,0.18],[26,7,16,11,-0.45],[39,2,20,12,-0.18],
+    [68,9,20,13,0.54],[80,18,18,13,0.77],[88,30,19,13,1.05],[92,42,16,10,1.28]],
+  tcheese: [[55,8,20,10,0.16],[28,8,15,10,-0.34],[41,6,18,10,-0.1],
+    [69,14,18,11,0.7],[80,24,18,10,0.85],[88,37,18,11,1.2]],
+  guac: [[69,12,17,11,0.52],[41,6,17,11,-0.18],[90,41,15,10,1.2]],
+  salsa: [[55,6,13,10,0.25],[26,8,13,10,-0.4],[81,23,14,11,0.94]],
+  corn: [[62,11,10,9,0.2],[34,7,10,9,-0.2],[76,18,9,8,0.65],[87,31,11,10,1]]
+};
+function tacoHeight(choice) {
+  const a = ART['tc_' + (choice || 'empty')];
+  return 100 * a.h / a.w;
+}
+function tacoPiece(id, x, y, w, h, angle) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  if (!pic('pc_' + id, 0, 0, w, h)) topBit(id, 0, 0, w / PIECE_W[id], true);
+  ctx.restore();
+}
+{ const fallback = drawTaco;
   drawTaco = function (o, x, base, k = 1) {
     const n = 'tc_' + (o.choice || 'empty');
-    if (!artOK(n)) return dtA(o, x, base, k);
+    if (!artOK(n)) return fallback(o, x, base, k);
     ctx.save(); ctx.translate(x, base); ctx.scale(k, k);
     ell(0, -1, 44, 6, 'rgba(0,0,0,.13)', 0);
-    const a = ART[n], W = 100, H = W * a.h / a.w, L = -W / 2, T = -H + 2;
-    ctx.drawImage(a.im, L, T, W, H);
-    // toppings: a band of each one heaped along the open edge, cut from the same bowl pictures as the counter,
-    // lettuce lowest and each next topping heaped a little higher
-    const tops = TACO_TOP_ORDER.filter(t => (o.tops || []).includes(t));
-    const cx0 = L + 0.47 * W, cy0 = T + 0.82 * H, N = 26;
-    const edge = []; for (let i = 0; i <= N; i++) { const f = i / N * (TOP_PTS.length - 1), a = Math.floor(f), b = Math.min(a + 1, TOP_PTS.length - 1), r = f - a; edge.push([L + (TOP_PTS[a][0] * (1 - r) + TOP_PTS[b][0] * r) * W, T + (TOP_PTS[a][1] * (1 - r) + TOP_PTS[b][1] * r) * H]); }
-    const off = (p, d) => { const dx = p[0] - cx0, dy = p[1] - cy0, m = Math.hypot(dx, dy) || 1; return [p[0] + dx / m * d, p[1] + dy / m * d]; };
-    const fillTex = (t, ti) => { const src = TACO_TOP_SRC[t], a = ART[src[0]], [sx, sy, sw, sh] = src[1], tw = 62, th = tw * sh / sw;
-      for (let yy = T - 18; yy < T + H * 0.8; yy += th - 1) for (let xx = L + 8 - ((ti * 13) % 20); xx < L + W + 8; xx += tw - 1) ctx.drawImage(a.im, sx, sy, sw, sh, xx, yy, tw, th); };
-    // lettuce and cheese: heaped bands along the edge (lettuce sticks out furthest, cheese on top of it)
-    const band = (t, ti, d0, d1, a0 = 0, a1 = N) => {
-      const outer = () => { const step = Math.max(2, Math.round((a1 - a0) / 2)), s0 = off(edge[a0], d0 + 2); ctx.moveTo(s0[0], s0[1]);
-        for (let i = a0; i < a1; i += step) { const m = Math.min(a1, i + step), c = off(edge[Math.round((i + m) / 2)], d1 + 7), e = off(edge[m], m === a1 ? d0 + 2 : d1); ctx.quadraticCurveTo(c[0], c[1], e[0], e[1]); } };
-      ctx.beginPath(); outer(); for (let i = a1; i >= a0; i--) { const q = off(edge[i], d0); ctx.lineTo(q[0], q[1]); } ctx.closePath();
-      ctx.save(); ctx.clip(); fillTex(t, ti); ctx.restore();
-      ctx.beginPath(); outer(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
-      const g = off(edge[Math.round(a0 + (a1 - a0) * 0.3)], d1 + 2); gloss(g[0], g[1], 3, 1.6, 0.7);
-    };
-    // like a real hard-shell taco: shredded lettuce runs the whole length of the opening on top of the filling,
-    // then cheese, salsa, corn and guacamole are sprinkled along it in layers, each spread over the whole length
-    const piece = (t, ei, d, sz, tilt) => { const [px, py] = off(edge[clamp(ei, 0, N)], d), ang = Math.atan2(py - cy0, px - cx0) + Math.PI / 2;
-      ctx.save(); ctx.translate(px, py); ctx.rotate(ang + tilt);
-      if (t === 'lettuce') { const c = tintSprite('pc_lettuce', 'rgba(220,255,170,.38)'), h = sz * c.height / c.width; ctx.drawImage(c, -sz / 2, -h / 2, sz, h); }
-      else pic('pc_' + t, 0, 0, sz);
-      ctx.restore(); };
-    if (tops.includes('lettuce') && artOK('pc_lettuce')) for (let e = 2; e <= N - 2; e += 3) piece('lettuce', e, 3 + (e % 2) * 1.5, 19, (e % 3 - 1) * 0.3);
-    const rest = ['tcheese', 'salsa', 'corn', 'guac'].filter(t => tops.includes(t) && artOK('pc_' + t)), hl = tops.includes('lettuce') ? 2 : 0;
-    rest.forEach((t, i) => { const step = rest.length > 2 ? 6 : 5, sz = { tcheese: 17, salsa: 14, corn: 11, guac: 15 }[t];
-      for (let e = 3 + i * 2 + (i % 2); e <= N - 2; e += step) piece(t, e, 3 + hl + (t === 'tcheese' ? 0.5 : 1.5), sz, ((e + i) % 3 - 1) * 0.35); });
+    const h = tacoHeight(o.choice);
+    ctx.translate(-50, 2 - h);
+    ctx.drawImage(ART[n].im, 0, 0, 100, h);
+    if (o.tops?.length) {
+      // Mask the front lip so food sits behind the tortilla.
+      ctx.beginPath(); ctx.moveTo(12, -16); ctx.lineTo(12, 20);
+      ctx.bezierCurveTo(27, 2, 72, 9, 92, 63);
+      ctx.lineTo(100, 63); ctx.lineTo(100, -16); ctx.closePath(); ctx.clip();
+      for (const id in TACO_PIECES) {
+        if (o.tops.includes(id)) for (const piece of TACO_PIECES[id]) tacoPiece(id, ...piece);
+      }
+    }
     ctx.restore();
   };
 }

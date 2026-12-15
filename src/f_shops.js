@@ -269,6 +269,16 @@ function tapTopG(ti) {
   if (i < 0) { wiggle('gtop' + ti); return; }
   const p = P.trays[i], pl = L.trays[i]; p.tops.push(tp.id); p.tops.sort(); P.sel = i;
   stS('gtop' + ti).kick(-5); stS('tray' + i).kick(3); sfx.sprinkle(); buzz(8);
+  if (g.id === 'taco') {
+    const [u, v, w, h, angle] = TACO_PIECES[tp.id][0], k = plateScale(L);
+    P.flyers.push({ kind: 'item', taco: p, topping: tp.id, x0: L.tops[ti].x, y0: L.tops[ti].y - 10,
+      x1: pl.x + (u - 50) * k, y1: pl.y + TRAY_BASE + (v + 2 - tacoHeight(p.choice)) * k, t: 0, dur: 0.22,
+      draw: (x, y, e) => {
+        if (P.trays[i] === p && P.drag?.i !== i) tacoPiece(tp.id, x, y, lerp(18, w * k, e), lerp(15, h * k, e), angle * e);
+      }
+    });
+    return;
+  }
   P.flyers.push({ kind: 'item', draw: (x, y) => topBit(tp.id, x, y, 7, false), x0: L.tops[ti].x, y0: L.tops[ti].y - 10, x1: pl.x, y1: pl.y - 14, t: 0, dur: 0.25 });
 }
 function tapTrayG(i) {
@@ -490,7 +500,14 @@ function drawStationsG(L, dim) {
   P.trays.forEach((p, i) => {
     const pl = L.trays[i], k = stS('tray' + i).v, dragging = P.drag && P.drag.src === 'tray' && P.drag.i === i;
     if (P.sel === i) selMark(pl.x, pl.y, k * L.KS * L.TK); blit(trayGlowSprite(P.sel === i), pl.x, pl.y, 140, 70, k * L.KS * L.TK);
-    if (p && !p.arriving && !dragging) g.draw(p, pl.x, pl.y + TRAY_BASE, 0.72 * L.KS * L.TK * k);
+    if (p && !p.arriving && !dragging) {
+      // Count taps immediately for serving. Only show landed toppings on the plate.
+      let dish = p;
+      if (g.id === 'taco' && P.flyers.some(f => f.taco === p)) {
+        dish = { ...p, tops: p.tops.filter(id => !P.flyers.some(f => f.taco === p && f.topping === id)) };
+      }
+      g.draw(dish, pl.x, pl.y + TRAY_BASE, plateScale(L) * k);
+    }
     if (P.hintT > 0 && !dragging) drawTrayHint(p, pl, L);
   });
 }
