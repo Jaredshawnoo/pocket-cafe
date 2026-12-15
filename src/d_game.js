@@ -51,7 +51,12 @@ function genCustomers(sp) {
   return list;
 }
 let P = null;
-const PRESSES = () => [3, 2, 2, 1][save.up.drinkSpeed] || 1;
+// Cooker and drink upgrades belong to each shop (pizza_ovenSpeed...). The bakery keeps the old keys,
+// and a shop that never bought its own starts from the old shared level, so no save loses anything.
+const SHOP_UPS = ['ovenSpeed', 'ovenSlot', 'drinkSpeed', 'drinkSlot'];
+const upKey = (key, shop) => (SHOP_UPS.includes(key) && typeof SHOPS !== 'undefined' && SHOPS[shop] ? shop + '_' + key : key);
+function upLv(key, shop = P && P.shop) { const v = save.up[upKey(key, shop)]; return v === undefined ? save.up[key] || 0 : v; }
+const PRESSES = () => [3, 2, 2, 1][upLv('drinkSpeed')] || 1;
 const whisks = () => 3 - save.up.mixer, bowlServ = () => 3 + save.up.bigBowl, frostStep = () => 1 + save.up.piping;
 const ING = ['flour', 'egg', 'sugar', 'milk', 'chips'];
 function startLevel(i) {
@@ -417,7 +422,7 @@ function updateCooking(dt) {
   if (P.bowl.spin > 0) P.bowl.spin = Math.max(0, P.bowl.spin - dt * 2.5);
   const j = P.juicer; if (j.squeeze > 0) j.squeeze = Math.max(0, j.squeeze - dt * 4);
   // a finished glass slides onto the juice shelf when there is one
-  if (save.up.drinkSlot && j.fill >= 1 && !P.shelf) { P.shelf = { t: 0 }; j.fill = 0; j.orange = false; j.press = 0; stS('shelf').kick(4); }
+  if (upLv('drinkSlot') && j.fill >= 1 && !P.shelf) { P.shelf = { t: 0 }; j.fill = 0; j.orange = false; j.press = 0; stS('shelf').kick(4); }
 }
 function tapFrost(f) {
   if (!has(f)) { wiggle('disp' + f, false); sfx.tap(); return; }

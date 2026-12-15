@@ -200,6 +200,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Cooker slot tap areas split the whole cooker into columns: 35 px on a 568x320 phone (was 22), 48 px on notch phones, 76 px on iPad
   - Plates on a 5-plate sheet are 45 px wide again; every kitchen tap area grows into empty counter (`growTargets()`)
   - iPad split-screen plays instead of showing the rotate card; Kitchen Clash asks for the full screen when the bar can't fit both Rush buttons
+  - Kitchen upgrades switch with the shop: pills on the Kitchen tab pick a shop; each shop has its own cooker speed, bigger cooker, drink speed and drink shelf (`pizza_ovenSpeed`...). Old saves keep their levels in every shop (a shop with no level of its own uses the old shared one). Music and tip jar stay café-wide; mixer, bowl and piping bag are bakery only
   - Layout test scripts in `tools/test/`
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared

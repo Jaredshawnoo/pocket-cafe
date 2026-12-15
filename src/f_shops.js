@@ -10,7 +10,8 @@
       as in the bakery.
    ===================================================================== */
 const ORANGE_FRUIT = { key: 'o', c: '#ff9a2a', oc: '#a8500a', drink: ['#ffc24d', '#ff8a2a'], name: 'Orange juice' };
-const FRUIT = () => (typeof P !== 'undefined' && P && P.g ? P.g.fruit : ORANGE_FRUIT);
+let fruitFor = null; // the upgrade shop sets this to draw another shop's drink
+const FRUIT = () => (fruitFor || (typeof P !== 'undefined' && P && P.g ? P.g.fruit : ORANGE_FRUIT));
 
 /* ---------- small food pieces ---------- */
 function topBit(id, x, y, s, cooked) {
@@ -201,10 +202,10 @@ function startLevelG(shop, i) {
   const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * (relaxed() ? 1 : D().coin);
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { shop, g: SHOPS[shop], lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
-    oven: Array(2 + u.ovenSlot).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
+    oven: Array(2 + upLv('ovenSlot', shop)).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
     juicer: { orange: false, press: 0, fill: 0, squeeze: 0 }, shelf: null, bowl: { add: {}, whisk: 0, kind: null, serv: 0, spin: 0 },
     coins: 0, served: 0, lost: 0, combo: 0, lastPay: -99, flyers: [], drag: null, ended: false, paused: false, intro: true, result: null,
-    goals: [r5(potential * 0.4), r5(potential * 0.6), r5(potential * 0.78)], idle: 0, stS: {}, bakeTime: [4.0, 3.2, 2.5, 1.9][u.ovenSpeed] * (shop === 'taco' ? 0.8 : 1), introT: 0 };
+    goals: [r5(potential * 0.4), r5(potential * 0.6), r5(potential * 0.78)], idle: 0, stS: {}, bakeTime: [4.0, 3.2, 2.5, 1.9][upLv('ovenSpeed', shop)] * (shop === 'taco' ? 0.8 : 1), introT: 0 };
   hint = null; parts.length = 0; popups.length = 0; bgCache.clear();
 }
 function startAny(shop, i) { if (shop === 'bakery') { P = null; bgCache.clear(); startLevel(i); P.shop = 'bakery'; } else startLevelG(shop, i); }
@@ -447,7 +448,7 @@ function cookingDetails(sp, pot, time) {
 }
 function drawStationsG(L, dim) {
   const g = P.g, n = P.oven.length;
-  if (save.up.drinkSlot) { ctx.save(); ctx.translate(L.shelf.x, L.shelf.y); ctx.scale(L.KS * stS('shelf').v, L.KS * stS('shelf').v); drawShelf(0, 0, !!P.shelf && !(P.drag && P.drag.src === 'shelf')); ctx.restore(); }
+  if (upLv('drinkSlot')) { ctx.save(); ctx.translate(L.shelf.x, L.shelf.y); ctx.scale(L.KS * stS('shelf').v, L.KS * stS('shelf').v); drawShelf(0, 0, !!P.shelf && !(P.drag && P.drag.src === 'shelf')); ctx.restore(); }
   blit(trashSprite(), L.trash.x, L.trash.y, 100, 120, 0.8 * L.KS * stS('trash').v);
   // the cooker and what's in it
   blit(cookerSprite(g), L.oven.x, L.oven.y, 220, 250, OVEN_K * (P.oven.some(Boolean) || g.cooker === 'pot' ? 1 : 1 + (stS('oven').v - 1) * 0.5));
@@ -504,7 +505,7 @@ function targetsG() {
   add('juicer', L.juicer, 100, 112, tapJuicer, -16);
   if (P.cs && P.cs.length) P.cs.forEach((c, k) => add('side' + k, L.sides[k], 100, 104, () => tapSide(k), -4));
   add('oven', L.oven, 192, 224, tapOven);
-  if (save.up.drinkSlot) add('shelf', L.shelf, 92, 110, tapShelf, -4);
+  if (upLv('drinkSlot')) add('shelf', L.shelf, 92, 110, tapShelf, -4);
   add('trash', L.trash, 92, 112, tapTrash, 0);
   return growTargets(t);
 }

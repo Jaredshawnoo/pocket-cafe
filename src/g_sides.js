@@ -17,7 +17,7 @@ const SIDE_OF = { bakery: ['donut', 'cocoa'], pizza: ['gbread', 'cone'], taco: [
 Object.keys(SIDES).forEach(id => { PRICE[id] = SIDES[id].price; NEW_INFO[id] = SIDES[id].name; });
 
 function initSides() { P.cs = SIDE_OF[P.shop || 'bakery'].map(id => ({ id, st: 'empty', t: 0, n: 0 })); return P.cs; }
-const sideCookT = id => SIDES[id].cook * [1, 0.85, 0.7, 0.6][save.up.ovenSpeed || 0];
+const sideCookT = id => SIDES[id].cook * [1, 0.85, 0.7, 0.6][upLv('ovenSpeed')];
 function updateSides(dt) {
   if (!P || !P.cs) return; const L = CL();
   P.cs.forEach((c, k) => {
