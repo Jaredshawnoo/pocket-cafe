@@ -3240,25 +3240,26 @@ function scatterTops(tops, cx, cy, rx, ry, s, cooked, skip) {
   };
 }
 
-/* ---------- taco: an open shell, opening up; the filling and toppings sit inside it ---------- */
-// v0.38: uses the open-shell picture the right way up (the old one flipped a closed taco upside down)
+/* ---------- taco: a classic folded taco seen from the side, fold at the bottom, filling poking out of the top ---------- */
 { const dtA = drawTaco;
   drawTaco = function (o, x, base, k = 1) {
-    if (!artOK('taco_shell', 'fill_beef', 'fill_chicken', 'fill_beans')) return dtA(o, x, base, k);
+    if (!artOK('fill_beef', 'fill_chicken', 'fill_beans')) return dtA(o, x, base, k);
     ctx.save(); ctx.translate(x, base - 26 * k); ctx.scale(k, k);
-    ell(0, 26, 44, 7, 'rgba(0,0,0,.12)', 0);
-    const a = ART.taco_shell, W = 100, s = W / a.w, H = a.h * s, top = 27 - H, L = -W / 2;
-    const P = (u, v) => [L + u * s, top + v * s];
-    ctx.drawImage(a.im, L, top, W, H);
-    // filling and toppings rest in the opening, between the back wall and the front lip
-    const mid = P(144, 62)[1];
-    if (o.choice) [[-26, 6], [-9, 2], [9, 2], [26, 6]].forEach(([u, v]) => pic('fill_' + o.choice, u, mid + v - 7, 31));
+    ell(0, 27, 44, 6, 'rgba(0,0,0,.13)', 0);
+    ctx.rotate(-0.13);
+    // a half-moon: straight open edge on top, round fold underneath
+    const half = (dx, dy, w, h) => { ctx.beginPath(); ctx.moveTo(dx - w, dy); ctx.ellipse(dx, dy, w, h, 0, Math.PI, 0, true); ctx.closePath(); };
+    // the back half of the tortilla peeks out above and behind
+    half(5, -10, 46, 34); fs(vgrad(-10, 24, '#f0bd4c', '#d4952a'), 3.5, INK);
+    // the filling and toppings sit between the two halves and poke out of the top
+    if (o.choice) [[-32, -6], [-17, -10], [-1, -11], [15, -10], [31, -7]].forEach(([u, v]) => pic('fill_' + o.choice, u, v, 27));
     const tops = o.tops || [];
-    if (tops.length) { const n = Math.max(4, Math.min(6, tops.length * 2)); for (let i = 0; i < n; i++) { const u = -30 + i * 60 / (n - 1), t = tops[i % tops.length]; topBit(t, u, mid - 14 + Math.pow(u / 36, 2) * 6 - (i % 2) * 3, 6, true); } }
-    // the front of the shell drawn again on top: everything below the front lip
-    const [x0, y0] = P(4, 26), [xc, yc] = P(144, 134), [x1, y1] = P(284, 26);
-    ctx.save(); ctx.beginPath(); ctx.moveTo(x0 - 6, y0); ctx.quadraticCurveTo(xc, yc, x1 + 6, y1); ctx.lineTo(x1 + 6, top + H + 4); ctx.lineTo(x0 - 6, top + H + 4); ctx.closePath(); ctx.clip();
-    ctx.drawImage(a.im, L, top, W, H); ctx.restore();
+    if (tops.length) { const n = Math.max(4, Math.min(6, tops.length * 2)); for (let i = 0; i < n; i++) { const u = -32 + i * 64 / (n - 1), t = tops[i % tops.length]; topBit(t, u, -17 + Math.pow(u / 36, 2) * 4 - (i % 2) * 3, 6.6, true); } }
+    // the front half
+    half(0, -4, 48, 33); fs(glow(-16, 4, 60, '#ffd04f'), 3.5, INK);
+    ctx.save(); half(0, -4, 48, 33); ctx.clip(); line(-48, -2, 48, -2, 4, 'rgba(255,244,200,.85)'); ctx.restore();
+    [[-28, 6], [-12, 16], [6, 10], [22, 18], [33, 4], [-2, 24], [-22, 20]].forEach(([u, v]) => ell(u, v, 2.6, 1.7, 'rgba(176,110,24,.5)', 0));
+    gloss(-26, 2, 9, 3.5, 0.6);
     ctx.restore();
   };
 }
