@@ -9,7 +9,7 @@ Read this before you change art, layout or game rules. It records how the game i
 - Food Street holds 5 shops: Pocket Café (bakery), Pizza Place, Taco Town, Pasta Palace and Burger Bar.
 - Each shop has 20 levels (100 in all), plus Free Kitchen and a Chef Challenge.
 - The title has 3 buttons: Play, Free Kitchen and 2 Players (Team Cook or the Kitchen Clash battle).
-- Kids mode is a per-chef switch in the parent area (`PROF.list[i].kids`, read with `isKids()`). A kids chef's title shows only 2 giant buttons (Play = Free Kitchen, and Team Cook). Hints come by themselves after 6 quiet seconds and are read out loud.
+- Kids mode is a per-chef switch in the parent area (`PROF.list[i].kids`, read with `isKids()`). A kids chef's title shows 3 giant buttons: Snack Time (`n_snack.js`, a no-fail feeding game for ages 1-3), Play (= Free Kitchen) and Team Cook. Hints come by themselves after 6 quiet seconds and are read out loud.
   - Levels 1–15 are the main levels (`MAIN_N`).
   - Levels 16–20 are the purple Expert row (`LEVEL_N`), which opens after level 15.
 

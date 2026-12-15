@@ -123,8 +123,18 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - New sticker: Long-distance chef (83 in all)
   - `APP-STORE.md`: what the App Store would take and which rules to check
   - Tested: a full online battle between two windows through a local relay (win, rematch, friend leaving), best of 3, new attacks, monkey test on 5 sizes: 0 errors
+- [x] **v0.26 Snack Time and Biscuit the puppy** (Dec 15, afternoon; Jared asked for more to make it amazing)
+  - Snack Time, for the 1 and 2 year olds: a hungry critter sits at a gingham table with 4 snacks on plates. Tap a snack (or drag it to them) and it flies into their mouth with munching sounds, crumbs and hearts. Nothing can go wrong
+    - Sometimes a thought bubble shows the snack they'd love most; that one gets stars and "Yes! Thank you!"
+    - 6 snacks fill the tummy hearts, then the friend dances, says thank you and walks off, and a new friend comes
+    - The phone's own voice says the names ("Yummy pizza!"), and shows and says what to tap after a quiet moment
+    - It's the first of three giant buttons on a Kids mode chef's title (Snack Time, Play, Team Cook)
+  - Biscuit the café puppy sits on the sidewalk on the title screen. Tap for a trick: wag, spin, jump, roll over, sit up and beg. Wears the season's hat
+  - Stickers: Snack time, Snack buddy (fill up 10 friends), Puppy pal (pet Biscuit 10 times)
+  - The build is now `python3 build.py` then `python3 build_site.py` in `src/` (build_site.py is in the repo now)
+  - Tested: every new screen on iPhone SE, iPhone Pro Max and iPad; 1,800 random taps and drags on 3 sizes: 0 errors
 - [ ] **Next ideas**
-  - Online Clash goes live once the Fly server is deployed (Jared runs `fly deploy --ha=false` in `server/`)
+  - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Needs a two-device test by Jared
   - App Store (see `APP-STORE.md`)
 - [x] **Battle mode mockup** for Jared, due in the morning (Jared's idea, 10:05pm). Done: a design canvas called Kitchen Clash battle mode mockup
   - Invite a friend by code, pick an arena (cooking style), Guitar Hero-style heart battle; last one standing wins
@@ -133,6 +143,6 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Mockup only, not built: wait for Jared's go-ahead
 
 ## Notes for whoever picks this up
-- Source lives in `src/`. Build with `python3 build.py` (in /home/claude/cafe), then `python3 build_site.py`.
+- Source lives in `src/`. Build with `python3 build.py` then `python3 build_site.py`, both run inside `src/`. That writes `index.html`.
 - Bump `CACHE` in `sw.js` on every release so home-screen copies update.
 - Read STYLE-GUIDE.md before changing art or layout.

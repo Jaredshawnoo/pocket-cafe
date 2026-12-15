@@ -1,5 +1,5 @@
 h=open('a_head.html').read()
 i=h.rindex('<script>')
-js='\n'.join(open(f).read() for f in ['b_core.js','c_art.js','c2_art.js','d_game.js','f_shops.js','g_sides.js','h_challenge.js','e_screens.js','j_family.js','k_kids.js','l_battle.js','m_online.js'])
+js='\n'.join(open(f).read() for f in ['b_core.js','c_art.js','c2_art.js','d_game.js','f_shops.js','g_sides.js','h_challenge.js','e_screens.js','n_snack.js','j_family.js','k_kids.js','l_battle.js','m_online.js'])
 out=h[:i]+"<script>\n'use strict';\n"+js+"</script>\n</body>\n</html>\n"
 open('pocket-cafe.html','w').write(out); print(len(out))

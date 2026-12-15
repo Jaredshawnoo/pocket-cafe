@@ -72,7 +72,7 @@ let kidsHintT = 0;
 
 /* ---------- title screen: kids get two giant buttons, grown-ups get a third for 2 players ---------- */
 function titleButtons() {
-  if (isKids()) return [{ id: 'free', x: 350, w: 300, h: 112 }, { id: 'team', x: 670, w: 280, h: 112 }];
+  if (isKids()) return [{ id: 'snack', x: 212, w: 268, h: 112 }, { id: 'free', x: 500, w: 268, h: 112 }, { id: 'team', x: 788, w: 268, h: 112 }];
   return [{ id: 'play', x: 252, w: 226, h: 100 }, { id: 'free', x: 500, w: 240, h: 100 }, { id: 'duo', x: 750, w: 236, h: 100 }];
 }
 function drawTitleButtons() {
@@ -80,7 +80,8 @@ function drawTitleButtons() {
   for (const b of titleButtons()) {
     const sp = bS(b.id), k = sp.v * (b.id === titleButtons()[0].id && !S().reduceMotion ? 1 + Math.sin(T * 3) * 0.03 : 1);
     ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k);
-    if (b.id === 'play') { button(0, 0, b.w, b.h, '#4fcf7a'); playIcon(-56, -4, 38); txt('Play', 26, -4, 44, '#ffffff', 'center', 700, true, '#1f7a3e'); }
+    if (b.id === 'snack') drawSnackButton(b);
+    else if (b.id === 'play') { button(0, 0, b.w, b.h, '#4fcf7a'); playIcon(-56, -4, 38); txt('Play', 26, -4, 44, '#ffffff', 'center', 700, true, '#1f7a3e'); }
     else if (b.id === 'free') {
       button(0, 0, b.w, b.h, kids ? '#4fcf7a' : '#ff8fb3'); const oc = kids ? '#1f7a3e' : '#9a3a5a';
       drawCupcake({ frost: 'straw', tf: ['vanilla', 'straw', 'choc'], spr: true, state: 'baked' }, -b.w / 2 + 50, 12, kids ? 0.46 : 0.38);
@@ -100,7 +101,7 @@ function drawTitleButtons() {
 function titleTap(p) {
   for (const b of titleButtons()) if (inBox(p.s, b.x, 556, b.w + 8, b.h + 12)) {
     pressBtn(b.id);
-    later(0.15, () => { if (b.id === 'play') { townFree = false; go('town'); } else if (b.id === 'free') { townFree = true; go('town'); } else if (b.id === 'team') { duoPick = 'team'; go('duo'); } else { duoPick = null; go('duo'); } });
+    later(0.15, () => { if (b.id === 'snack') go('snack'); else if (b.id === 'play') { townFree = false; go('town'); } else if (b.id === 'free') { townFree = true; go('town'); } else if (b.id === 'team') { duoPick = 'team'; go('duo'); } else { duoPick = null; go('duo'); } });
     return true;
   }
   // tap a critter strolling by: it hops and giggles
