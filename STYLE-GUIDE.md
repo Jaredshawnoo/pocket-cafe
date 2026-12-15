@@ -112,7 +112,10 @@ Read this before you change art, layout or game rules. It records how the game i
 | `h_challenge.js` | Chef Challenge, chef ranks, sticker pages 2–3, `musicShop()` |
 | `j_family.js` | family chefs (profiles): `PROF`, `switchChef`, the "Who's cooking?" screen, Chef records, Menu book, What's new card |
 | `k_kids.js` | Kids mode, spoken hints (`Voice`, `hintWords`), title buttons, seasonal looks and stickers, 3-star fireworks |
-| `l_battle.js` | 2 Players menu (`screens.duo`), Team Cook (`startTeam`), Kitchen Clash battle (`screens.battle`, `BATTLE`); built last |
+| `l_battle.js` | 2 Players menu (`screens.duo`, `duoModes()`), Team Cook (`startTeam`), Kitchen Clash battle (`screens.battle`, `BATTLE`), arena rules (`applyArena`), attacks and power-ups, best of 3 |
+| `m_online.js` | Online Clash: lobby (`screens.online`), the relay link (`ONLINE`, `onlineConnect`), the online battle as wrappers around `screens.play` when `P.online`; built last |
+
+The relay server lives in `server/` (Node + `ws`, deployed to Fly.io as one machine). It only pairs two devices by a 4-food code and passes messages; it stores and logs nothing and only accepts the game's own site as origin.
 | `e_screens.js` | screens: title, Food Street (`town`), map, play, results, shop, sticker book; HUD; intro cards |
 
 Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.py` adds the home-screen bits for GitHub Pages (`index.html`).
@@ -138,6 +141,7 @@ Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.p
   - Burger Bar is the worked example: mode 'fill' on the grill, patties in `PATTY`, strawberry drink (`fruit.key 's'`).
 - **Level curve:** `NCUST`, `patienceOf`, `gapOf` and `itemsOf` in `d_game.js` are shared by every shop.
 - **New season:** add it to `SEASONS` and the date rule in `season()` (`b_core.js`), then give it a case in `seasonAccOf()`, `seasonAcc()`, `drawSeasonFx()`, `seasonThing()` and `drawSeasonFront()`, a sticker, and an option in the parent area's `optHoliday`.
+- **Online Clash:** the host (who made the code) is the referee: it decides sudden death and the winner and sends `end`. Every message received is checked against a whitelist (`onlineMsg`) before use. For local testing, run the relay with `ALLOWED_ORIGINS=null` and set `localStorage['pocketcafe.devserver']` to its `ws://` address (`test3/online2.py` plays a whole online battle between two windows).
 - **Battle:** each half is a full `P` (a Chef Challenge with `P.battle` set) with its own canvas, particles, timers and background cache. `swapIn(h)` / `swapOut(h)` (or `inHalf(h, fn)`) switch every global the kitchen code uses, so the normal kitchen code runs unchanged inside each half. Battles always use Normal (`D()` checks `BATTLE.on`). Arena twists live in `newHalf()`; attacks in `ATTACKS`/`startAttack()`; power-ups in `POWERS`/`takePower()`.
 - **Difficulty:** tune only through `DIFFS` in `b_core.js`. Relaxed ignores timers. Easy, Normal and Hard scale patience, customer gap, order size, extra customers, burn time, topping odds and coins (goals scale with coins).
 

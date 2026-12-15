@@ -113,11 +113,19 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
     - Bot battle (fast vs slow, real taps): the fast player won on hearts at 2:44
     - Battle monkey on 3 iPad sizes, all 5 arenas, through sudden death: 0 errors
     - Monkey test on 5 screen sizes with the new screens mixed in: 0 errors
+- [x] **v0.25 Online Clash, battle extras, seasonal music, polish** (Dec 15, late morning)
+  - Online Clash (Jared asked for it; the one exception to "offline"): a parent switches it on in the parent area. One player makes a code of 4 food pictures, a friend types it in on their own phone or iPad, and both play a full-screen kitchen with a bar showing both players' hearts, the clock and Rush. Never shown to Kids mode chefs; no names, chat or accounts
+  - Relay server in `server/` for Fly.io (one machine in Toronto, sleeps when idle). Pairs devices and passes game numbers; stores and logs nothing; only the game's own site may connect
+  - Kitchen Clash: best of 3 (2-minute rounds), two new Rush surprises (Bubble trouble: tap to pop; Lights out: a torch follows your finger), two new power-ups (Golden spatula fills Rush; Turbo oven)
+  - Seasonal music: spooky ghost notes and a clock tick for Halloween, music-box notes for Valentine's, birdsong in spring, steel-drum and shaker in summer
+  - Polish: the screen wipe now glides with a little cupcake in the middle; customers bounce more when they arrive
+  - Fixed: the battle clock showed a minute less than it should (1:00 with 2:00 left)
+  - New sticker: Long-distance chef (83 in all)
+  - `APP-STORE.md`: what the App Store would take and which rules to check
+  - Tested: a full online battle between two windows through a local relay (win, rematch, friend leaving), best of 3, new attacks, monkey test on 5 sizes: 0 errors
 - [ ] **Next ideas**
-  - Online battles by invite code (needs a server, plus a COPPA and Apple Kids Category check first)
-  - Seasonal music
-  - Animation polish
-  - Screen-by-screen styling pass
+  - Online Clash goes live once the Fly server is deployed (Jared runs `fly deploy --ha=false` in `server/`)
+  - App Store (see `APP-STORE.md`)
 - [x] **Battle mode mockup** for Jared, due in the morning (Jared's idea, 10:05pm). Done: a design canvas called Kitchen Clash battle mode mockup
   - Invite a friend by code, pick an arena (cooking style), Guitar Hero-style heart battle; last one standing wins
   - Extras: combos send "rush attacks" to the other player, power-ups, sudden death

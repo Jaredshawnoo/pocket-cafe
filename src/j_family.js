@@ -124,17 +124,17 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.24', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.25', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
-  ['Kitchen Clash', 'Battle a friend on one iPad', (x, y) => { trophyIcon(x, y, 0.85); }],
-  ['Team Cook', 'Two cooks, one kitchen', (x, y) => { drawCritter({ kind: 'bunny', col: '#fff3f6', acc: 'none', mood: 'happy', blink: 0 }, x - 11, y + 4, 15); drawCritter({ kind: 'bear', col: '#c98a5a', acc: 'none', mood: 'happy', blink: 0, arr: 2 }, x + 12, y + 6, 15); }],
-  ['Kids mode', 'Giant buttons for little ones', (x, y) => { drawCupcake({ frost: 'straw', spr: true, state: 'baked' }, x, y + 16, 0.36); }],
-  ['Spoken hints', 'The hint reads itself out', (x, y) => { ctx.save(); ctx.translate(x - 6, y); rr(-14, -9, 12, 18, 3); fs('#ffffff', 3); ctx.beginPath(); ctx.moveTo(-2, -9); ctx.lineTo(10, -18); ctx.lineTo(10, 18); ctx.lineTo(-2, 9); ctx.closePath(); fs('#ffffff', 3); [16, 24].forEach(r => { ctx.beginPath(); ctx.arc(8, 0, r, -0.6, 0.6); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }); ctx.restore(); }],
-  ['Seasonal looks', 'Halloween, hearts, spring, summer', (x, y) => seasonThing('halloween', x, y + 22, 0.62)],
-  ['6 new stickers', 'Battles, teams, seasons', (x, y) => { starPath(x, y, 22, 5, 0.5); fs(glow(x, y, 22, '#ffd23d'), 3, '#9a6a0a'); }]
+  ['Online Clash', 'Parents can switch it on', (x, y) => { [-1, 1].forEach(sg => { rr(x + sg * 13 - 8, y - 16, 16, 30, 4); fs('#2f2a3a', 2.5, '#5a4a5a'); }); heartIcon(x, y + 18, 7, true); }],
+  ['Best of 3', 'In Kitchen Clash', (x, y) => { [-1, 0, 1].forEach(i => { starPath(x + i * 16, y + (i ? 4 : -4), 9, 5, 0.5); fs(i < 1 ? '#ffd23d' : '#f3e3d8', 2, '#9a6a0a'); }); }],
+  ['New surprises', 'Bubbles and lights out', (x, y) => { circ(x - 6, y + 2, 14, 'rgba(214,236,255,.9)', 2.5, '#78aae6'); circ(x + 10, y - 8, 9, 'rgba(214,236,255,.9)', 2.5, '#78aae6'); }],
+  ['New power-ups', 'Golden spatula, turbo oven', (x, y) => { ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.moveTo(6, -20); ctx.lineTo(-10, 4); ctx.lineTo(0, 4); ctx.lineTo(-5, 20); ctx.lineTo(10, -4); ctx.lineTo(0, -4); ctx.closePath(); fs('#ffd23d', 2.5, '#9a5a0a'); ctx.restore(); }],
+  ['Seasonal music', 'Spooky, sweet, birdsong, beach', (x, y) => { ctx.save(); ctx.translate(x - 4, y); circ(-6, 12, 6, INK, 0); circ(10, 8, 6, INK, 0); line(0, 12, 0, -14, 3, INK); line(16, 8, 16, -18, 3, INK); line(0, -14, 16, -18, 4, INK); ctx.restore(); }],
+  ['Smoother', 'Bouncier critters, softer wipes', (x, y) => drawCupcake({ frost: 'choc', spr: true, cherry: true, state: 'baked' }, x, y + 16, 0.34)]
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = easeOutBack(Math.min(1, wnT * 3));

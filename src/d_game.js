@@ -123,7 +123,7 @@ function updateCustomers(dt) {
     c.sq.update(dt); c.t += dt;
     c.blinkT -= dt; if (c.blinkT < 0) { c.blink = 1; if (c.blinkT < -0.12) { c.blink = 0; c.blinkT = rnd(2, 5); } }
     if (c.hop < 1) c.hop = Math.min(1, c.hop + dt * 3);
-    if (c.state === 'enter') { const k = Math.min(1, c.t / 0.9); c.x = lerp(c.sx, L.spots[i].x, easeOut(k)); if (k >= 1) { c.state = 'wait'; c.t = 0; c.sq.kick(3); } }
+    if (c.state === 'enter') { const k = Math.min(1, c.t / 0.9); c.x = lerp(c.sx, L.spots[i].x, easeOut(k)); if (k >= 1) { c.state = 'wait'; c.t = 0; c.sq.kick(5); } }
     else if (c.state === 'wait') {
       if (!relaxed()) { c.pat -= dt; if (c.pat <= 0) { c.state = 'leave'; c.t = 0; c.mood = 'sad'; P.lost++; P.combo = 0; sfx.aww(); } }
       const f = c.pat / c.patMax;

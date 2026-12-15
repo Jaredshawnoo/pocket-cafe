@@ -9,16 +9,18 @@ A cozy cooking game for our family. Runs in the browser on iPhone, iPad and Andr
 ## What you can play
 - 5 shops on Food Street, 100 levels, 4 difficulties (Relaxed to Hard), Free Kitchen and a Chef Challenge in each shop
 - Up to 4 chefs per device, each with their own save. Kids mode (parent area) makes it simple for little ones and reads hints out loud
-- 2 Players: Team Cook (cook together) and Kitchen Clash (a split-screen battle on one iPad)
+- 2 Players: Team Cook (cook together), Kitchen Clash (a split-screen battle on one iPad) and Online Clash (two devices, switched on by a parent)
 - Seasonal looks for Christmas, Halloween, Valentine's, spring and summer
 
 ## What's in here
 - `index.html` — the whole game in one file
 - `sw.js`, `manifest.webmanifest`, `icon-*.png` — home-screen icon and offline play
 - `src/` — the game's source parts; `src/build.py` joins them into the game file
+- `server/` — the tiny relay for Online Clash (Fly.io); it stores nothing
 
 ## Kid-safe
 No ads, no accounts, no tracking, no in-app purchases, no outside links. Saves stay on the device.
+The game works offline. The only thing that uses the internet is Online Clash, which is off until a parent switches it on.
 The parent area is behind a grown-up gate.
 
 The Fredoka font is used under the SIL Open Font License (see `FONT-LICENSE.txt`).

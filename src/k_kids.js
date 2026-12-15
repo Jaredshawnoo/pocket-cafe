@@ -111,12 +111,13 @@ function titleTap(p) {
 
 /* ---------- parent area: Kids mode, spoken hints, seasonal looks ---------- */
 { const kidsBox = document.getElementById('optKids'), voiceSel = document.getElementById('optVoice'), hol = document.getElementById('optHoliday');
-  const fill = () => { kidsBox.checked = isKids(); voiceSel.value = S().voice || 'kids'; if (S().holiday === 'on') hol.value = 'xmas'; document.getElementById('kidsWho').textContent = 'chef ' + (PROF.cur + 1); };
+  const onBox = document.getElementById('optOnline');
+  const fill = () => { onBox.checked = !!S().online; kidsBox.checked = isKids(); voiceSel.value = S().voice || 'kids'; if (S().holiday === 'on') hol.value = 'xmas'; document.getElementById('kidsWho').textContent = 'chef ' + (PROF.cur + 1); };
   const mo = new MutationObserver(() => { if (!parentEl.classList.contains('hidden')) fill(); });
   mo.observe(parentEl, { attributes: true, attributeFilter: ['class'] });
   document.getElementById('doneBtn').addEventListener('click', () => {
     const pr = PROF.list[PROF.cur], was = !!pr.kids; pr.kids = kidsBox.checked; saveProfiles();
-    S().voice = voiceSel.value; persist(); spriteCache.clear(); bgCache.clear();
+    S().voice = voiceSel.value; S().online = onBox.checked; persist(); spriteCache.clear(); bgCache.clear();
     if (pr.kids !== was && screenName !== 'title') go('title');
   });
 }

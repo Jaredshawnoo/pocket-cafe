@@ -134,6 +134,12 @@ const Snd = (() => {
     if (st.clap && i % 4 === 2) noise(0.08, { f: 1800, q: 0.7, vol: 0.07, at: t, bus: 'music' });
     if (st.maraca && i % 2 === 1) noise(0.06, { f: 5200, q: 1.5, vol: 0.05, at: t, bus: 'music' });
     if (xmas() && mood !== 'rush' && i % 2 === 1) noise(0.05, { f: 7500, q: 1.2, vol: 0.035, at: t, bus: 'music' });
+    // the other seasons each add their own touch to the music (not during a rush)
+    const ssn = mood !== 'rush' ? season() : null;
+    if (ssn === 'halloween') { if (i % 16 === 8) tone(pn(mel), beat * 3.6, { type: 'sine', vol: 0.05, vib: 4.5, vibAmt: 12, attack: 0.5, at: t, bus: 'music' }); if (i % 2 === 1) noise(0.03, { f: 2600, q: 9, vol: 0.028, at: t, bus: 'music' }); }
+    if (ssn === 'valentine' && i % 4 === 3) tone(pn(mel + 10), beat * 1.6, { type: 'sine', vol: 0.03, attack: 0.003, at: t, bus: 'music' });
+    if (ssn === 'spring' && i % 8 === 5 && Math.random() < 0.6) { tone(2300, 0.07, { type: 'sine', slide: 3100, vol: 0.025, at: t, bus: 'music' }); tone(2500, 0.07, { type: 'sine', slide: 3300, vol: 0.022, at: t + 0.11, bus: 'music' }); }
+    if (ssn === 'summer') { if (i % 2 === 0 && Math.random() < 0.7) tone(pn(mel + 10), beat * 0.45, { type: 'sine', vol: 0.025, attack: 0.002, at: t + beat * 0.5, bus: 'music' }); if (i % 4 === 1 || i % 4 === 3) noise(0.05, { f: 4800, q: 1.4, vol: 0.035, at: t, bus: 'music' }); }
     if (mood === 'rush' && i % 2 === 0) noise(0.04, { f: 6000, q: 0.8, vol: 0.05, at: t, bus: 'music' });
     if (mood === 'rush' && i % 4 === 0) tone(110, 0.15, { slide: 50, vol: 0.25, at: t, bus: 'music' });
   }

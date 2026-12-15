@@ -19,8 +19,11 @@ function drawTrans() {
   if (!trans) return; const dur = S().reduceMotion ? 0.4 : 0.7, p = clamp(trans.t / dur, 0, 1);
   ctx.fillStyle = '#ffe3d3';
   if (S().reduceMotion) { ctx.globalAlpha = 1 - Math.abs(1 - p * 2); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; return; }
-  const maxR = Math.hypot(W, H), r = p < 0.5 ? maxR * (1 - easeOut(p * 2)) : maxR * easeOut((p - 0.5) * 2);
+  const io = x => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; // ease in and out, so the wipe glides
+  const maxR = Math.hypot(W, H), r = p < 0.5 ? maxR * (1 - io(p * 2)) : maxR * io((p - 0.5) * 2);
   ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(trans.cx, trans.cy, Math.max(0, r), 0, TAU, true); ctx.fill('evenodd');
+  // a little cupcake pops in the middle while the screen is covered
+  const c = 1 - Math.abs(p - 0.5) * 5; if (c > 0) { ctx.save(); ctx.translate(W / 2, H / 2); const k = Math.min(W, H) / 625 * easeOutBack(Math.min(1, c * 1.4)); ctx.scale(k, k); drawCupcake({ frost: 'straw', spr: true, cherry: true, state: 'baked' }, 0, 40, 0.5); ctx.restore(); }
 }
 const btnS = {}; const bS = id => btnS[id] || (btnS[id] = new Spring(1));
 function pressBtn(id) { bS(id).kick(-5); sfx.pop(1.1); buzz(); }
@@ -671,6 +674,8 @@ function hudButtons() {
   if (screenName === 'map') return [{ id: 'street', x: Lx, y: Ty, w: B, h: B, tap: () => go('town') }, { id: 'book', x: Rx - B - 12, y: Ty, w: B, h: B, tap: () => go('book') }, { id: 'shop', x: Rx, y: Ty, w: B, h: B, tap: () => go('shop') }];
   if (screenName === 'book') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(backTo) }];
   if (screenName === 'shop') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(backTo) }];
+  if (screenName === 'online') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { if (ONLINE.st === 'join') { ONLINE.st = 'menu'; ONLINE.err = ''; } else { onlineClose(); ONLINE.st = 'menu'; go('duo'); } } }];
+  if (screenName === 'play' && P && P.online) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: onlineQuit }];
   if (screenName === 'duo') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { if (duoPick && !isKids()) duoPick = null; else go('title'); } }];
   if (screenName === 'play' && P && (P.free || P.team)) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
   if (screenName === 'play' && P && !P.intro && !P.result && !P.paused) return [{ id: 'pause', x: Lx, y: Ty, w: B, h: B, tap: () => { P.paused = true; } }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
