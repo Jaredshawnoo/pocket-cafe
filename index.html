@@ -12567,6 +12567,60 @@ STICKERS.push({ id: 'birthday', name: 'Birthday party', how: "Cook for a friend 
   rr(-r * 0.42, -r * 0.02, r * 0.84, r * 0.14, r * 0.07); fs('#ff9ab5', 0);
   for (const x of [-0.2, 0, 0.2]) { rr(r * x - r * 0.03, -r * 0.3, r * 0.06, r * 0.28, 2); fs(['#7fd6c2', '#ffd23d', '#c3a2f2'][Math.round(x * 5 + 1)], 2, INK); ctx.beginPath(); ctx.ellipse(r * x, -r * 0.38, r * 0.045, r * 0.08, 0, 0, TAU); fs('#ffb02e', 0); } } });
 
+// Cravings: in the Free Kitchen some critters think of one thing they'd love (a thought bubble with
+// its picture). Putting it in their treat earns a "Just what I wanted!"; anything else is still a happy treat.
+function craveOf() {
+  const g = P.g;
+  if (!g) return pick(['straw', 'choc', 'vanilla', 'spr', 'cherry']);
+  return g.tops.length ? pick(g.tops).id : null;
+}
+function craveHit(c, it) {
+  if (!c.crave || !it) return false;
+  if (!P.g) return it.t === 'cup' && (c.crave === 'spr' ? !!it.spr : c.crave === 'cherry' ? !!it.cherry : cupFlavours(it).includes(c.crave));
+  return it.t === 'main' && Array.isArray(it.tops) && it.tops.includes(c.crave);
+}
+function drawCrave(id, x, y) {
+  const g = P.g;
+  if (!g) { if (id === 'spr') blit(sprinkleJarSprite(), x, y, 110, 120, 0.36); else if (id === 'cherry') blit(cherryBowlSprite(), x, y + 2, 120, 100, 0.4); else blit(dispenserSprite(id), x, y, 120, 130, 0.36); return; }
+  if (g.district) { const art = (g.menu.find(m => m.id === id) || {}).art; if (art != null) marketFit(art, x, y + 17, 40, 32); return; }
+  const j = g.tops.findIndex(t => t.id === id); if (j >= 0) blit(topBinSprite(g, j), x, y, 110, 110, 0.36);
+}
+{
+  const spawn = spawnFreeCritter;
+  spawnFreeCritter = function (slot) {
+    spawn.apply(this, arguments);
+    const c = P.slots[slot];
+    if (c && !c.friend && !c.sleepy && !P.online && Math.random() < 0.35) c.crave = craveOf();
+  };
+  const fed = onFed;
+  onFed = function (c, it) {
+    const hit = c && craveHit(c, it);
+    if (c) c.crave = null;
+    fed.apply(this, arguments);
+    if (!hit) return;
+    later(0.5, () => { popup(c.x, c.y - 150, pick(['Just what I wanted!', 'My favourite!', 'Yes, please!']), '#ff6f93', 26); sfx.combo(2);
+      burst(c.x, c.y - 70, 12, { shape: 'heart', colors: ['#ff5a7a', '#ffd23d'], speed: 240, g: -40, size: 13, life: 0.9 }); });
+    save.stats.crave = (save.stats.crave || 0) + 1; if (save.stats.crave >= 10) award('crave_10');
+  };
+  const draw = screens.play.draw;
+  screens.play.draw = function () {
+    draw.apply(this, arguments);
+    if (!P || !P.free || P.result || P.paused) return;
+    for (const c of P.slots) {
+      if (!c || !c.crave || c.state !== 'wait') continue;
+      const bob = S().reduceMotion ? 0 : Math.sin(T * 2.4 + c.arr) * 3, x = c.x + 66, y = c.y - 96 + bob;
+      circ(c.x + 40, c.y - 54 + bob * 0.5, 5, '#ffffff', 2.5, '#d8b8a8'); circ(c.x + 50, c.y - 68 + bob * 0.7, 8, '#ffffff', 2.5, '#d8b8a8');
+      circ(x, y, 30, '#ffffff', 3, '#d8b8a8');
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, 27, 0, TAU); ctx.clip(); drawCrave(c.crave, x, y); ctx.restore();
+    }
+  };
+}
+STICKERS.push({ id: 'crave_10', name: 'Mind reader', how: 'Give 10 critters the thing they were thinking of', bg: '#fff1c8', draw: r => {
+  drawCritter({ kind: 'cat', col: '#ffb36b', acc: 'none', mood: 'happy', blink: 0 }, -r * 0.16, r * 0.2, r * 0.32);
+  circ(r * 0.2, -r * 0.18, r * 0.05, '#ffffff', 2, '#d8b8a8'); circ(r * 0.3, -r * 0.3, r * 0.08, '#ffffff', 2, '#d8b8a8');
+  circ(r * 0.46, -r * 0.48, r * 0.2, '#ffffff', 2.5, '#d8b8a8'); circ(r * 0.46, -r * 0.5, r * 0.08, '#ff4a5a', 2, '#9a1a2a');
+  ctx.beginPath(); ctx.moveTo(r * 0.46, -r * 0.58); ctx.quadraticCurveTo(r * 0.5, -r * 0.66, r * 0.56, -r * 0.66); ctx.lineWidth = 2; ctx.strokeStyle = '#5a8a3a'; ctx.stroke(); } });
+
 // Album slideshow: the play button shows every photo big, one after another, oldest first,
 // with its name (read aloud in Kids mode) and a giggle from the critter who tasted it.
 // Nothing to do but watch; a tap anywhere stops it.

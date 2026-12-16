@@ -279,6 +279,13 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   await pg.evaluate(() => onFed(P.slots[1], { t: 'cookie' }, false)); await pg.waitForTimeout(1400);
   if (v.join() !== 'true,partyhat' || !(await pg.evaluate(() => !!save.stickers.birthday))) fail(`the birthday friend should visit in a party hat and get a song: ${v}`);
 }
+// Cravings: a thought bubble names one topping; a treat with it counts toward the Mind reader sticker.
+{
+  const r = await pg.evaluate(() => { const c = P.slots[0], g = P.g; c.crave = g.tops[0].id; const before = save.stats.crave || 0;
+    onFed(c, { t: 'main', choice: g.choices[0].id, tops: [g.tops[1].id] }, false); const miss = (save.stats.crave || 0) - before;
+    c.crave = g.tops[0].id; onFed(c, { t: 'main', choice: g.choices[0].id, tops: [g.tops[0].id] }, false); return [miss, (save.stats.crave || 0) - before, c.crave]; });
+  if (r.join() !== '0,1,') fail(`a craving should only count when the treat has it: ${r}`);
+}
 // A save with big albums gets the short packed backup code, and it restores exactly.
 {
   const r = await pg.evaluate(() => { for (const s of ALBUM_SHOPS().slice(0, 6)) for (const m of albumMysteries(s).slice()) albumSnap(s, m);
