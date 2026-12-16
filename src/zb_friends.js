@@ -1,6 +1,6 @@
 // Critter friends: a page for every kind of critter, from the album's notes of who tasted each dish first.
 // Met critters show how many dishes they tried first and those photos; the rest wait as shadows.
-const friendName = k => k[0].toUpperCase() + k.slice(1);
+const friendName = k => critterName(k);
 let friendsMemo = null, friendBig = -1, friendHop = -9, friendReturn = -1;
 function friendsData() {
   const out = {};
@@ -66,7 +66,7 @@ function friendsCover(x, y) {
 {
   // Make room for the friends book and draw it after the covers.
   const drawShelf = screens.albums.draw, downShelf = screens.albums.down, enterShelf = screens.albums.enter;
-  screens.albums.enter = function () { friendsMemo = null; return enterShelf.apply(this, arguments); };
+  screens.albums.enter = function () { friendsMemo = null; later(0.4, () => { if (screenName === 'albums') Voice.say('Dish albums! Tap a book.'); }); return enterShelf.apply(this, arguments); };
   screens.albums.draw = function () {
     drawShelf.apply(this, arguments);
     const p = shelfSpot(ALBUM_SHOPS().length); friendsCover(p.x, p.y);
@@ -83,7 +83,7 @@ function friendsCover(x, y) {
 }
 
 screens.friends = {
-  enter() { Snd.setMood('menu'); dropStills(); friendsMemo = friendsData(); friendBig = friendReturn; friendReturn = -1; },
+  enter() { Snd.setMood('menu'); dropStills(); friendsMemo = friendsData(); friendBig = friendReturn; friendReturn = -1; if (friendBig < 0) later(0.4, () => Voice.say('Critter friends! Tap a friend to say hi.')); },
   update() {},
   draw() {
     drawMapBg(false);

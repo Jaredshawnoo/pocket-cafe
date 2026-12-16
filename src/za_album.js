@@ -657,7 +657,7 @@ screens.album = {
         // Kids mode reads the card out, for chefs who can't read yet.
         const ph = list[n], m = ph ? null : albumMysteries(albumShop)[n - list.length];
         const who = ph && albumWho(albumShop, ph), dish = ph && albumTitle(albumShop, ph).join(' ');
-        Voice.say(ph ? (who ? who.kind[0].toUpperCase() + who.kind.slice(1) + ' loved the ' + dish + '!' : dish) : 'Mystery dish! Can you cook ' + sayList(albumNames(albumShop, m)) + '?');
+        Voice.say(ph ? (who ? critterName(who.kind) + ' loved the ' + dish + '!' : dish) : 'Mystery dish! Can you cook ' + sayList(albumNames(albumShop, m)) + '?');
         return true;
       }
     }
