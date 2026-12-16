@@ -238,7 +238,7 @@ function drawDistrictCooker(L){
       drawPortion(o,sp.x,sp.y,sp.k,1);
     }
     if(!g.cold && o.st==='bake')cookingDetails({...sp,y:sp.y-25*s},false,o.t+i*.2);
-    const clearance=[61,78,60,86,66,78,66,49][g.index];
+    const clearance=[61,78,60,86,66,78,75,49][g.index];
     drawCookTimer(o,sp.x,sp.y-17-(clearance-17)*s);
   });
 }

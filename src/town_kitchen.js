@@ -124,17 +124,25 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false){
     }
   }else if(shop===6){
     marketPic(56,0,-4,188,144);
-    // Each pinch seals one wrapper. The open ones still show the chosen filling.
-    [[0,-38],[-36,-9],[36,-9]].forEach(([u,v],j)=>{
-      ell(u,v+5,35,12,'#723e2944',0);
-      if(j<folds){
-        marketPic(57,u,v-8,76,45);
-        if(onPlate)rest.slice(1).forEach((n,l)=>item(n,u+(l-(rest.length-2)/2)*Math.min(18,60/(rest.length-1)),v-17,19,13));
-        return;
+    // Stagger six dumplings in three pairs. The three existing pinches
+    // close the left, centre and right pairs, without changing the recipe.
+    for(const [x,y,angle,pair] of dumplingSeats){
+      const sealed=pair<folds;
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+      ell(0,4,30,11,'#70341355',0);
+      if(sealed){
+        marketPic(57,0,-9,70,47);
+        // Leave the back pleats visible on small order tickets.
+        if(onPlate && y>-31)rest.slice(1).forEach((n,l)=>{
+          const gap=Math.min(16,50/(rest.length-1));
+          item(n,(l-(rest.length-2)/2)*gap,-12,16,12);
+        });
+      }else{
+        marketPic(58,0,-2,63,37);
+        rest.forEach((n,l)=>item(n,(l-(rest.length-1)/2)*Math.min(11,50/rest.length),-8+(l%2)*5,21,18));
       }
-      marketPic(58,u,v,71,38);
-      rest.forEach((n,l)=>item(n,u+(l-(rest.length-1)/2)*Math.min(12,56/rest.length),v-5+(l%2)*5,23,19));
-    });
+      ctx.restore();
+    }
     // Cover the bottom of the wrappers with the near edge of the steamer.
     ctx.save();ctx.beginPath();ctx.moveTo(-85,-23);
     ctx.bezierCurveTo(-80,32,80,32,85,-23);
@@ -155,6 +163,12 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false){
   }
   ctx.restore();
 }
+// Centre of each wrapper, tilt and pinch group, from back to front.
+const dumplingSeats=[
+  [-30,-51,-.14,0],[30,-51,.14,2],
+  [-49,-21,.23,0],[49,-21,-.23,2],[0,-32,.04,1],
+  [0,-5,-.05,1]
+];
 const dishPieces=[[0,48],[49],[50,51],[52],[53,54],[55,60,61,62,35],[56,57,58],[71]];
 
 // The painted foot of every supply is 37 units below its local origin.

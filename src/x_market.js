@@ -113,14 +113,14 @@ function simpleDish(shop,order,x,y,k=1,folds=3,grilling=false){
     }
     ell(0,0,87,46,'#ffce81',4,base);
     ell(0,0,77,37,'#b87545',3,base);
-    for(const [u,v] of [[0,-14],[-36,17],[36,17]]){
-      ctx.save();ctx.translate(u,v);
+    for(const [u,v,angle,pair] of dumplingSeats){
+      ctx.save();ctx.translate(u*.92,v+23);ctx.rotate(angle);ctx.scale(.86,.86);
       ell(0,3,35,17,'#ffe8af',2,base);
-      if(folds<3)order.slice(1).forEach((n,j)=>townIngredient(6,n,(j-order.length/2+1)*12,0,0.47));
-      if(folds){
+      if(pair>=folds)order.slice(1).forEach((n,j)=>townIngredient(6,n,(j-order.length/2)*11,0,0.44));
+      else{
         ctx.beginPath();ctx.moveTo(-35,5);ctx.quadraticCurveTo(-5,-42,35,5);
         ctx.bezierCurveTo(29,24,-29,24,-35,5);fs(vgrad(-16,18,'#fffce2','#f8cc87'),2,base);
-        for(let j=0;j<folds;j++){
+        for(let j=0;j<3;j++){
           const a=(j-1)*14;
           ctx.beginPath();ctx.moveTo(a-6,-11+Math.abs(a)*0.3);ctx.quadraticCurveTo(a-9,-24,a+5,-13+Math.abs(a)*0.34);ctx.lineTo(a+3,3);fs('#ffe6ac',2,'#dc9a52');
         }

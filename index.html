@@ -968,11 +968,12 @@ function drawPantryShelf(x, shop, left, stall) {
   const sign = left ? 30 : -30;
   rr(sign - 37, -62, 74, 62, 8); fs('#d5945b', 3, edge);
   rr(sign - 32, -57, 64, 52, 5); fs('#fff5da', 2, edge);
-  if(stall!=null)stallDish(stall,stalls[stall].sample,sign,-30,0.31);
+  if(stall!=null)stallDish(stall,stalls[stall].sample,sign,-30,stall===6 ? .29 : .31);
   else if (shop) {
     const choice = shop.choices[left ? 0 : 2].id;
     shop.draw({ k: 'g', cooked: true, choice, tops: shop.tops.slice(left ? 0 : 2, left ? 2 : 4).map(t => t.id) },
-      sign, id === 'pizza' ? -30 : id === 'burger' ? -11 : -16, id === 'burger' ? 0.42 : 0.52);
+      sign, id === 'pizza' ? -30 : id === 'burger' || shop.index===6 ? -11 : -16,
+      id === 'burger' ? 0.42 : shop.index===6 ? 0.48 : 0.52);
   } else drawCupcake({ state: 'baked', frost: 'straw', cherry: true, spr: true }, sign, -22, 0.32);
   ctx.translate(-sign * 1.4, 0);
   if (id === 'burger') {
@@ -9206,14 +9207,14 @@ function simpleDish(shop,order,x,y,k=1,folds=3,grilling=false){
     }
     ell(0,0,87,46,'#ffce81',4,base);
     ell(0,0,77,37,'#b87545',3,base);
-    for(const [u,v] of [[0,-14],[-36,17],[36,17]]){
-      ctx.save();ctx.translate(u,v);
+    for(const [u,v,angle,pair] of dumplingSeats){
+      ctx.save();ctx.translate(u*.92,v+23);ctx.rotate(angle);ctx.scale(.86,.86);
       ell(0,3,35,17,'#ffe8af',2,base);
-      if(folds<3)order.slice(1).forEach((n,j)=>townIngredient(6,n,(j-order.length/2+1)*12,0,0.47));
-      if(folds){
+      if(pair>=folds)order.slice(1).forEach((n,j)=>townIngredient(6,n,(j-order.length/2)*11,0,0.44));
+      else{
         ctx.beginPath();ctx.moveTo(-35,5);ctx.quadraticCurveTo(-5,-42,35,5);
         ctx.bezierCurveTo(29,24,-29,24,-35,5);fs(vgrad(-16,18,'#fffce2','#f8cc87'),2,base);
-        for(let j=0;j<folds;j++){
+        for(let j=0;j<3;j++){
           const a=(j-1)*14;
           ctx.beginPath();ctx.moveTo(a-6,-11+Math.abs(a)*0.3);ctx.quadraticCurveTo(a-9,-24,a+5,-13+Math.abs(a)*0.34);ctx.lineTo(a+3,3);fs('#ffe6ac',2,'#dc9a52');
         }
@@ -9649,17 +9650,25 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false){
     }
   }else if(shop===6){
     marketPic(56,0,-4,188,144);
-    // Each pinch seals one wrapper. The open ones still show the chosen filling.
-    [[0,-38],[-36,-9],[36,-9]].forEach(([u,v],j)=>{
-      ell(u,v+5,35,12,'#723e2944',0);
-      if(j<folds){
-        marketPic(57,u,v-8,76,45);
-        if(onPlate)rest.slice(1).forEach((n,l)=>item(n,u+(l-(rest.length-2)/2)*Math.min(18,60/(rest.length-1)),v-17,19,13));
-        return;
+    // Stagger six dumplings in three pairs. The three existing pinches
+    // close the left, centre and right pairs, without changing the recipe.
+    for(const [x,y,angle,pair] of dumplingSeats){
+      const sealed=pair<folds;
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+      ell(0,4,30,11,'#70341355',0);
+      if(sealed){
+        marketPic(57,0,-9,70,47);
+        // Leave the back pleats visible on small order tickets.
+        if(onPlate && y>-31)rest.slice(1).forEach((n,l)=>{
+          const gap=Math.min(16,50/(rest.length-1));
+          item(n,(l-(rest.length-2)/2)*gap,-12,16,12);
+        });
+      }else{
+        marketPic(58,0,-2,63,37);
+        rest.forEach((n,l)=>item(n,(l-(rest.length-1)/2)*Math.min(11,50/rest.length),-8+(l%2)*5,21,18));
       }
-      marketPic(58,u,v,71,38);
-      rest.forEach((n,l)=>item(n,u+(l-(rest.length-1)/2)*Math.min(12,56/rest.length),v-5+(l%2)*5,23,19));
-    });
+      ctx.restore();
+    }
     // Cover the bottom of the wrappers with the near edge of the steamer.
     ctx.save();ctx.beginPath();ctx.moveTo(-85,-23);
     ctx.bezierCurveTo(-80,32,80,32,85,-23);
@@ -9680,6 +9689,12 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false){
   }
   ctx.restore();
 }
+// Centre of each wrapper, tilt and pinch group, from back to front.
+const dumplingSeats=[
+  [-30,-51,-.14,0],[30,-51,.14,2],
+  [-49,-21,.23,0],[49,-21,-.23,2],[0,-32,.04,1],
+  [0,-5,-.05,1]
+];
 const dishPieces=[[0,48],[49],[50,51],[52],[53,54],[55,60,61,62,35],[56,57,58],[71]];
 
 // The painted foot of every supply is 37 units below its local origin.
@@ -10297,7 +10312,7 @@ function drawDistrictCooker(L){
       drawPortion(o,sp.x,sp.y,sp.k,1);
     }
     if(!g.cold && o.st==='bake')cookingDetails({...sp,y:sp.y-25*s},false,o.t+i*.2);
-    const clearance=[61,78,60,86,66,78,66,49][g.index];
+    const clearance=[61,78,60,86,66,78,75,49][g.index];
     drawCookTimer(o,sp.x,sp.y-17-(clearance-17)*s);
   });
 }

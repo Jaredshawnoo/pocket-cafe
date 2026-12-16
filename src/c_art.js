@@ -439,11 +439,12 @@ function drawPantryShelf(x, shop, left, stall) {
   const sign = left ? 30 : -30;
   rr(sign - 37, -62, 74, 62, 8); fs('#d5945b', 3, edge);
   rr(sign - 32, -57, 64, 52, 5); fs('#fff5da', 2, edge);
-  if(stall!=null)stallDish(stall,stalls[stall].sample,sign,-30,0.31);
+  if(stall!=null)stallDish(stall,stalls[stall].sample,sign,-30,stall===6 ? .29 : .31);
   else if (shop) {
     const choice = shop.choices[left ? 0 : 2].id;
     shop.draw({ k: 'g', cooked: true, choice, tops: shop.tops.slice(left ? 0 : 2, left ? 2 : 4).map(t => t.id) },
-      sign, id === 'pizza' ? -30 : id === 'burger' ? -11 : -16, id === 'burger' ? 0.42 : 0.52);
+      sign, id === 'pizza' ? -30 : id === 'burger' || shop.index===6 ? -11 : -16,
+      id === 'burger' ? 0.42 : shop.index===6 ? 0.48 : 0.52);
   } else drawCupcake({ state: 'baked', frost: 'straw', cherry: true, spr: true }, sign, -22, 0.32);
   ctx.translate(-sign * 1.4, 0);
   if (id === 'burger') {
