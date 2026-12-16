@@ -3,6 +3,12 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Own machines for Pancake Stack and Dumpling Den (not released yet)
+
+- Pancake Stack has a blueberry griddle with a cast-iron plate and a batter ring per slot that glows while a stack cooks. It used to borrow Burger Bar's grill.
+- Dumpling Den has a bamboo-green steamer: a steel steam pot under each basket and bamboo poles along the base. It used to share Noodle bar's red-orange stove.
+- Skewer Grill keeps Burger Bar's grill, which suits skewers.
+
 ## v0.58 release
 
 Released Dec 16 (Jared: "Yes and yes"). The coin balance, the phone check of all 13 shops and Beat a friend's score (below). What's new card `WN_VER` v0.58: Beat a friend's score (not in Kids mode), Clearer orders, Orders pay more. `CACHE` is `pocket-cafe-v0.58`. Jared approved deleting the six old branches already merged into main. This session isn't allowed to delete GitHub branches (the proxy refuses), so Jared deletes them on GitHub or from his PC (`backup/layout-polish-2026-12-15-4152113`, `claude/match-art`, `claude/project-thread-v66ci3`, `claude/review-fixes`, `claude/town-food`, `codex/food-mixture-review`). Kept, because each has a commit that never reached main: `claude/layout-pass`, `claude/project-thread-3dn8ps`, `claude/project-thread-wk6g14`.

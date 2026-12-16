@@ -344,13 +344,13 @@ function districtLabels(g,it,x,y,k){
 // Share the same positions for drawing, dropping, swapping and picking up food.
 function districtSlot(L,i,n){
   const id=P.g.index,width=(n===3?52:73)*L.KS;
-  const foot=[9,-9,-33,-9,-10,-8,-6,-40][id];
+  const foot=[9,-9,-12,-9,-10,-8,-10,-40][id];
   const fit=[125,136,124,124,124,133,124,137][id];
   return {x:L.oven.x+(i-(n-1)/2)*width,y:L.oven.y+foot*L.KS,width,k:width/fit};
 }
 function districtMachine(g,n,oven){
   const id=g.index;
-  if(id===2||id===7){
+  if(id===7){
     // The same full-width grill and heat surface used by Burger Bar.
     blit(cookerSprite(g),0,0,220,250,OVEN_K);
     return;
@@ -362,16 +362,28 @@ function districtMachine(g,n,oven){
     marketFit(64,0,56,182,144);
     return;
   }
-  // Sundae Bay's freezer is ice blue so it reads apart from Donut Dock's pink fryer.
-  const edge=INK,col=['','#7ec4e6','','#6ccbc0','#ec8161','#fa96ae','#e87954'][id];
+  // Each kitchen has its own colour: Sundae Bay's ice-blue freezer, Pancake Stack's
+  // blueberry griddle and Dumpling Den's bamboo steamer read apart from the others.
+  const edge=INK,col=['','#7ec4e6','#a698e8','#6ccbc0','#ec8161','#fa96ae','#9ccf66'][id];
   const box=(x,y,w,h,r,c)=>{rr(x,y,w,h,r);fs(c,2.8,edge);};
   for(const x of [-70,53])box(x,65,17,14,5,vgrad(65,79,'#55362d','#936650'));
   shadowOn(10,5,.25);
   box(-83,-8,166,78,13,glow(-9,13,91,col));shadowOff();
   box(-82,5,164,44,9,glow(-5,19,80,shade(col,.21)));
-  box(-87,-12,174,21,7,vgrad(-12,9,'#fffdfa','#c3b9b4'));
-  line(-78,-5,77,-5,3,'#fffef3');
-  for(let j=-3;j<=3;j++)line(j*8,55,j*8,63,3,shade(col,-.65));
+  if(id===2){
+    // A dark cast-iron griddle plate with a grease rail along the front.
+    box(-90,-16,180,25,8,vgrad(-16,9,'#6d6676','#2c2932'));
+    line(-80,-10,80,-10,3,'#ffffff40');
+    box(-86,5,172,6,3,vgrad(5,11,'#f4efff','#b9b0cc'));
+  }else{
+    box(-87,-12,174,21,7,vgrad(-12,9,'#fffdfa','#c3b9b4'));
+    line(-78,-5,77,-5,3,'#fffef3');
+  }
+  if(id===6)for(const y of [55,63]){
+    // Two bamboo poles along the base, with their joints marked.
+    line(-76,y,76,y,5,shade(col,-.5));line(-76,y-1,76,y-1,2,shade(col,.35));
+    for(const x of [-52,-12,28,64])line(x,y-3,x,y+3,2.5,shade(col,-.65));
+  }else for(let j=-3;j<=3;j++)line(j*8,55,j*8,63,3,shade(col,-.65));
   gloss(-71,24,3,9,.75);line(-69,56,-53,56,3,'#fff8');
   if(id===1)for(const [x,d] of [[-56,13],[-50,8],[-19,10],[19,12],[52,9],[58,14]]){
     // Short icicles under the freezer's top lip, kept clear of the dials.
@@ -411,10 +423,20 @@ function districtMachine(g,n,oven){
       box(-26,-60,52,10,4,glow(-4,-57,30,col));
       box(-9,-66,18,6,3,col);
       for(let j=0;j<3;j++)line(-18,-36+j*9,-12,-36+j*9,2,'#548f98');
+    }else if(id===2){
+      // A round batter ring on the plate that glows while a stack cooks.
+      ell(0,-1,32,7,o?.st==='bake'?glow(0,-1,30,'#ff9d3d'):'#4a4552',2,'#1d1b22');
+      ell(0,-2,24,4.5,null,1.6,o?.st==='bake'?'#ffd27a':'#77707f');
+    }else if(id===6){
+      // A steel steam pot with a water line; the basket sits on its rim.
+      box(-31,-8,62,15,5,vgrad(-8,7,'#eef3f6','#98a6b2'));
+      line(-24,0,24,0,2,'#ffffff90');
+      ell(0,-8,32,6,'#c8d3dc',2.2,edge);
+      ell(0,-8,25,3.8,o?.st==='bake'?'#e3f8ff':'#7d8e9a',1.4,edge);
+      if(!o||o.st==='fly')marketPic(56,0,-22,60,47);
     }else{
       ell(0,-1,34,9,'#4f4042',2,edge);
       ell(0,-2,28,6,o?.st==='bake'?'#ffb743':'#9e8272',1.5,edge);
-      if(id===6&&(!o||o.st==='fly'))marketPic(56,0,-22,60,47);
       if(id===4){
         line(18,-18,33,-33,9,edge);line(18,-18,33,-33,5,'#e67e53');
         ctx.beginPath();ctx.moveTo(-32,-24);ctx.bezierCurveTo(-26,6,26,6,32,-24);fs(glow(-8,-19,33,'#826e75'),3,edge);line(-22,-13,-15,-9,2,'#fff9');
