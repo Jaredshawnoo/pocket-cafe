@@ -10951,6 +10951,243 @@ function drawDistrictCooker(L){
     drawCookTimer(o,sp.x,sp.y-17-(clearance-17)*s);
   });
 }
+
+/* ---------- Dish album ----------
+   Every new dish a chef makes and serves is kept as a photo, one album per
+   shop. Each different set of filling and toppings counts once. Photos come
+   from real serves in levels, Chef Challenge, Free Kitchen and the town
+   kitchens. Nothing leaves the device; it is part of the chef's own save. */
+const ALBUM_MAX = 400, ALBUM_PAGE = 8;
+function albumOf(shop) {
+  if (!save.album || typeof save.album !== 'object') save.album = {};
+  if (!Array.isArray(save.album[shop])) save.album[shop] = [];
+  return save.album[shop];
+}
+const albumCount = shop => (save.album && Array.isArray(save.album[shop]) ? save.album[shop].length : 0);
+// A photo is the smallest thing that draws the dish again.
+function albumPhoto(shop, it) {
+  if (!it) return null;
+  if (shop === 'bakery') return it.t === 'cup' ? { t: 'cup', frost: it.frost, tf: it.tf, tiers: it.tiers, spr: !!it.spr, cherry: !!it.cherry } : null;
+  if (it.t !== 'main' || !SHOPS[shop] || !SHOPS[shop].draw) return null;
+  return { t: 'main', choice: it.choice || null, tops: [...(it.tops || [])].sort() };
+}
+const albumSig = p => JSON.stringify(p);
+function albumSnap(shop, it) {
+  const photo = albumPhoto(shop, it);
+  if (!photo) return false;
+  const list = albumOf(shop), sig = albumSig(photo);
+  if (list.some(p => albumSig(p) === sig)) return false;
+  list.push(photo);
+  if (list.length > ALBUM_MAX) list.shift();
+  persist();
+  return true;
+}
+
+// A new photo pops up over the kitchen for a moment, then tucks itself away.
+let albumPop = null;
+{
+  const served = stickerServed;
+  stickerServed = function (it) {
+    served(it);
+    if (!P || P.practice || P.online || !P.shop) return;
+    if (albumSnap(P.shop, it)) {
+      albumPop = { shop: P.shop, photo: albumPhoto(P.shop, it), t0: T, n: albumCount(P.shop) };
+      later(0.35, () => { if (sfx.paper) sfx.paper(); else sfx.pop(1.3); });
+    }
+  };
+}
+function drawAlbumPop() {
+  if (!albumPop) return;
+  const t = T - albumPop.t0, still = S().reduceMotion;
+  if (t > 2.3 || screenName !== 'play') { albumPop = null; return; }
+  const inK = still ? 1 : easeOutBack(clamp(t / 0.35, 0, 1));
+  const out = clamp((t - 1.7) / 0.6, 0, 1), e = out * out;
+  const x = lerp(500, 120, still ? 0 : e), y = lerp(215, 120, still ? 0 : e), k = 0.78 * inK * (1 - 0.6 * e);
+  ctx.save(); ctx.globalAlpha *= 1 - e * 0.9;
+  ctx.translate(x, y); ctx.scale(k, k); ctx.rotate(-0.06);
+  polaroid(albumPop.shop, albumPop.photo, 0, 0, 1, true);
+  ctx.restore();
+  if (t < 1.7) {
+    ctx.save(); ctx.globalAlpha *= clamp(t / 0.3, 0, 1) * clamp((1.7 - t) / 0.3, 0, 1);
+    pill(360, 300, 280, 44, '#fff8ee', '#e0a9bb');
+    fittedLabel('New album photo!', 500, 322, 250, 24, '#c2456e');
+    ctx.restore();
+  }
+}
+{
+  const draw = screens.play.draw;
+  screens.play.draw = function (...a) { draw.apply(this, a); drawAlbumPop(); };
+}
+
+// One photo: a white card with tape, the dish on the shop's own colour.
+function polaroid(shop, photo, x, y, k = 1, fresh = false) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  shadowOn(10, 5, 0.22); rr(-78, -92, 156, 184, 10); fs('#fffefb', 3, '#d9c3b5'); shadowOff();
+  const wall = shop === 'bakery' ? '#ffd9c6' : SHOPS[shop].pal.wall[0];
+  rr(-66, -80, 132, 128, 6); fs(vgrad(-80, 48, shade(wall, 0.35), wall), 0);
+  ctx.save(); rr(-66, -80, 132, 128, 6); ctx.clip();
+  ell(0, 36, 50, 9, 'rgba(90,50,30,.14)', 0);
+  const pic = albumPicture(shop, photo);
+  if (pic) {
+    // Every dish fills the photo the same way, whatever its own size.
+    const f = Math.min(116 / pic.w, 100 / pic.h, 1.3), w = pic.w * f, h = pic.h * f;
+    ctx.drawImage(pic.c, -w / 2, 40 - h, w, h);
+  }
+  ctx.restore();
+  rr(-66, -80, 132, 128, 6); fs(null, 2, 'rgba(120,80,60,.25)');
+  // tape across the top edge
+  ctx.save(); ctx.rotate(-0.05); rr(-26, -101, 52, 20, 3); fs('rgba(255,236,170,.82)', 0); ctx.restore();
+  if (fresh) { starIcon(62, -84, 14, true); }
+  ctx.restore();
+}
+// Each photo is drawn once off screen, trimmed to the dish and kept.
+const albumPics = new Map();
+function albumPicture(shop, photo) {
+  const key = shop + albumSig(photo);
+  if (albumPics.has(key)) return albumPics.get(key);
+  if (!artOK(...dishKeys)) return null;
+  const S2 = 3, c = document.createElement('canvas'); c.width = c.height = 360 * S2;
+  const g = c.getContext('2d'); g.scale(S2, S2);
+  withCtx(g, () => albumDish(shop, photo, 180, 180));
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y += 3) for (let x = 0; x < c.width; x += 3) if (d[(y * c.width + x) * 4 + 3] > 12) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return null;
+  x0 = Math.max(0, x0 - 6); y0 = Math.max(0, y0 - 6); x1 = Math.min(c.width - 1, x1 + 6); y1 = Math.min(c.height - 1, y1 + 6);
+  const out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+  out.getContext('2d').drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  const pic = { c: out, w: out.width / S2, h: out.height / S2 };
+  if (albumPics.size > 120) albumPics.delete(albumPics.keys().next().value);
+  albumPics.set(key, pic);
+  return pic;
+}
+// Draw the dish around x,y at about its menu size.
+function albumDish(shop, photo, x, y) {
+  if (shop === 'bakery') { drawCupcake({ ...photo, state: 'baked' }, x, y + 30, 0.8); return; }
+  const g = SHOPS[shop], sv = P;
+  P = { g };
+  try {
+    if (g.district) g.draw({ ...photo, cooked: true }, x, y + 40, 1);
+    else g.draw({ k: 'g', cooked: true, ...photo }, x, y + 30, 1);
+  } finally { P = sv; }
+}
+// The names of what went in, for the big view.
+function albumNames(shop, photo) {
+  if (shop === 'bakery') {
+    const f = { straw: 'Strawberry', choc: 'Chocolate', vanilla: 'Vanilla' };
+    const names = [(f[photo.frost] || 'Frosted') + ' cupcake'];
+    if (photo.spr) names.push('Sprinkles'); if (photo.cherry) names.push('Cherry');
+    return names;
+  }
+  const g = SHOPS[shop], all = [...(g.choices || []), ...(g.tops || []), ...(g.menu || [])];
+  const name = id => (all.find(a => a.id === id) || {}).name || '';
+  return [g.district && g.baseName, photo.choice && name(photo.choice), ...photo.tops.map(name)].filter(Boolean);
+}
+
+/* The album screen */
+let albumShop = 'bakery', albumPage = 0, albumBig = -1, albumBack = null;
+function openAlbum(shop, back) {
+  albumShop = shop; albumBack = back; albumBig = -1;
+  albumPage = Math.max(0, Math.ceil(albumCount(shop) / ALBUM_PAGE) - 1);
+  sfx.pop(1.1); go('album');
+}
+function leaveAlbum() {
+  const b = albumBack || (() => go('menu'));
+  b();
+}
+const albumSpot = i => ({ x: 500 + ((i % 4) - 1.5) * 200, y: 250 + ((i / 4) | 0) * 206, a: [-0.04, 0.03, -0.02, 0.05, 0.03, -0.05, 0.04, -0.03][i] });
+screens.album = {
+  enter() { Snd.setMood('menu'); },
+  update() {},
+  draw() {
+    drawMapBg(false);
+    const list = save.album?.[albumShop] || [], pages = Math.max(1, Math.ceil(list.length / ALBUM_PAGE));
+    albumPage = clamp(albumPage, 0, pages - 1);
+    pill(272, 66, 456, 58, '#fff8ee');
+    fittedLabel(SHOP_NAME(albumShop) + ' album', 500, 96, 420, 30, '#ff5a7a');
+    pill(772, 70, 170, 50, '#fff8ee');
+    fittedLabel(list.length === 1 ? '1 dish' : list.length + ' dishes', 857, 96, 140, 22, INK);
+    for (let i = 0; i < ALBUM_PAGE; i++) {
+      const n = albumPage * ALBUM_PAGE + i, s = albumSpot(i);
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a);
+      if (n < list.length) {
+        polaroid(albumShop, list[n], 0, 0, 1);
+        txt('No. ' + (n + 1), 0, 72, 18, '#9a7262', 'center', 700);
+      } else {
+        rr(-78, -92, 156, 184, 10); ctx.setLineDash([10, 8]); fs('rgba(255,255,255,.35)', 3, '#d9b8a8'); ctx.setLineDash([]);
+        txt('?', 0, -10, 56, '#e2c6b8', 'center', 700);
+      }
+      ctx.restore();
+    }
+    if (!list.length) {
+      pill(240, 540, 520, 48, '#fff8ee');
+      fittedLabel('Serve a dish to take its photo!', 500, 564, 490, 22, '#815244');
+    } else if (pages > 1) {
+      button(310, 570, 116, 68, '#9763ae'); txt('<', 310, 568, 34, '#ffffff', 'center', 700);
+      button(690, 570, 116, 68, '#9763ae'); txt('>', 690, 568, 34, '#ffffff', 'center', 700);
+      txt((albumPage + 1) + ' / ' + pages, 500, 568, 24, INK, 'center', 700);
+    } else {
+      fittedLabel('Every new mix of toppings adds a photo', 500, 586, 560, 21, '#815244', 600);
+    }
+    if (albumBig >= 0 && albumBig < list.length) {
+      ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
+      ctx.save(); ctx.translate(340, 322); ctx.rotate(-0.03); polaroid(albumShop, list[albumBig], 0, 0, 1.9); ctx.restore();
+      const names = albumNames(albumShop, list[albumBig]), h = 70 + names.length * 38, top = 322 - h / 2;
+      shadowOn(10, 5, 0.2); rr(612, top, 300, h, 26); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
+      txt('No. ' + (albumBig + 1), 762, top + 34, 26, '#ff5a7a', 'center', 700);
+      names.forEach((nm, j) => fittedLabel(nm, 762, top + 74 + j * 38, 270, 23, INK));
+    }
+    drawParts();
+  },
+  down({ s }) {
+    const list = save.album?.[albumShop] || [], pages = Math.max(1, Math.ceil(list.length / ALBUM_PAGE));
+    if (albumBig >= 0) { albumBig = -1; sfx.pop(0.9); return true; }
+    if (pages > 1 && inBox(s, 310, 570, 130, 84)) { albumPage = (albumPage + pages - 1) % pages; sfx.pop(); return true; }
+    if (pages > 1 && inBox(s, 690, 570, 130, 84)) { albumPage = (albumPage + 1) % pages; sfx.pop(); return true; }
+    for (let i = 0; i < ALBUM_PAGE; i++) {
+      const n = albumPage * ALBUM_PAGE + i, p = albumSpot(i);
+      if (n < list.length && inBox(s, p.x, p.y, 160, 190)) { albumBig = n; sfx.pop(1.2); return true; }
+    }
+    return false;
+  },
+  hint() {}
+};
+{
+  const hud = hudButtons;
+  hudButtons = function () {
+    if (screenName === 'album') {
+      const B = hudB(), m = 14;
+      return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: leaveAlbum }];
+    }
+    return hud();
+  };
+}
+// Entry points: the shop menu book and the town kitchen menu.
+function albumButton(x, y, shop) {
+  const n = albumCount(shop);
+  cafeButton(x, y, 196, 'Dish album', '#e0699a', 56);
+  if (n) { circ(x + 92, y - 22, 17, '#ffd23d', 3, '#a8740a'); txt(String(Math.min(n, 999)), x + 92, y - 21, n > 99 ? 13 : 17, INK, 'center', 700); }
+}
+{
+  const draw = screens.menu.draw, down = screens.menu.down;
+  screens.menu.draw = function () { draw.call(this); albumButton(838, 578, curShop); };
+  screens.menu.down = function (p) {
+    if (inBox(p.s, 838, 578, 206, 70)) { openAlbum(curShop, () => go('menu')); return true; }
+    return down.call(this, p);
+  };
+}
+{
+  const menu = districtMenu;
+  districtMenu = function () {
+    menu();
+    if (plaza.quick) return;
+    const shop = plaza.shop, id = districtId(shop), quick = plaza.quick;
+    albumButton(860, 578, id);
+    townAction(860, 578, 206, 70, () => openAlbum(id, () => { go('plaza'); later(0.4, () => townPage('recipes', { shop, quick })); }));
+  };
+}
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
