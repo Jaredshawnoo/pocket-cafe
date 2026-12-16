@@ -3,7 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Fair leaderboards and more decor (not released yet)
+## v0.55 release
+
+Released Dec 16 (Jared: "push it and i will deploy"). Easy, Normal and Hard leaderboards, decor sets that open with stars, 7 new sets and Solid Gold (below). What's new card `WN_VER` v0.55. `CACHE` is `pocket-cafe-v0.55`. The relay deploy (Jared) adds the new boards; until then the game shows the old ones.
+
+## Fair leaderboards and more decor (v0.55)
 
 Jared (Dec 16): "have a leaderboard for easy normal and hard modes instead of just one leaderboard where someone could do easy and get the highest score. Also add more items ... you can only buy those when you buy the previous or ... a certain amount of stars. Also make one crazy gold type theme as the last one but make it incredibly hard to get."
 
