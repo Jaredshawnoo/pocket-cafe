@@ -31,6 +31,9 @@ function friendShadow(kind, size) {
     ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = '#d9c3b5'; ctx.fillRect(0, 0, size, size * 1.1); ctx.globalCompositeOperation = 'source-over';
   });
 }
+// Where a friend's photos sit in its big view: centred, up to 3 across and 2 down.
+const friendPhotoSpot = (j, n) => { const rows = Math.ceil(n / 3), r = (j / 3) | 0, inRow = Math.min(3, n - r * 3);
+  return { x: 644 + ((j % 3) - (inRow - 1) / 2) * 124, y: 320 + (r - (rows - 1) / 2) * 168 }; };
 const friendSpot = i => ({ x: 500 + (i % 5 - 2) * 178, y: 262 + ((i / 5) | 0) * 214 });
 
 // The shelf gets one more book, after the shop albums.
@@ -110,10 +113,10 @@ screens.friends = {
     fittedLabel(f.n === 1 ? 'Tasted 1 new dish first!' : 'Tasted ' + f.n + ' new dishes first!', 270, 492, 300, 20, INK);
     const ph = f.photos.slice(-6);
     ph.forEach(([shop, photo], j) => {
-      const x = 520 + (j % 3) * 124, y = 236 + ((j / 3) | 0) * 168;
+      const { x, y } = friendPhotoSpot(j, ph.length);
       ctx.save(); ctx.translate(x, y); ctx.rotate((j % 2 ? 1 : -1) * 0.04); polaroid(shop, photo, 0, 0, 0.66); ctx.restore();
     });
-    if (f.photos.length > 6) fittedLabel('and ' + (f.photos.length - 6) + ' more!', 644, 508, 300, 18, '#8a6a5a');
+    if (f.photos.length > 6) fittedLabel('and ' + (f.photos.length - 6) + ' more!', 644, 516, 300, 18, '#8a6a5a');
   },
   down({ s }) {
     const d = friendsMemo || (friendsMemo = friendsData());
@@ -126,7 +129,7 @@ screens.friends = {
       // A photo opens its album, right at that dish.
       const ph = f ? f.photos.slice(-6) : [];
       for (let j = 0; j < ph.length; j++) {
-        const x = 520 + (j % 3) * 124, y = 236 + ((j / 3) | 0) * 168;
+        const { x, y } = friendPhotoSpot(j, ph.length);
         if (!inBox(s, x, y, 110, 128)) continue;
         const [shop, photo] = ph[j], list = save.album[shop], n = list.indexOf(photo), back = friendBig;
         if (n < 0) break;
