@@ -11,7 +11,7 @@ function recipes(shop) {
   const g = SHOPS[shop];
   const mains = g ? g.choices.map((c,i) => ({
     name: mainName(g,c.name),
-    item: {t:'main', choice:c.id, tops:[g.tops[i].id,g.tops[(i+2)%5].id].sort()}
+    item: {t:'main', choice:c.id, tops:[g.tops[i%g.tops.length].id,g.tops[(i+2)%g.tops.length].id].sort()}
   })) : Object.keys(FROST).map((f,i) => ({
     name:FROST[f].name+' cupcake', item:{t:'cup',frost:f,spr:i!==1,cherry:i!==0}
   }));

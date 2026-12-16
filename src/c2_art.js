@@ -271,8 +271,9 @@ function drawCookTimer(o, x, y) {
   fs('#4fcf7a', 0);
 }
 function drawKitchenZones(L) {
-  const k = L.KS, items = P.g ? [L.base, ...L.choice, ...L.tops.slice(0, 2)] : [...ING.map(i => L.ing[i]), L.bowl];
-  const lower = P.g ? L.tops.slice(2) : Object.values(L.disp);
+  const bins = P.g ? [...L.choice, ...L.tops] : [];
+  const k = L.KS, items = P.g ? [L.base, ...bins.filter(q => !q.row)] : [...ING.map(i => L.ing[i]), L.bowl];
+  const lower = P.g ? bins.filter(q => q.row) : Object.values(L.disp);
   prepBoard(items[0].x, L.juicer.x, items[0].y + 41 * k, k, (items[5].x + L.juicer.x) / 2);
   prepBoard(lower[0].x, lower[2].x, lower[0].y + 41 * k, k);
   // Leave a rim around the outer plates, even with all five slots unlocked.

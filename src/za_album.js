@@ -50,6 +50,70 @@ function setAlbumWho(shop, photo, c) {
   const acc = c.acc0 !== undefined ? c.acc0 : c.acc; // a nightcap, party hat or try-on outfit is only for that visit
   m[albumKey(photo)] = acc ? [c.kind, c.col, acc] : [c.kind, c.col]; persist();
 }
+// Sundae Bay, the Smoothie Bar and Donut Dock lost their fruit (Dec 16 2026). Old photos move to the
+// nearest dish on the new menus: kept flavours and toppings stay, fruit and cherries go, a smoothie's
+// fruit is blended into milk, and an iced donut keeps its icing as a glaze on a classic ring.
+const MENU_MOVE = {
+  district1: { choice: n => [7, 8, 9].includes(n) ? n : 7, top: { 10: 10, 34: 34, 35: 102 } },
+  district3: { choice: () => 18, top: { 19: 19, 20: 20, 21: 21, 22: 22, 23: 23 }, fruitChoice: true },
+  district5: { choice: () => 103, top: { 34: null }, glaze: { 31: 31, 32: 32, 33: 108 } }
+};
+function movePhoto(p) {
+  if (!p || p.t !== 'main') return p;
+  const shop = [p.choice, ...(p.tops || [])].map(id => String(id || '').split('_')[0]).find(id => MENU_MOVE[id]);
+  if (!shop) return p;
+  const m = MENU_MOVE[shop], num = id => +String(id).split('_')[1], tops = new Set();
+  const old = p.choice ? num(p.choice) : null;
+  if (old != null && m.fruitChoice && m.top[old]) tops.add(m.top[old]);
+  if (old != null && m.glaze && m.glaze[old]) tops.add(m.glaze[old]);
+  for (const id of p.tops || []) { const n = m.top[num(id)]; if (n) tops.add(n); }
+  return { t: 'main', choice: p.choice ? shop + '_' + m.choice(old) : null, tops: [...tops].map(n => shop + '_' + n).sort() };
+}
+function moveMenus(s) {
+  if (!s || s.menu2) return s;
+  s.menu2 = 1;
+  const album = s.album && typeof s.album === 'object' ? s.album : null;
+  const sigMap = {}, keyMap = {};
+  for (const shop of Object.keys(MENU_MOVE)) {
+    const list = album && Array.isArray(album[shop]) ? album[shop] : null;
+    if (!list || !list.length) continue;
+    const out = [], seen = new Set();
+    for (const p of list) {
+      const q = movePhoto(p), sig = albumSig(q);
+      sigMap[albumSig(p)] = sig; keyMap[shop + '|' + albumKey(p)] = albumKey(q);
+      if (seen.has(sig)) continue;
+      seen.add(sig); out.push(q);
+    }
+    album[shop] = out;
+    const who = s.albumWho?.[shop];
+    if (who && typeof who === 'object') {
+      const next = {};
+      for (const p of list) { const k = albumKey(p), w = who[k], nk = keyMap[shop + '|' + k]; if (w && !next[nk]) next[nk] = w; }
+      s.albumWho[shop] = next;
+    }
+    if (s.albumFav?.[shop] && sigMap[s.albumFav[shop]]) s.albumFav[shop] = sigMap[s.albumFav[shop]];
+    if (Array.isArray(s.albumNew?.[shop])) s.albumNew[shop] = [...new Set(s.albumNew[shop].map(sig => sigMap[sig] || sig))];
+  }
+  if (s.wished && typeof s.wished === 'object') {
+    for (const kind of Object.keys(s.wished)) {
+      if (!Array.isArray(s.wished[kind])) continue;
+      s.wished[kind] = [...new Set(s.wished[kind].map(sig => {
+        if (sigMap[sig]) return sigMap[sig];
+        try { const p = JSON.parse(sig), q = movePhoto(p); return q === p ? sig : albumSig(q); } catch (e) { return sig; }
+      }))];
+    }
+  }
+  if (Array.isArray(s.postcards)) for (const pc of s.postcards) if (pc && pc.p && keyMap[pc.s + '|' + pc.p]) pc.p = keyMap[pc.s + '|' + pc.p];
+  return s;
+}
+{
+  const ns = normalizeSave;
+  normalizeSave = function (s) { return moveMenus(ns(s)); };
+  // The chef already loaded before this file ran.
+  const had = !!save.menu2, before = JSON.stringify(save.album || null);
+  moveMenus(save);
+  if (!had && JSON.stringify(save.album || null) !== before) persist();
+}
 // Drawn once and kept: a whole page of live critters costs as much as a busy kitchen.
 function critterPic(who, mood = 'happy') {
   return sprite('albWho|' + who.kind + '|' + who.col + '|' + (who.acc || '') + '|' + mood, 72, 84, (cx, cy) => {
@@ -442,7 +506,9 @@ const TOP_WORD = { Cheese: 'Cheesy', Parmesan: 'Cheesy', Pepperoni: 'Pepperoni',
   'Sweet corn': 'Sunny', Meatballs: 'Meatball', Basil: 'Basil', Peas: 'Pea', Tomato: 'Juicy', Pickles: 'Pickle', Onion: 'Oniony',
   Sesame: 'Sesame', Chives: 'Chive', Carrot: 'Carrot', Broccoli: 'Broccoli', Tofu: 'Tofu', Cherry: 'Cherry', Fudge: 'Fudgy',
   Sprinkles: 'Sparkly', Chips: 'Choc-chip', Blueberry: 'Blueberry', Syrup: 'Syrupy', Strawberry: 'Strawberry', Banana: 'Banana',
-  Kiwi: 'Kiwi', 'Berry scoop': 'Creamy' };
+  Kiwi: 'Kiwi', 'Berry scoop': 'Creamy', Mango: 'Mango', 'Rainbow sprinkles': 'Sparkly', 'Chocolate sprinkles': 'Choc-sprinkle',
+  'Chocolate drizzle': 'Drizzly', 'Icing sugar': 'Snowy', 'Cinnamon sugar': 'Cinnamon', 'Chocolate glaze': 'Choco-glazed',
+  'Strawberry glaze': 'Berry-glazed', 'Vanilla glaze': 'Glazed' };
 function albumTitle(shop, photo) {
   if (shop === 'bakery') {
     const mix = cupFlavours(photo), short = { straw: 'Berry', choc: 'Choco', vanilla: 'Vanilla' };
@@ -454,8 +520,9 @@ function albumTitle(shop, photo) {
   const tops = [...(photo.tops || [])].sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const words = [...new Set(tops.map(id => { const t = g.tops.find(t => t.id === id); return t ? TOP_WORD[t.name] || t.name.split(' ')[0] : ''; }).filter(Boolean))];
   const n = tops.length, lead = n === 0 ? 'Classic' : n <= 2 ? words.join(' ') : n >= 5 ? 'Ultimate' : (n === 3 ? 'Super ' : 'Mega ') + words[0];
-  const c = (g.choices || []).find(c => c.id === photo.choice);
-  return [lead, (c ? c.name.split(' ')[0] + ' ' : '') + (DISH_NOUN[shop] || g.name || 'Dish')];
+  const c = (g.choices || []).find(c => c.id === photo.choice), first = c ? c.name.split(' ')[0] : '';
+  // "Plain / Classic Donut", not "Classic / Classic Donut".
+  return [lead === 'Classic' && first === 'Classic' ? 'Plain' : lead, (first ? first + ' ' : '') + (DISH_NOUN[shop] || g.name || 'Dish')];
 }
 // The names of what went in, for the big view.
 function albumNames(shop, photo) {

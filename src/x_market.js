@@ -1,7 +1,7 @@
 /* District kitchens: an order is a stack of ingredient IDs, bottom first. */
 const stalls=[
  ['Sushi Cove','Roll',['Rice','Nori','Salmon','Avocado','Shrimp','Sesame'],['White grains','Seaweed wrap','Pink fish','Green slices','Pink chunks','Tiny seeds'],[0,1,2,3]],
- ['Sundae Bay','Scoop',['Cone','Vanilla','Berry','Mint','Fudge','Cherry'],['Crunchy base','Creamy white','Pink scoop','Cool green','Dark drizzle','Red fruit'],[0,1,2,5]],
+ ['Sundae Bay','Scoop',['Cone','Vanilla','Strawberry','Mint','Fudge','Sprinkles'],['Crunchy base','Creamy white','Pink scoop','Cool green','Dark drizzle','Rainbow dots'],[0,1,2,5]],
  ['Sunrise Diner','Griddle',['Pancake','Waffle','Egg','Bacon','Butter','Syrup'],['Round stack','Golden grid','Sunny side','Crispy strips','Yellow pat','Maple drizzle'],[0,2,3,4]],
  ['Smoothie Bar','Blend',['Milk','Berry','Mango','Kiwi','Banana','Blueberry'],['Creamy white','Red fruit','Orange cubes','Green wedges','Yellow slices','Blue fruit'],[0,1,2,5]],
  ['Wok Express','Stir-fry',['Rice','Noodles','Carrot','Broccoli','Tofu','Pepper'],['White grains','Long curls','Orange sticks','Green trees','Bean curd','Red strips'],[1,2,3,4]],
@@ -11,7 +11,7 @@ const stalls=[
 ].map(([name,verb,foods,hints,sample],i)=>({name,verb,foods,hints,sample,col:districtColours[i]}));
 const foodTints=[
  ['#fff7e6','#375548','#f88966','#a5c44a','#fbaa6f','#dab16d'],
- ['#dda455','#fff2ce','#fa91ac','#82dcbf','#753f2e','#e24549'],
+ ['#dda455','#fff2ce','#fa91ac','#82dcbf','#753f2e','#e06393'],
  ['#f8b35a','#eaa043','#fffbea','#d9674e','#ffda49','#bd6a22'],
  ['#fff5d8','#ef6283','#ffad37','#8fc944','#ffdd64','#767ccc'],
  ['#fff9e0','#f7c254','#ff8c37','#5cbb52','#ffdf9f','#d6493d'],

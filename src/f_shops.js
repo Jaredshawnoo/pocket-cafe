@@ -157,7 +157,13 @@ const SHOP_NAME = id => (id === 'bakery' ? 'Pocket Café' : SHOPS[id].name);
 const levelsOf = id => (id === 'bakery' ? save.levels : (save.lv[id] = save.lv[id] || {}));
 const shopStars = id => Object.values(levelsOf(id)).reduce((a, b) => a + (b || 0), 0);
 // new things unlock one per level: [first choice + first topping], drink, topping 2, choice 2, topping 3, choice 3, topping 4, topping 5, side (level 9), dessert (level 12)
-function unlockList(g) { return [[g.choices[0].id, g.tops[0].id], ['drink'], [g.tops[1].id], [g.choices[1].id], [g.tops[2].id], [g.choices[2].id], g.tops[3] ? [g.tops[3].id] : [], g.tops[4] ? [g.tops[4].id] : [], [SIDE_OF[g.id][0]], g.district ? [SIDE_OF[g.id][1]] : [], [], [SIDE_OF[g.id][1]]]; }
+function unlockList(g) {
+  // After the first pair, toppings and choices take turns (topping first), six entries in all.
+  const c = g.choices.slice(1), t = g.tops.slice(1), rest = [];
+  while (c.length || t.length) { if (t.length) rest.push([t.shift().id]); if (c.length) rest.push([c.shift().id]); }
+  while (rest.length < 6) rest.push([]);
+  return [[g.choices[0].id, g.tops[0].id], ['drink'], ...rest.slice(0, 6), [SIDE_OF[g.id][0]], g.district ? [SIDE_OF[g.id][1]] : [], [], [SIDE_OF[g.id][1]]];
+}
 function levelSpecG(shop, i) {
   const g = SHOPS[shop], ul = unlockList(g), have = [].concat(...ul.slice(0, Math.min(ul.length, i + 1)));
   const fresh = i < ul.length ? ul[i][ul[i].length - 1] : null;
@@ -211,11 +217,17 @@ function startLevelG(shop, i) {
 function startAny(shop, i) { if (shop === 'bakery') { P = null; bgCache.clear(); startLevel(i); P.shop = 'bakery'; } else startLevelG(shop, i); }
 
 /* ---------- layout: base, 3 choices, up to 5 toppings, fruit, juicer, trays; cooker on the left ---------- */
+// Eight bins after the base: five along the top row, three below. Choices take the first ones and
+// toppings the rest, so a menu of 3 choices + 5 toppings or 5 + 3 keeps the same counter.
+function binSlots(lx, r1, r2) {
+  const slots = [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [4, 1], [5, 1], [6, 1]].map(([c, row]) => ({ x: lx(COL(c)), y: row ? r2 - 6 : r1, row }));
+  const n = P.g?.choices?.length || 3;
+  return { choice: slots.slice(0, n), tops: slots.slice(n) };
+}
 function CLG() {
   const KX = KXf(), DY = DYf(), r1 = ROW1 + DY, r2 = ROW2 + DY, lx = x => (S().leftHand ? SW - (500 + (x - 500) * KX) : 500 + (x - 500) * KX);
   return { KX, KS: kitchenScale(KX), g: true, spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P.trays.length).map(c => ({ x: lx(COL(c)), y: trayY(r2, KX) })), TK: trayScale(P.trays.length),
-    base: { x: lx(COL(0)), y: r1 }, choice: [1, 2, 3].map(c => ({ x: lx(COL(c)), y: r1 })),
-    tops: [{ x: lx(COL(4)), y: r1 }, { x: lx(COL(5)), y: r1 }, { x: lx(COL(4)), y: r2 - 6 }, { x: lx(COL(5)), y: r2 - 6 }, { x: lx(COL(6)), y: r2 - 6 }],
+    base: { x: lx(COL(0)), y: r1 }, ...binSlots(lx, r1, r2),
     oranges: { x: lx(COL(6)), y: r1 + 14 }, juicer: { x: lx(COL(6)), y: r1 + 14 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 }, sides: [{ x: lx(72), y: 288 }, { x: lx(178), y: 288 }] };
 }
 function cookerSlot(L, i, n) {
@@ -316,7 +328,7 @@ function freeSuggestG() {
   if (P.oven.some(o => o && o.st === 'done') && (freeTray() >= 0 || T3.some(p => p && p.k === 'g' && !p.choice))) return ring(L.oven, 112);
   { const sr = sideSuggest(L, 'ready'); if (sr) return sr; }
   for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (!p || p.k !== 'g') continue;
-    if (!p.choice) { if (g.mode !== 'fill' || P.oven.some(o => !o)) return ring(L.choice[i % 3], 52); continue; }
+    if (!p.choice) { if (g.mode !== 'fill' || P.oven.some(o => !o)) return ring(L.choice[i % L.choice.length], 52); continue; }
     if (p.tops.length < 2 && !(g.mode === 'whole' && p.cooked)) {
       if (P.sel !== i) return ring(L.trays[i], 55);
       const next = g.tops.findIndex(t => !p.tops.includes(t.id));
@@ -532,8 +544,8 @@ function targetsG() {
   const L = CLG(), t = [], X = L.KX, g = P.g, add = (id, q, w, h, tap, dy = 0) => t.push({ id, x: q.x, y: q.y + dy, w: w * X, h, tap });
   addPlateTargets(L, add, tapTrayG);
   add('gbase', L.base, 96, 104, tapBaseG, -2);
-  g.choices.forEach((_, ci) => add('gch' + ci, L.choice[ci], 90, 104, () => tapChoiceG(ci), -2));
-  g.tops.forEach((_, ti) => add('gtop' + ti, L.tops[ti], 90, ti < 2 ? 104 : 110, () => tapTopG(ti), ti < 2 ? -2 : 0));
+  g.choices.forEach((_, ci) => add('gch' + ci, L.choice[ci], 90, L.choice[ci].row ? 110 : 104, () => tapChoiceG(ci), L.choice[ci].row ? 0 : -2));
+  g.tops.forEach((_, ti) => add('gtop' + ti, L.tops[ti], 90, L.tops[ti].row ? 110 : 104, () => tapTopG(ti), L.tops[ti].row ? 0 : -2));
   add('juicer', L.juicer, 100, 112, tapJuicer, -16);
   if (P.cs && P.cs.length) P.cs.forEach((c, k) => add('side' + k, L.sides[k], 100, 104, () => tapSide(k), -4));
   add('oven', L.oven, 192, 224, tapOven);

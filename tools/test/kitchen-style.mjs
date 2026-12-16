@@ -90,8 +90,9 @@ try {
       });
       frame(performance.now());
       const L=CL();
-      const upper=g?[L.base,...L.choice,...L.tops.slice(0,2)]:[...Object.values(L.ing),L.bowl];
-      const lower=g?L.tops.slice(2):Object.values(L.disp);
+      const bins=g?[...L.choice,...L.tops]:[];
+      const upper=g?[L.base,...bins.filter(q=>!q.row)]:[...Object.values(L.ing),L.bowl];
+      const lower=(g?bins.filter(q=>q.row):Object.values(L.disp)).map(({x,y})=>({x,y}));
       return {name:SHOP_NAME(shop),anchors:{
         upperX:upper.map(p=>p.x),upperY:upper.slice(0,5).map(p=>p.y),lower,
         cooker:L.oven,plates:L.trays,customers:L.spots,press:L.juicer,trash:L.trash

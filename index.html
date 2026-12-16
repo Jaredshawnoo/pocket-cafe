@@ -1450,8 +1450,9 @@ function drawCookTimer(o, x, y) {
   fs('#4fcf7a', 0);
 }
 function drawKitchenZones(L) {
-  const k = L.KS, items = P.g ? [L.base, ...L.choice, ...L.tops.slice(0, 2)] : [...ING.map(i => L.ing[i]), L.bowl];
-  const lower = P.g ? L.tops.slice(2) : Object.values(L.disp);
+  const bins = P.g ? [...L.choice, ...L.tops] : [];
+  const k = L.KS, items = P.g ? [L.base, ...bins.filter(q => !q.row)] : [...ING.map(i => L.ing[i]), L.bowl];
+  const lower = P.g ? bins.filter(q => q.row) : Object.values(L.disp);
   prepBoard(items[0].x, L.juicer.x, items[0].y + 41 * k, k, (items[5].x + L.juicer.x) / 2);
   prepBoard(lower[0].x, lower[2].x, lower[0].y + 41 * k, k);
   // Leave a rim around the outer plates, even with all five slots unlocked.
@@ -2594,7 +2595,13 @@ const SHOP_NAME = id => (id === 'bakery' ? 'Pocket Café' : SHOPS[id].name);
 const levelsOf = id => (id === 'bakery' ? save.levels : (save.lv[id] = save.lv[id] || {}));
 const shopStars = id => Object.values(levelsOf(id)).reduce((a, b) => a + (b || 0), 0);
 // new things unlock one per level: [first choice + first topping], drink, topping 2, choice 2, topping 3, choice 3, topping 4, topping 5, side (level 9), dessert (level 12)
-function unlockList(g) { return [[g.choices[0].id, g.tops[0].id], ['drink'], [g.tops[1].id], [g.choices[1].id], [g.tops[2].id], [g.choices[2].id], g.tops[3] ? [g.tops[3].id] : [], g.tops[4] ? [g.tops[4].id] : [], [SIDE_OF[g.id][0]], g.district ? [SIDE_OF[g.id][1]] : [], [], [SIDE_OF[g.id][1]]]; }
+function unlockList(g) {
+  // After the first pair, toppings and choices take turns (topping first), six entries in all.
+  const c = g.choices.slice(1), t = g.tops.slice(1), rest = [];
+  while (c.length || t.length) { if (t.length) rest.push([t.shift().id]); if (c.length) rest.push([c.shift().id]); }
+  while (rest.length < 6) rest.push([]);
+  return [[g.choices[0].id, g.tops[0].id], ['drink'], ...rest.slice(0, 6), [SIDE_OF[g.id][0]], g.district ? [SIDE_OF[g.id][1]] : [], [], [SIDE_OF[g.id][1]]];
+}
 function levelSpecG(shop, i) {
   const g = SHOPS[shop], ul = unlockList(g), have = [].concat(...ul.slice(0, Math.min(ul.length, i + 1)));
   const fresh = i < ul.length ? ul[i][ul[i].length - 1] : null;
@@ -2648,11 +2655,17 @@ function startLevelG(shop, i) {
 function startAny(shop, i) { if (shop === 'bakery') { P = null; bgCache.clear(); startLevel(i); P.shop = 'bakery'; } else startLevelG(shop, i); }
 
 /* ---------- layout: base, 3 choices, up to 5 toppings, fruit, juicer, trays; cooker on the left ---------- */
+// Eight bins after the base: five along the top row, three below. Choices take the first ones and
+// toppings the rest, so a menu of 3 choices + 5 toppings or 5 + 3 keeps the same counter.
+function binSlots(lx, r1, r2) {
+  const slots = [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [4, 1], [5, 1], [6, 1]].map(([c, row]) => ({ x: lx(COL(c)), y: row ? r2 - 6 : r1, row }));
+  const n = P.g?.choices?.length || 3;
+  return { choice: slots.slice(0, n), tops: slots.slice(n) };
+}
 function CLG() {
   const KX = KXf(), DY = DYf(), r1 = ROW1 + DY, r2 = ROW2 + DY, lx = x => (S().leftHand ? SW - (500 + (x - 500) * KX) : 500 + (x - 500) * KX);
   return { KX, KS: kitchenScale(KX), g: true, spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P.trays.length).map(c => ({ x: lx(COL(c)), y: trayY(r2, KX) })), TK: trayScale(P.trays.length),
-    base: { x: lx(COL(0)), y: r1 }, choice: [1, 2, 3].map(c => ({ x: lx(COL(c)), y: r1 })),
-    tops: [{ x: lx(COL(4)), y: r1 }, { x: lx(COL(5)), y: r1 }, { x: lx(COL(4)), y: r2 - 6 }, { x: lx(COL(5)), y: r2 - 6 }, { x: lx(COL(6)), y: r2 - 6 }],
+    base: { x: lx(COL(0)), y: r1 }, ...binSlots(lx, r1, r2),
     oranges: { x: lx(COL(6)), y: r1 + 14 }, juicer: { x: lx(COL(6)), y: r1 + 14 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 }, sides: [{ x: lx(72), y: 288 }, { x: lx(178), y: 288 }] };
 }
 function cookerSlot(L, i, n) {
@@ -2753,7 +2766,7 @@ function freeSuggestG() {
   if (P.oven.some(o => o && o.st === 'done') && (freeTray() >= 0 || T3.some(p => p && p.k === 'g' && !p.choice))) return ring(L.oven, 112);
   { const sr = sideSuggest(L, 'ready'); if (sr) return sr; }
   for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (!p || p.k !== 'g') continue;
-    if (!p.choice) { if (g.mode !== 'fill' || P.oven.some(o => !o)) return ring(L.choice[i % 3], 52); continue; }
+    if (!p.choice) { if (g.mode !== 'fill' || P.oven.some(o => !o)) return ring(L.choice[i % L.choice.length], 52); continue; }
     if (p.tops.length < 2 && !(g.mode === 'whole' && p.cooked)) {
       if (P.sel !== i) return ring(L.trays[i], 55);
       const next = g.tops.findIndex(t => !p.tops.includes(t.id));
@@ -2969,8 +2982,8 @@ function targetsG() {
   const L = CLG(), t = [], X = L.KX, g = P.g, add = (id, q, w, h, tap, dy = 0) => t.push({ id, x: q.x, y: q.y + dy, w: w * X, h, tap });
   addPlateTargets(L, add, tapTrayG);
   add('gbase', L.base, 96, 104, tapBaseG, -2);
-  g.choices.forEach((_, ci) => add('gch' + ci, L.choice[ci], 90, 104, () => tapChoiceG(ci), -2));
-  g.tops.forEach((_, ti) => add('gtop' + ti, L.tops[ti], 90, ti < 2 ? 104 : 110, () => tapTopG(ti), ti < 2 ? -2 : 0));
+  g.choices.forEach((_, ci) => add('gch' + ci, L.choice[ci], 90, L.choice[ci].row ? 110 : 104, () => tapChoiceG(ci), L.choice[ci].row ? 0 : -2));
+  g.tops.forEach((_, ti) => add('gtop' + ti, L.tops[ti], 90, L.tops[ti].row ? 110 : 104, () => tapTopG(ti), L.tops[ti].row ? 0 : -2));
   add('juicer', L.juicer, 100, 112, tapJuicer, -16);
   if (P.cs && P.cs.length) P.cs.forEach((c, k) => add('side' + k, L.sides[k], 100, 104, () => tapSide(k), -4));
   add('oven', L.oven, 192, 224, tapOven);
@@ -7830,7 +7843,7 @@ function recipes(shop) {
   const g = SHOPS[shop];
   const mains = g ? g.choices.map((c,i) => ({
     name: mainName(g,c.name),
-    item: {t:'main', choice:c.id, tops:[g.tops[i].id,g.tops[(i+2)%5].id].sort()}
+    item: {t:'main', choice:c.id, tops:[g.tops[i%g.tops.length].id,g.tops[(i+2)%g.tops.length].id].sort()}
   })) : Object.keys(FROST).map((f,i) => ({
     name:FROST[f].name+' cupcake', item:{t:'cup',frost:f,spr:i!==1,cherry:i!==0}
   }));
@@ -9449,7 +9462,7 @@ screens.plaza={
 /* District kitchens: an order is a stack of ingredient IDs, bottom first. */
 const stalls=[
  ['Sushi Cove','Roll',['Rice','Nori','Salmon','Avocado','Shrimp','Sesame'],['White grains','Seaweed wrap','Pink fish','Green slices','Pink chunks','Tiny seeds'],[0,1,2,3]],
- ['Sundae Bay','Scoop',['Cone','Vanilla','Berry','Mint','Fudge','Cherry'],['Crunchy base','Creamy white','Pink scoop','Cool green','Dark drizzle','Red fruit'],[0,1,2,5]],
+ ['Sundae Bay','Scoop',['Cone','Vanilla','Strawberry','Mint','Fudge','Sprinkles'],['Crunchy base','Creamy white','Pink scoop','Cool green','Dark drizzle','Rainbow dots'],[0,1,2,5]],
  ['Sunrise Diner','Griddle',['Pancake','Waffle','Egg','Bacon','Butter','Syrup'],['Round stack','Golden grid','Sunny side','Crispy strips','Yellow pat','Maple drizzle'],[0,2,3,4]],
  ['Smoothie Bar','Blend',['Milk','Berry','Mango','Kiwi','Banana','Blueberry'],['Creamy white','Red fruit','Orange cubes','Green wedges','Yellow slices','Blue fruit'],[0,1,2,5]],
  ['Wok Express','Stir-fry',['Rice','Noodles','Carrot','Broccoli','Tofu','Pepper'],['White grains','Long curls','Orange sticks','Green trees','Bean curd','Red strips'],[1,2,3,4]],
@@ -9459,7 +9472,7 @@ const stalls=[
 ].map(([name,verb,foods,hints,sample],i)=>({name,verb,foods,hints,sample,col:districtColours[i]}));
 const foodTints=[
  ['#fff7e6','#375548','#f88966','#a5c44a','#fbaa6f','#dab16d'],
- ['#dda455','#fff2ce','#fa91ac','#82dcbf','#753f2e','#e24549'],
+ ['#dda455','#fff2ce','#fa91ac','#82dcbf','#753f2e','#e06393'],
  ['#f8b35a','#eaa043','#fffbea','#d9674e','#ffda49','#bd6a22'],
  ['#fff5d8','#ef6283','#ffad37','#8fc944','#ffdd64','#767ccc'],
  ['#fff9e0','#f7c254','#ff8c37','#5cbb52','#ffdf9f','#d6493d'],
@@ -9884,13 +9897,16 @@ function marketDraw(){
 
 // Slots 0-47 follow the stall menus. The shelf, plates, order tickets and
 // Quick mode all use the same art, with a canvas fallback during loading.
-const townAliases={6:49,24:0,30:55,40:26};
+// Sundae Bay serves no fruit: its sixth food (11) is rainbow sprinkles, drawn like slot 34.
+const townAliases={6:49,11:34,24:0,30:55,40:26};
 function townPicture(n){
   const key=n===18?'ing_milk':'town'+(townAliases[n]??n);
   return artOK(key)?ART[key]:null;
 }
 function marketPic(n,x,y,w,h){
-  return drawMarketArt(townPicture(n)||ART['market'+n],x,y,w,h);
+  // Numbers from 100 (town_menu.js) have no market picture to fall back on while loading.
+  const a=townPicture(n)||ART['market'+n];
+  return a?drawMarketArt(a,x,y,w,h):false;
 }
 function drawMarketArt(a,x,y,w,h){
   const transform=ctx.getTransform();
@@ -9903,7 +9919,9 @@ function drawMarketArt(a,x,y,w,h){
   return true;
 }
 function marketFit(n,x,foot,w,h){
-  const a=townPicture(n)||ART['market'+n],scale=Math.min(w/a.w,h/a.h);
+  const a=townPicture(n)||ART['market'+n];
+  if(!a)return;
+  const scale=Math.min(w/a.w,h/a.h);
   marketPic(n,x,foot-a.h*scale/2,a.w*scale,a.h*scale);
 }
 function marketIngredient(shop,i,x,y,k){
@@ -10011,8 +10029,12 @@ const dishBites={
 // Dark berries carry more colour than banana and milk. Ignore sprinkles.
 const smoothieColors={
   19:['#ff507e',4],20:['#ffad23',2],21:['#a4d940',1],22:['#ffdf77',1],
-  23:['#8855bf',6],11:['#df2e62',4],8:['#ff96b8',1]
+  23:['#8855bf',6],11:['#df2e62',4],8:['#ff96b8',1],
+  18:['#fff5d8',2],110:['#fffaf0',2],111:['#ffa62b',3]
 };
+// The Smoothie Bar's drinks: milk, yogurt and orange juice. Fruit is blended into one of them.
+const smoothieDrinks={18:'#fff4d3',110:'#fffaf0',111:'#ffa936'};
+const drinkOf=ids=>ids.find(n=>smoothieDrinks[n]);
 function smoothieColor(ids){
   const rgb=[0,0,0];
   let total=0;
@@ -10028,6 +10050,7 @@ function smoothieColor(ids){
   return '#'+rgb.map(v=>Math.round(v/total).toString(16).padStart(2,'0')).join('');
 }
 function fruitPieces(ids){
+  ids=ids.filter(n=>!smoothieDrinks[n]);
   if(!ids.length)return;
   // Pieces overlap from back to front, inside the drink.
   const spots=[[-15,-20,26],[13,-22,25],[25,-5,22],[-24,-3,23],[1,-6,26],[-10,8,21],[16,9,19]];
@@ -10036,14 +10059,18 @@ function fruitPieces(ids){
     prepPiece(n,x,y,n===23?w*.77:w,Math.sin(j*4+1)*.48);
   });
 }
-function openSmoothie(ids){
-  // The front wall of the cup sits above the milk and sliced fruit.
+function openSmoothie(ids,empty=false){
+  // The front wall of the cup sits above the drink and sliced fruit.
+  // Quick play always starts with milk. At the Smoothie Bar the cup stays empty until a drink is poured.
   const cup=new Path2D('M-48 -29 L-33 54 C-29 70 29 70 33 54 L48 -29');
+  const drink=drinkOf(ids),c=drink?smoothieDrinks[drink]:'#fff4d3';
   ctx.save();ctx.clip(cup);
   ctx.fillStyle=vgrad(-29,65,'#e8faff','#a6c6da');ctx.fill(cup);
-  const top=ids.length?-6:18;
-  ctx.fillStyle=vgrad(top,63,'#fff9e6','#e3c296');ctx.fillRect(-46,top,92,66-top);
-  ell(0,top,43,9,'#fffdf1',0);
+  if(!empty||drink){
+    const top=ids.length>(drink?1:0)?-6:18;
+    ctx.fillStyle=vgrad(top,63,mixHex(c,'#ffffff',.35),shade(c,-.14));ctx.fillRect(-46,top,92,66-top);
+    ell(0,top,43,9,mixHex(c,'#ffffff',.6),0);
+  }
   ctx.restore();
   ell(0,-29,48,11,'#b1d2df',4,INK);
   ctx.save();ctx.clip(cup);
@@ -10056,7 +10083,7 @@ function openSmoothie(ids){
   line(-33,-10,-27,35,7,'#ffffffa6');line(-25,43,-24,48,6,'#ffffffc9');
 }
 function blendingFruit(ids,progress,tapered=false){
-  const t=clamp(progress*1.35,0,1),c=mixHex('#fff4d3',smoothieColor(ids),t);
+  const drink=drinkOf(ids),t=clamp(progress*1.35,0,1),c=mixHex(drink?smoothieDrinks[drink]:'#fff4d3',smoothieColor(ids),t);
   ctx.save();
   if(tapered)ctx.clip(new Path2D('M-20 -41 H20 L16 -2 H-13 Z'));
   else {rr(-21,-41,42,39,6);ctx.clip();}
@@ -10247,7 +10274,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
       }else if(n===4){
         const t=crown??-22;
         dishPic('fudge',0,t+30,76);crown=t-3;
-      }else{dressed();dishPic('cherry',0,(crown??-22)-12,22);}
+      }else{dressed();scoopSprinkles(0,scoop??-22,scoop!==null?1:.8);}
     }
     dressed();
   }else if(shop===2){
@@ -10275,7 +10302,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
     }
   }else if(shop===3){
     const fruit=rest.map(n=>18+n);
-    if(cooked){smoothieGlass(fruit);smoothieGarnish(fruit);}
+    if(cooked)smoothieGlass(fruit);
     else openSmoothie(fruit);
   }else if(shop===4){
     const set=first?'wokn':'wokr',ids=rest.map(n=>24+n);
@@ -10428,7 +10455,7 @@ const marketFoot=37, supplyFoot=48;
 // The food, back rim and front lip are painted together, as in the
 // bakery. Shared ingredients use their original Food Street pictures.
 const bakerySupplies={
-  11:'bowl_cherries',18:'ing_milk',24:'supply0',25:'pasta_bowl',
+  11:'jar_sprinkles',18:'ing_milk',24:'supply0',25:'pasta_bowl',
   34:'jar_sprinkles',35:'ing_choc',40:'supply26',41:'bin_mushroom'
 };
 function supplyPicture(n){return bakerySupplies[n]||'supply'+n;}
@@ -10471,6 +10498,225 @@ function drawMarketSupply(n){
   const w=art.w*scale,h=art.h*scale;
   drawMarketArt(art,0,marketFoot-h/2,w,h);
 }
+
+// Menus without fruit for Sundae Bay, Donut Dock and the Smoothie Bar (Jared, Dec 16 2026):
+// lots of ice cream flavours with sprinkles and a drizzle, donut flavours with sugars and glazes,
+// and smoothies made by picking a drink and blending fruit into it, with nothing on top.
+// The new ingredients reuse the bold sticker art, recoloured. Numbers from 100 up are not market slots.
+
+// Recolour the pixels a mask picks to a new colour, keeping their shading. The result is kept in ART.
+function hexHSL(hex) {
+  const [r, g, b] = hexRGB(hex).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function hslRGB(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
+}
+const TINT_MASK = {
+  pink: (h, s, l) => (h >= 290 || h <= 18) && s > 0.22 && l > 0.3,
+  gold: (h, s, l) => h >= 18 && h <= 52 && s > 0.45 && l > 0.42,
+  yellow: (h, s, l) => h >= 38 && h <= 68 && s > 0.45 && l > 0.35,
+  white: (h, s, l) => (s < 0.32 || l > 0.9) && l > 0.72,
+  colour: (h, s, l) => s > 0.24 && l > 0.22 && l < 0.94,
+  tan: (h, s, l) => h >= 20 && h <= 55 && s > 0.2 && l > 0.3
+};
+// how: { mask, to: hex or (h,s,l)=>hex, contrast, region: (x,y,w,h)=>bool }
+function tintArt(key, src, how) {
+  if (ART[key]) return ART[key];
+  if (!artOK(src)) return null;
+  const a = ART[src], im = a.im, W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0, W, H);
+  const px = g.getImageData(0, 0, W, H), p = px.data, mask = TINT_MASK[how.mask] || how.mask, pick = new Uint8Array(W * H);
+  let sumL = 0, n = 0;
+  for (let i = 0, j = 0; i < p.length; i += 4, j++) {
+    if (p[i + 3] < 30) continue;
+    const x = j % W, y = (j / W) | 0; if (how.region && !how.region(x / W, y / H)) continue;
+    const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, d = mx - mn;
+    const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, h = !d ? 0 : (mx === r ? ((gg - b) / d + 6) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4) * 60;
+    if (!mask(h, s, l)) continue;
+    pick[j] = 1; sumL += l; n++;
+    p[i] = h; p[i + 1] = s * 255; p[i + 2] = l * 255; // stash HSL for the second pass
+  }
+  const refL = n ? sumL / n : 0.5, k = how.contrast ?? 1;
+  for (let i = 0, j = 0; i < p.length; i += 4, j++) {
+    if (!pick[j]) continue;
+    const h0 = p[i], s0 = p[i + 1] / 255, l0 = p[i + 2] / 255;
+    const [th, ts, tl] = hexHSL(typeof how.to === 'function' ? how.to(h0, s0, l0) : how.to);
+    const rgb = hslRGB(th, ts, clamp(tl + (l0 - refL) * k, 0.04, 0.98));
+    p[i] = rgb[0]; p[i + 1] = rgb[1]; p[i + 2] = rgb[2];
+  }
+  g.putImageData(px, 0, 0);
+  return (ART[key] = { im: c, w: a.w, h: a.h, sizes: townSizes(c) });
+}
+// The rings on the donut board, not the board itself.
+const ringsOnBoard = (x, y) => Math.hypot((x - 0.36) / 0.3, (y - 0.32) / 0.3) < 1 || Math.hypot((x - 0.62) / 0.33, (y - 0.5) / 0.33) < 1;
+// Three browns for chocolate sprinkles, chosen by each sprinkle's old colour so they still vary.
+const chocSprinkle = h => ['#5a2e1c', '#8a4e2c', '#3e2015'][Math.floor(h / 120) % 3];
+
+// New ingredients: name, colour, the shelf supply, the small picture (tickets, plates, album) and its recipe.
+const TOWN_EXTRA = {
+  100: { name: 'Chocolate', c: '#7b4a32', bin: ['tm_bin100', 'supply8', { mask: 'pink', to: '#7b4a32', contrast: 0.9 }], icon: ['tm_ic100', 'town8', { mask: 'pink', to: '#7b4a32', contrast: 0.9 }] },
+  101: { name: 'Bubblegum', c: '#7fc4f4', bin: ['tm_bin101', 'supply8', { mask: 'pink', to: '#86c8f6' }], icon: ['tm_ic101', 'town8', { mask: 'pink', to: '#86c8f6' }] },
+  102: { name: 'Chocolate sprinkles', c: '#6a3a22', bin: ['tm_bin102', 'jar_sprinkles', { mask: 'colour', to: chocSprinkle, contrast: 0.4 }], icon: ['tm_ic102', 'town34', { mask: 'colour', to: chocSprinkle, contrast: 0.4 }] },
+  103: { name: 'Classic', c: '#edaa52', bin: ['supply30'], icon: ['town55'] },
+  104: { name: 'Chocolate', c: '#7a4430', bin: ['tm_bin104', 'supply30', { mask: 'gold', to: '#86503a', contrast: 0.8, region: ringsOnBoard }], icon: ['tm_ic104', 'town55', { mask: 'gold', to: '#86503a', contrast: 0.8 }] },
+  105: { name: 'Strawberry', c: '#f490ad', bin: ['tm_bin105', 'supply30', { mask: 'gold', to: '#f59ab4', contrast: 0.8, region: ringsOnBoard }], icon: ['tm_ic105', 'town55', { mask: 'gold', to: '#f59ab4', contrast: 0.8 }] },
+  106: { name: 'Icing sugar', c: '#fbfbff', bin: ['ing_sugar'], icon: ['tm_ic106', 'town5', { mask: 'tan', to: '#f6f4ef', contrast: 0.6 }] },
+  107: { name: 'Cinnamon sugar', c: '#c98a55', bin: ['tm_bin107', 'ing_sugar', { mask: 'white', to: '#d29a63', contrast: 0.7, region: (x, y) => y > 0.3 }], icon: ['tm_ic107', 'town5', { mask: 'tan', to: '#c88650', contrast: 0.8 }] },
+  108: { name: 'Vanilla glaze', c: '#fff4dc', bin: ['tm_bin108', 'supply33', { mask: 'yellow', to: '#fff3da', contrast: 0.5 }], icon: ['tm_ic108', 'town33', { mask: 'yellow', to: '#fff3da', contrast: 0.5 }] },
+  109: { name: 'Cup', c: '#e6f5fb', bin: ['tm_bin109', 'town52', { mask: 'pink', to: '#f2fafd', contrast: 0.2 }], icon: ['tm_bin109'] },
+  110: { name: 'Yogurt', c: '#fbf6ee', bin: ['tm_bin110', 'supply32', { mask: 'pink', to: '#fbf6ec', contrast: 0.45 }], icon: ['tm_ic110', 'town32', { mask: 'pink', to: '#fbf6ec', contrast: 0.45 }] },
+  111: { name: 'Orange juice', c: '#ffa62b', bin: ['tm_bin111', 'ing_milk', { mask: 'white', to: '#ffaa33', contrast: 0.6, region: (x, y) => y > 0.18 }], icon: ['tm_bin111'] }
+};
+const extraArt = spec => spec.length > 1 ? tintArt(...spec) : spec[0].startsWith('tm_') ? extraArtByKey(spec[0]) : artOK(spec[0]) ? ART[spec[0]] : null;
+function extraArtByKey(key) { for (const e of Object.values(TOWN_EXTRA)) for (const s of [e.bin, e.icon]) if (s.length > 1 && s[0] === key) return tintArt(...s); return null; }
+const extraIcon = n => extraArt(TOWN_EXTRA[n].icon);
+const extraBin = n => extraArt(TOWN_EXTRA[n].bin);
+{
+  // The market helpers learn the new numbers: small pictures, shelf supplies and pieces.
+  const tp = townPicture;
+  townPicture = function (n) { return TOWN_EXTRA[n] ? extraIcon(n) : tp(n); };
+  const dp = districtPiece;
+  districtPiece = function (n, x, y, k) {
+    if (!TOWN_EXTRA[n]) return dp(n, x, y, k);
+    const a = extraIcon(n);
+    if (!a) { circ(x, y, 18 * k, TOWN_EXTRA[n].c, 2.5 * k, INK); return; }
+    const s = k * Math.min(52 / a.w, 47 / a.h); drawMarketArt(a, x, y, s * a.w, s * a.h);
+  };
+  const ms = drawMarketSupply;
+  drawMarketSupply = function (n) {
+    if (!TOWN_EXTRA[n]) return ms(n);
+    const a = extraBin(n);
+    if (!a) { ctx.save(); ctx.scale(0.84, 0.84); rr(-40, -10, 80, 50, 14); fs(TOWN_EXTRA[n].c, 3, INK); ctx.restore(); return; }
+    const tall = n === 109 || n === 111 || n === 106 || n === 107, scale = Math.min((n === 103 || n === 104 || n === 105 ? 106 : 99) / a.w, (tall ? 96 : 103) / a.h);
+    const w = a.w * scale, h = a.h * scale; drawMarketArt(a, 0, marketFoot - h / 2, w, h);
+  };
+}
+
+// ---------- Dishes ----------
+// Scoops: three painted flavours, and chocolate and bubblegum recoloured from the strawberry scoop.
+const scoopArt = {
+  7: () => dishArt('vanilla'), 8: () => dishArt('berry'), 9: () => dishArt('mint'),
+  100: () => tintArt('tm_scoop100', 'td_berry', { mask: 'pink', to: '#83503a', contrast: 0.85 }),
+  101: () => tintArt('tm_scoop101', 'td_berry', { mask: 'pink', to: '#8ccbf5', contrast: 0.9 })
+};
+const CHOC_SPR = ['#5a2e1c', '#8a4e2c', '#3e2015', '#704028'];
+// Sprinkles over a scoop's dome. A second kind is mirrored so both show.
+function domeSprinkles(x, y, k, cols, mirror) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(mirror ? -k : k, k); ctx.lineCap = 'round';
+  sprinkleSpots.forEach(([u, v, a], i) => {
+    if (mirror && i % 2) return;
+    const dx = Math.cos(a) * 3.6, dy = Math.sin(a) * 3.6;
+    ctx.beginPath(); ctx.moveTo(u - dx, v - dy + (mirror ? 4 : 0)); ctx.lineTo(u + dx, v + dy + (mirror ? 4 : 0));
+    ctx.strokeStyle = 'rgba(70,35,20,.55)'; ctx.lineWidth = 4.2; ctx.stroke();
+    ctx.strokeStyle = cols[i % cols.length]; ctx.lineWidth = 2.6; ctx.stroke();
+  });
+  ctx.restore();
+}
+// One scoop on a cone: the drizzle runs down the scoop, and sprinkles land on top of it.
+function sundaeDish(ids) {
+  dishPic('cone', 0, 21, 60);
+  const flavour = ids.find(n => scoopArt[n]), top = -38;
+  if (flavour === undefined) {
+    // An empty cone still shows the toppings waiting at its rim.
+    if (ids.includes(10)) dishPic('fudge', 0, -14, 58, .6);
+    if (ids.includes(34)) domeSprinkles(0, 2, .7, SPR_COLS, false);
+    if (ids.includes(102)) domeSprinkles(0, 2, .7, CHOC_SPR, ids.includes(34));
+    return;
+  }
+  const a = scoopArt[flavour]();
+  if (a) drawMarketArt(a, 0, top, 72, 72 * a.h / a.w);
+  if (ids.includes(10)) dishPic('fudge', 0, top - 5, 76);
+  if (ids.includes(34)) domeSprinkles(0, top, 1, SPR_COLS, false);
+  if (ids.includes(102)) domeSprinkles(0, top, 1, CHOC_SPR, ids.includes(34));
+}
+
+// Donuts: the plain ring, recoloured for chocolate and strawberry dough.
+// A glaze is lifted from the painted glazed donuts (the pixels that differ from the plain ring), so it
+// can sit on any dough. Vanilla glaze is the strawberry glaze, made cream.
+const doughMask = (h, s, l) => h >= 14 && h <= 56 && s > 0.38 && l > 0.28;
+const doughArt = {
+  103: () => dishArt('ring'),
+  104: () => tintArt('tm_ring104', 'td_ring', { mask: doughMask, to: '#8a5238', contrast: 0.85 }),
+  105: () => tintArt('tm_ring105', 'td_ring', { mask: doughMask, to: '#f7a6bd', contrast: 0.75 })
+};
+function glazeLayer(key, src) {
+  if (ART[key]) return ART[key];
+  if (!artOK(src, 'td_ring')) return null;
+  const a = ART[src], W = a.im.naturalWidth || a.im.width, H = a.im.naturalHeight || a.im.height;
+  const read = im => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0, W, H); return [c, g, g.getImageData(0, 0, W, H)]; };
+  const [c, g, px] = read(a.im), ring = read(ART.td_ring.im)[2].data, p = px.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const d = Math.abs(p[i] - ring[i]) + Math.abs(p[i + 1] - ring[i + 1]) + Math.abs(p[i + 2] - ring[i + 2]);
+    p[i + 3] = Math.round(p[i + 3] * clamp((d - 45) / 70, 0, 1));
+  }
+  g.putImageData(px, 0, 0);
+  return (ART[key] = { im: c, w: a.w, h: a.h, sizes: townSizes(c) });
+}
+const glazeArt = {
+  31: () => glazeLayer('tm_glaze31', 'td_cocoa'),
+  32: () => glazeLayer('tm_glaze32', 'td_pinkglaze'),
+  108: () => glazeArt[32]() && tintArt('tm_glaze108', 'tm_glaze32', { mask: 'pink', to: '#fff3dc', contrast: 0.45 })
+};
+const glazeColour = { 31: '#5e2d1e', 32: '#ff7aa2', 108: '#fff6e4' };
+// The top of the donut, as drawn 144 wide at (0,-12): the ring's face and its hole.
+function donutFace() {
+  ctx.beginPath(); ctx.ellipse(0, -22, 60, 40, 0, 0, TAU); ctx.ellipse(0, -21, 24, 11, 0, 0, TAU); ctx.clip('evenodd');
+}
+// A second or third glaze is drizzled across the first in thin zigzags.
+function glazeDrizzle(c, j) {
+  ctx.save(); donutFace(); ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (let s = 0; s <= 8; s++) {
+    const x = -62 + s * 15.5 + j * 7, y = s % 2 ? 14 - j * 6 : -60 + j * 6;
+    s ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.stroke();
+  ctx.strokeStyle = c; ctx.lineWidth = 4.6; ctx.stroke();
+  ctx.restore();
+}
+const sugarSpots = Array.from({ length: 70 }, (_, j) => { const a = j * 2.39996, r = Math.sqrt((j + 0.5) / 70); return [Math.cos(a) * r * 58, -22 + Math.sin(a) * r * 38]; })
+  .filter(([x, y]) => Math.hypot(x / 27, (y + 21) / 13) > 1);
+function sugarDust(cols, edge, size, shift) {
+  ctx.save(); donutFace();
+  sugarSpots.forEach(([x, y], j) => {
+    if ((j + shift) % 2) return;
+    const r = size * (0.8 + 0.4 * ((j * 7) % 5) / 4);
+    circ(x + shift * 2, y + shift, r, cols[j % cols.length], 0.8, edge);
+  });
+  ctx.restore();
+}
+function donutDish(ids, onPlate) {
+  if (!onPlate) dishPic('plate', 0, 16, 198, .8);
+  ell(0, 26, 70, 24, '#723e292d', 0);
+  const dough = doughArt[ids.find(n => doughArt[n]) ?? 103]();
+  if (dough) drawMarketArt(dough, 0, -12, 144, 144 * dough.h / dough.w);
+  const glazes = [31, 32, 108].filter(n => ids.includes(n));
+  if (glazes.length) {
+    const coat = glazeArt[glazes[0]]();
+    if (coat) drawMarketArt(coat, 0, -12, 144, 144 * coat.h / coat.w);
+    glazes.slice(1).forEach((n, j) => glazeDrizzle(glazeColour[n], j));
+  }
+  if (ids.includes(106)) sugarDust(['#ffffff', '#f6f7fb'], '#d8d6de', 1.9, 0);
+  if (ids.includes(107)) sugarDust(['#d59a62', '#e8c08f', '#b8763f'], '#6e3f22', 2.1, 1);
+}
+// A cup of milk, yogurt or juice, with fruit added. Blended, it becomes one colour, with nothing on top.
+function smoothieDish(ids, cooked) {
+  if (cooked) smoothieGlass(ids);
+  else openSmoothie(ids, true);
+}
+// districtDish hands these shops' ingredients here, in the same local units as stallDish.
+const MENU_DISH = {
+  1: (ids, o, foot) => { ctx.save(); ctx.translate(0, -foot); sundaeDish(ids); ctx.restore(); },
+  3: (ids, o, foot) => { ctx.save(); ctx.translate(0, -foot); smoothieDish(ids, o.cooked); ctx.restore(); },
+  5: (ids, o, foot) => { ctx.save(); ctx.translate(0, -foot); donutDish(ids, true); ctx.restore(); }
+};
 
 /* All friend management lives inside the grown-up gate. */
 const palEl=id=>document.getElementById(id);
@@ -10699,30 +10945,41 @@ function townSocial(){
 
 /* The town kitchens share Food Street's engine, but stay outside the
    five-shop campaign and its 300-star leaderboard. Each menu lists a base,
-   three fillings and five toppings by their market illustration number. */
+   its fillings (three unless districtChoices says otherwise) and then the
+   toppings, by market illustration number. Numbers from 100 are TOWN_EXTRA. */
 const districtMenus=[
   ['Roll',     'taco',   [0,2,3,4,5,39,40,27,28],   ['gbread','gelato']],
-  ['Sundae',   'burger', [6,7,8,9,11,10,34,35,23],  ['churro','cocoa']],
+  ['Sundae',   'burger', [6,7,8,9,100,101,34,102,10],['churro','cocoa']],
   ['Stack',    'pizza',  [12,14,15,16,17,19,23,22,35],['donut','cocoa']],
-  ['Smoothie', 'pasta',  [18,19,20,23,21,22,11,8,34],['donut','cone']],
+  ['Smoothie', 'pasta',  [109,18,110,111,19,20,22,23,21],['donut','cone']],
   ['Noodles',  'taco',   [25,27,28,43,26,29,39,41,45],['fries','gelato']],
-  ['Donut',    'pizza',  [30,31,32,33,34,35,11,19,23],['cocoa','sundae']],
+  ['Donut',    'pizza',  [30,103,104,105,106,107,31,32,108],['cocoa','sundae']],
   ['Dumpling', 'pasta',  [36,37,38,41,39,40,5,45,27],['bstick','cone']],
   ['Skewer',   'burger', [42,43,46,47,44,45,41,29,28],['fries','sundae']]
 ];
 const districtId=i=>'district'+i;
+// Sundae Bay has five ice cream flavours and three toppings.
+const districtChoices={1:5};
+const districtNames={
+  1:{8:'Strawberry',34:'Rainbow sprinkles',10:'Chocolate drizzle'},
+  3:{19:'Strawberry'},
+  5:{31:'Chocolate glaze',32:'Strawberry glaze'}
+};
 stalls.forEach(({name,col},index)=>{
   const id=districtId(index),[main,pattern,arts,sides]=districtMenus[index];
   const {pal,fruit}=SHOPS[pattern];
   const menu=arts.map(art=>{
+    const extra=TOWN_EXTRA[art];
+    if(extra)return {art,id:id+'_'+art,name:extra.name,c:extra.c};
     const row=Math.floor(art/6),n=art%6;
-    const names={8:'Berry scoop',19:'Strawberry',29:'Pepper strips',32:'Berry icing',44:'Pepper chunks'};
+    const names={8:'Berry scoop',19:'Strawberry',29:'Pepper strips',32:'Berry icing',44:'Pepper chunks',...districtNames[index]};
     return {art,id:id+'_'+art,name:names[art]||stalls[row].foods[n],c:foodTints[row][n]};
   });
+  const nC=districtChoices[index]||3;
   SHOPS[id]={id,index,district:true,name,main,pattern,fruit,price:12,
     station:['rolling mat','freezer','griddle','blender','wok','glazing rack','steamer','grill'][index],
     cold:[0,1,3,5].includes(index),mode:'whole',cooker:'grill',base:arts[0],baseName:menu[0].name,
-    choices:menu.slice(1,4),tops:menu.slice(4),menu,
+    choices:menu.slice(1,1+nC),tops:menu.slice(1+nC),menu,
     pal:{...pal,wall:[shade(col,.88),shade(col,.66)],wains:[col,shade(col,-.22)],
       awn:[col,'#fff9e9'],awnEdge:shade(col,-.4),trim:shade(col,-.24)},
     draw(o,x,base,k=1,onTray=false){districtDish(this,o,x,base,k,onTray);}
@@ -10930,6 +11187,14 @@ function districtDish(g,o,x,base,k,onTray){
   if(onTray)ell(0,-3*k,[45,24,45,27,43,47,49,44][i]*k,7*k,'#62371938',0);
   ctx.scale(scale,scale);
   if(o.burnt)ctx.filter='brightness(38%) saturate(50%)';
+  // Sundae Bay, the Smoothie Bar and Donut Dock draw their own menus (town_menu.js).
+  if(MENU_DISH[i]&&artOK(...dishKeys)){
+    if(i===1)coneStand(0,-7,1);
+    MENU_DISH[i](ids,o,foot,onTray);
+    if(o.burnt)ctx.filter='none';
+    ctx.restore();
+    return;
+  }
   const order=[g.base%6];
   if(i===0&&o.choice)order.push(1);
   const extra=[];
@@ -11147,6 +11412,70 @@ function setAlbumWho(shop, photo, c) {
   save.albumWho = save.albumWho || {}; const m = save.albumWho[shop] = save.albumWho[shop] || {};
   const acc = c.acc0 !== undefined ? c.acc0 : c.acc; // a nightcap, party hat or try-on outfit is only for that visit
   m[albumKey(photo)] = acc ? [c.kind, c.col, acc] : [c.kind, c.col]; persist();
+}
+// Sundae Bay, the Smoothie Bar and Donut Dock lost their fruit (Dec 16 2026). Old photos move to the
+// nearest dish on the new menus: kept flavours and toppings stay, fruit and cherries go, a smoothie's
+// fruit is blended into milk, and an iced donut keeps its icing as a glaze on a classic ring.
+const MENU_MOVE = {
+  district1: { choice: n => [7, 8, 9].includes(n) ? n : 7, top: { 10: 10, 34: 34, 35: 102 } },
+  district3: { choice: () => 18, top: { 19: 19, 20: 20, 21: 21, 22: 22, 23: 23 }, fruitChoice: true },
+  district5: { choice: () => 103, top: { 34: null }, glaze: { 31: 31, 32: 32, 33: 108 } }
+};
+function movePhoto(p) {
+  if (!p || p.t !== 'main') return p;
+  const shop = [p.choice, ...(p.tops || [])].map(id => String(id || '').split('_')[0]).find(id => MENU_MOVE[id]);
+  if (!shop) return p;
+  const m = MENU_MOVE[shop], num = id => +String(id).split('_')[1], tops = new Set();
+  const old = p.choice ? num(p.choice) : null;
+  if (old != null && m.fruitChoice && m.top[old]) tops.add(m.top[old]);
+  if (old != null && m.glaze && m.glaze[old]) tops.add(m.glaze[old]);
+  for (const id of p.tops || []) { const n = m.top[num(id)]; if (n) tops.add(n); }
+  return { t: 'main', choice: p.choice ? shop + '_' + m.choice(old) : null, tops: [...tops].map(n => shop + '_' + n).sort() };
+}
+function moveMenus(s) {
+  if (!s || s.menu2) return s;
+  s.menu2 = 1;
+  const album = s.album && typeof s.album === 'object' ? s.album : null;
+  const sigMap = {}, keyMap = {};
+  for (const shop of Object.keys(MENU_MOVE)) {
+    const list = album && Array.isArray(album[shop]) ? album[shop] : null;
+    if (!list || !list.length) continue;
+    const out = [], seen = new Set();
+    for (const p of list) {
+      const q = movePhoto(p), sig = albumSig(q);
+      sigMap[albumSig(p)] = sig; keyMap[shop + '|' + albumKey(p)] = albumKey(q);
+      if (seen.has(sig)) continue;
+      seen.add(sig); out.push(q);
+    }
+    album[shop] = out;
+    const who = s.albumWho?.[shop];
+    if (who && typeof who === 'object') {
+      const next = {};
+      for (const p of list) { const k = albumKey(p), w = who[k], nk = keyMap[shop + '|' + k]; if (w && !next[nk]) next[nk] = w; }
+      s.albumWho[shop] = next;
+    }
+    if (s.albumFav?.[shop] && sigMap[s.albumFav[shop]]) s.albumFav[shop] = sigMap[s.albumFav[shop]];
+    if (Array.isArray(s.albumNew?.[shop])) s.albumNew[shop] = [...new Set(s.albumNew[shop].map(sig => sigMap[sig] || sig))];
+  }
+  if (s.wished && typeof s.wished === 'object') {
+    for (const kind of Object.keys(s.wished)) {
+      if (!Array.isArray(s.wished[kind])) continue;
+      s.wished[kind] = [...new Set(s.wished[kind].map(sig => {
+        if (sigMap[sig]) return sigMap[sig];
+        try { const p = JSON.parse(sig), q = movePhoto(p); return q === p ? sig : albumSig(q); } catch (e) { return sig; }
+      }))];
+    }
+  }
+  if (Array.isArray(s.postcards)) for (const pc of s.postcards) if (pc && pc.p && keyMap[pc.s + '|' + pc.p]) pc.p = keyMap[pc.s + '|' + pc.p];
+  return s;
+}
+{
+  const ns = normalizeSave;
+  normalizeSave = function (s) { return moveMenus(ns(s)); };
+  // The chef already loaded before this file ran.
+  const had = !!save.menu2, before = JSON.stringify(save.album || null);
+  moveMenus(save);
+  if (!had && JSON.stringify(save.album || null) !== before) persist();
 }
 // Drawn once and kept: a whole page of live critters costs as much as a busy kitchen.
 function critterPic(who, mood = 'happy') {
@@ -11540,7 +11869,9 @@ const TOP_WORD = { Cheese: 'Cheesy', Parmesan: 'Cheesy', Pepperoni: 'Pepperoni',
   'Sweet corn': 'Sunny', Meatballs: 'Meatball', Basil: 'Basil', Peas: 'Pea', Tomato: 'Juicy', Pickles: 'Pickle', Onion: 'Oniony',
   Sesame: 'Sesame', Chives: 'Chive', Carrot: 'Carrot', Broccoli: 'Broccoli', Tofu: 'Tofu', Cherry: 'Cherry', Fudge: 'Fudgy',
   Sprinkles: 'Sparkly', Chips: 'Choc-chip', Blueberry: 'Blueberry', Syrup: 'Syrupy', Strawberry: 'Strawberry', Banana: 'Banana',
-  Kiwi: 'Kiwi', 'Berry scoop': 'Creamy' };
+  Kiwi: 'Kiwi', 'Berry scoop': 'Creamy', Mango: 'Mango', 'Rainbow sprinkles': 'Sparkly', 'Chocolate sprinkles': 'Choc-sprinkle',
+  'Chocolate drizzle': 'Drizzly', 'Icing sugar': 'Snowy', 'Cinnamon sugar': 'Cinnamon', 'Chocolate glaze': 'Choco-glazed',
+  'Strawberry glaze': 'Berry-glazed', 'Vanilla glaze': 'Glazed' };
 function albumTitle(shop, photo) {
   if (shop === 'bakery') {
     const mix = cupFlavours(photo), short = { straw: 'Berry', choc: 'Choco', vanilla: 'Vanilla' };
@@ -11552,8 +11883,9 @@ function albumTitle(shop, photo) {
   const tops = [...(photo.tops || [])].sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const words = [...new Set(tops.map(id => { const t = g.tops.find(t => t.id === id); return t ? TOP_WORD[t.name] || t.name.split(' ')[0] : ''; }).filter(Boolean))];
   const n = tops.length, lead = n === 0 ? 'Classic' : n <= 2 ? words.join(' ') : n >= 5 ? 'Ultimate' : (n === 3 ? 'Super ' : 'Mega ') + words[0];
-  const c = (g.choices || []).find(c => c.id === photo.choice);
-  return [lead, (c ? c.name.split(' ')[0] + ' ' : '') + (DISH_NOUN[shop] || g.name || 'Dish')];
+  const c = (g.choices || []).find(c => c.id === photo.choice), first = c ? c.name.split(' ')[0] : '';
+  // "Plain / Classic Donut", not "Classic / Classic Donut".
+  return [lead === 'Classic' && first === 'Classic' ? 'Plain' : lead, (first ? first + ' ' : '') + (DISH_NOUN[shop] || g.name || 'Dish')];
 }
 // The names of what went in, for the big view.
 function albumNames(shop, photo) {

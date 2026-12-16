@@ -1,12 +1,15 @@
 // Slots 0-47 follow the stall menus. The shelf, plates, order tickets and
 // Quick mode all use the same art, with a canvas fallback during loading.
-const townAliases={6:49,24:0,30:55,40:26};
+// Sundae Bay serves no fruit: its sixth food (11) is rainbow sprinkles, drawn like slot 34.
+const townAliases={6:49,11:34,24:0,30:55,40:26};
 function townPicture(n){
   const key=n===18?'ing_milk':'town'+(townAliases[n]??n);
   return artOK(key)?ART[key]:null;
 }
 function marketPic(n,x,y,w,h){
-  return drawMarketArt(townPicture(n)||ART['market'+n],x,y,w,h);
+  // Numbers from 100 (town_menu.js) have no market picture to fall back on while loading.
+  const a=townPicture(n)||ART['market'+n];
+  return a?drawMarketArt(a,x,y,w,h):false;
 }
 function drawMarketArt(a,x,y,w,h){
   const transform=ctx.getTransform();
@@ -19,7 +22,9 @@ function drawMarketArt(a,x,y,w,h){
   return true;
 }
 function marketFit(n,x,foot,w,h){
-  const a=townPicture(n)||ART['market'+n],scale=Math.min(w/a.w,h/a.h);
+  const a=townPicture(n)||ART['market'+n];
+  if(!a)return;
+  const scale=Math.min(w/a.w,h/a.h);
   marketPic(n,x,foot-a.h*scale/2,a.w*scale,a.h*scale);
 }
 function marketIngredient(shop,i,x,y,k){
@@ -127,8 +132,12 @@ const dishBites={
 // Dark berries carry more colour than banana and milk. Ignore sprinkles.
 const smoothieColors={
   19:['#ff507e',4],20:['#ffad23',2],21:['#a4d940',1],22:['#ffdf77',1],
-  23:['#8855bf',6],11:['#df2e62',4],8:['#ff96b8',1]
+  23:['#8855bf',6],11:['#df2e62',4],8:['#ff96b8',1],
+  18:['#fff5d8',2],110:['#fffaf0',2],111:['#ffa62b',3]
 };
+// The Smoothie Bar's drinks: milk, yogurt and orange juice. Fruit is blended into one of them.
+const smoothieDrinks={18:'#fff4d3',110:'#fffaf0',111:'#ffa936'};
+const drinkOf=ids=>ids.find(n=>smoothieDrinks[n]);
 function smoothieColor(ids){
   const rgb=[0,0,0];
   let total=0;
@@ -144,6 +153,7 @@ function smoothieColor(ids){
   return '#'+rgb.map(v=>Math.round(v/total).toString(16).padStart(2,'0')).join('');
 }
 function fruitPieces(ids){
+  ids=ids.filter(n=>!smoothieDrinks[n]);
   if(!ids.length)return;
   // Pieces overlap from back to front, inside the drink.
   const spots=[[-15,-20,26],[13,-22,25],[25,-5,22],[-24,-3,23],[1,-6,26],[-10,8,21],[16,9,19]];
@@ -152,14 +162,18 @@ function fruitPieces(ids){
     prepPiece(n,x,y,n===23?w*.77:w,Math.sin(j*4+1)*.48);
   });
 }
-function openSmoothie(ids){
-  // The front wall of the cup sits above the milk and sliced fruit.
+function openSmoothie(ids,empty=false){
+  // The front wall of the cup sits above the drink and sliced fruit.
+  // Quick play always starts with milk. At the Smoothie Bar the cup stays empty until a drink is poured.
   const cup=new Path2D('M-48 -29 L-33 54 C-29 70 29 70 33 54 L48 -29');
+  const drink=drinkOf(ids),c=drink?smoothieDrinks[drink]:'#fff4d3';
   ctx.save();ctx.clip(cup);
   ctx.fillStyle=vgrad(-29,65,'#e8faff','#a6c6da');ctx.fill(cup);
-  const top=ids.length?-6:18;
-  ctx.fillStyle=vgrad(top,63,'#fff9e6','#e3c296');ctx.fillRect(-46,top,92,66-top);
-  ell(0,top,43,9,'#fffdf1',0);
+  if(!empty||drink){
+    const top=ids.length>(drink?1:0)?-6:18;
+    ctx.fillStyle=vgrad(top,63,mixHex(c,'#ffffff',.35),shade(c,-.14));ctx.fillRect(-46,top,92,66-top);
+    ell(0,top,43,9,mixHex(c,'#ffffff',.6),0);
+  }
   ctx.restore();
   ell(0,-29,48,11,'#b1d2df',4,INK);
   ctx.save();ctx.clip(cup);
@@ -172,7 +186,7 @@ function openSmoothie(ids){
   line(-33,-10,-27,35,7,'#ffffffa6');line(-25,43,-24,48,6,'#ffffffc9');
 }
 function blendingFruit(ids,progress,tapered=false){
-  const t=clamp(progress*1.35,0,1),c=mixHex('#fff4d3',smoothieColor(ids),t);
+  const drink=drinkOf(ids),t=clamp(progress*1.35,0,1),c=mixHex(drink?smoothieDrinks[drink]:'#fff4d3',smoothieColor(ids),t);
   ctx.save();
   if(tapered)ctx.clip(new Path2D('M-20 -41 H20 L16 -2 H-13 Z'));
   else {rr(-21,-41,42,39,6);ctx.clip();}
@@ -363,7 +377,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
       }else if(n===4){
         const t=crown??-22;
         dishPic('fudge',0,t+30,76);crown=t-3;
-      }else{dressed();dishPic('cherry',0,(crown??-22)-12,22);}
+      }else{dressed();scoopSprinkles(0,scoop??-22,scoop!==null?1:.8);}
     }
     dressed();
   }else if(shop===2){
@@ -391,7 +405,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
     }
   }else if(shop===3){
     const fruit=rest.map(n=>18+n);
-    if(cooked){smoothieGlass(fruit);smoothieGarnish(fruit);}
+    if(cooked)smoothieGlass(fruit);
     else openSmoothie(fruit);
   }else if(shop===4){
     const set=first?'wokn':'wokr',ids=rest.map(n=>24+n);
@@ -544,7 +558,7 @@ const marketFoot=37, supplyFoot=48;
 // The food, back rim and front lip are painted together, as in the
 // bakery. Shared ingredients use their original Food Street pictures.
 const bakerySupplies={
-  11:'bowl_cherries',18:'ing_milk',24:'supply0',25:'pasta_bowl',
+  11:'jar_sprinkles',18:'ing_milk',24:'supply0',25:'pasta_bowl',
   34:'jar_sprinkles',35:'ing_choc',40:'supply26',41:'bin_mushroom'
 };
 function supplyPicture(n){return bakerySupplies[n]||'supply'+n;}

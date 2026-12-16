@@ -1,29 +1,40 @@
 /* The town kitchens share Food Street's engine, but stay outside the
    five-shop campaign and its 300-star leaderboard. Each menu lists a base,
-   three fillings and five toppings by their market illustration number. */
+   its fillings (three unless districtChoices says otherwise) and then the
+   toppings, by market illustration number. Numbers from 100 are TOWN_EXTRA. */
 const districtMenus=[
   ['Roll',     'taco',   [0,2,3,4,5,39,40,27,28],   ['gbread','gelato']],
-  ['Sundae',   'burger', [6,7,8,9,11,10,34,35,23],  ['churro','cocoa']],
+  ['Sundae',   'burger', [6,7,8,9,100,101,34,102,10],['churro','cocoa']],
   ['Stack',    'pizza',  [12,14,15,16,17,19,23,22,35],['donut','cocoa']],
-  ['Smoothie', 'pasta',  [18,19,20,23,21,22,11,8,34],['donut','cone']],
+  ['Smoothie', 'pasta',  [109,18,110,111,19,20,22,23,21],['donut','cone']],
   ['Noodles',  'taco',   [25,27,28,43,26,29,39,41,45],['fries','gelato']],
-  ['Donut',    'pizza',  [30,31,32,33,34,35,11,19,23],['cocoa','sundae']],
+  ['Donut',    'pizza',  [30,103,104,105,106,107,31,32,108],['cocoa','sundae']],
   ['Dumpling', 'pasta',  [36,37,38,41,39,40,5,45,27],['bstick','cone']],
   ['Skewer',   'burger', [42,43,46,47,44,45,41,29,28],['fries','sundae']]
 ];
 const districtId=i=>'district'+i;
+// Sundae Bay has five ice cream flavours and three toppings.
+const districtChoices={1:5};
+const districtNames={
+  1:{8:'Strawberry',34:'Rainbow sprinkles',10:'Chocolate drizzle'},
+  3:{19:'Strawberry'},
+  5:{31:'Chocolate glaze',32:'Strawberry glaze'}
+};
 stalls.forEach(({name,col},index)=>{
   const id=districtId(index),[main,pattern,arts,sides]=districtMenus[index];
   const {pal,fruit}=SHOPS[pattern];
   const menu=arts.map(art=>{
+    const extra=TOWN_EXTRA[art];
+    if(extra)return {art,id:id+'_'+art,name:extra.name,c:extra.c};
     const row=Math.floor(art/6),n=art%6;
-    const names={8:'Berry scoop',19:'Strawberry',29:'Pepper strips',32:'Berry icing',44:'Pepper chunks'};
+    const names={8:'Berry scoop',19:'Strawberry',29:'Pepper strips',32:'Berry icing',44:'Pepper chunks',...districtNames[index]};
     return {art,id:id+'_'+art,name:names[art]||stalls[row].foods[n],c:foodTints[row][n]};
   });
+  const nC=districtChoices[index]||3;
   SHOPS[id]={id,index,district:true,name,main,pattern,fruit,price:12,
     station:['rolling mat','freezer','griddle','blender','wok','glazing rack','steamer','grill'][index],
     cold:[0,1,3,5].includes(index),mode:'whole',cooker:'grill',base:arts[0],baseName:menu[0].name,
-    choices:menu.slice(1,4),tops:menu.slice(4),menu,
+    choices:menu.slice(1,1+nC),tops:menu.slice(1+nC),menu,
     pal:{...pal,wall:[shade(col,.88),shade(col,.66)],wains:[col,shade(col,-.22)],
       awn:[col,'#fff9e9'],awnEdge:shade(col,-.4),trim:shade(col,-.24)},
     draw(o,x,base,k=1,onTray=false){districtDish(this,o,x,base,k,onTray);}
@@ -231,6 +242,14 @@ function districtDish(g,o,x,base,k,onTray){
   if(onTray)ell(0,-3*k,[45,24,45,27,43,47,49,44][i]*k,7*k,'#62371938',0);
   ctx.scale(scale,scale);
   if(o.burnt)ctx.filter='brightness(38%) saturate(50%)';
+  // Sundae Bay, the Smoothie Bar and Donut Dock draw their own menus (town_menu.js).
+  if(MENU_DISH[i]&&artOK(...dishKeys)){
+    if(i===1)coneStand(0,-7,1);
+    MENU_DISH[i](ids,o,foot,onTray);
+    if(o.burnt)ctx.filter='none';
+    ctx.restore();
+    return;
+  }
   const order=[g.base%6];
   if(i===0&&o.choice)order.push(1);
   const extra=[];
