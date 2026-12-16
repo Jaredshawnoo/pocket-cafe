@@ -101,6 +101,18 @@ function loadedTops(set,names,x,y,width){
 const wokPiles={26:'carrot',27:'broccoli',28:'tofu',29:'pepper',39:'chives',41:'mushroom',43:'chicken',45:'onion'};
 const stackToppings={16:'butter',17:'syrup',19:'strawberry',22:'banana',23:'blueberry',35:'chips'};
 const scoopToppings={34:'sprinkles',35:'chips',23:'blueberry'};
+// Rainbow sprinkles over a scoop's dome: fixed spots so a dish always looks the same.
+const sprinkleSpots=[[-19,-12,.5],[-8,-21,-.9],[5,-23,.3],[17,-15,1.2],[-23,-1,-.2],[-12,-6,1],[1,-11,-.5],[13,-4,.6],[23,-4,-1],[-5,2,.2],[8,4,-1.3],[-17,7,.8],[19,6,.1],[-3,-15,1.4]];
+function scoopSprinkles(x,y,k=1){
+  ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.lineCap='round';
+  sprinkleSpots.forEach(([u,v,a],i)=>{
+    const dx=Math.cos(a)*3.6,dy=Math.sin(a)*3.6;
+    ctx.beginPath();ctx.moveTo(u-dx,v-dy);ctx.lineTo(u+dx,v+dy);
+    ctx.strokeStyle='rgba(70,35,20,.55)';ctx.lineWidth=4.2;ctx.stroke();
+    ctx.strokeStyle=SPR_COLS[i%SPR_COLS.length];ctx.lineWidth=2.6;ctx.stroke();
+  });
+  ctx.restore();
+}
 const donutFruit={11:'cherry',19:'strawberry',23:'blueberry'};
 const cupFruit={19:'strawberry',20:'mango',21:'kiwi',22:'banana',23:'blueberry'};
 // The bite that goes into a dish for each recipe id.
@@ -278,7 +290,7 @@ function smoothieGarnish(ids){
     }
     loadedTops('smf',ids.map(n=>cupFruit[n]).filter(Boolean),0,smoothieRow,90);
     if(spr){
-      if(scoop&&loadedOK('sdt'))loadedTops('sdt',['sprinkles'],0,sy+2.5,38);
+      if(scoop)scoopSprinkles(0,sy+1,.5);
       else for(let j=0;j<14;j++){
         const a=j*2.4,r=6+(j*7)%22,x=Math.cos(a)*r*1.2,y=surface+1+Math.sin(a)*r*.12;
         ctx.save();ctx.translate(x,y);ctx.rotate(a*1.7);rr(-2.6,-1,5.2,2.2,1.1);fs(SPR_COLS[j%SPR_COLS.length],0);ctx.restore();
@@ -335,9 +347,12 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
     const tops=extras.map(n=>scoopToppings[n]).filter(Boolean);
     const dressed=()=>{
       // Sprinkles, chips and berries lie on the top scoop, over the fudge and under the cherry.
+      // Sprinkles are scattered over the whole dome, the way they fall, not dropped as one clump.
       if(!tops.length||!loadedOK('sdt'))return;
-      if(scoop!==null)loadedTops('sdt',tops,0,scoop+5,72);
-      else loadedTops('sdt',tops,0,4,56);
+      const spr=tops.includes('sprinkles'),rest2=tops.filter(t=>t!=='sprinkles');
+      if(spr)scoopSprinkles(0,scoop!==null?scoop:-22,scoop!==null?1:.8);
+      if(scoop!==null)loadedTops('sdt',rest2,0,scoop+5,72);
+      else loadedTops('sdt',rest2,0,4,56);
       tops.length=0;
     };
     // Scoops first, then the fudge over them, then the cherry on top, whatever order they were added.
