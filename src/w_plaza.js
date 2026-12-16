@@ -350,15 +350,15 @@ function townHome(){
   });
 }
 screens.plaza={
-  enter(){if(streetEntry){townPage('stalls',{shop:(streetEntry-1)*4});streetEntry=0;}
-    else if(districtReturn!=null){townPage('levels',{shop:districtReturn,quick:false});districtReturn=null;}else townPage('home',{tab:0,guest:null,block:0,quick:false});Snd.setMood('menu');},
+  // Café Town's hub is gone: this screen now only hosts a town kitchen's levels, recipes and upgrades.
+  enter(){if(districtReturn!=null){townPage('levels',{shop:districtReturn,quick:townQuick});districtReturn=null;townQuick=false;}else townPage('stalls');Snd.setMood('menu');},
   update(dt){
     if(plaza.page==='levels')screens.map.update(dt);
     if(plaza.page==='cook'&&!document.hidden)updateTownCook(dt);},
   draw(){
     plaza.actions=[];
     const page=plaza.page;
-    if(page==='home')townHome();
+    if(page==='home'){streetBackground();if(!trans)go('town');}
     else if(page==='daily')drawDaily();
     else if(page==='map')townMap();
     else if(page==='cabinet')drawCabinet();

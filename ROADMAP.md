@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.47 release
+
+Café Town is gone. Jared (Dec 16) asked for every shop on one screen: Food Street is now one strip you swipe through, with the five campaign shops first and the eight town kitchens after them, plus arrows and page dots for little fingers. The town hub and its extras (daily goals, festivals, mystery, survival, weekly cups, town visits, pets, outfits, storefronts, jukebox, designs, trophies, leagues, races and banquets) are no longer reachable; their code is still in `w_plaza.js`, `x_market.js` and `y_social.js` if any come back. Kids mode and Free Kitchen still show just the five shops.
+
 ## v0.46 release
 
 Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, survival, weekly cups, town visits, cosmetic purchases, kitchen presets, prestige, leagues, four-chef races and cooperative banquets. All eight shops also have a full Kitchen mode. Their shelves use the bakery as the reference for filled bowls, trays and baskets.

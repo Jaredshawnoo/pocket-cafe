@@ -417,7 +417,7 @@ function drawTownCook(){
 function marketDraw(){
   const d=plaza,page=d.page;
   if(page==='cook')return drawTownCook();
-  if(page==='stalls')return districtStreet();
+  if(page==='stalls'){streetBackground();if(!trans)go('town');return;}
   if(page==='recipes')return districtMenu();
   if(page==='levels')return districtLevels();
   if(page==='equipment')return districtUpgrades();

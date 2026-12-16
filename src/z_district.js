@@ -60,43 +60,6 @@ function districtMastered(shop){
   return true;
 }
 
-let streetEntry=0;
-function districtStreet(){
-  const page=1+Math.floor(plaza.shop/4);
-  streetBackground();
-  streetHeader(page);
-  for(let i=0;i<3;i++){
-    townAction(streetTabX(i),167,88,86,()=>i?townPage('stalls',{shop:4*(i-1)}):go('town'));
-  }
-  townAction(819,167,250,86,()=>townPage('home',{tab:0}));
-  for(let j=0;j<4;j++){
-    const shop=(page-1)*4+j,id=districtId(shop),open=townOpen(shop+5);
-    const x=188+j*208,y=townPos(0).y;
-    ctx.save();ctx.translate(x,y);
-    streetCard(id,open);
-    if(open){
-      const st=shopStars(id);
-      starIcon(-24,88,12,st>0);
-      txt(st+'/'+districtCount*3,12,89,20,INK,'center',700);
-      button(0,136,144,58,'#4fcf7a');
-      txt('Go!',0,133,28,'#fff','center',700,true,'#1f7a3e');
-      button(0,216,166,56,'#ff9a4a');
-      txt('Quick play',0,213,21,'#fff','center',700,true,'#9a4a0a');
-      townAction(x,y+44,178,255,()=>townPage('levels',{shop,quick:false}));
-      townAction(x,y+216,174,86,()=>townPage('levels',{shop,quick:true}));
-    }else{
-      const cost=250*shop,can=save.coins>=cost;
-      txt('Open for',0,88,18,'#8a5a4a','center',600);
-      button(0,136,144,58,can?'#ffc23d':'#e0d4cc');
-      coinIcon(-34,133,14);
-      txt(String(cost),16,133,26,'#fff','center',700,true,can?'#9a6a0a':'#a89890');
-      townAction(x,y+44,178,255,()=>townBuy(stalls[shop].name,cost,v=>({
-        ...v,buildings:{...v.buildings,[shop+5]:true}
-      })));
-    }
-    ctx.restore();
-  }
-}
 function districtLevels(){
   const {shop,quick}=plaza,g=SHOPS[districtId(shop)];
   levelMapBackground(g.id,districtCount,274);

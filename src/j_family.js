@@ -158,17 +158,15 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.46', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.47', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
-  ['Café Town','Find it on Food Street',(x,y)=>emblem(collections[8],x,y,23)],
-  ['Eight restaurants','80 new shifts',(x,y)=>stallDish(5,[0,2,4],x,y,0.28)],
-  ['Daily rewards','Three goals every day',(x,y)=>coinIcon(x,y,23)],
-  ['Pets and outfits','Make your chef unique',(x,y)=>drawPet(1,x,y,25)],
-  ['New game modes','Mystery and survival',(x,y)=>emblem(collections[21],x,y,23)],
-  ['Trophy cabinet','Unlock golden shops',(x,y)=>trophyIcon(x,y,0.9)]
+  ['One Food Street','Every shop in one place',(x,y)=>emblem(collections[8],x,y,23)],
+  ['Swipe to see more','Thirteen shops to run',(x,y)=>stallDish(5,[0,2,4],x,y,0.28)],
+  ['Quick play','One order at a time',(x,y)=>emblem(collections[21],x,y,23)],
+  ['Tastier town food','Fixed dishes and drinks',(x,y)=>stallDish(1,[0,2,4],x,y,0.28)]
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, wnT * 3));
