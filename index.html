@@ -11139,11 +11139,12 @@ let albumPop = null;
 }
 // "Cook it!" on a mystery card opens that shop's Free Kitchen, with the dish to find pinned up top.
 let albumGoal = null;
+const sayList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 function cookMystery(shop, photo) {
   albumGoal = { shop, photo, sig: albumSig(photo) };
   sfx.pop(1.1); buzz();
   later(0.15, () => { startFree(shop); go('play'); });
-  const said = 'Can you cook ' + albumNames(shop, photo).join(' and ') + '?'; later(1.1, () => Voice.say(said));
+  const said = 'Can you cook ' + sayList(albumNames(shop, photo)) + '?'; later(1.1, () => Voice.say(said));
 }
 function solveMystery() {
   albumGoal = null; award('album_mystery');
@@ -11456,7 +11457,13 @@ screens.album = {
     if (pages > 1 && inBox(s, 690, 584, 130, 80)) { turnAlbum(1); return true; }
     for (let i = 0; i < ALBUM_PAGE; i++) {
       const n = albumPage * ALBUM_PAGE + i, p = albumSpot(i);
-      if ((n < list.length || albumMysteries(albumShop)[n - list.length]) && inBox(s, p.x, p.y, 160, 190)) { albumBig = n; sfx.pop(1.2); return true; }
+      if ((n < list.length || albumMysteries(albumShop)[n - list.length]) && inBox(s, p.x, p.y, 160, 190)) {
+        albumBig = n; sfx.pop(1.2);
+        // Kids mode reads the card out, for chefs who can't read yet.
+        const ph = list[n], m = ph ? null : albumMysteries(albumShop)[n - list.length];
+        Voice.say(ph ? albumTitle(albumShop, ph).join(' ') : 'Mystery dish! Can you cook ' + sayList(albumNames(albumShop, m)) + '?');
+        return true;
+      }
     }
     return false;
   },
