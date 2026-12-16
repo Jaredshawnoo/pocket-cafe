@@ -1194,9 +1194,45 @@ document.getElementById('characterVol').addEventListener('input', e => {
 });
 document.getElementById('characterVol').addEventListener('change', () => sfx.giggle());
 // save code: the whole save as text, so a parent can back it up or move it to another device
-const saveCodeOf = () => 'PC1:' + btoa(unescape(encodeURIComponent(JSON.stringify(save))));
+// Big saves (a chef with full dish albums) are packed with LZW first, as PC2 codes, so the code stays short.
+function lzwPack(s) { // s: one byte per character
+  let dict = new Map(), next = 256, w = ''; const out = [];
+  const code = x => (x.length === 1 ? x.charCodeAt(0) : dict.get(x));
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i], wc = w + c;
+    if (wc.length === 1 || dict.has(wc)) { w = wc; continue; }
+    out.push(code(w));
+    if (next < 65536) dict.set(wc, next++); else { dict = new Map(); next = 256; }
+    w = c;
+  }
+  if (w) out.push(code(w));
+  let b = ''; for (const n of out) b += String.fromCharCode(n >> 8, n & 255);
+  return b;
+}
+function lzwUnpack(b) {
+  if (b.length % 2) throw new Error('odd');
+  let dict = [], next = 256, prev = null, out = '';
+  const get = n => (n < 256 ? String.fromCharCode(n) : dict[n - 256]);
+  for (let i = 0; i < b.length; i += 2) {
+    const n = (b.charCodeAt(i) << 8) | b.charCodeAt(i + 1);
+    let e;
+    if (prev !== null && next === 65536) { dict = []; next = 256; e = get(n); if (e == null) throw new Error('bad'); }
+    else {
+      e = n < next || n < 256 ? get(n) : n === next && prev !== null ? prev + prev[0] : null;
+      if (e == null) throw new Error('bad');
+      if (prev !== null) { dict.push(prev + e[0]); next++; }
+    }
+    out += e; prev = e;
+  }
+  return out;
+}
+const saveCodeOf = () => {
+  const bytes = unescape(encodeURIComponent(JSON.stringify(save))), pc1 = 'PC1:' + btoa(bytes);
+  return pc1.length < 6000 ? pc1 : 'PC2:' + btoa(lzwPack(bytes));
+};
 function readSaveCode(code) {
-  try { code = (code || '').trim(); if (!code.startsWith('PC1:')) return null; const o = JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));
+  try { code = (code || '').replace(/\s+/g, ''); const v = code.slice(0, 4); if (v !== 'PC1:' && v !== 'PC2:') return null;
+    const bytes = atob(code.slice(4)), o = JSON.parse(decodeURIComponent(escape(v === 'PC2:' ? lzwUnpack(bytes) : bytes)));
     return o && typeof o === 'object' && typeof o.coins === 'number' && o.levels && typeof o.levels === 'object' ? o : null; } catch (e) { return null; }
 }
 let restoreCode = null;
@@ -1225,7 +1261,7 @@ document.getElementById('copyCode').addEventListener('click', async () => {
 document.getElementById('loadCode').addEventListener('click', () => {
   clearReset();
   const code = codeInput.value.trim(), o = readSaveCode(code);
-  if (!o) { clearRestore(); codeMsg.textContent = "That code doesn't look right. Paste the whole code, starting with PC1:"; return; }
+  if (!o) { clearRestore(); codeMsg.textContent = "That code doesn't look right. Paste the whole code, starting with PC1: or PC2:"; return; }
   if (restoreCode !== code) {
     restoreCode = code;
     codeMsg.textContent = `This code has ${o.coins} coins. Tap Restore again to replace progress for ${chefLabel()}.`;

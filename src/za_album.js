@@ -360,7 +360,11 @@ function polaroid(shop, photo, x, y, k = 1, fresh = false, mystery = false) {
   if (mystery) { ctx.globalAlpha *= 2; txt('?', 0, -14, 52, '#ffffff', 'center', 700, true, '#b48a78'); }
   rr(-66, -80, 132, 128, 6); fs(null, 2, 'rgba(120,80,60,.25)');
   // tape across the top edge
-  ctx.save(); ctx.rotate(-0.05); rr(-26, -101, 52, 20, 3); fs('rgba(255,236,170,.82)', 0); ctx.restore();
+  ctx.save(); ctx.rotate(-0.05); rr(-26, -101, 52, 20, 3);
+  const sea = season(), tape = { halloween: 'rgba(255,170,90,.85)', valentine: 'rgba(255,182,206,.85)', spring: 'rgba(170,232,200,.85)', summer: 'rgba(255,224,110,.85)' }[sea] || 'rgba(255,236,170,.82)';
+  if (sea === 'xmas') { fs('rgba(255,255,255,.9)', 0); ctx.save(); ctx.clip(); for (let i = -4; i < 6; i++) { ctx.beginPath(); ctx.moveTo(-30 + i * 12, -81); ctx.lineTo(-24 + i * 12, -81); ctx.lineTo(-12 + i * 12, -101); ctx.lineTo(-18 + i * 12, -101); ctx.closePath(); fs(i % 2 ? 'rgba(232,58,74,.85)' : 'rgba(63,170,90,.8)', 0); } ctx.restore(); }
+  else fs(tape, 0);
+  ctx.restore();
   if (fresh) { starIcon(62, -84, 14, true); }
   ctx.restore();
 }

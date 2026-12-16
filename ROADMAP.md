@@ -264,7 +264,8 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - The Free Kitchen window follows the real clock: morning, afternoon, sunset, and stars with a moon in the evening (levels keep their own morning-to-night order)
   - Cold dishes (sushi, sundaes, smoothies) twinkle with frost when they come off the station instead of steaming
   - Sundae and smoothie sprinkles scatter over the whole scoop instead of sitting in one clump
-  - Save size: a chef with every album complete (1,164 photos) has a 165 KB save code, up from under 1 KB. Fine for now; compress the code if that ever matters
+  - Save size: a chef with every album complete (1,164 photos) would have a 168 KB backup code. Big saves now get a packed PC2 code instead (LZW, 40 KB for that chef); small saves keep the old PC1 code, and restore reads both and ignores line breaks
+  - Polaroid tape follows the season: candy-cane stripes in December, orange in October, pink for Valentine's, mint in spring, yellow in summer
   - Test with `node tools/test/album.mjs $PWD/index.html <outdir>` after building
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending

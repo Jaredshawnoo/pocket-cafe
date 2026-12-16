@@ -214,6 +214,13 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   await pg.waitForTimeout(2500); await pg.screenshot({ path: `${out}/day-photos.png` });
   if (n !== 2) fail(`the end-of-day card should count the day's new photos: ${n}`);
 }
+// A save with big albums gets the short packed backup code, and it restores exactly.
+{
+  const r = await pg.evaluate(() => { for (const s of ALBUM_SHOPS().slice(0, 6)) for (const m of albumMysteries(s).slice()) albumSnap(s, m);
+    const code = saveCodeOf(), back = readSaveCode(code), plain = 'PC1:' + btoa(unescape(encodeURIComponent(JSON.stringify(save))));
+    return [code.slice(0, 4), code.length < plain.length / 2, JSON.stringify(back) === JSON.stringify(save), JSON.stringify(readSaveCode(plain)) === JSON.stringify(save)]; });
+  if (r.join() !== 'PC2:,true,true,true') fail(`big saves should get a short PC2 backup code that restores exactly: ${r}`);
+}
 if (errs.length) fail(errs.join('\n'));
 console.log(process.exitCode ? 'Album test failed' : `Album passed: ${shops.length} shops, 6 photos each, kept after reload, practice skipped. Screens in ${out}/`);
 await b.close();
