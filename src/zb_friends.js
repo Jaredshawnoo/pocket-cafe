@@ -480,3 +480,137 @@ STICKERS.push({ id: 'wish_maker', name: 'Wish maker', how: "Make 3 friends' wish
   circ(-r * 0.13, -r * 0.02, r * 0.05, INK, 0); circ(r * 0.13, -r * 0.02, r * 0.05, INK, 0);
   ctx.beginPath(); ctx.arc(0, r * 0.06, r * 0.1, 0.2, Math.PI - 0.2); ctx.lineWidth = Math.max(2, r * 0.04); ctx.strokeStyle = INK; ctx.stroke();
   for (const [x, y, s] of [[-0.5, -0.4, 0.1], [0.48, -0.44, 0.08], [0.52, 0.36, 0.07]]) { starPath(r * x, r * y, r * s, 4, 0.4); fs('#ffffff', 2, '#c3a2f2'); } } });
+
+// A present from a best buddy: after eating, a best buddy leaves a wrapped box on the counter.
+// Tap it and it pops open with confetti and a few coins.
+const PRESENT_COINS = 15;
+function drawPresent(x, y, s, open) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  rr(-30, -18, 60, 44, 8); fs(glow(0, 0, 40, '#ff8fb3'), 3.5, '#9a2a5a');
+  rr(-6, -18, 12, 44, 2); fs('#ffe066', 2.5, '#9a6a0a');
+  ctx.save(); if (open) { ctx.translate(18 * open, -60 * open); ctx.rotate(0.9 * open); }
+  rr(-34, -32, 68, 16, 6); fs(glow(0, -26, 40, '#ff6f9a'), 3.5, '#9a2a5a'); rr(-6, -32, 12, 16, 2); fs('#ffe066', 2.5, '#9a6a0a');
+  for (const sg of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sg * 12, -38, 12, 7, sg * 0.5, 0, TAU); fs('#ffe066', 2.5, '#9a6a0a'); }
+  circ(0, -36, 5, '#ffd23d', 2.5, '#9a6a0a');
+  ctx.restore(); ctx.restore();
+}
+{
+  const fed = onFed;
+  onFed = function (c) {
+    fed.apply(this, arguments);
+    if (!c || !c.friend || !P || !P.friendDay || P.presentGiven || P.online || !bestBuddy(c.kind)) return;
+    P.presentGiven = true;
+    const who = c.kind;
+    later(2.4, () => { if (!P || screenName !== 'play' || P.result) return;
+      P.present = { x: c.x + 96, y: c.y + 36, t0: T, kind: who }; sfx.plop(); Voice.say(friendName(who) + ' left you a present! Tap it!'); });
+  };
+  const draw = screens.play.draw;
+  screens.play.draw = function () {
+    draw.apply(this, arguments);
+    const p = P && P.present; if (!p || screenName !== 'play' || P.result) return;
+    const age = T - p.t0, mo = S().reduceMotion;
+    if (p.open) {
+      const a = Math.min(1, (T - p.open) / 0.4), fade = clamp(1 - (T - p.open - 1.2) / 0.5, 0, 1);
+      if (fade <= 0) { P.present = null; return; }
+      ctx.save(); ctx.globalAlpha *= fade;
+      for (let i = 0; i < 3; i++) { const up = easeOutBack(a) * (34 + (i % 2) * 12); circ(p.x + (i - 1) * 16, p.y - 14 - up, 10, glow(p.x, p.y - 20 - up, 10, '#ffd23d'), 2.5, '#9a6a0a'); } // coins peek out
+      drawPresent(p.x, p.y, 1, easeOut(a)); ctx.restore(); return;
+    }
+    const drop = Math.min(1, age / 0.35), wig = mo ? 0 : Math.sin(T * 14) * 0.08 * (Math.sin(T * 2) > 0.6 ? 1 : 0);
+    ctx.save(); ctx.translate(p.x, p.y - (1 - easeOut(drop)) * 60); ctx.rotate(wig); drawPresent(0, 0, 1, 0); ctx.restore();
+  };
+  const down = screens.play.down;
+  screens.play.down = function (e) {
+    const p = P && P.present;
+    if (p && !p.open && Math.hypot(e.s.x - p.x, e.s.y - (p.y - 6)) < 52) {
+      p.open = T; save.coins += PRESENT_COINS; persist(); sfx.pop(1.3); later(0.15, () => sfx.coin(2)); buzz(12);
+      burst(p.x, p.y - 30, 26, { shape: 'confetti', colors: CONFETTI, speed: 360, g: 380, size: 10, life: 1.2 });
+      popup(p.x, p.y - 70, '+' + PRESENT_COINS + ' coins!', '#ffd23d', 30);
+      Voice.say('A present from ' + friendName(p.kind) + '!');
+      return true;
+    }
+    return down.apply(this, arguments);
+  };
+}
+
+// Free Kitchen milestones: at 10, 25, 50 and 100 happy critters the whole counter cheers.
+const FREE_MILESTONES = [10, 25, 50, 100];
+{
+  const fed = onFed;
+  onFed = function (c) {
+    fed.apply(this, arguments);
+    if (!P || !P.free || P.online || !FREE_MILESTONES.includes(P.fedTotal)) return;
+    const n = P.fedTotal;
+    later(1.3, () => {
+      if (!P || screenName !== 'play' || P.result) return;
+      sfx.fanfare(); buzz(15);
+      for (const q of P.slots) if (q && q.state !== 'leave') { q.sq.kick(7); q.mood = 'giggle'; q.moodT = 1.6; q.hop = 0; }
+      for (const x of [200, 500, 800]) burst(x, 140, 16, { shape: 'confetti', colors: CONFETTI, speed: 340, g: 420, size: 10, life: 1.4 });
+      popup(500, 196, n + ' happy critters!', '#ffd23d', 40);
+      Voice.say(n + ' happy critters! Hooray!');
+      if (n >= 25) award('free_25');
+    });
+  };
+}
+STICKERS.push({ id: 'free_25', name: 'Happy counter', how: 'Make 25 critters happy in one Free Kitchen visit', bg: '#ffe0ea', draw: r => {
+  for (const [x, k, col] of [[-0.36, 'bunny', '#fff3f6'], [0.36, 'bear', '#c8915f'], [0, 'chick', '#ffd84d']]) drawCritter({ kind: k, col, acc: 'none', mood: 'giggle', blink: 0 }, r * x, r * (x ? 0.2 : 0.06), r * 0.26);
+  for (const [x, y, c] of [[-0.5, -0.46, '#ff6f93'], [0.48, -0.42, '#4fb3ff'], [0.06, -0.52, '#ffd23d']]) { ctx.save(); ctx.translate(r * x, r * y); ctx.rotate(x * 2); ctx.fillStyle = c; ctx.fillRect(-r * 0.05, -r * 0.025, r * 0.1, r * 0.05); ctx.restore(); } } });
+
+// The kitchen window is a little toy: tap it and a bird flutters past by day, or a shooting star by night.
+let winFx = null;
+function windowTod() {
+  const hr = new Date().getHours(), clock = hr >= 6 && hr < 11 ? 0 : hr >= 11 && hr < 16 ? 1 : hr >= 16 && hr < 19 ? 2 : 3;
+  if (P && !P.free && P.lvl != null) return P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3;
+  return P && P.free ? clock : 1;
+}
+function drawWinFx() {
+  const f = winFx; if (!f) return;
+  const a = (T - f.t0) / f.dur; if (a > 1) { winFx = null; return; }
+  ctx.save(); rr(392, 60, 216, 150, 18); ctx.clip();
+  if (f.kind === 'star') {
+    const x = 620 - a * 260, y = 66 + a * 90, tail = 70;
+    const g = ctx.createLinearGradient(x, y, x + tail, y - tail * 0.35); g.addColorStop(0, 'rgba(255,246,200,.95)'); g.addColorStop(1, 'rgba(255,246,200,0)');
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + tail, y - tail * 0.35); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = g; ctx.stroke();
+    starPath(x, y, 6, 4, 0.4); fs('#fff6c8', 0);
+  } else {
+    const x = f.dir > 0 ? 380 + a * 240 : 620 - a * 240, y = 112 + Math.sin(a * 9) * 7, flap = Math.sin(T * 26) > 0 ? -1 : 0.6;
+    ctx.save(); ctx.translate(x, y); ctx.scale(f.dir, 1);
+    ell(0, 0, 11, 8, f.body, 2, '#3a3050');
+    ctx.beginPath(); ctx.ellipse(4, 2, 5, 4, 0.3, 0, TAU); fs(f.belly, 0);
+    ctx.beginPath(); ctx.moveTo(-2, -2); ctx.quadraticCurveTo(-6, -12 * flap - 2, -12, -9 * flap - 2); ctx.quadraticCurveTo(-8, 1, -2, 2); ctx.closePath(); fs(shade(f.body, -0.12), 2, '#3a3050');
+    circ(6, -3, 1.6, INK, 0); ctx.beginPath(); ctx.moveTo(10, -2); ctx.lineTo(15, 0); ctx.lineTo(10, 1); fs('#ffb02e', 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+{
+  const sill = drawSeasonSill;
+  drawSeasonSill = function () { if (screenName === 'play') drawWinFx(); return sill.apply(this, arguments); };
+  const down = screens.play.down;
+  screens.play.down = function (p) {
+    const busy = (typeof albumGoal !== 'undefined' && albumGoal) || wishOn() || (typeof nextShown === 'function' && nextShown());
+    if (P && !P.result && !P.paused && !P.battle && !busy && !winFx && inBox(p.s, 500, 112, 200, 92)) {
+      const night = windowTod() === 3, xm = season() === 'xmas';
+      winFx = night ? { kind: 'star', t0: T, dur: 0.9, dir: 1 } : { kind: 'bird', t0: T, dur: 1.7, dir: Math.random() < 0.5 ? 1 : -1, body: xm ? '#8a6a5a' : '#6fb4ff', belly: xm ? '#ff6a4a' : '#ffffff' };
+      if (night) { [0, 2, 4, 7].forEach((k, j) => tone(pnote(17 + k), 0.4, { type: 'sine', vol: 0.07, delay: 0.1 + j * 0.08 })); }
+      else for (const d of [0.15, 0.32, 0.9]) tone(2500, 0.07, { type: 'sine', slide: 3300, vol: 0.06, delay: d });
+      return down.apply(this, arguments);
+    }
+    return down.apply(this, arguments);
+  };
+}
+{
+  // Tap the dish photo on the wall and it says its name (Kids mode reads it aloud), with a sparkle.
+  const down = screens.play.down;
+  screens.play.down = function (p) {
+    const shop = P && (P.g ? P.shop : 'bakery'), ph = shop && typeof wallLatest === 'function' ? wallLatest(shop) : null;
+    if (ph && !P.result && !P.paused && !P.battle) {
+      const f = wallFrame();
+      if (inBox(p.s, f.x, f.y, 84, 78)) {
+        sfx.paper(); burst(f.x, f.y - 20, 8, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#ff9ab5'], speed: 160, g: 60, size: 9, life: 0.7 });
+        const words = albumTitle(shop, ph).join(' '); popup(clamp(f.x, 200, 800), f.y + 56, words, '#ffffff', 22); Voice.say(words + '!');
+      }
+    }
+    return down.apply(this, arguments);
+  };
+}

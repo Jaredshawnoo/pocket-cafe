@@ -257,6 +257,21 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   await pg.waitForTimeout(800); await pg.screenshot({ path: `${out}/wish.png` });
   if (r.join() !== 'true,true,1') fail(`a friend's wish should have a hint and come true when served: ${r}`);
 }
+// A best buddy leaves a present that opens with coins; Free Kitchen milestones cheer; the window and wall photo answer taps.
+{
+  await pg.evaluate(() => { const d = friendsData(), k = Object.keys(d).find(k => d[k].photos.length); save.friendHearts[k] = 5; friendVisit(d[k].who, friendShop(d[k])); }); await pg.waitForTimeout(3500);
+  await pg.evaluate(() => { stickerToasts.length = 0; onFed(P.slots[1], { t: 'cookie' }, false); }); await pg.waitForTimeout(2800);
+  const pr = await pg.evaluate(() => P.present && [P.present.x, P.present.y, save.coins]);
+  if (!pr) fail('a best buddy should leave a present');
+  else { await pg.mouse.click(pr[0], pr[1] - 6); await pg.waitForTimeout(300);
+    const got = await pg.evaluate(c => save.coins - c, pr[2]); await pg.screenshot({ path: `${out}/present.png` });
+    if (got !== await pg.evaluate(() => PRESENT_COINS)) fail(`opening the present should give its coins: ${got}`); }
+  await pg.evaluate(() => { P.fedTotal = 25; onFed(P.slots[0], { t: 'cookie' }, false); }); await pg.waitForTimeout(1600);
+  if (!(await pg.evaluate(() => !!save.stickers.free_25))) fail('25 happy critters in one Free Kitchen visit should give the Happy counter sticker');
+  await pg.evaluate(() => { P.friendWish = null; }); await pg.waitForTimeout(100);
+  await pg.mouse.click(470, 95); await pg.waitForTimeout(200);
+  if (!(await pg.evaluate(() => !!winFx))) fail('tapping the kitchen window should send something past it');
+}
 // A save with big albums gets the short packed backup code, and it restores exactly.
 {
   const r = await pg.evaluate(() => { for (const s of ALBUM_SHOPS().slice(0, 6)) for (const m of albumMysteries(s).slice()) albumSnap(s, m);
