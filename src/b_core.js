@@ -89,12 +89,16 @@ const isKids = () => !!(PROF.list[PROF.cur] || {}).kids;
 const relaxed = () => (typeof P !== 'undefined' && (P?.practice || P?.coop)) || (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
 // Difficulty: Relaxed (no timers) for little kids, then Easy / Normal / Hard (1-3 chili peppers) for grown-ups who want a challenge.
 // pat = patience, gap = time between customers, items = order size change, more = extra customers, burn = seconds before food burns,
-// coin = coin bonus (goals scale with it too), tops = extra chance of each topping, maxTops = most toppings on one dish
+// coin = price of each order (goals scale with it too), tops = extra chance of each topping, maxTops = most toppings on one dish,
+// bonus = extra coins at the end of a level, on top of what was earned: the harder the setting, the bigger the bonus.
+// It doesn't move the star goals, so it is only ever a reward. Relaxed has no bonus (and no timers).
 const DIFFS = {
-  easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 1,    tops: -0.08, maxTops: 2 },
-  normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 1,    tops: 0,     maxTops: 3 },
-  hard:   { pat: 0.78, gap: 0.8,  items: 1,  more: 2, burn: 5,  coin: 1.25, tops: 0.14,  maxTops: 4 } };
+  easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 1, tops: -0.08, maxTops: 2, bonus: 0.1 },
+  normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 1, tops: 0,     maxTops: 3, bonus: 0.25 },
+  hard:   { pat: 0.78, gap: 0.8,  items: 1,  more: 2, burn: 5,  coin: 1, tops: 0.14,  maxTops: 4, bonus: 0.5 } };
 const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[save.mode] || DIFFS.normal); // battles are always Normal, so it's fair
+// The end-of-level coin bonus for the chef's setting (none in Relaxed, practice, Team Cook or battles).
+const diffBonus = () => (relaxed() || (typeof BATTLE !== 'undefined' && BATTLE.on) ? 0 : D().bonus || 0);
 const BURN = () => D().burn * ((typeof P !== 'undefined' && P && P.burnK) || 1);
 // Free Kitchen: the toddler sandbox (no customers to please, no timers, no coins)
 const FREE = () => typeof P !== 'undefined' && !!P && !!P.free;

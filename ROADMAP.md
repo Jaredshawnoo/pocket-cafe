@@ -300,6 +300,12 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Old saves: album photos, critter friends, favourites, New! ribbons, wishes and postcards move to the nearest new dish (fruit and cherries dropped, a smoothie's fruit blended into milk, an iced donut keeps its icing as a glaze)
   - What's new card for v0.47: Dish album, Critter friends, Critter choir, ice cream flavours, donut glazes, Smoothie Bar
 - [x] **v0.48 (Dec 16): PR #5's swipeable Food Street merged on top of v0.47** (Jared's call in PR #5's thread; see the v0.48 release note at the top). What's new: One Food Street, Dish album, Critter friends, Critter choir, New flavours, Smoothie Bar. `CACHE` is `pocket-cafe-v0.48`. Going back from a town kitchen's album now returns through its levels page, because the bare plaza screen forwards to Food Street. `tools/test/town.mjs` drives the hidden hub (old street pages, daily goals, outfits, races) and no longer runs; `tools/test/street.mjs`, `district.mjs` and `album.mjs` cover what players can reach. PR #6 (an earlier bold redraw of the town pieces) was closed: the released pieces are as bold, clearer, and the shelves and recoloured ingredients are built on them
+- [x] **Difficulty check and bonuses** (Jared, Dec 16, on top of v0.48)
+  - Checked every setting in the bakery, the Food Street shops and the town kitchens: each step up has more customers and food, less patience, quicker arrivals and faster burning, and a bot of the same speed loses more customers on Hard. Relaxed keeps no timers
+  - Found: Relaxed paid more than Easy (Relaxed always gets the full tip), and Hard's only reward (+25% per order) was cancelled by star goals that rose with it
+  - Now the harder the setting, the bigger the coin bonus at the end of a level: Easy +10%, Normal +25%, Hard +50% of the coins earned. It is added on top and doesn't move the star goals, so it is only ever a reward. None in Relaxed, practice, Team Cook, Chef Challenge or battles (always Normal)
+  - Shown as a gold "+50%" tag under the chosen difficulty, a chili badge on the level card ("+50% coins") and a "Hard bonus +82" pill beside the coins on the results card
+  - Test with `node tools/test/difficulty.mjs index.html`
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)

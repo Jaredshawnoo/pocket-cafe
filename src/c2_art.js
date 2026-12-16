@@ -529,8 +529,32 @@ function drawDiffButtons(y) {
     if (id === 'relaxed') { leafPath(-44, -4, 13, 0.7); fs(on ? '#ffffff' : col, 3); txt(label, 12, -4, 20, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }
     else { for (let c = 0; c < n; c++) drawChili((c - (n - 1) / 2) * 17, -14, 0.62, on ? '#ff4a3a' : '#f0a090');
       txt(label, 0, 12, 16, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }
+    if (on && n) diffTag(id, 0, 44);
     ctx.restore();
   });
+}
+// Coin bonus for each setting, as shown to the chef: "+50%".
+const diffPct = id => Math.round((DIFFS[id]?.bonus || 0) * 100);
+// A small gold tag on the chosen difficulty: how much extra the harder settings pay.
+function diffTag(id, x, y) {
+  const t = '+' + diffPct(id) + '%'; ctx.font = `700 15px ${FONT}`; const w = ctx.measureText(t).width + 30;
+  rr(x - w / 2, y - 12, w, 24, 12); fs('#fff6c8', 2.5, '#b98a1a'); coinIcon(x - w / 2 + 12, y, 7); txt(t, x + 7, y + 1, 15, '#7a5208', 'center', 700);
+}
+// Level card: the setting's chilies and its bonus, opposite the Expert badge.
+function diffBadge(x, y, id) {
+  const n = DIFF_UI.find(d => d[0] === id)?.[3] || 0, t = '+' + diffPct(id) + '% coins';
+  ctx.font = `700 18px ${FONT}`; const w = ctx.measureText(t).width + 26 + n * 15;
+  rr(x - w / 2, y - 18, w, 36, 18); fs('#fff1e8', 3, '#c0503a');
+  for (let c = 0; c < n; c++) drawChili(x - w / 2 + 18 + c * 15, y - 1, 0.5, '#ff4a3a');
+  txt(t, x - w / 2 + 14 + n * 15, y + 1, 18, '#a8341f', 'left', 700);
+}
+// Results card: "Hard bonus +80", in the setting's colour.
+const diffBonusText = r => (DIFF_UI.find(d => d[0] === r.mode)?.[1] || 'Bonus') + ' bonus +' + r.bonus;
+function diffBonusPillW(r) { ctx.font = `700 22px ${FONT}`; return ctx.measureText(diffBonusText(r)).width + 34; }
+function diffBonusPill(r, x, y) {
+  const w = diffBonusPillW(r), col = DIFF_UI.find(d => d[0] === r.mode)?.[2] || '#ffb03a';
+  shadowOn(6, 3, 0.2); rr(x, y - 19, w, 38, 19); fs(glow(x + w / 2, y - 8, w / 2, col), 3, shade(col, -0.45)); shadowOff();
+  txt(diffBonusText(r), x + w / 2, y + 1, 22, '#ffffff', 'center', 700, true, shade(col, -0.5));
 }
 function diffDown(p, y) {
   for (const [id] of DIFF_UI) if (inBox(p.s, diffBtnX(id), y, id === 'relaxed' ? 132 : 80, 80)) {
