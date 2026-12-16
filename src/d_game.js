@@ -64,23 +64,33 @@ const OWN_UPS = ['patience', 'tips', ...GUEST_UPS, ...DECOR_UPS];
 const perk = key => (P && !P.chal && !P.practice ? upLv(key) : 0);
 const comboWindow = () => 8 + 2 * perk('bell');
 const upKey = (key, shop) => ((SHOP_UPS.includes(key) || OWN_UPS.includes(key)) && typeof SHOPS !== 'undefined' && SHOPS[shop] ? shop + '_' + key : key);
+// Kitchen Clash cooks in a "clash kitchen": its own capped set of machine upgrades (l_battle.js).
+// KIT_BOOT holds it while the level starts; after that the kitchen's P.kit does.
+let KIT_BOOT = null;
+const KIT_KEYS = ['ovenSpeed', 'ovenSlot', 'drinkSpeed', 'drinkSlot', 'patience', 'tips', 'mixer', 'bigBowl', 'piping'];
+const kitNow = () => KIT_BOOT || (P && P.kit) || null;
+const kitUp = k => { const kit = kitNow(); return kit ? kit[k] || 0 : save.up[k] || 0; };
 function upLv(key, shop = P && P.shop) {
-  const v = save.up[upKey(key, shop)];
+  const kit = kitNow(); if (kit && KIT_KEYS.includes(key)) return kit[key] || 0;
+  return upOf(save.up, key, shop);
+}
+function upOf(up, key, shop) {
+  const v = up[upKey(key, shop)];
   if (OWN_UPS.includes(key)) return v || 0;
-  return v === undefined ? (SHOPS[shop]?.district && SHOP_UPS.includes(key) ? 0 : save.up[key] || 0) : v;
+  return v === undefined ? (SHOPS[shop]?.district && SHOP_UPS.includes(key) ? 0 : up[key] || 0) : v;
 }
 const PRESSES = () => [3, 2, 1][upLv('drinkSpeed')] || 1;
-const whisks = () => 3 - save.up.mixer, bowlServ = () => 3 + save.up.bigBowl, frostStep = () => 1 + save.up.piping;
+const whisks = () => 3 - kitUp('mixer'), bowlServ = () => 3 + kitUp('bigBowl'), frostStep = () => 1 + kitUp('piping');
 const ING = ['flour', 'egg', 'sugar', 'milk', 'chips'];
 function startLevel(i) {
   const sp = levelSpec(i), q = genCustomers(sp), u = save.up;
   const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * coinK();
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
-    oven: Array(2 + u.ovenSlot).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
+    oven: Array(2 + upLv('ovenSlot', 'bakery')).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
     juicer: { orange: false, press: 0, fill: 0, squeeze: 0 }, shelf: null, bowl: { add: {}, whisk: 0, kind: null, serv: 0, spin: 0 },
     coins: 0, served: 0, lost: 0, combo: 0, lastPay: -99, flyers: [], drag: null, ended: false, paused: false, intro: true, result: null,
-    goals: [r5(potential * 0.4), r5(potential * 0.6), r5(potential * 0.78)], idle: 0, stS: {}, bakeTime: [4.0, 3.2, 2.5, 1.9][u.ovenSpeed], introT: 0 };
+    goals: [r5(potential * 0.4), r5(potential * 0.6), r5(potential * 0.78)], idle: 0, stS: {}, bakeTime: [4.0, 3.2, 2.5, 1.9][upLv('ovenSpeed', 'bakery')], introT: 0 };
   hint = null; parts.length = 0; popups.length = 0;
 }
 const stS = id => P.stS[id] || (P.stS[id] = new Spring(1));
@@ -273,7 +283,7 @@ function spawnCustomer() {
   const free = P.slots.map((s, i) => (s ? -1 : i)).filter(i => i >= 0); if (!free.length) return false;
   const slot = pick(free), L = CL(), spec = P.queue[P.spawned++], fromLeft = L.spots[slot].x < 500;
   const c = { ...spec, items: spec.items.map(it => ({ ...it, done: false, pending: false })), slot, arr: P.arrN++, x: fromLeft ? -160 : 1160, y: L.spots[slot].y,
-    state: 'enter', t: 0, patMax: P.sp.patience * (1 + 0.25 * upLv('patience') + 0.05 * decorCount()), mood: 'idle', blink: 0, blinkT: rnd(1, 3), sq: new Spring(1), hop: 1, r: 64, sx: fromLeft ? -160 : 1160 };
+    state: 'enter', t: 0, patMax: P.sp.patience * (1 + 0.25 * upLv('patience') + (kitNow() ? 0 : 0.05 * decorCount())), mood: 'idle', blink: 0, blinkT: rnd(1, 3), sq: new Spring(1), hop: 1, r: 64, sx: fromLeft ? -160 : 1160 };
   welcomeGuest(c);
   if (c.regular || c.golden) later(0.92, () => popup(c.x, c.y-48, c.golden ? 'Golden guest!' : c.name+' is back!', '#ffd23d', 26));
   { const sa = seasonAccOf(); if (sa && !c.vip && !c.regular && (c.arr % 3 !== 2)) c.acc = sa; }

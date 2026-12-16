@@ -166,7 +166,7 @@ function onlineMsg(m) {
   if (!ONLINE.ranked && d.k==='visit' && !ONLINE.host && onlineShopOK(d.shop)) {
     ONLINE.visit={shop:d.shop,room:cleanRoom(d.room)};return;
   }
-  if (d.k === 'start' && !liveMatch() && !ONLINE.host && onlineShopOK(d.shop)) { startOnlineBattle(d.shop,d.coop===true,d.room,d.boss===true); return; }
+  if (d.k === 'start' && !liveMatch() && !ONLINE.host && onlineShopOK(d.shop)) { startOnlineBattle(d.shop,d.coop===true,d.room,d.boss===true,d.ups===true); return; }
   if (d.k === 'lobby' && !ONLINE.host) { if (screenName === 'play' && P && P.online && BATTLE.state === 'end') onlineToLobby(false); return; }
   if (!(P && P.online && h)) return;
   if (d.k === 'hold' && liveMatch()) {
@@ -200,12 +200,14 @@ const onlineShopOK = shop => SHOP_LIST.includes(shop) || (typeof TOWN_IDS !== 'u
 let onlinePage = 0;
 const onlinePages = () => ONLINE.kitchens ? [SHOP_LIST, TOWN_IDS.slice(0, 4), TOWN_IDS.slice(4)] : [SHOP_LIST];
 const onlineCards = () => { const p = onlinePages(), ids = p[Math.min(onlinePage, p.length - 1)]; return ids.map((id, i) => ({ id, x: 500 + (i - (ids.length - 1) / 2) * 150 })); };
-function startOnlineBattle(shop,coop=false,room,boss=false) {
+function startOnlineBattle(shop,coop=false,room,boss=false,ups=false) {
   clearRecovery(); link.nextPing = 0; leaveMatch = null;
   Object.assign(BATTLE, { on: true, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', shop, lastBeep: 4 });
   P=null;
   chalBoot = true; teamBoot=coop;
-  try { startAny(shop, BATTLE_LVL); } finally { chalBoot = false; teamBoot=false; }
+  // Battles use clash kitchens (each side its own, Equal unless the host picked Upgraded); Team Cook keeps the whole shop.
+  KIT_BOOT = coop ? null : clashKit(shop, save, ONLINE.ranked || !ups);
+  try { startAny(shop, BATTLE_LVL); } finally { chalBoot = false; teamBoot=false; KIT_BOOT = null; }
   P.chal = { shop, best: 0, chunk: 0, pat0: P.sp.patience, lives: BATTLE_HP }; P.battle = { side: 0 }; P.online = true; P.intro = false;
   P.room=ONLINE.host?shopRoom(shop):cleanRoom(room);
   P.coop=coop;P.boss=coop&&boss;ONLINE.cheerUntil=0;
@@ -213,7 +215,7 @@ function startOnlineBattle(shop,coop=false,room,boss=false) {
   ONLINE.half = { id: 0, label: P.boss?'Banquet! Serve 24, at least 8 each':coop?'Serve 12 together!':ONLINE.host?'Your shop!':'Visiting the host!', chef: myLook(), P, hp: BATTLE_HP, seenLost: 0, seenServed: 0, combo: 0, best: 0, rush: 0, sent: 0, attack: null, shield: false, freeze: 0, flip: false,
     power: null, powerT: rnd(14, 22), banner: null, hurt: 0, rk: new Spring(1) };
   ONLINE.remote = { hp: BATTLE_HP, served: 0, rush: 0, best: 0, sent: 0 }; ONLINE.sendT = 0;
-  if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'start', shop, coop, boss:P.boss, room:P.room } });
+  if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'start', shop, coop, boss:P.boss, room:P.room, ups } });
   if (document.hidden) holdLocal(true);
   if (screenName !== 'play') { trans = null; go('play'); }
 }
@@ -351,7 +353,7 @@ function onlineEndDown(p) {
   if(ONLINE.ws&&BATTLE.winner!==-2)for(let i=0;i<4;i++)if(inBox(p.s,212+192*i,537,182,67)){reactOnline(i);return true;}
   for (const b of endBtns()) if (inBox(p.s, b.x, 404, b.w + 10, 84)) {
     pressBtn(b.id);
-    later(0.15, () => { if (b.id === 'bRe') startOnlineBattle(BATTLE.shop,P.coop,null,P.boss); else if (b.id === 'bLobby') onlineToLobby(true); else onlineQuit(); });
+    later(0.15, () => { if (b.id === 'bRe') startOnlineBattle(BATTLE.shop,P.coop,null,P.boss,clashUpsOn()); else if (b.id === 'bLobby') onlineToLobby(true); else onlineQuit(); });
     return true;
   }
   return true;
@@ -368,7 +370,7 @@ screens.online = {
   enter() { Snd.setMood('menu'); if (!['lobby', 'hosting', 'waking'].includes(ONLINE.st)) { ONLINE.st = 'menu'; ONLINE.err = ''; }
     // Hosts start on the first five shops; the kitchens appear once the guest says it can play them.
     if (!ONLINE.kitchens && !SHOP_LIST.includes(duoShop)) duoShop = 'bakery'; },
-  update(dt) { ONLINE.t += dt; ['oHost', 'oJoin', 'oGo', 'oBack', 'oDel', 'oCancel', 'oPrev', 'oNext', ...SHOP_LIST.concat(TOWN_IDS).map(s => 'os' + s)].forEach(id => bS(id).update(dt));
+  update(dt) { ONLINE.t += dt; ['oHost', 'oJoin', 'oGo', 'oBack', 'oDel', 'oCancel', 'oPrev', 'oNext', 'oUps', ...SHOP_LIST.concat(TOWN_IDS).map(s => 'os' + s)].forEach(id => bS(id).update(dt));
     ONLINE.pingT -= dt; if (ONLINE.ws && ONLINE.pingT <= 0) { ONLINE.pingT = 20; onlineSend({ t: 'ping' }); } },
   draw() {
     drawMapBg(false); const o = ONLINE;
@@ -405,6 +407,9 @@ screens.online = {
       [[myLook(), 330, 'You', '#3f8fd8'], [other, 670, 'Friend', '#ff7a3a']].forEach(([lk, x, lab, col], i) => { circ(x, 196, 56, '#ffffff', 5, col); drawCritter({ ...lk, acc: 'chefhat', mood: 'giggle', blink: 0, arr: i + 1 }, x, 204, 38); txt(lab, x, 272, 22, col, 'center', 700); });
       txt(o.host?'Your shop':'Visiting', 500, 196, 28, '#ff5a7a', 'center', 700, true, '#ffffff');
       if (o.host) {
+        // Battle kitchens: Upgraded (each brings their own boosts) or Equal. Tap to switch.
+        { const k = bS('oUps').v; ctx.save(); ctx.translate(500, 252); ctx.scale(k, k); rr(-98, -21, 196, 42, 21); fs('#ffffff', 3, '#c98b6a');
+          boostIcon(clashUpsOn() ? 'speed' : 'slot', -72, 0, true); fittedLabel(clashUpsOn() ? 'Upgraded kitchens' : 'Equal kitchens', 14, 0, 150, 17, '#77432d', 700); ctx.restore(); }
         if (onlinePages().length > 1) [['oPrev', 52, '‹'], ['oNext', 948, '›']].forEach(([id, x, t]) => {
           const k = bS(id).v; ctx.save(); ctx.translate(x, 386); ctx.scale(k, k); circ(0, 0, 28, '#bd7555', 4, '#8a4a30'); txt(t, 0, -3, 40, '#ffffff', 'center', 700); ctx.restore(); });
         onlineCards().forEach(({ id, x }) => { const sel = id === duoShop, k = bS('os' + id).v, ar = ARENA[id]; ctx.save(); ctx.translate(x, 386); ctx.scale(k, k);
@@ -435,13 +440,14 @@ screens.online = {
       return false;
     }
     if (o.st === 'lobby' && o.host) {
+      if (inBox(s, 500, 252, 204, 50)) { bS('oUps').kick(-5); sfx.pop(1.1); S().clashEqual = clashUpsOn(); persist(); return true; }
       for (const { id, x } of onlineCards()) if (inBox(s, x, 386, 144, 156)) { bS('os' + id).kick(-5); sfx.pop(1.1); duoShop = id; showHostShop(); return true; }
       const pages = onlinePages().length;
       if (pages > 1) for (const [id, x, d] of [['oPrev', 52, -1], ['oNext', 948, 1]]) if (inBox(s, x, 386, 72, 120)) { pressBtn(id); sfx.paper(); onlinePage = (onlinePage + d + pages) % pages; return true; }
       for(const [i,x] of [221,521,798].entries())if(inBox(s,x,548,i===1?264:251,86)){
         if(i&&!o.teamReady){sfx.no();return true;}
         if(!onlinePages().flat().includes(duoShop)) duoShop='bakery';
-        startOnlineBattle(duoShop,i>0,null,i===2);return true;
+        startOnlineBattle(duoShop,i>0,null,i===2,clashUpsOn());return true;
       }
     }
     return false;

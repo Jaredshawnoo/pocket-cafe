@@ -19,9 +19,49 @@ const duoPages = () => isKids() ? [SHOP_LIST] : [SHOP_LIST, TOWN_IDS.slice(0, 4)
 const duoCards = () => { const p = duoPages(), ids = p[Math.min(duoPage, p.length - 1)]; return ids.map((id, i) => ({ id, x: ids.length === 5 ? 500 + (i - 2) * 170 : 500 + (i - 1.5) * 178 })); };
 const BATTLE_LVL = 7, BATTLE_TIME = 180, SUDDEN_TIME = 60, BATTLE_HP = 5;
 const capName = k => k[0].toUpperCase() + k.slice(1);
+// The top player is another family chef on this iPad (bringing their own kitchen) or a visiting animal.
+function duoPool() {
+  const me = PROF.list[PROF.cur], fam = PROF.list.filter(p => p !== me).map(p => ({ kind: p.kind, col: p.col, prof: p }));
+  return [...fam, ...KINDS.filter(k => k.kind !== me.kind).map(k => ({ kind: k.kind, col: k.cols[0] }))];
+}
 function duoChefs() {
-  const pr = PROF.list[PROF.cur], others = KINDS.filter(k => k.kind !== pr.kind), k2 = others[duoP2 % others.length];
-  return [{ kind: pr.kind, col: pr.col }, { kind: k2.kind, col: k2.cols[0] }];
+  const pr = PROF.list[PROF.cur], pool = duoPool();
+  return [{ kind: pr.kind, col: pr.col, prof: pr }, pool[duoP2 % pool.length]];
+}
+/* ---------- clash kitchens (v0.60) ----------
+   Upgraded (the default): each player brings the boosts their own shop has bought, at most one level of each,
+   so saving up helps without a fully upgraded shop running away with it. Equal: both kitchens get every boost.
+   Ranked online matches are always Equal. */
+const clashUpsOn = () => S().clashEqual !== true;
+const BOOSTS = [['speed', 'Faster cooker', ['ovenSpeed']], ['slot', 'Extra spot', ['ovenSlot']], ['drink', 'Quick drinks', ['drinkSpeed', 'drinkSlot']],
+  ['music', 'Comfy music', ['patience']], ['tools', 'Bakery tools', ['mixer', 'bigBowl', 'piping']]];
+const boostList = shop => BOOSTS.filter(b => b[0] !== 'tools' || shop === 'bakery');
+function chefSave(prof) {
+  if (!prof) return null; if (prof.id === PROF.list[PROF.cur].id) return save;
+  try { return JSON.parse(localStorage.getItem(profKey(prof.id)) || 'null'); } catch (e) { return null; }
+}
+function clashKit(shop, s, equal = !clashUpsOn()) {
+  const kit = {};
+  for (const [, , keys] of boostList(shop)) for (const k of keys) kit[k] = equal ? 1 : s && s.up ? Math.min(1, upOf(s.up, k, shop) | 0) : 0;
+  return kit;
+}
+const kitBoosts = (shop, kit) => boostList(shop).map(b => b[2].some(k => kit[k] > 0));
+function boostIcon(kind, x, y, on) {
+  ctx.save(); ctx.translate(x, y); if (!on) ctx.globalAlpha = 0.35;
+  circ(0, 0, 15, on ? '#fff6cf' : '#ffffff', 2.5, on ? '#e0a020' : '#b9a497');
+  if (kind === 'speed') { ctx.save(); ctx.scale(0.42, 0.42); ctx.translate(-21, 7); ctx.beginPath(); ctx.moveTo(22, -34); ctx.lineTo(8, -6); ctx.lineTo(20, -6); ctx.lineTo(10, 20); ctx.lineTo(34, -12); ctx.lineTo(22, -12); ctx.closePath(); fs('#ffd23d', 5, '#9a6a0a'); ctx.restore(); }
+  else if (kind === 'slot') { circ(0, 0, 9, '#4fcf7a', 2, '#1f7a3e'); line(-4.5, 0, 4.5, 0, 3, '#fff'); line(0, -4.5, 0, 4.5, 3, '#fff'); }
+  else if (kind === 'drink') { line(2, -11, 5, -5, 2, '#d9534f'); rr(-6, -6, 12, 15, 3); fs('#ffb347', 2, '#a8641a'); }
+  else if (kind === 'music') { line(2, 5, 2, -9, 2.5, '#5a3aa8'); line(2, -9, 8, -6, 2.5, '#5a3aa8'); ctx.beginPath(); ctx.ellipse(-2, 6, 5, 3.6, -0.4, 0, TAU); fs('#7a5ad8', 1.5, '#5a3aa8'); }
+  else { ctx.beginPath(); ctx.ellipse(0, -3, 5, 8, 0, 0, TAU); fs(null, 2, '#7a8a9a'); line(0, 5, 0, 11, 3, '#c98b6a'); }
+  ctx.restore();
+}
+// a row of boosts with a caption, for a player about to clash
+function drawBoostRow(shop, kit, x, y, who) {
+  const on = kitBoosts(shop, kit), list = boostList(shop), n = on.filter(Boolean).length;
+  list.forEach((b, i) => boostIcon(b[0], x + (i - (list.length - 1) / 2) * 34, y, on[i]));
+  const cap = !clashUpsOn() ? 'Every boost' : n === list.length ? 'Every boost' : n ? n + (n === 1 ? ' boost' : ' boosts') : who === 'guest' ? 'Guest: no boosts' : 'No boosts yet';
+  txt(cap, x, y + 32, 15, '#8a5a4a', 'center', 700);
 }
 const barH = () => clamp(H * 0.1, 62, 84);
 // each player's half has to be big enough to tap: iPads yes, phones no
@@ -105,8 +145,13 @@ screens.duo = {
         txt(lab, x + (i ? -58 : 58), 412, 20, col, i ? 'right' : 'left', 700); if (i) { txt('Tap to change', x - 58, 436, 15, '#8a5a4a', 'right', 600); }
       });
       txt('VS', 500, 420, 30, '#ff5a7a', 'center', 700, true, '#ffffff');
+      // each kitchen's boosts: the bottom chef's own, and the top chef's if they're a family chef
+      drawBoostRow(duoShop, clashKit(duoShop, save), 170, 414, 'me');
+      drawBoostRow(duoShop, clashKit(duoShop, chefSave(c2.prof)), 830, 414, c2.prof ? 'chef' : 'guest');
+      // Equal or Upgraded kitchens
+      [[true, 580, 'Upgraded'], [false, 716, 'Equal']].forEach(([v, x, t]) => { const sel = clashUpsOn() === v; rr(x - 66, 470, 132, 44, 22); fs(sel ? '#fff1a8' : '#ffffff', sel ? 4.5 : 3, sel ? '#ffb020' : '#c98b6a'); if (sel) selectionMark(x - 46, 492); txt(t, x + (sel ? 10 : 0), 492, 19, sel ? INK : '#8a5a4a', 'center', 700); });
       // 1 round, or best of 3 (2-minute rounds)
-      [[1, 432, '1 round'], [3, 568, 'Best of 3']].forEach(([n, x, t]) => { const sel = duoRounds === n; rr(x - 66, 470, 132, 44, 22); fs(sel ? '#fff1a8' : '#ffffff', sel ? 4.5 : 3, sel ? '#ffb020' : '#c98b6a'); if (sel) selectionMark(x - 46, 492); txt(t, x + (sel ? 10 : 0), 492, 19, sel ? INK : '#8a5a4a', 'center', 700); });
+      [[1, 284, '1 round'], [3, 420, 'Best of 3']].forEach(([n, x, t]) => { const sel = duoRounds === n; rr(x - 66, 470, 132, 44, 22); fs(sel ? '#fff1a8' : '#ffffff', sel ? 4.5 : 3, sel ? '#ffb020' : '#c98b6a'); if (sel) selectionMark(x - 46, 492); txt(t, x + (sel ? 10 : 0), 492, 19, sel ? INK : '#8a5a4a', 'center', 700); });
     } else {
       [['dLittle', 380, 'little', 'Little chefs', 'Short orders'], ['dBig', 620, 'big', 'Big chefs', 'More to make']].forEach(([id, x, v, t, sub]) => {
         const sel = duoSize === v, k = bS(id).v; ctx.save(); ctx.translate(x, 440); ctx.scale(k, k);
@@ -137,7 +182,8 @@ screens.duo = {
     const pages = duoPages().length;
     if (pages > 1) for (const [id, x, d] of [['dPrev', 38, -1], ['dNext', 962, 1]]) if (inBox(s, x, 262, 72, 120)) { pressBtn(id); sfx.paper(); duoPage = (duoPage + d + pages) % pages; return true; }
     if (duoPick === 'battle' && inBox(s, 700, 420, 110, 90)) { bS('dP2').kick(-5); duoP2++; sfx.boing(1.2); return true; }
-    if (duoPick === 'battle') for (const [n, x] of [[1, 432], [3, 568]]) if (inBox(s, x, 492, 136, 52)) { duoRounds = n; sfx.pop(1.1); return true; }
+    if (duoPick === 'battle') for (const [n, x] of [[1, 284], [3, 420]]) if (inBox(s, x, 492, 136, 52)) { duoRounds = n; sfx.pop(1.1); return true; }
+    if (duoPick === 'battle') for (const [v, x] of [[true, 580], [false, 716]]) if (inBox(s, x, 492, 136, 52)) { if (clashUpsOn() !== v) { S().clashEqual = !v; persist(); } sfx.pop(1.1); return true; }
     if (duoPick === 'team') { if (inBox(s, 380, 440, 220, 90)) { pressBtn('dLittle'); duoSize = 'little'; return true; } if (inBox(s, 620, 440, 220, 90)) { pressBtn('dBig'); duoSize = 'big'; return true; } }
     if (inBox(s, 500, 562, 276, 88)) {
       pressBtn('dGo');
@@ -219,8 +265,9 @@ function newHalf(id, chefLook) {
     hp: BATTLE_HP, seenLost: 0, seenServed: 0, combo: 0, best: 0, rush: 0, sent: 0, attack: null, shield: false, freeze: 0, flip: false,
     power: null, powerT: rnd(14, 22), banner: null, hurt: 0, rk: new Spring(1) };
   halfGeom(h);
+  h.kit = clashKit(BATTLE.shop, chefSave(chefLook.prof));
   inHalf(h, () => {
-    const shop = BATTLE.shop; chalBoot = true; try { startAny(shop, BATTLE_LVL); } finally { chalBoot = false; }
+    const shop = BATTLE.shop; chalBoot = true; KIT_BOOT = h.kit; try { startAny(shop, BATTLE_LVL); } finally { chalBoot = false; KIT_BOOT = null; }
     P.chal = { shop, best: 0, chunk: 0, pat0: P.sp.patience, lives: BATTLE_HP }; P.battle = { side: id };
     applyArena(shop);
   });
@@ -229,7 +276,7 @@ function newHalf(id, chefLook) {
 // battle rules for the kitchen in P (shared by same-iPad and online battles)
 function applyArena(shop) {
   P.sp = { ...P.sp, n: 1e9, newItem: null }; P.goals = [1e9, 1e9, 1e9]; P.intro = false; P.queue = P.queue.slice(0, 6);
-  P.sp.gap *= 0.75; P.nextSpawn = 0.3; // battles start busy
+  P.sp.gap = gapOf(BATTLE_LVL) * 0.75; P.nextSpawn = 0.3; // battles start busy; shop makeovers don't change the pace
   // each arena's twist
   const twist = ARENA[shop]?.[3];
   if (twist === 'hot') { P.bakeTime *= 0.75; P.burnK = 0.7; }

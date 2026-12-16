@@ -214,7 +214,12 @@ function startLevelG(shop, i) {
     goals: [r5(potential * 0.4), r5(potential * 0.6), r5(potential * 0.78)], idle: 0, stS: {}, bakeTime: [4.0, 3.2, 2.5, 1.9][upLv('ovenSpeed', shop)] * (shop === 'taco' ? 0.8 : 1), introT: 0 };
   hint = null; parts.length = 0; popups.length = 0; bgCache.clear();
 }
-function startAny(shop, i) { if (shop === 'bakery') { P = null; bgCache.clear(); startLevel(i); P.shop = 'bakery'; } else startLevelG(shop, i); if (BEAT) P.beat = BEAT; }
+function startAny(shop, i) {
+  if (P && P.kit && !KIT_BOOT) P = null; // a finished clash kitchen's upgrades never leak into the next level
+  if (shop === 'bakery') { P = null; bgCache.clear(); startLevel(i); P.shop = 'bakery'; } else startLevelG(shop, i);
+  if (KIT_BOOT) P.kit = KIT_BOOT;
+  if (BEAT) P.beat = BEAT;
+}
 
 /* ---------- layout: base, 3 choices, up to 5 toppings, fruit, juicer, trays; cooker on the left ---------- */
 // Eight bins after the base: five along the top row, three below. Choices take the first ones and
