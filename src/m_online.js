@@ -161,10 +161,10 @@ function onlineMsg(m) {
     ONLINE.cheer='Chef: '+reactions[d.i];ONLINE.cheerUntil=T+2.4;return;
   }
   if (!ONLINE.ranked && d.k==='teamReady' && ONLINE.host) { ONLINE.teamReady=true;return; }
-  if (!ONLINE.ranked && d.k==='visit' && !ONLINE.host && SHOP_LIST.includes(d.shop)) {
+  if (!ONLINE.ranked && d.k==='visit' && !ONLINE.host && onlineShopOK(d.shop)) {
     ONLINE.visit={shop:d.shop,room:cleanRoom(d.room)};return;
   }
-  if (d.k === 'start' && !liveMatch() && !ONLINE.host && SHOP_LIST.includes(d.shop)) { startOnlineBattle(d.shop,d.coop===true,d.room,d.boss===true); return; }
+  if (d.k === 'start' && !liveMatch() && !ONLINE.host && onlineShopOK(d.shop)) { startOnlineBattle(d.shop,d.coop===true,d.room,d.boss===true); return; }
   if (d.k === 'lobby' && !ONLINE.host) { if (screenName === 'play' && P && P.online && BATTLE.state === 'end') onlineToLobby(false); return; }
   if (!(P && P.online && h)) return;
   if (d.k === 'hold' && liveMatch()) {
@@ -192,6 +192,8 @@ function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); 
 
 /* ---------- the online battle (runs in the normal kitchen screen, with P.online set) ---------- */
 const COOP_GOAL=12;
+// A guest also accepts the Food Street kitchens, ready for when hosts can pick them.
+const onlineShopOK = shop => SHOP_LIST.includes(shop) || (typeof TOWN_IDS !== 'undefined' && TOWN_IDS.includes(shop));
 function startOnlineBattle(shop,coop=false,room,boss=false) {
   clearRecovery(); link.nextPing = 0; leaveMatch = null;
   Object.assign(BATTLE, { on: true, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', shop, lastBeep: 4 });
@@ -358,7 +360,9 @@ function foodTile(i, x, y, s, sel) {
 }
 const keyX = i => 500 + ((i % 4) - 1.5) * 140, keyY = i => (i < 4 ? 336 : 460);
 screens.online = {
-  enter() { Snd.setMood('menu'); if (!['lobby', 'hosting', 'waking'].includes(ONLINE.st)) { ONLINE.st = 'menu'; ONLINE.err = ''; } },
+  enter() { Snd.setMood('menu'); if (!['lobby', 'hosting', 'waking'].includes(ONLINE.st)) { ONLINE.st = 'menu'; ONLINE.err = ''; }
+    // Hosts pick from the first five shops, so friends on an older version can still join.
+    if (!SHOP_LIST.includes(duoShop)) duoShop = 'bakery'; },
   update(dt) { ONLINE.t += dt; ['oHost', 'oJoin', 'oGo', 'oBack', 'oDel', 'oCancel', ...SHOP_LIST.map(s => 'os' + s)].forEach(id => bS(id).update(dt));
     ONLINE.pingT -= dt; if (ONLINE.ws && ONLINE.pingT <= 0) { ONLINE.pingT = 20; onlineSend({ t: 'ping' }); } },
   draw() {

@@ -49,6 +49,13 @@ try {
     const b = resultButtons().find(b => b.id === 'map'); screen().down({ s: { x: b.x, y: b.y } });
     for (let i = 0; i < 30; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); }
     out.back = screenName;
+    // Team Cook and Kitchen Clash: the kitchens are on pages after the first five shops
+    out.duo = duoPages().flat().length;
+    out.team = TOWN_IDS.map(d => { startTeam(d, 'big'); return P.shop === d && P.queue.length === 12; }).every(Boolean);
+    out.clash = TOWN_IDS.map(d => { duoShop = d; screenName = 'battle'; startBattle(false); BATTLE.state = 'play';
+      for (let i = 0; i < 40; i++) { T += .05; screens.battle.update(.05); } screens.battle.draw();
+      const ok = BATTLE.halves.every(h => h.P.shop === d && h.P.chal); quitBattle('duo'); step(); return ok; }).every(Boolean);
+    duoShop = 'district3'; go('online'); step(); out.online = duoShop;
     return out;
   });
   assert.equal(r.count, 15);
@@ -62,6 +69,10 @@ try {
   assert.deepEqual(r.chal, ['play', 'district2', 9]);
   assert.equal(r.best, 9);
   assert.equal(r.back, 'town');
+  assert.equal(r.duo, 13);
+  assert.equal(r.team, true);
+  assert.equal(r.clash, true);
+  assert.equal(r.online, 'bakery');
   assert.deepEqual(errors, []);
-  console.log('Food Street on equal footing: open and champion stickers, ranks count kitchen stars, kitchen records page, Free Kitchen in all 13 shops, recipe book and practice for every kitchen, Chef Challenge in the kitchens');
+  console.log('Food Street on equal footing: open and champion stickers, ranks count kitchen stars, kitchen records page, Free Kitchen in all 13 shops, recipe book and practice for every kitchen, Chef Challenge in the kitchens, Team Cook and Kitchen Clash in every kitchen');
 } finally { await browser.close(); }
