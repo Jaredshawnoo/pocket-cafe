@@ -11082,6 +11082,13 @@ function setAlbumWho(shop, photo, c) {
   save.albumWho = save.albumWho || {}; const m = save.albumWho[shop] = save.albumWho[shop] || {};
   m[albumKey(photo)] = c.acc ? [c.kind, c.col, c.acc] : [c.kind, c.col]; persist();
 }
+// Drawn once and kept: a whole page of live critters costs as much as a busy kitchen.
+function critterPic(who) {
+  return sprite('albWho|' + who.kind + '|' + who.col + '|' + (who.acc || ''), 72, 84, (cx, cy) => {
+    const look = LOOK; LOOK = { x: cx - 200, y: cy - 60 }; // looking over at the dish
+    try { drawCritter({ ...who, arr: 3, blink: 0, mood: 'happy' }, cx, cy + 14, 19); } finally { LOOK = look; }
+  });
+}
 const albumWho = (shop, photo) => { const w = save.albumWho?.[shop]?.[albumKey(photo)]; return Array.isArray(w) ? { kind: w[0], col: w[1], acc: w[2] || null } : null; };
 // The chef's favourite photo in each album, kept by what is in it.
 function albumFav(shop) {
@@ -11343,7 +11350,10 @@ function polaroid(shop, photo, x, y, k = 1, fresh = false, mystery = false) {
     ctx.drawImage(pic.c, -w / 2, 40 - h, w, h);
   }
   const who = !mystery && albumWho(shop, photo);
-  if (who) { ctx.save(); ctx.translate(48, 46); ctx.rotate(-0.18); drawCritter({ ...who, arr: 3, blink: 0, mood: 'happy' }, 0, 0, 19); ctx.restore(); }
+  if (who) {
+    const bob = S().reduceMotion ? 0 : Math.sin(T * 2.2 + who.kind.length) * 1.2;
+    ctx.save(); ctx.translate(48, 41); ctx.rotate(-0.18); blit(critterPic(who), 0, -14 + bob, 72, 84); ctx.restore();
+  }
   ctx.restore();
   if (mystery) { ctx.globalAlpha *= 2; txt('?', 0, -14, 52, '#ffffff', 'center', 700, true, '#b48a78'); }
   rr(-66, -80, 132, 128, 6); fs(null, 2, 'rgba(120,80,60,.25)');
