@@ -388,6 +388,16 @@ function steamOverPlates(L) {
     if(!p || p.hotAt==null || p.arriving || P.drag?.i===i)return;
     const age=P.t-p.hotAt;if(age>3)return;
     const pl=L.trays[i];
+    // Cold food (sushi, sundaes, smoothies) twinkles with a little frost instead of steaming.
+    if(P.g?.district&&[0,1,3].includes(P.g.index)){
+      ctx.save();
+      for(let j=0;j<3;j++){
+        const f=(age*0.7+j/3)%1, x=pl.x+[-30,26,-6][j], y=pl.y-[18,34,52][j]-6*f;
+        ctx.globalAlpha=0.95*Math.sin(f*Math.PI)*Math.min(1,3-age);
+        starPath(x,y,5+4*Math.sin(f*Math.PI),4,0.32);fs('#ffffff',2,'#8fd3ff');
+      }
+      ctx.restore();return;
+    }
     ctx.save();ctx.lineCap='round';
     for(let j=-1;j<=1;j++){
       const f=(age*0.85+(j+1)/3)%1, x=pl.x+14*j, y=pl.y-25-32*f;
