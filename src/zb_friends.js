@@ -132,7 +132,9 @@ screens.friends = {
     const ph = f.photos.slice(-6);
     ph.forEach(([shop, photo], j) => {
       const { x, y } = friendPhotoSpot(j, ph.length);
-      ctx.save(); ctx.translate(x, y); ctx.rotate((j % 2 ? 1 : -1) * 0.04); blit(polaroidStill(shop, photo), 0, 3, 170 * 0.66, 210 * 0.66); ctx.restore();
+      ctx.save(); ctx.translate(x, y); ctx.rotate((j % 2 ? 1 : -1) * 0.04); blit(polaroidStill(shop, photo), 0, 3, 170 * 0.66, 210 * 0.66);
+      if ((save.wished?.[q.kind] || []).includes(albumSig(photo))) { starPath(46, -56, 15, 5, 0.5); fs(glow(46, -60, 15, '#ffd23d'), 2.5, '#9a6a0a'); } // a wish that came true
+      ctx.restore();
     });
     if (f.photos.length > 6) fittedLabel('and ' + (f.photos.length - 6) + ' more!', 644, 462, 300, 18, '#8a6a5a');
     // Invite this friend over: the Free Kitchen at its favourite shop, with the friend at the counter.
@@ -436,7 +438,9 @@ const wishOn = () => P && P.friendWish && P.friendWish.game === P && screenName 
     fed.apply(this, arguments);
     if (!hit) return;
     P.friendWish = null;
-    save.wishes = (save.wishes | 0) + 1; if (save.wishes >= 3) award('wish_maker'); persist();
+    save.wishes = (save.wishes | 0) + 1; if (save.wishes >= 3) award('wish_maker');
+    save.wished = save.wished || {}; const ws = save.wished[c.kind] = save.wished[c.kind] || []; if (!ws.includes(w.sig)) { ws.push(w.sig); if (ws.length > 40) ws.shift(); } // a gold star on its friend page
+    persist();
     later(0.5, () => {
       sfx.fanfare(); popup(500, 196, 'Wish come true!', '#ffd23d', 40);
       burst(c.x, c.y - 40, 30, { shape: 'star', colors: ['#ffd23d', '#ff9ab5', '#c3a2f2', '#7fd6c2'], speed: 380, g: 300, size: 13, life: 1.3 });
