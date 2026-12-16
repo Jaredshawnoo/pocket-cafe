@@ -8,7 +8,9 @@ db.exec(`CREATE TABLE IF NOT EXISTS chefs (
   alias INTEGER NOT NULL, stars INTEGER NOT NULL, challenge INTEGER NOT NULL,
   wins INTEGER NOT NULL DEFAULT 0
 )`);
-const townRecords=require('./town').townRecords(db);
+// The old Cafe Town tables (weekly cups, town looks, friend links) are no longer used by the game: drop them
+// so nothing is kept that a chef can no longer see or remove.
+db.exec('DROP TABLE IF EXISTS pals; DROP TABLE IF EXISTS towns; DROP TABLE IF EXISTS events;');
 const tables = columns.map(col => {
   const tie=col+'Tie';
   if (!db.prepare('PRAGMA table_info(chefs)').all().some(field=>field.name===tie))
@@ -52,13 +54,7 @@ function request(m) {
   const hash = owner(m.key);
   if (!hash) return {error:true};
   if (m.op==='remove') {
-    const row=tables[0].mine.get(hash);
-    if(row)townRecords(row.id,{op:'unlink'});
     remove.run(hash); return {removed:true}; }
-  if (['event','friends','invite','pair','approve','visit','heart','unlink','parents'].includes(m.op)) {
-    if(!register(m))return {error:true};
-    return townRecords(tables[0].mine.get(hash).id,m);
-  }
   if (m.op!=='sync' || !valid(m.tab,2) || !valid(m.page,1e7) || !register(m)) return {error:true};
   const table = tables[m.tab], total = table.count.get().n;
   const page = Math.min(m.page,Math.max(0,Math.ceil(total/pageSize)-1));

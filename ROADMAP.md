@@ -380,7 +380,7 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
 - [ ] **Next ideas**
   - Sundae Bay and Donut Dock share almost the same pink machine; give one its own cooker
   - Back buttons differ: Decor collections and the recipe book use a text Back, the studio and wardrobe only Cancel
-  - The relay still has the old town server code (`server/town.js`: friends, races, weekly cups). Nothing in the game calls it now; it can go at the next relay deploy
+  - Relay: the old town server code (`server/town.js`: friends, races, weekly cups) is removed on the branch (Dec 16), and the relay drops the unused `events`, `towns` and `pals` tables on start. Needs `fly deploy --ha=false` from `server/` to go live; the game doesn't depend on it
   - Players challenge each other (Jared, Dec 16, "eventually"). Online Clash already does invite-by-game-number battles and Team Cook through our relay, off until a parent switches it on. Ideas to grow it: same-device split-screen challenge (fully offline), a "beat my score" challenge code that two players type in at home (no server needed), and a per-shop clash so upgraded shops matter
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)

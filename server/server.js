@@ -4,7 +4,6 @@
 // Rooms live in memory only and are thrown away when a player leaves or after a time limit.
 const { randomBytes } = require('crypto');
 const board = require('./board');
-const town = require('./town');
 function tryBoard(action) {
   try { return action(); }
   catch { console.warn('Leaderboard unavailable'); return null; }
@@ -129,8 +128,6 @@ wss.on('connection', ws => {
   ws.on('message', raw => {
     const now = Date.now(); if (now - ws.sec > 1000) { ws.sec = now; ws.n = 0; } if (++ws.n > MAX_PER_SEC) return;
     let m; try { m = JSON.parse(raw); } catch (e) { return; } if (!m || typeof m.t !== 'string') return;
-    if(m.t==='race'&&!ws.room)return town.race(ws,m,send);
-    if(ws.race)return;
     if (m.t === 'board' && !ws.room) {
       if (ws.lastBoard && now-ws.lastBoard < 250) return send(ws,{t:'board',error:true});
       ws.lastBoard = now;
@@ -185,7 +182,7 @@ wss.on('connection', ws => {
     }
     if (m.t === 'leave' && ws.room) { close(ws.room, ws); ws.room = null; }
   });
-  ws.on('close', () => {town.leave(ws,send);disconnect(ws);});
+  ws.on('close', () => disconnect(ws));
   ws.on('error', () => {});
 });
 
