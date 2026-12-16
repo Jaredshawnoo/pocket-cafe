@@ -97,14 +97,11 @@ function districtUpgrades(){
 function districtPiece(n,x,y,k){
   townIngredient(Math.floor(n/6),n%6,x,y,k);
 }
-function districtBin(n){
-  return sprite('districtBin|'+n,120,120,(cx,cy)=>marketBin(Math.floor(n/6),n%6,cx,cy+11,false));
-}
 function districtIngredients(g,o){
   return [o.choice,...(o.tops||[])].filter(Boolean).map(id=>g.menu.find(a=>a.id===id).art);
 }
 function districtDish(g,o,x,base,k){
-  const i=g.index,ids=districtIngredients(g,o),scale=k*[.74,.55,.68,.54,.64,.71,.59,.72][i];
+  const i=g.index,ids=districtIngredients(g,o),scale=k*[.76,.61,.70,.63,.65,.74,.59,.71][i];
   const foot=[42,68,46,68,67,48,68,49][i];
   ctx.save();
   ctx.translate(x,base);ctx.scale(scale,scale);
@@ -117,16 +114,29 @@ function districtDish(g,o,x,base,k){
     else if(i===4||i===6||i===7)order.push(n-6*i);
     else extra.push(n);
   }
-  if(i===1)coneStand(0,0,1);
+  if(i===1)coneStand(0,-7,1);
   stallDish(i,order,0,-foot,1,o.cooked?3:0,false,true);
-  const y=[-14,-54,-41,-28,0,-36,0,0][i]-foot;
-  const gap=Math.min(34,(i===1||i===3?72:100)/extra.length);
-  extra.forEach((n,j)=>districtPiece(n,(j-(extra.length-1)/2)*gap,y+(j%2)*5,Math.min(.73,gap/40)));
+  // Place garnishes on the food surface. The centre of a donut is open
+  // and a smoothie has one narrow rim for both fruit and other toppings.
+  if(i===3){
+    const gap=Math.min(25,76/Math.max(1,ids.length));
+    ids.forEach((n,j)=>districtPiece(n,(j-(ids.length-1)/2)*gap,-foot-27+j%2*5,gap/42));
+  }else if(i===0||i===5){
+    const spots=i===0?[[-40,1],[34,1],[0,-31],[-25,-5]]:[[-41,-32],[39,-32],[0,-49]];
+    extra.forEach((n,j)=>{
+      const [u,v]=spots[j];
+      districtPiece(n,u,v-foot,i===0 ? .42 : .69);
+    });
+  }else if(i===1||i===2){
+    const gap=Math.min(31,(i===1?66:103)/Math.max(1,extra.length));
+    extra.forEach((n,j)=>districtPiece(n,(j-(extra.length-1)/2)*gap,
+      (i===1 ? -34 : -43)-foot+(j%2)*7,gap/44));
+  }
   if(o.burnt)ctx.filter='none';
   ctx.restore();
 }
 function districtTicket(g,it,p){
-  g.draw({...it,cooked:true},p.x,p.y+11,.48);
+  g.draw({...it,cooked:true},p.x,p.y+10,g.index===1||g.index===3 ? .42 : .48);
   const ids=districtIngredients(g,it);
   ids.forEach((n,j)=>{
     const step=Math.min(20,80/ids.length), x=p.x+(j-(ids.length-1)/2)*step;
@@ -137,38 +147,53 @@ function districtTicket(g,it,p){
 // Share the same positions for drawing, dropping, swapping and picking up food.
 function districtSlot(L,i,n){
   const id=P.g.index,width=(n===3?52:73)*L.KS;
-  const foot=[9,-9,-22,-9,-10,-8,-6,-23][id];
-  return {x:L.oven.x+(i-(n-1)/2)*width,y:L.oven.y+foot*L.KS,width,k:width/124};
+  const foot=[9,-9,-33,-9,-10,-8,-6,-36][id];
+  const fit=[125,136,124,124,124,133,124,137][id];
+  return {x:L.oven.x+(i-(n-1)/2)*width,y:L.oven.y+foot*L.KS,width,k:width/fit};
 }
 function districtMachine(g,n,oven){
   const id=g.index;
-  if(id===0||id===2||id===7){
-    marketFit(64+id,0,53,182,144);
+  if(id===2||id===7){
+    // The same full-width grill and heat surface used by Burger Bar.
+    blit(cookerSprite(g),0,0,220,250,OVEN_K);
     return;
   }
-  const edge='#754639',col=['','#f290ae','','#6ccbc0','#ec8161','#fa96ae','#e87954'][id];
+  contactShadow({x:0,y:id===0?59:79},0,94,1);
+  if(id===0){
+    shadowOn(8,5,.27);
+    rr(-88,-53,176,115,12);fs(vgrad(-53,62,'#e7a659','#9d532a'),3,INK);shadowOff();
+    marketFit(64,0,56,182,144);
+    return;
+  }
+  const edge=INK,col=['','#f290ae','','#6ccbc0','#ec8161','#fa96ae','#e87954'][id];
   const box=(x,y,w,h,r,c)=>{rr(x,y,w,h,r);fs(c,2.8,edge);};
-  for(const x of [-66,53])box(x,40,13,11,4,'#9f6953');
-  box(-79,-7,158,51,12,vgrad(-7,44,shade(col,.27),col));
-  box(-84,-11,168,19,7,'#ffe3c2');
+  for(const x of [-70,53])box(x,65,17,14,5,vgrad(65,79,'#55362d','#936650'));
+  shadowOn(10,5,.25);
+  box(-83,-8,166,78,13,glow(-9,13,91,col));shadowOff();
+  box(-82,5,164,44,9,glow(-5,19,80,shade(col,.21)));
+  box(-87,-12,174,21,7,vgrad(-12,9,'#fffdfa','#c3b9b4'));
+  line(-78,-5,77,-5,3,'#fffef3');
+  for(let j=-3;j<=3;j++)line(j*8,55,j*8,63,3,shade(col,-.65));
+  gloss(-71,24,3,9,.75);line(-69,56,-53,56,3,'#fff8');
   const step=n===3?52:73;
   oven.forEach((o,i)=>{
     const x=(i-(n-1)/2)*step,k=step/73;
     ctx.save();ctx.translate(x,0);
-    circ(0,25,10,'#ffd56d',2.6,edge);
-    line(0,25,0,18,3,edge);
-    circ(18,25,3.7,o?.st==='done'?'#73f58a':o?.st==='bake'?'#ffe66d':'#ffefd7',1.6,edge);
+    circ(0,32,12,'#59332240',0);
+    circ(0,29,12,glow(-2,28,13,'#ffcc38'),2.6,edge);
+    line(0,33,0,20,3,edge);gloss(-6,25,2,3);
+    circ(19,28,3.7,o?.st==='done'?'#73f58a':o?.st==='bake'?'#ffe66d':'#ffefd7',1.6,edge);
     ctx.translate(0,-9);ctx.scale(k,k);
     if(id===1||id===5){
       box(-34,-58,68,58,9,shade(col,.55));
-      box(-35,-62,70,12,5,col);
-      box(-30,-46,60,46,5,'#fff4ef');
+      box(-35,-62,70,12,5,glow(-12,-61,48,col));line(-28,-58,-9,-58,2,'#fff9');
+      box(-30,-46,60,46,5,vgrad(-46,0,'#d8c3c0','#fffaf0'));
       if(id===1)box(-8,-45,16,9,3,'#dbd6de');
       else for(let j=-2;j<=2;j++)line(j*10,-39,j*10,-6,3,'#edb7ac');
     }else if(id===3){
       box(12,-44,19,33,8,'#a7efe5');
-      box(-23,-53,46,53,9,'#dbf8fb');
-      box(-26,-60,52,10,4,col);
+      box(-23,-53,46,53,9,vgrad(-53,0,'#f5ffff','#a6d7e0'));
+      box(-26,-60,52,10,4,glow(-4,-57,30,col));
       box(-9,-66,18,6,3,col);
       for(let j=0;j<3;j++)line(-18,-36+j*9,-12,-36+j*9,2,'#548f98');
     }else{
@@ -177,7 +202,7 @@ function districtMachine(g,n,oven){
       if(id===6&&(!o||o.st==='fly'))marketPic(56,0,-22,60,47);
       if(id===4){
         line(18,-18,33,-33,9,edge);line(18,-18,33,-33,5,'#e67e53');
-        ctx.beginPath();ctx.moveTo(-32,-24);ctx.bezierCurveTo(-26,6,26,6,32,-24);fs('#76626b',3,edge);
+        ctx.beginPath();ctx.moveTo(-32,-24);ctx.bezierCurveTo(-26,6,26,6,32,-24);fs(glow(-8,-19,33,'#826e75'),3,edge);line(-22,-13,-15,-9,2,'#fff9');
         ell(0,-24,32,10,'#a28e91',2.5,edge);
       }
     }
@@ -213,7 +238,7 @@ function drawDistrictCooker(L){
       drawPortion(o,sp.x,sp.y,sp.k,1);
     }
     if(!g.cold && o.st==='bake')cookingDetails({...sp,y:sp.y-25*s},false,o.t+i*.2);
-    const clearance=[56,78,51,86,62,78,66,45][g.index];
+    const clearance=[61,78,60,86,66,78,66,49][g.index];
     drawCookTimer(o,sp.x,sp.y-17-(clearance-17)*s);
   });
 }

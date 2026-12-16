@@ -389,7 +389,7 @@ function drawTownCook(){
   prepBoard(306,916,457,1.14);
   g.foods.forEach((name,i)=>{
     const x=306+i*122;
-    marketBin(p.shop,i,x,411,help&&i===p.recipe[index]);
+    marketBin(p.shop,i,x,457-marketFoot,help&&i===p.recipe[index]);
     fittedLabel(name,x,489,117,19);
     townAction(x,427,121,142,()=>{
       if(p.wait||index===p.recipe.length)return;

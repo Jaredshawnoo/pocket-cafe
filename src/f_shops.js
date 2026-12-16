@@ -471,14 +471,16 @@ function drawStreetCooker(L,g,n) {
   if (g.cooker === 'oven' && P.oven.some(o => o && o.st === 'bake')) ovenLight(L.oven, true);
   P.oven.forEach((o, i) => {
     const sp = cookerSlot(L, i, n);
-    if (g.cooker === 'grill' && o?.st === 'bake') ell(sp.x, sp.y + 3, 23, 7, '#ff9146', 2, '#ffcb61');
+    if (g.cooker === 'grill' && o && o.st !== 'fly') {
+      ell(sp.x, sp.y + 3, 23, 6, o.st==='bake' ? '#ff9b4588' : '#42190555', 0);
+    }
     if (g.cooker === 'pot') {
       const r = n === 3 ? 24 : 29;
       ctx.save(); ctx.translate(sp.x, sp.y);
       ell(0, 21, r + 5, 5, '#342a2d', 0);
       if (o && o.st === 'bake') ell(0, 20, r + 3, 4, '#ffb431', 0);
-      line(-r - 4, -2, r + 4, -2, 6, INK);
-      rr(-r, -10, r * 2, 29, 10); fs(vgrad(-10, 19, '#ffffff', '#a4b3c2'), 3, INK);
+      line(-r - 3, -2, r + 3, -2, 5, INK);
+      rr(-r, -10, r * 2, 29, 10); fs(glow(-6,-3,r*1.35,'#e5e8eb'), 3, INK);
       gloss(-r + 8, 4, 3, 8, 0.85);
       ell(0, -10, r, 7, o && o.st !== 'fly' ? (o.st === 'burnt' ? '#6a5a40' : '#cfe6f4') : '#5a6a7a', 3, INK);
       ctx.restore();
@@ -487,7 +489,7 @@ function drawStreetCooker(L,g,n) {
     if (o.what === 'g') ell(sp.x, L.oven.y + 58, 51 * sp.k, 4, 'rgba(70,24,12,.35)', 0);
     drawCookingStage(o,sp);
     if (o.st === 'bake' && g.cooker !== 'oven') cookingDetails(sp, g.cooker === 'pot', o.t + i * 0.2);
-    drawCookTimer(o, sp.x, sp.y - (g.cooker === 'oven' ? 50 : 40));
+    drawCookTimer(o, sp.x, sp.y - (g.cooker === 'oven' ? 50 : 45));
   });
 }
 function drawStationsG(L, dim) {

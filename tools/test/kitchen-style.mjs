@@ -19,6 +19,24 @@ try {
   await page.waitForFunction(()=>Object.keys(ART).every(n=>artOK(n)),null,{polling:50});
   await page.evaluate(()=>document.fonts.ready);
   const shops=await page.evaluate(()=>['bakery',...Object.keys(SHOPS)]);
+  // Test the painted supply, ignoring transparent padding and soft shadows.
+  // A shared origin alone cannot catch an ingredient floating over its board.
+  const misplaced=await page.evaluate(()=>{
+    const failures=[];
+    for(let n=0;n<stalls.length*6;n++){
+      const c=districtBin(n),data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      let first=c.height,last=-1;
+      for(let j=3;j<data.length;j+=4)if(data[j]>128){
+        const y=Math.floor(j/(4*c.width));
+        first=Math.min(first,y);last=y;
+      }
+      const foot=(last+1)*120/c.height-60;
+      if(first===0 || Math.abs(foot-supplyFoot)>3)
+        failures.push({supply:stalls[Math.floor(n/6)].foods[n%6],first,foot});
+    }
+    return failures;
+  });
+  assert.deepEqual(misplaced,[],'Town supplies must clear the top and meet the shelf');
   const options=[];
   let bakery;
   for(const shop of shops){

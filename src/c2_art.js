@@ -294,7 +294,10 @@ function counterItem(p, k, pulse, scale, foot, width, draw) {
 }
 function drawPress(L, dim) {
   const q = L.juicer, on = has('juice');
-  dim(on, () => counterItem({ x: q.x, y: q.y - 14 }, L.KS, stS('juicer').v, 0.59, 72, 41,
+  // Expanding the tall handle with the wide-screen grid would hit the bin.
+  // Keep the base anchored to the board, including during a squeeze.
+  const scale = 0.59 / L.KS;
+  dim(on, () => counterItem({ x: q.x, y: q.y - 14 }, L.KS, stS('juicer').v, scale, 72, 41,
     () => drawJuicer(0, 0, P.drag?.src === 'juicer' ? { ...P.juicer, fill: 0 } : P.juicer)));
   if (!on) lockIcon(q.x, q.y - 14, 0.8);
 }

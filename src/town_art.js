@@ -2,10 +2,10 @@
 // Draw once in a 100-unit design box. Preserve each sprite's aspect ratio
 // so the same drawing fits tickets, shelves, appliances and finished plates.
 function paintTownSprite(n){
-  const ink='#77402c',wood='#a75d31',steel='#645464',cream='#fff2ca';
+  const ink='#542b21',wood='#814222',steel='#544042',cream='#fff2ca';
   function soft(c){
     const g=ctx.createRadialGradient(34,25,3,48,44,63);
-    g.addColorStop(0,shade(c,.31));g.addColorStop(.58,c);g.addColorStop(1,shade(c,-.2));
+    g.addColorStop(0,shade(c,.41));g.addColorStop(.53,c);g.addColorStop(1,shade(c,-.32));
     return g;
   }
   const oval=(x,y,w,h,c,e=ink,b=4)=>ell(x,y,w,h,c,b,e);
@@ -28,7 +28,7 @@ function paintTownSprite(n){
   function ridge(d,c,e,width=13){
     path(d,null,e,width+5);path(d,null,c,width);
   }
-  const leaf='#4a8236',red='#b52c34',gold='#ad5c18';
+  const leaf='#38622a',red='#962335',gold='#894419';
   ctx.lineJoin=ctx.lineCap='round';
   switch(n){
     case 0: case 24:
@@ -75,7 +75,7 @@ function paintTownSprite(n){
       }
       oval(50,17,46,13,'#ffe6a4',gold);oval(50,17,36,8,'#cc8042',gold,0);break;
     case 7: case 8: case 9:{
-      const c=['#fff0cb','#ff92a6','#98e1b5'][n-7],e=shade(c,-.58);
+      const c=['#fff0cb','#ff92a6','#98e1b5'][n-7],e=shade(c,-.71);
       path('M10 62C7 -12 91 -12 90 62Q105 82 83 84 Q75 98 59 90Q43 101 31 91Q9 93 11 83 Q-4 77 10 62Z',glow(50,46,55,c),e,5);
       gloss(32,26,10,6);
       if(n===9)for(const [x,y] of [[48,54],[72,39],[29,68],[65,77]])dot(x,y,4,'#674335',ink,0);
@@ -87,7 +87,7 @@ function paintTownSprite(n){
       if(n===10)path('M34 21L45 5H55L67 21Z','#ff7a64',ink);
       box(n===17?22:19,n===10?18:5,n===17?46:62,13,5,n===18?'#6dbee7':'#e8874d',ink);
       if(n!==17){box(9,53,82,28,4,n===18?'#9fddfa':'#ffe3a1',ink,0);dot(50,67,10,c,ink,2);}
-      gloss(25,44,6,4);break;}
+      gloss(25,44,6,4);line(19,57,19,74,5,'#ffffff88');break;}
     case 11:
       path('M25 62Q44 36 46 11Q73 29 72 61',null,leaf,6);
       path('M46 11Q80 0 89 30Q56 35 46 11Z','#8acc53',leaf);
@@ -168,12 +168,12 @@ function paintTownSprite(n){
       path('M8 69Q0 54 24 47Q16 31 41 25Q55 20 46 6Q76 11 75 36Q92 42 82 55C127 91 21 110 8 69Z',glow(43,49,62,c),e,5);
       path('M24 47Q34 60 63 47M82 55Q74 74 25 70',null,e,4);gloss(40,37,8,4);break;}
     case 36: case 58:
-      for(let j=n===36?3:0;j>=0;j--)slice(50,(n===36?31:44)+j*10,46,n===36?26:39,'#fff1c9','#b67c50');
+      for(let j=n===36?5:0;j>=0;j--)slice(50,(n===36?26:44)+j*9,46,n===36?22:39,'#fff1c9','#b67c50');
       break;
     case 37:
       for(const a of [-.65,.65,0]){
         ctx.save();ctx.translate(50,77);ctx.rotate(a);
-        path('M-14 6Q-27 -21 -22 -47Q-24 -70 -8 -65Q2 -79 13 -65Q31 -65 20 -36L15 7Z',soft('#9bdb57'),leaf,4);
+        path('M-14 6Q-27 -21 -22 -47Q-24 -70 -8 -65Q2 -79 13 -65Q31 -65 20 -36L15 7Z',glow(-4,-38,38,'#9bdb57'),leaf,4);
         path('M-8 8L0 -48L8 8Z','#f7f5b5',leaf,1);
         for(const j of [-1,1])line(0,-20,j*13,-37,4,'#edffbd');
         ctx.restore();
@@ -211,7 +211,7 @@ function paintTownSprite(n){
       const bamboo=n===56;
       path('M4 34Q6 74 17 82Q50 108 83 82Q94 74 96 34Z',soft(bamboo?'#fbc46d':'#d38c43'),ink,3);
       oval(50,34,46,29,'#f9ba64',ink,3);
-      oval(50,34,39,23,'#ab5e2f',wood,2);
+      oval(50,34,39,23,vgrad(11,55,'#723219','#db9046'),wood,2);
       if(bamboo){
         for(let i=0;i<3;i++)line(21,24+10*i,79,24+10*i,5,'#e3a659');
         path('M9 64Q50 98 91 64',null,wood,3);
@@ -232,7 +232,11 @@ function paintTownSprite(n){
       oval(50,58,48,39,'#d5e2ea','#79899a',3);oval(50,45,48,41,'#fffef9','#79899a',3);
       oval(50,45,39,30,'#f6f4f1','#c8d4df',2);break;
     case 64:
-      for(let j=0;j<8;j++)box(4,5+j*11,92,12,4,'#efb968',wood,3);
+      for(let j=0;j<8;j++){
+        const y=5+j*11;
+        box(4,y,92,12,4,vgrad(y,y+12,'#ffdb8b','#cc7b34'),wood,2);
+        line(9,y+3,86,y+3,1.8,'#ffebbe');
+      }
       for(const x of [20,80])line(x,6,x,93,4,'#fff1b9');break;
     case 65: case 66: case 67: case 68: case 69: case 70: case 71:{
       const body=['#fb92ac','#bfc4cf','#68c5b5','#fa7660','#fa91ad','#fa735c','#f67257'][n-65];
@@ -284,19 +288,19 @@ function paintTownSprite(n){
       if(!wide)for(const j of [-1,1])dot(side+w/2+j*23,76,3,j===1?'#fff1a0':'#80d881',ink,1.5);
       break;}
     case 73:
-      path('M3 32C7 117 93 117 97 32Z',vgrad(32,98,'#fffdfc','#d6e2eb'),'#766267',3.5);
-      oval(50,34,47,29,'#fffcf6','#766267',3);
-      oval(50,34,42,24,'#e8e0d6','#dbcabb',2);path('M12 62Q16 75 25 78',null,'#ffffff',4);
+      path('M3 32C7 117 93 117 97 32Z',glow(44,54,50,'#fff8ec'),'#594038',3.7);
+      oval(50,34,47,29,'#fffcf6','#60483e',3.6);
+      oval(50,34,42,24,vgrad(10,57,'#b48e6b','#fff4d8'),'#c1997b',2);path('M12 62Q16 75 25 78',null,'#ffffff',4);
       break;
     case 74:
-      box(6,41,88,54,8,'#bcbac0',steel,3);
-      path('M3 57L11 7H89L97 57Q99 66 91 66H9Q1 66 3 57Z','#e6e5e9',steel,3);
+      box(6,41,88,57,8,vgrad(67,98,'#e5dfe2','#887a80'),steel,3);
+      path('M3 57L11 7H89L97 57Q99 66 91 66H9Q1 66 3 57Z',soft('#e6e5e9'),steel,3.5);
       path('M9 56L15 15H85L91 56Z','#857c82',steel,2);
-      line(11,71,89,71,4,'#fff9fa');break;
+      line(11,71,89,71,4,'#fff9fa');line(14,80,14,86,3,'#dedddd');break;
     case 75:
       box(3,16,94,80,19,soft('#c78047'),wood,3);
       box(3,5,94,71,20,soft('#f2b967'),wood,3);
-      line(23,65,70,65,3,'#ffe7ac');break;
+      line(23,65,70,65,3,'#ffe7ac');line(28,84,57,84,2,'#f9ac60');break;
   }
 }
 
@@ -319,6 +323,25 @@ townSpriteSizes.forEach(([w,h],n)=>{
   const g=im.getContext('2d');
   g.scale(w/100,h/100);
   withCtx(g,()=>paintTownSprite(n));
+  // Apply the same soft upper-left light to each isolated drawing once.
+  // Source-atop keeps clear pixels transparent, including the donut hole.
+  g.save();g.globalCompositeOperation='source-atop';
+  const light=g.createLinearGradient(21,1,63,93);
+  light.addColorStop(0,'#fffbe737');light.addColorStop(.42,'#fff0db00');
+  light.addColorStop(.74,'#8b3a1307');light.addColorStop(1,'#4a170e38');
+  g.fillStyle=light;g.fillRect(0,0,100,100);g.restore();
+  // Darken the outer contour independently of the internal lines. The
+  // one-unit edge survives the final reduction to a small order ticket.
+  if(n<64||n>=72){
+    const outline=document.createElement('canvas');
+    outline.width=w;outline.height=h;
+    const pen=outline.getContext('2d');
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])
+      pen.drawImage(im,dx*w*.009,dy*h*.009);
+    pen.globalCompositeOperation='source-in';pen.fillStyle='#50281bd9';
+    pen.fillRect(0,0,w,h);
+    g.save();g.globalCompositeOperation='destination-over';g.drawImage(outline,0,0,100,100);g.restore();
+  }
   // Cache small copies so ticket icons don't lose their outlines when
   // a phone reduces a full-size food drawing to a few dozen pixels.
   const sizes=[im];

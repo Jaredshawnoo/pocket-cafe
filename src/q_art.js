@@ -317,7 +317,7 @@ function tintSprite(n, col) { // a paler "raw" copy of a picture
     if(g.district)return districtBin(g.tops[ti].art);
     const id = g.tops[ti].id, n = id === 'lettuce' ? (g.id === 'burger' ? 'bin_lettuce_b' : 'bin_lettuce_t') : 'bin_' + id;
     if (!artOK(n)) return tbsA(g, ti);
-    return sprite('gtopA|' + g.id + '|' + ti, 120, 120, (cx, cy) => { shadowOn(8, 5, 0.2); picFit(n, cx, cy + 50, 112, 104); shadowOff(); });
+    return sprite('gtopA|' + g.id + '|' + ti, 120, 120, (cx, cy) => { shadowOn(8, 5, 0.2); picFit(n, cx, cy + 48, 111, 105); shadowOff(); });
   };
 }
 { const cbsA = choiceBinSprite;
@@ -327,7 +327,7 @@ function tintSprite(n, col) { // a paler "raw" copy of a picture
     const n = fill ? 'raw_' + ch.id : 'pot_' + (ch.id === 'tomato' ? 'tomato' : ch.id === 'pesto' ? 'pesto' : 'white');
     if (!artOK(n)) return cbsA(g, ci);
     return sprite('gchA|' + g.id + '|' + ci, 120, 120, (cx, cy) => {
-      shadowOn(8, 5, 0.2); picFit(n, cx, cy + 50, 114, fill ? 96 : 104); shadowOff();
+      shadowOn(8, 5, 0.2); picFit(n, cx, cy + 48, 113, fill ? 99 : 104); shadowOff();
       if (!fill) sauceLabel(ch.id, cx - 30, cy + 30);
     });
   };
@@ -439,12 +439,11 @@ const BASE_PIC = { pizza: 'dough_board', burger: 'bun_basket', taco: 'taco_rack'
 { const giA = drawGIcon;
   drawGIcon = function (kind, x, y, k) {
     if(kind==='base' && P?.g?.district){
-      ctx.save();ctx.translate(x,y);ctx.scale(k*.86,k*.86);
-      marketBin(P.g.index,P.g.base%6,0,0,false);ctx.restore();return;
+      blit(districtBin(P.g.base),x,y+(32-supplyFoot*.84)*k,120,120,k*.84);return;
     }
     const n = kind === 'base' && P && P.g && BASE_PIC[P.g.id];
     if (!n || !artOK(n)) return giA(kind, x, y, k);
-    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picFit(n, 0, 34, n === 'taco_rack' ? 108 : 96, n === 'pasta_box' ? 96 : 80); ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picFit(n, 0, 32, n === 'taco_rack' ? 105 : 99, n === 'pasta_box' ? 96 : 86); ctx.restore();
   };
 }
 
@@ -521,7 +520,7 @@ function finishCooker(type, cx, cy) {
 }
 { const ckA = cookerSprite;
   cookerSprite = function (g) {
-    if(g.district)return sprite('station|'+g.id,220,250,(x,y)=>marketFit(64+g.index,x,y+68,204,144));
+    if(g.district&&g.index!==2&&g.index!==7)return sprite('station|'+g.id,220,250,(x,y)=>marketFit(64+g.index,x,y+68,204,144));
     if (g.cooker === 'grill' && artOK('ap_grill')) return sprite('cookerA|grill', 220, 250, (cx, cy) => { shadowOn(14, 8, 0.25); const a = ART.ap_grill, w = 204, h = w * a.h / a.w; ctx.drawImage(a.im, cx - w / 2, cy - 76, w, h); shadowOff(); finishCooker('grill',cx,cy); });
     if (g.cooker === 'pot' && artOK('ap_stove')) return sprite('cookerA|pot', 220, 250, (cx, cy) => { // the stove body only: the game draws its own pots on top
       const a = ART.ap_stove, sy = Math.ceil(a.h * 0.35);

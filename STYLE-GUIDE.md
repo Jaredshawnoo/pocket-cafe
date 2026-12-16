@@ -26,7 +26,7 @@ Use the original Pocket Café bakery below as the visual standard for Food Stree
 
 1. Start with `CL()` or `CLG()`. Use the positions in section 4. Keep the seven upper columns, three lower supply positions, customer spots, plate centres and drink press aligned with the bakery. The bakery's mixing bowl sits four stage units lower than an ordinary ingredient. Side appliances have their own locations.
 2. In `counterItem()`, measure `foot` from the drawing origin to the **visible bottom** of the container. At rest that edge meets `p.y + 41 * L.KS`. Ignore transparent padding and the drop shadow. A tap should squash the container against the shelf without lifting it.
-3. Fit artwork to each vessel's inner width and depth. Use `marketVessels` and `marketBin()` for Town supplies. Keep the near edge visible even when full. If an ingredient looks undersized, change the pile or vessel before changing the grid.
+3. Fit artwork to each vessel's inner width and depth. Both Town modes use `drawMarketSupply()` in `town_kitchen.js`. Paint the bottom at `marketFoot`. The cached sprite places that edge at `supplyFoot`. Use `marketVessels` to keep the near edge visible even when full. Reuse `bakerySupplies` for shared ingredients. If an ingredient looks undersized, change the pile or vessel before changing the grid.
 4. Keep the base of a plated dish at `pl.y + TRAY_BASE`. Grow toppings upward. Test the widest order on five plates with neighbouring dishes occupied. Leave a visible plate rim, selection ring and gap between portions.
 5. Use `ovenSlotPos()` for cooking, drops and pickup. Fit the food to the opening, rack or grate. A blender holds the drink, a wok holds the ingredients and a grill supports the skewers. Check both two and three occupied slots. Keep timers clear of food and customer indicators.
 
@@ -41,7 +41,7 @@ node tools/test/kitchen-style.mjs kitchen-review/left 844 390 left
 node tools/test/kitchen-style.mjs kitchen-review/tablet 1024 768 right
 ```
 
-Open each output folder's `review.html` and select the changed shop. Compare the current bakery with the saved reference above first. The script checks shared positions and renders each kitchen with three guests, loaded cookers and five plates. It does **not** judge illustration quality or detect every overlap.
+Open each output folder's `review.html` and select the changed shop. Compare the current bakery with the saved reference above first. The script checks shared positions and renders each kitchen with three guests, loaded cookers and five plates. It also checks the visible bottom of every Town supply against the shelf anchor with a tolerance of three sprite units. You still need to inspect shading, proportions and overlaps by eye.
 
 - At phone size, can you tell each ingredient apart by shape? Are the shelf, cooker and plate contact points convincing? Can you see each timer and ticket?
 - Play a round with empty and full plates. Watch a tap, a drag, cooking, pickup and serving. Check that the same food lands where it was aimed in both hand modes.
