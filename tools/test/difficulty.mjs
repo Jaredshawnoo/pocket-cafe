@@ -36,6 +36,19 @@ try {
         }
         check(at.hard.items > at.easy.items, tag + ': Hard serves more food than Easy');
       }
+    // Orders hold at most 3 things, so Hard keeps its edge with pace: the food to make per second
+    // of arrivals stays at least 1.5 times Normal's across every shop (about 1.6 since v0.59).
+    const pace = {};
+    for (const mode of ['normal', 'hard']) {
+      save.mode = mode; pace[mode] = [];
+      for (const shop of Object.keys(SHOPS)) for (const lvl of [0, 4, 9, 14, 19]) {
+        startAny(shop, lvl); const g = P.g && P.g.id !== 'bakery' ? P.g : null;
+        const work = P.queue.reduce((a, c) => a + c.items.reduce((b, it) => b + orderParts(it, g).length + 2, 0), 0);
+        pace[mode].push(work / (P.queue.length * P.sp.gap));
+      }
+    }
+    const paceK = pace.hard.reduce((a, h, i) => a + h / pace.normal[i], 0) / pace.hard.length;
+    check(paceK >= 1.5, 'Hard pace is ' + paceK.toFixed(2) + ' times Normal');
     // The bonus is paid on top of the coins earned, and the star goals don't move.
     const pay = {};
     for (const mode of ['relaxed', ...modes]) {
@@ -54,10 +67,10 @@ try {
     check(at('relaxed', 0, 3) === 3 && at('easy', 0, 3) === 3 && at('easy', 1, 3) === 1, 'map stars follow the difficulty');
     check(at('normal', 0, 3) === 0 && at('hard', 0, 3) === 2 && at('hard', 1, 3) === 1 && at('hard', 2, 3) === 0, 'Hard map stars, old Hard wins count one');
     check(at('easy', 0, 2) === 2, 'never more than the best stars');
-    return { fails, pay };
+    return { fails, pay, paceK };
   });
   assert.deepEqual(report.fails, []);
   assert.deepEqual(errors, []);
   const p = report.pay;
-  console.log(`Difficulty passed: each step is harder in 7 shops at 3 levels. Bonus on 200 coins: Relaxed ${p.relaxed.bonus}, Easy ${p.easy.bonus}, Normal ${p.normal.bonus}, Hard ${p.hard.bonus}`);
+  console.log(`Difficulty passed: each step is harder in 7 shops at 3 levels. Bonus on 200 coins: Relaxed ${p.relaxed.bonus}, Easy ${p.easy.bonus}, Normal ${p.normal.bonus}, Hard ${p.hard.bonus}, Hard pace ${report.paceK.toFixed(2)}× Normal`);
 } finally { await browser.close(); }

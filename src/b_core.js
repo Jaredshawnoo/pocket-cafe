@@ -100,9 +100,11 @@ const relaxed = () => (typeof P !== 'undefined' && (P?.practice || P?.coop)) || 
 const DIFFS = {
   easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 1.05, tops: -0.08, maxTops: 2, bonus: 0.1 },
   normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 1.2, tops: 0,     maxTops: 3, bonus: 0.25 },
-  hard:   { pat: 0.78, gap: 0.8,  items: 1,  more: 2, burn: 5,  coin: 1.35, tops: 0.14,  maxTops: 4, bonus: 0.5 } };
+  hard:   { pat: 0.74, gap: 0.7,  items: 1,  more: 3, burn: 5,  coin: 1.3,  tops: 0.14,  maxTops: 4, bonus: 0.5 } };
 // Order value per setting. Since v0.57 a customer orders at most 3 things (fitOrder), which cut the coins
 // a level can pay by about 4% on Easy, 16% on Normal and Relaxed and 27% on Hard; these put them back.
+// The cap also took more work off Hard than off Normal, so since v0.59 Hard brings one more customer,
+// a bit sooner and a bit less patient, which puts it back at about 1.6 times Normal's pace.
 const RELAXED_COIN = 1.2;
 const coinK = () => (relaxed() ? RELAXED_COIN : D().coin);
 const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[playMode()] || DIFFS.normal); // battles are always Normal, so it's fair

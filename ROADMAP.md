@@ -9,6 +9,13 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Dumpling Den has a bamboo-green steamer: a steel steam pot under each basket and bamboo poles along the base. It used to share Noodle bar's red-orange stove.
 - Skewer Grill keeps Burger Bar's grill, which suits skewers.
 
+## Hard keeps its edge (not released yet)
+
+- Checked Hard after the 3-thing order limit. Hard was still harder than Normal, but the limit took more work off Hard (-23%) than off Normal (-11%). By levels 15–20 Hard orders were no bigger than Normal ones, so Hard's pace fell from 1.65× Normal to 1.44×.
+- Hard only: one more customer per level (`more` 2 → 3), arrivals a bit sooner (`gap` 0.8 → 0.7) and a bit less patience (`pat` 0.78 → 0.74). Its pace is back to 1.65× Normal. Orders are worth 1.3× instead of 1.35×, so with the extra customer a Hard level pays about 7% more than before; Hard should pay more. Easy, Normal and Relaxed are unchanged.
+- Bot check at human speed (0.65 s per tap): the new Hard still clears level 13 and Expert level 18 with 3 stars, losing about one customer where the old Hard usually lost none.
+- `difficulty.mjs` now fails if Hard's pace drops below 1.5× Normal.
+
 ## v0.58 release
 
 Released Dec 16 (Jared: "Yes and yes"). The coin balance, the phone check of all 13 shops and Beat a friend's score (below). What's new card `WN_VER` v0.58: Beat a friend's score (not in Kids mode), Clearer orders, Orders pay more. `CACHE` is `pocket-cafe-v0.58`. Jared approved deleting the six old branches already merged into main. This session isn't allowed to delete GitHub branches (the proxy refuses), so Jared deletes them on GitHub or from his PC (`backup/layout-polish-2026-12-15-4152113`, `claude/match-art`, `claude/project-thread-v66ci3`, `claude/review-fixes`, `claude/town-food`, `codex/food-mixture-review`). Kept, because each has a commit that never reached main: `claude/layout-pass`, `claude/project-thread-3dn8ps`, `claude/project-thread-wk6g14`.
