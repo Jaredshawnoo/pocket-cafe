@@ -163,7 +163,7 @@ stalls.forEach((_,i)=>{
   UPS.push(
     {id:d+'_ovenSpeed',base:'ovenSpeed',tab:0,shop:d,town:1,name:'Speedy '+st,info:'Cooks faster',max:3,cost:coinCosts(60,140,260)},
     {id:d+'_ovenSlot',base:'ovenSlot',tab:0,shop:d,town:1,name:'Bigger '+st,info:'3 at once',max:1,cost:coinCosts(150)},
-    {id:d+'_drinkSpeed',base:'drinkSpeed',tab:0,shop:d,town:1,name:'Fast drinks',info:'Fewer presses',max:3,cost:coinCosts(50,120,240)},
+    {id:d+'_drinkSpeed',base:'drinkSpeed',tab:0,shop:d,town:1,name:'Fast drinks',info:'Fewer presses',max:2,cost:coinCosts(50,240)},
     {id:d+'_drinkSlot',base:'drinkSlot',tab:0,shop:d,town:1,name:'Drink shelf',info:'Keeps a drink ready',max:1,cost:coinCosts(120)},
     ...OWN_UP_LIST.filter(o=>!(g.cold&&o.id==='warmer')).map(o=>({...o,id:d+'_'+o.id,base:o.id,shop:d,town:1})),
     {id:'mk_'+d,tab:2,shop:d,town:1,max:3,cost:coinCosts(300,600,1100)});
@@ -194,6 +194,31 @@ function moveDrinks(s){
   const had=!!save.up3;
   moveDrinks(save);
   if(!had&&stalls.some((_,i)=>save.up[districtId(i)+'_drinkSpeed']===3))persist();
+}
+
+// The fast-drink upgrade had a middle level that changed nothing (2 presses, then 2 again).
+// It is now two real levels everywhere: 2 presses, then 1. A chef who paid for the dead level
+// gets those coins back (once per shop), and the top level stays the top level.
+function moveDrinkLevels(s){
+  if(!s||s.up4)return s;
+  s.up4=1;
+  const up=s.up&&typeof s.up==='object'?s.up:(s.up={});
+  const keys=['drinkSpeed',...SHOP_LIST.filter(id=>id!=='bakery').map(id=>id+'_drinkSpeed'),...stalls.map((_,i)=>districtId(i)+'_drinkSpeed')];
+  let refund=0;
+  for(const k of keys){
+    const v=up[k]|0,town=k.startsWith('district');
+    if(v>=3){up[k]=2;if(!town)refund+=coinCost(120);}   // bought the dead level on the way to the top
+    else if(v===2){up[k]=1;refund+=coinCost(120);}       // stuck on the dead level
+  }
+  if(refund)s.coins=(s.coins|0)+refund;
+  return s;
+}
+{
+  const ns=normalizeSave;
+  normalizeSave=function(s){return moveDrinkLevels(ns(s));};
+  const had=!!save.up4, before=JSON.stringify(save.up);
+  moveDrinkLevels(save);
+  if(!had&&JSON.stringify(save.up)!==before)persist();
 }
 
 // Music, the tip jar and decor used to be shared by every shop. Old saves give each shop a copy of

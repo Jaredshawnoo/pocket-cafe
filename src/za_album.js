@@ -62,6 +62,9 @@ function movePhoto(p) {
   if (!p || p.t !== 'main') return p;
   const shop = [p.choice, ...(p.tops || [])].map(id => String(id || '').split('_')[0]).find(id => MENU_MOVE[id]);
   if (!shop) return p;
+  // already a dish from the new menu: nothing to move (keeps re-runs harmless)
+  const g = SHOPS[shop], has = (list, id) => list.some(x => x.id === id);
+  if (g && (!p.choice || has(g.choices, p.choice)) && (p.tops || []).every(id => has(g.tops, id))) return p;
   const m = MENU_MOVE[shop], num = id => +String(id).split('_')[1], tops = new Set();
   const old = p.choice ? num(p.choice) : null;
   if (old != null && m.fruitChoice && m.top[old]) tops.add(m.top[old]);

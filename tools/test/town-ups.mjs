@@ -51,7 +51,7 @@ try {
   assert.deepEqual(r.studio, ['studio', 'district4']); assert.deepEqual(r.back, ['shop', 'district4']);
   assert.deepEqual(r.home, ['plaza', 'levels', 4, null]);
   assert.deepEqual(r.main, ['bakery', null, true]);
-  assert.deepEqual(r.drinks, [3, 1]);
+  assert.deepEqual(r.drinks, [2, 1]); // old town top level (1 press) stays the top level
   assert.deepEqual(errors, []);
-  console.log('Town upgrades passed: same cards and tabs as the first five shops, buying, studio round trip, back to levels, old town drinks');
+  console.log('Town upgrades passed: same cards and tabs as the first five shops, buying, studio round trip, back to levels, old town drinks keep their top level');
 } finally { await browser.close(); }

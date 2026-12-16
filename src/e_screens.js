@@ -158,12 +158,12 @@ const UPS = [
   { id: 'ovenSpeed', tab: 0, shop: 'bakery', name: 'Turbo oven', max: 3, cost: coinCosts(60, 140, 260) }, { id: 'ovenSlot', tab: 0, shop: 'bakery', name: 'Bigger oven', max: 1, cost: coinCosts(150) },
   { id: 'mixer', tab: 0, shop: 'bakery', name: 'Stand mixer', max: 2, cost: coinCosts(70, 180) },
   { id: 'bigBowl', tab: 0, shop: 'bakery', name: 'Big bowl', max: 2, cost: coinCosts(80, 200) }, { id: 'piping', tab: 0, shop: 'bakery', name: 'Piping bag', max: 2, cost: coinCosts(90, 220) },
-  { id: 'drinkSpeed', tab: 0, shop: 'bakery', name: 'Fast juicer', max: 3, cost: coinCosts(50, 120, 240) }, { id: 'drinkSlot', tab: 0, shop: 'bakery', name: 'Juice shelf', max: 1, cost: coinCosts(120) },
+  { id: 'drinkSpeed', tab: 0, shop: 'bakery', name: 'Fast juicer', max: 2, cost: coinCosts(50, 240) }, { id: 'drinkSlot', tab: 0, shop: 'bakery', name: 'Juice shelf', max: 1, cost: coinCosts(120) },
   // each other shop has its own cooker and drink upgrades (see upLv in d_game)
   ...[['pizza', 'Turbo pizza oven', 'Bigger pizza oven', 'Bakes faster', 'Fast lemonade', 'Lemonade shelf'], ['taco', 'Hot grill', 'Bigger grill', 'Cooks faster', 'Fast limeade', 'Limeade shelf'],
     ['pasta', 'Hot stove', 'Bigger stove', 'Cooks faster', 'Fast grape soda', 'Soda shelf'], ['burger', 'Hot grill', 'Bigger grill', 'Cooks faster', 'Fast shakes', 'Shake shelf']]
     .flatMap(([s, sp, sl, si, ds, dl]) => [{ id: s + '_ovenSpeed', base: 'ovenSpeed', tab: 0, shop: s, name: sp, info: si, max: 3, cost: coinCosts(60, 140, 260) }, { id: s + '_ovenSlot', base: 'ovenSlot', tab: 0, shop: s, name: sl, max: 1, cost: coinCosts(150) },
-      { id: s + '_drinkSpeed', base: 'drinkSpeed', tab: 0, shop: s, name: ds, max: 3, cost: coinCosts(50, 120, 240) }, { id: s + '_drinkSlot', base: 'drinkSlot', tab: 0, shop: s, name: dl, info: 'Keeps a drink ready', max: 1, cost: coinCosts(120) }]),
+      { id: s + '_drinkSpeed', base: 'drinkSpeed', tab: 0, shop: s, name: ds, max: 2, cost: coinCosts(50, 240) }, { id: s + '_drinkSlot', base: 'drinkSlot', tab: 0, shop: s, name: dl, info: 'Keeps a drink ready', max: 1, cost: coinCosts(120) }]),
   // every shop buys its own music, tip jar and decor (the bakery keeps the plain keys)
   ...SHOP_LIST.flatMap(s => OWN_UP_LIST.map(o => ({ ...o, id: s === 'bakery' ? o.id : s + '_' + o.id, ...(s === 'bakery' ? {} : { base: o.id }), shop: s }))),
   // café makeover: a prettier shop that brings more customers
@@ -335,7 +335,7 @@ screens.shop = {
       rr(x - width / 2, y - height / 2, width, height, 22); fs(null, 4, '#c98b6a');
     };
     const more = t => (bak ? CAFE[t].more : t);
-    if (mkOpen().length > 1) [[-1, 70], [1, 930]].forEach(([d, x]) => { const k = bS('mk' + d).v; ctx.save(); ctx.translate(x, 318); ctx.scale(k, k); circ(0, 0, 34, glow(0, 0, 34, '#7fd6c2'), 4, '#2c6f62'); ctx.beginPath(); ctx.moveTo(-8 * d, -13); ctx.lineTo(10 * d, 0); ctx.lineTo(-8 * d, 13); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); });
+    if (!townUps && mkOpen().length > 1) [[-1, 70], [1, 930]].forEach(([d, x]) => { const k = bS('mk' + d).v; ctx.save(); ctx.translate(x, 318); ctx.scale(k, k); circ(0, 0, 34, glow(0, 0, 34, '#7fd6c2'), 4, '#2c6f62'); ctx.beginPath(); ctx.moveTo(-8 * d, -13); ctx.lineTo(10 * d, 0); ctx.lineTo(-8 * d, 13); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); });
     const receipt = makeoverReceipt && makeoverReceipt.id === id && T < makeoverReceipt.until;
     if (lv >= u.max) {
       mini(lv, 500, 360, 350);
@@ -364,7 +364,7 @@ screens.shop = {
     for (const t of SHOP_TABS) if (inBox(p.s, t[1], headerY, 146, 80)) { pressBtn('tab' + t[0]); shopTab = t[0]; return true; }
     { const pi = mkPillAt(p.s); if (pi) { if (save.open[pi]) { mkShop = pi; bS('pill' + pi).kick(-5); sfx.pop(); } else { bS('pill' + pi).kick(-4); sfx.no(); } return true; } }
     if (shopTab === 2) {
-      if (mkOpen().length > 1) for (const [d, x] of [[-1, 70], [1, 930]]) if (dist(p.s.x, p.s.y, x, 318) < 48) { const L = mkOpen(), i = Math.max(0, L.indexOf(mkShop)); mkShop = L[(i + d + L.length) % L.length]; bS('mk' + d).kick(-5); sfx.pop(); return true; }
+      if (!townUps && mkOpen().length > 1) for (const [d, x] of [[-1, 70], [1, 930]]) if (dist(p.s.x, p.s.y, x, 318) < 48) { const L = mkOpen(), i = Math.max(0, L.indexOf(mkShop)); mkShop = L[(i + d + L.length) % L.length]; bS('mk' + d).kick(-5); sfx.pop(); return true; }
       const u = UPS.find(q => q.id === mkId(mkShop)), lv = save.up[u.id] || 0;
       if (lv < u.max && (inBox(p.s, 500, 530, 300, 80) || inBox(p.s, 710, 324, 260, 174))) {
         if (canBuy(u)) { if (!buyTier(u, lv)) return true; award('makeover'); if (save.up.cafe >= 3) award('grand'); bgCache.clear(); bS('makeover').kick(6); sfx.fanfare(); buzz(30); burst(710, 300, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 420, size: 13, life: 1.6 }); makeoverReceipt = { id: mkShop, text: tierName(mkShop, lv + 1) + '!', until: T + 1.6 }; }
@@ -388,7 +388,7 @@ screens.shop = {
   hint() {
     if (shopTab === 2 && canBuy(UPS.find(q => q.id === mkId(mkShop)))) { showHint({ type: 'tap', x: 500, y: 530 }); return; }
     const list = tabUps(), i = list.findIndex(canBuy);
-    if (i < 0) { const o = SHOP_LIST.findIndex(id => id !== mkShop && shopHasBuy(id, shopTab)); if (o >= 0) { showHint({ type: 'tap', x: mkPillX(o), y: sectionY }); return; } }
+    if (i < 0 && !townUps) { const o = SHOP_LIST.findIndex(id => id !== mkShop && shopHasBuy(id, shopTab)); if (o >= 0) { showHint({ type: 'tap', x: mkPillX(o), y: sectionY }); return; } }
     if (i < 0 && UPS.some(u => inScope(u) && canBuy(u))) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && inScope(u) && canBuy(u))); showHint({ type: 'tap', x: t[1], y: headerY }); return; }
     if (shopTab === 2) return; const c = shopPos(Math.max(0, i)); showHint({ type: 'tap', x: c.x + 46, y: c.y + 38 });
   }
@@ -1391,7 +1391,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     return;
   }
   clearReset();
-  const next = defaultSave();
+  const next = freshSave();
   next.settings = save.settings;
   const msg = document.getElementById('resetMsg');
   if (!writeVerified(SAVE_KEY, next)) {

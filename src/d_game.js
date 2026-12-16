@@ -69,7 +69,7 @@ function upLv(key, shop = P && P.shop) {
   if (OWN_UPS.includes(key)) return v || 0;
   return v === undefined ? (SHOPS[shop]?.district && SHOP_UPS.includes(key) ? 0 : save.up[key] || 0) : v;
 }
-const PRESSES = () => [3, 2, 2, 1][upLv('drinkSpeed')] || 1;
+const PRESSES = () => [3, 2, 1][upLv('drinkSpeed')] || 1;
 const whisks = () => 3 - save.up.mixer, bowlServ = () => 3 + save.up.bigBowl, frostStep = () => 1 + save.up.piping;
 const ING = ['flour', 'egg', 'sugar', 'milk', 'chips'];
 function startLevel(i) {

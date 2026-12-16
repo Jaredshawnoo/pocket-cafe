@@ -245,16 +245,18 @@ function defaultSave() {
   return { settings: { music: 0.35, sfx: 0.85, reduceMotion: !!reduce, leftHand: false, sleepyMin: 0, holiday: 'auto' },
            mode: 'relaxed', coins: 0, levels: {}, up: { ovenSpeed: 0, ovenSlot: 0, drinkSpeed: 0, drinkSlot: 0, patience: 0, tips: 0, mixer: 0, bigBowl: 0, piping: 0, bunting: 0, lights: 0, wallpaper: 0, plants: 0, cafe: 0, mk_pizza: 0, mk_taco: 0, mk_pasta: 0, mk_burger: 0 }, seenNew: {}, stickers: {}, newSticker: false, stats: { served: 0, fl: {} }, lv: { pizza: {}, taco: {}, pasta: {} }, open: { bakery: true }, hard: {}, chal: {} };
 }
+// A brand-new or reset chef has nothing to convert: mark every one-time save fix as done.
+const freshSave = () => ({ ...defaultSave(), menu2: 1, up2: 1, up3: 1, up4: 1 });
 function normalizeSave(s) {
   const d = defaultSave();
   return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, burger: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) };
 }
 function readChef(key) {
   const raw = localStorage.getItem(key);
-  return raw === null ? defaultSave() : normalizeSave(JSON.parse(raw));
+  return raw === null ? freshSave() : normalizeSave(JSON.parse(raw));
 }
 function loadSave() {
-  try { return readChef(SAVE_KEY); } catch (e) { saveNotice(false); return defaultSave(); }
+  try { return readChef(SAVE_KEY); } catch (e) { saveNotice(false); return freshSave(); }
 }
 let save = loadSave();
 function persist() {
@@ -1821,7 +1823,7 @@ function upLv(key, shop = P && P.shop) {
   if (OWN_UPS.includes(key)) return v || 0;
   return v === undefined ? (SHOPS[shop]?.district && SHOP_UPS.includes(key) ? 0 : save.up[key] || 0) : v;
 }
-const PRESSES = () => [3, 2, 2, 1][upLv('drinkSpeed')] || 1;
+const PRESSES = () => [3, 2, 1][upLv('drinkSpeed')] || 1;
 const whisks = () => 3 - save.up.mixer, bowlServ = () => 3 + save.up.bigBowl, frostStep = () => 1 + save.up.piping;
 const ING = ['flour', 'egg', 'sugar', 'milk', 'chips'];
 function startLevel(i) {
@@ -5150,12 +5152,12 @@ const UPS = [
   { id: 'ovenSpeed', tab: 0, shop: 'bakery', name: 'Turbo oven', max: 3, cost: coinCosts(60, 140, 260) }, { id: 'ovenSlot', tab: 0, shop: 'bakery', name: 'Bigger oven', max: 1, cost: coinCosts(150) },
   { id: 'mixer', tab: 0, shop: 'bakery', name: 'Stand mixer', max: 2, cost: coinCosts(70, 180) },
   { id: 'bigBowl', tab: 0, shop: 'bakery', name: 'Big bowl', max: 2, cost: coinCosts(80, 200) }, { id: 'piping', tab: 0, shop: 'bakery', name: 'Piping bag', max: 2, cost: coinCosts(90, 220) },
-  { id: 'drinkSpeed', tab: 0, shop: 'bakery', name: 'Fast juicer', max: 3, cost: coinCosts(50, 120, 240) }, { id: 'drinkSlot', tab: 0, shop: 'bakery', name: 'Juice shelf', max: 1, cost: coinCosts(120) },
+  { id: 'drinkSpeed', tab: 0, shop: 'bakery', name: 'Fast juicer', max: 2, cost: coinCosts(50, 240) }, { id: 'drinkSlot', tab: 0, shop: 'bakery', name: 'Juice shelf', max: 1, cost: coinCosts(120) },
   // each other shop has its own cooker and drink upgrades (see upLv in d_game)
   ...[['pizza', 'Turbo pizza oven', 'Bigger pizza oven', 'Bakes faster', 'Fast lemonade', 'Lemonade shelf'], ['taco', 'Hot grill', 'Bigger grill', 'Cooks faster', 'Fast limeade', 'Limeade shelf'],
     ['pasta', 'Hot stove', 'Bigger stove', 'Cooks faster', 'Fast grape soda', 'Soda shelf'], ['burger', 'Hot grill', 'Bigger grill', 'Cooks faster', 'Fast shakes', 'Shake shelf']]
     .flatMap(([s, sp, sl, si, ds, dl]) => [{ id: s + '_ovenSpeed', base: 'ovenSpeed', tab: 0, shop: s, name: sp, info: si, max: 3, cost: coinCosts(60, 140, 260) }, { id: s + '_ovenSlot', base: 'ovenSlot', tab: 0, shop: s, name: sl, max: 1, cost: coinCosts(150) },
-      { id: s + '_drinkSpeed', base: 'drinkSpeed', tab: 0, shop: s, name: ds, max: 3, cost: coinCosts(50, 120, 240) }, { id: s + '_drinkSlot', base: 'drinkSlot', tab: 0, shop: s, name: dl, info: 'Keeps a drink ready', max: 1, cost: coinCosts(120) }]),
+      { id: s + '_drinkSpeed', base: 'drinkSpeed', tab: 0, shop: s, name: ds, max: 2, cost: coinCosts(50, 240) }, { id: s + '_drinkSlot', base: 'drinkSlot', tab: 0, shop: s, name: dl, info: 'Keeps a drink ready', max: 1, cost: coinCosts(120) }]),
   // every shop buys its own music, tip jar and decor (the bakery keeps the plain keys)
   ...SHOP_LIST.flatMap(s => OWN_UP_LIST.map(o => ({ ...o, id: s === 'bakery' ? o.id : s + '_' + o.id, ...(s === 'bakery' ? {} : { base: o.id }), shop: s }))),
   // café makeover: a prettier shop that brings more customers
@@ -5327,7 +5329,7 @@ screens.shop = {
       rr(x - width / 2, y - height / 2, width, height, 22); fs(null, 4, '#c98b6a');
     };
     const more = t => (bak ? CAFE[t].more : t);
-    if (mkOpen().length > 1) [[-1, 70], [1, 930]].forEach(([d, x]) => { const k = bS('mk' + d).v; ctx.save(); ctx.translate(x, 318); ctx.scale(k, k); circ(0, 0, 34, glow(0, 0, 34, '#7fd6c2'), 4, '#2c6f62'); ctx.beginPath(); ctx.moveTo(-8 * d, -13); ctx.lineTo(10 * d, 0); ctx.lineTo(-8 * d, 13); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); });
+    if (!townUps && mkOpen().length > 1) [[-1, 70], [1, 930]].forEach(([d, x]) => { const k = bS('mk' + d).v; ctx.save(); ctx.translate(x, 318); ctx.scale(k, k); circ(0, 0, 34, glow(0, 0, 34, '#7fd6c2'), 4, '#2c6f62'); ctx.beginPath(); ctx.moveTo(-8 * d, -13); ctx.lineTo(10 * d, 0); ctx.lineTo(-8 * d, 13); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); });
     const receipt = makeoverReceipt && makeoverReceipt.id === id && T < makeoverReceipt.until;
     if (lv >= u.max) {
       mini(lv, 500, 360, 350);
@@ -5356,7 +5358,7 @@ screens.shop = {
     for (const t of SHOP_TABS) if (inBox(p.s, t[1], headerY, 146, 80)) { pressBtn('tab' + t[0]); shopTab = t[0]; return true; }
     { const pi = mkPillAt(p.s); if (pi) { if (save.open[pi]) { mkShop = pi; bS('pill' + pi).kick(-5); sfx.pop(); } else { bS('pill' + pi).kick(-4); sfx.no(); } return true; } }
     if (shopTab === 2) {
-      if (mkOpen().length > 1) for (const [d, x] of [[-1, 70], [1, 930]]) if (dist(p.s.x, p.s.y, x, 318) < 48) { const L = mkOpen(), i = Math.max(0, L.indexOf(mkShop)); mkShop = L[(i + d + L.length) % L.length]; bS('mk' + d).kick(-5); sfx.pop(); return true; }
+      if (!townUps && mkOpen().length > 1) for (const [d, x] of [[-1, 70], [1, 930]]) if (dist(p.s.x, p.s.y, x, 318) < 48) { const L = mkOpen(), i = Math.max(0, L.indexOf(mkShop)); mkShop = L[(i + d + L.length) % L.length]; bS('mk' + d).kick(-5); sfx.pop(); return true; }
       const u = UPS.find(q => q.id === mkId(mkShop)), lv = save.up[u.id] || 0;
       if (lv < u.max && (inBox(p.s, 500, 530, 300, 80) || inBox(p.s, 710, 324, 260, 174))) {
         if (canBuy(u)) { if (!buyTier(u, lv)) return true; award('makeover'); if (save.up.cafe >= 3) award('grand'); bgCache.clear(); bS('makeover').kick(6); sfx.fanfare(); buzz(30); burst(710, 300, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 420, size: 13, life: 1.6 }); makeoverReceipt = { id: mkShop, text: tierName(mkShop, lv + 1) + '!', until: T + 1.6 }; }
@@ -5380,7 +5382,7 @@ screens.shop = {
   hint() {
     if (shopTab === 2 && canBuy(UPS.find(q => q.id === mkId(mkShop)))) { showHint({ type: 'tap', x: 500, y: 530 }); return; }
     const list = tabUps(), i = list.findIndex(canBuy);
-    if (i < 0) { const o = SHOP_LIST.findIndex(id => id !== mkShop && shopHasBuy(id, shopTab)); if (o >= 0) { showHint({ type: 'tap', x: mkPillX(o), y: sectionY }); return; } }
+    if (i < 0 && !townUps) { const o = SHOP_LIST.findIndex(id => id !== mkShop && shopHasBuy(id, shopTab)); if (o >= 0) { showHint({ type: 'tap', x: mkPillX(o), y: sectionY }); return; } }
     if (i < 0 && UPS.some(u => inScope(u) && canBuy(u))) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && inScope(u) && canBuy(u))); showHint({ type: 'tap', x: t[1], y: headerY }); return; }
     if (shopTab === 2) return; const c = shopPos(Math.max(0, i)); showHint({ type: 'tap', x: c.x + 46, y: c.y + 38 });
   }
@@ -6383,7 +6385,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     return;
   }
   clearReset();
-  const next = defaultSave();
+  const next = freshSave();
   next.settings = save.settings;
   const msg = document.getElementById('resetMsg');
   if (!writeVerified(SAVE_KEY, next)) {
@@ -11271,7 +11273,7 @@ stalls.forEach((_,i)=>{
   UPS.push(
     {id:d+'_ovenSpeed',base:'ovenSpeed',tab:0,shop:d,town:1,name:'Speedy '+st,info:'Cooks faster',max:3,cost:coinCosts(60,140,260)},
     {id:d+'_ovenSlot',base:'ovenSlot',tab:0,shop:d,town:1,name:'Bigger '+st,info:'3 at once',max:1,cost:coinCosts(150)},
-    {id:d+'_drinkSpeed',base:'drinkSpeed',tab:0,shop:d,town:1,name:'Fast drinks',info:'Fewer presses',max:3,cost:coinCosts(50,120,240)},
+    {id:d+'_drinkSpeed',base:'drinkSpeed',tab:0,shop:d,town:1,name:'Fast drinks',info:'Fewer presses',max:2,cost:coinCosts(50,240)},
     {id:d+'_drinkSlot',base:'drinkSlot',tab:0,shop:d,town:1,name:'Drink shelf',info:'Keeps a drink ready',max:1,cost:coinCosts(120)},
     ...OWN_UP_LIST.filter(o=>!(g.cold&&o.id==='warmer')).map(o=>({...o,id:d+'_'+o.id,base:o.id,shop:d,town:1})),
     {id:'mk_'+d,tab:2,shop:d,town:1,max:3,cost:coinCosts(300,600,1100)});
@@ -11302,6 +11304,31 @@ function moveDrinks(s){
   const had=!!save.up3;
   moveDrinks(save);
   if(!had&&stalls.some((_,i)=>save.up[districtId(i)+'_drinkSpeed']===3))persist();
+}
+
+// The fast-drink upgrade had a middle level that changed nothing (2 presses, then 2 again).
+// It is now two real levels everywhere: 2 presses, then 1. A chef who paid for the dead level
+// gets those coins back (once per shop), and the top level stays the top level.
+function moveDrinkLevels(s){
+  if(!s||s.up4)return s;
+  s.up4=1;
+  const up=s.up&&typeof s.up==='object'?s.up:(s.up={});
+  const keys=['drinkSpeed',...SHOP_LIST.filter(id=>id!=='bakery').map(id=>id+'_drinkSpeed'),...stalls.map((_,i)=>districtId(i)+'_drinkSpeed')];
+  let refund=0;
+  for(const k of keys){
+    const v=up[k]|0,town=k.startsWith('district');
+    if(v>=3){up[k]=2;if(!town)refund+=coinCost(120);}   // bought the dead level on the way to the top
+    else if(v===2){up[k]=1;refund+=coinCost(120);}       // stuck on the dead level
+  }
+  if(refund)s.coins=(s.coins|0)+refund;
+  return s;
+}
+{
+  const ns=normalizeSave;
+  normalizeSave=function(s){return moveDrinkLevels(ns(s));};
+  const had=!!save.up4, before=JSON.stringify(save.up);
+  moveDrinkLevels(save);
+  if(!had&&JSON.stringify(save.up)!==before)persist();
 }
 
 // Music, the tip jar and decor used to be shared by every shop. Old saves give each shop a copy of
@@ -11578,6 +11605,9 @@ function movePhoto(p) {
   if (!p || p.t !== 'main') return p;
   const shop = [p.choice, ...(p.tops || [])].map(id => String(id || '').split('_')[0]).find(id => MENU_MOVE[id]);
   if (!shop) return p;
+  // already a dish from the new menu: nothing to move (keeps re-runs harmless)
+  const g = SHOPS[shop], has = (list, id) => list.some(x => x.id === id);
+  if (g && (!p.choice || has(g.choices, p.choice)) && (p.tops || []).every(id => has(g.tops, id))) return p;
   const m = MENU_MOVE[shop], num = id => +String(id).split('_')[1], tops = new Set();
   const old = p.choice ? num(p.choice) : null;
   if (old != null && m.fruitChoice && m.top[old]) tops.add(m.top[old]);
