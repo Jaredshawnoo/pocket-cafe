@@ -251,6 +251,9 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Album complete: a cheer, a gold Complete! ribbon and a Full album sticker (seven album stickers in all)
   - Fixes found on the way: the bakery Free Kitchen never saved photos; one-flavour Free Kitchen cupcakes never matched their mystery; mixed-swirl cupcakes get their own names (Rainbow Cupcake)
   - Cooked dumplings show their filling through the wrapper and toppings on the crowns; eating crumbs take the dish's colours
+  - Orders for a dish the album doesn't have yet wear a little camera badge, so chefs know a new photo is coming
+  - Each album has a surprise dice that picks a random mystery; after solving one, the Free Kitchen offers Another mystery?, and tapping the mystery card says the question again
+  - Album critters are drawn once and kept, so a full album page runs at 60 fps
   - Save size: a chef with every album complete (1,164 photos) has a 165 KB save code, up from under 1 KB. Fine for now; compress the code if that ever matters
   - Test with `node tools/test/album.mjs $PWD/index.html <outdir>` after building
 - [ ] **Next ideas**
