@@ -142,7 +142,7 @@ screens.friends = {
     if (f.photos.length > 6) fittedLabel('and ' + (f.photos.length - 6) + ' more!', 644, 462, 300, 18, '#8a6a5a');
     // Invite this friend over: the Free Kitchen at its favourite shop, with the friend at the counter.
     const bk = bS('frCook').v; ctx.save(); ctx.translate(644, 518); ctx.scale(bk, bk);
-    button(0, 0, 300, 60, '#5cc98a'); fittedLabel('Cook for ' + friendName(q.kind) + '!', 0, -1, 260, 24, '#ffffff'); ctx.restore();
+    button(0, 0, 300, 60, '#5cc98a'); fittedLabel('Cook for ' + friendName(q.kind) + '!', 0, -3, 260, 24, '#ffffff', 700, '#2a7a4a'); ctx.restore();
   },
   down({ s }) {
     const d = friendsMemo || (friendsMemo = friendsData());
@@ -346,7 +346,7 @@ function drawSingNote(n) {
     if (friendBig >= 0) return;
     const d = friendsMemo; if (!d || friendsMet(d) < 2) return; // a choir needs two voices
     const k = bS('frSing').v; ctx.save(); ctx.translate(singBtn.x, singBtn.y); ctx.scale(k, k);
-    button(0, 0, singBtn.w, singBtn.h, friendSing ? '#8a5ae0' : '#ff8fb3'); fittedLabel(friendSing ? 'Done' : 'Sing!', 0, -1, 120, 26, '#ffffff'); ctx.restore();
+    button(0, 0, singBtn.w, singBtn.h, friendSing ? '#8a5ae0' : '#ff8fb3'); fittedLabel(friendSing ? 'Done' : 'Sing!', 0, -3, 120, 26, '#ffffff', 700, friendSing ? '#4a2a8a' : '#9a3a5a'); ctx.restore();
     if (friendSing) {
       // singers open their mouths while their note rings
       KINDS.forEach((q, i) => { const f = d[q.kind], last = singNotes.filter(n => n.kind === q.kind).pop(); if (!f || !last || T - last.t > 0.4) return;
@@ -861,7 +861,7 @@ function songSinger(hz) {
       for (let j = 0; j < TWINKLE.length; j++) circ(500 + (j - (TWINKLE.length - 1) / 2) * 20, 584, 6, j < singSong.i ? '#ffd23d' : '#efe2ff', 2, '#8a5ae0');
     } else {
       const k = bS('frSong').v; ctx.save(); ctx.translate(songBtn.x, songBtn.y); ctx.scale(k, k);
-      button(0, 0, songBtn.w, songBtn.h, '#ffb02e'); fittedLabel('Play a song!', 0, -1, 260, 22, '#ffffff'); ctx.restore();
+      button(0, 0, songBtn.w, songBtn.h, '#ffb02e'); fittedLabel('Play a song!', 0, -3, 260, 22, '#ffffff', 700, '#8a5a0a'); ctx.restore();
     }
   };
   S0.down = function (e) {

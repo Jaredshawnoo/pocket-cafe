@@ -250,7 +250,7 @@ const lx = x => (S().leftHand ? SW - x : x);
 // desktop window the window can be taller than wide while the device lies sideways: play letterboxed then.
 const devUpright = () => { const sc = window.REAL_SCREEN, o = sc && sc.orientation && sc.orientation.type; if (o) return o.startsWith('portrait'); if (typeof window.orientation === 'number') return Math.abs(window.orientation) !== 90; return true; };
 const portrait = () => H > W * 1.05 && devUpright();
-let T = 0, lastInteract = 0;
+let T = 0, lastInteract = 0, lastPress = null;
 const pointers = new Map();
 function onDown(e) {
   e.preventDefault(); Snd.init();
@@ -261,6 +261,7 @@ function onDown(e) {
   if (portrait() || trans) return;
   if (leaveMatch) { p.data.hud = true; leaveMatchDown(p.s); return; }
   for (const b of hudButtons()) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { hudSpring(b.id).kick(-6); sfx.pop(1.2); buzz(); b.tap(); p.data.hud = true; return; }
+  lastPress = { x: p.s.x, y: p.s.y, t: T }; // menu buttons squash where they were tapped
   const handled = screen().down && screen().down(p);
   if (!handled) tapRipple(p.x, p.y);
 }

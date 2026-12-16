@@ -1,7 +1,13 @@
 /* Pocket Café • recipe cards and guided practice */
+// A menu button: the glossy pill with a white label outlined in a darker shade of its colour (like the
+// title buttons). A tap squashes it, then it springs back.
 function cafeButton(x,y,w,label,col='#32996e',h=68) {
-  button(x,y,w,h,col);
-  fittedLabel(label,x,y-4,w-22,25,'#fff');
+  const d=lastPress&&!S().reduceMotion?T-lastPress.t:9;
+  const k=d<0.6&&inBox(lastPress,x,y,w+12,h+12)?1-0.1*Math.exp(-7*d)*Math.cos(12*d):1;
+  ctx.save();ctx.translate(x,y);ctx.scale(2-k,k);
+  button(0,0,w,h,col);
+  fittedLabel(label,0,-4,w-28,26,'#fff',700,shade(col,-0.5));
+  ctx.restore();
 }
 const recipeBook = { shop:'bakery', page:0, from:'menu' };
 function mainName(g, choice) {

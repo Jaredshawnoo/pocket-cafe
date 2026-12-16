@@ -73,7 +73,7 @@ function selectionMark(x, y) {
   line(x - 6, y, x - 1, y + 5, 3.5, '#fff');
   line(x - 1, y + 5, x + 7, y - 5, 3.5, '#fff');
 }
-function fittedLabel(label, x, y, width, size, color = INK, weight = 700) {
+function fittedLabel(label, x, y, width, size, color = INK, weight = 700, outline = null) {
   ctx.font = `${weight} ${size}px ${FONT}`;
-  txt(label, x, y, Math.min(size, size * width / Math.max(1, ctx.measureText(label).width)), color, 'center', weight);
+  txt(label, x, y, Math.min(size, size * width / Math.max(1, ctx.measureText(label).width)), color, 'center', weight, !!outline, outline || INK);
 }

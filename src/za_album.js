@@ -646,8 +646,8 @@ screens.album = {
       pill(270, 574, 460, 40, '#fff8ee');
       fittedLabel('Serve a dish to take its photo!', 500, 594, 430, 20, '#815244');
     } else if (pages > 1) {
-      button(310, 586, 116, 56, '#9763ae'); txt('<', 310, 584, 34, '#ffffff', 'center', 700);
-      button(690, 586, 116, 56, '#9763ae'); txt('>', 690, 584, 34, '#ffffff', 'center', 700);
+      button(310, 586, 116, 56, '#9763ae'); txt('<', 310, 584, 34, '#ffffff', 'center', 700, true, '#55306a');
+      button(690, 586, 116, 56, '#9763ae'); txt('>', 690, 584, 34, '#ffffff', 'center', 700, true, '#55306a');
       txt((albumPage + 1) + ' / ' + pages, 500, 586, 24, INK, 'center', 700);
     } else {
       const next = ALBUM_STARS.find(m => list.length < m);
@@ -664,7 +664,7 @@ screens.album = {
       albumRows(albumShop, myst, names, top);
       const k = bS('albCook').v;
       ctx.save(); ctx.translate(762, top + h + 46); ctx.scale(k, k);
-      button(0, 0, 250, 64, '#5cc98a'); fittedLabel('Cook it!', 0, 0, 200, 26, '#ffffff');
+      button(0, 0, 250, 64, '#5cc98a'); fittedLabel('Cook it!', 0, -3, 200, 26, '#ffffff', 700, '#2a7a4a');
       ctx.restore();
     }
     if (albumBig >= 0 && albumBig < list.length) {
@@ -679,7 +679,7 @@ screens.album = {
       const fav = albumFav(albumShop) === list[albumBig], by = top + h + 46, k = bS('albFav').v;
       ctx.save(); ctx.translate(762, by); ctx.scale(k, k);
       button(0, 0, 250, 64, fav ? '#ff6f93' : '#ffffff'); if (fav) { heartPath(-84, 0, 17); fs('#ffffff', 2.5, '#9a1a3a'); } else heartIcon(-84, 0, 17, false);
-      fittedLabel(fav ? 'On the wall!' : 'Hang on wall', 18, 0, 160, 22, fav ? '#ffffff' : '#c2456e');
+      fittedLabel(fav ? 'On the wall!' : 'Hang on wall', 18, -3, 160, 22, fav ? '#ffffff' : '#c2456e', 700, fav ? '#9a1a3a' : null);
       ctx.restore();
     }
     drawParts();
