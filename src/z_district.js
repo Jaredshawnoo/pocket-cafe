@@ -115,7 +115,7 @@ function districtDish(g,o,x,base,k){
     else extra.push(n);
   }
   if(i===1)coneStand(0,-7,1);
-  stallDish(i,order,0,-foot,1,o.cooked?3:0,false,true);
+  stallDish(i,order,0,-foot,1,o.cooked?3:0,false,true,o.cooked);
   // Place garnishes on the food surface. The centre of a donut is open
   // and a smoothie has one narrow rim for both fruit and other toppings.
   if(i===3){
@@ -127,10 +127,15 @@ function districtDish(g,o,x,base,k){
       const [u,v]=spots[j];
       districtPiece(n,u,v-foot,i===0 ? .42 : .69);
     });
-  }else if(i===1||i===2){
-    const gap=Math.min(31,(i===1?66:103)/Math.max(1,extra.length));
-    extra.forEach((n,j)=>districtPiece(n,(j-(extra.length-1)/2)*gap,
-      (i===1 ? -34 : -43)-foot+(j%2)*7,gap/44));
+  }else if(i===1){
+    const gap=Math.min(28,66/Math.max(1,extra.length));
+    extra.forEach((n,j)=>districtPiece(n,(j-(extra.length-1)/2)*gap,-foot-31+j%2*7,gap/48));
+  }else if(i===2){
+    // Leave the yolk and butter visible even on a fully loaded stack.
+    const spots=order.includes(2)?[[33,-45],[13,-25],[-38,-19],[-1,-61]]:
+      order.includes(3)?[[-31,-43],[-10,-25],[22,-60],[39,-21]]:
+        [[-33,-38],[32,-37],[-9,-21],[15,-25]];
+    extra.forEach((n,j)=>districtPiece(n,spots[j][0],spots[j][1]-foot,.61));
   }
   if(o.burnt)ctx.filter='none';
   ctx.restore();

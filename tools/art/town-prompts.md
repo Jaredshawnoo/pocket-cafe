@@ -1,6 +1,6 @@
 # Archived Town kitchen art experiments
 
-These prompts produced the earlier, more realistic version. The game now draws the Town sprites directly in `src/town_art.js`. Keep the indices aligned with `src/town_kitchen.js` when changing the drawings.
+These prompts produced the earlier, more realistic version. See [Illustrated Town food](illustrated-town.md) for the current artwork, sprite mapping and prompts.
 
 ## Sheet 1
 

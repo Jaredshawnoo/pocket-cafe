@@ -342,8 +342,10 @@ townSpriteSizes.forEach(([w,h],n)=>{
     pen.fillRect(0,0,w,h);
     g.save();g.globalCompositeOperation='destination-over';g.drawImage(outline,0,0,100,100);g.restore();
   }
-  // Cache small copies so ticket icons don't lose their outlines when
-  // a phone reduces a full-size food drawing to a few dozen pixels.
+  ART['market'+n]={im,w,h,sizes:townSizes(im)};
+});
+
+function townSizes(im){
   const sizes=[im];
   while(sizes.at(-1).width>42){
     const large=sizes.at(-1),small=document.createElement('canvas');
@@ -351,5 +353,5 @@ townSpriteSizes.forEach(([w,h],n)=>{
     small.getContext('2d').drawImage(large,0,0,small.width,small.height);
     sizes.push(small);
   }
-  ART['market'+n]={im,w,h,sizes};
-});
+  return sizes;
+}

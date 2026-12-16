@@ -1,8 +1,14 @@
-/* Market illustrations share the Food Street loader. The first 48 sprites
-   follow the menu in shop order. Ingredients also appear individually on
-   order tickets so the picture on the shelf is the one the player taps. */
+// Slots 0-47 follow the stall menus. The shelf, plates, order tickets and
+// Quick mode all use the same art, with a canvas fallback during loading.
+const townAliases={6:49,24:0,30:55,40:26};
+function townPicture(n){
+  const key=n===18?'ing_milk':'town'+(townAliases[n]??n);
+  return artOK(key)?ART[key]:null;
+}
 function marketPic(n,x,y,w,h){
-  const a=ART['market'+n],transform=ctx.getTransform();
+  const a=townPicture(n)||ART['market'+n],transform=ctx.getTransform();
+  // Downsample once so fine rice grains and folds survive on small tickets.
+  if(!a.sizes)a.sizes=townSizes(a.im);
   const size=w*Math.hypot(transform.a,transform.b);
   let level=0;
   while(level+1<a.sizes.length && a.sizes[level+1].width>=size*.85)level++;
@@ -10,13 +16,13 @@ function marketPic(n,x,y,w,h){
   return true;
 }
 function marketFit(n,x,foot,w,h){
-  const a=ART['market'+n],scale=Math.min(w/a.w,h/a.h);
+  const a=townPicture(n)||ART['market'+n],scale=Math.min(w/a.w,h/a.h);
   marketPic(n,x,foot-a.h*scale/2,a.w*scale,a.h*scale);
 }
 function marketIngredient(shop,i,x,y,k){
   const n=shop*6+i;
   if(!artOK('market'+n))return false;
-  const a=ART['market'+n],s=k*Math.min(52/a.w,47/a.h);
+  const a=townPicture(n)||ART['market'+n],s=k*Math.min(52/a.w,47/a.h);
   marketPic(n,x,y,s*a.w,s*a.h);
   return true;
 }
@@ -40,9 +46,31 @@ function drawGrillOrder(p,x,y){
   }
   ctx.restore();
 }
+// Tint only the pink filling in the original glass. Blending the new
+// flavour with its existing shading preserves the rim, reflections and straw.
+function smoothieGlass(flavor){
+  const art=townPicture(52);
+  if(!art)return marketPic(52,0,-13,112,162);
+  const glass=sprite('stationSmoothie'+flavor,112,162,()=>{
+    ctx.drawImage(art.im,0,0,112,162);
+    if(flavor===1)return;
+    const {width,height}=ctx.canvas;
+    const pixels=ctx.getImageData(0,0,width,height),p=pixels.data;
+    const tint=foodTints[3][flavor].slice(1).match(/../g).map(v=>parseInt(v,16));
+    for(let y=Math.floor(height*.34);y<height;y++)for(let x=0;x<width;x++){
+      const i=(y*width+x)*4;
+      if(!p[i+3]||p[i]<95||p[i]<=p[i+2])continue;
+      const strength=clamp((p[i]-p[i+1])/58,0,1);
+      const light=clamp((p[i+1]-91)/164,0,1),shadow=clamp(p[i]/234,0,1);
+      for(let j=0;j<3;j++)p[i+j]=lerp(p[i+j],lerp(tint[j],255,light)*shadow,strength);
+    }
+    ctx.putImageData(pixels,0,0);
+  });
+  blit(glass,0,-13,112,162);
+}
 const donutChip=new Path2D('M-5 1 Q-4 -1 0 -6 Q5 -2 5 2 Q0 6 -5 2Z');
 // Dish origins share the same baseline, on counters and in menu previews.
-function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false){
+function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooked=true){
   if(!artOK('market'+(shop*6),'market63','market'+(64+shop))||
     !order.every(i=>artOK('market'+(shop*6+i)))||
     !dishPieces[shop].every(n=>artOK('market'+n))){
@@ -50,72 +78,74 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false){
   }
   ctx.save();ctx.translate(x,y);ctx.scale(k,k);
   const [first,...rest]=order;
-  const plate=()=>!onPlate&&marketPic(63,0,25,198,87);
+  const plate=()=>!onPlate&&marketPic(63,0,16,198,104);
   const item=(n,x,y,w,h)=>marketPic(shop*6+n,x,y,w,h);
   if(shop===0){
     plate();
-    for(const [u,v] of [[0,-14],[-36,16],[36,16]]){
-      ell(u,v+23,33,11,'#563b2933',0);
+    for(const [u,v] of [[0,-23],[-37,11],[37,11]]){
+      ell(u,v+27,33,10,'#563b2933',0);
       if(!order.includes(1)){marketPic(0,u,v,67,48);continue;}
-      marketPic(48,u,v,68,68);
+      marketPic(48,u,v,70,66);
       const fish=rest.filter(n=>n>1&&n!==5);
-      fish.forEach((n,j)=>item(n,u+(j-(fish.length-1)/2)*17,v-19,fish.length>1?25:34,18));
-      if(order.includes(5))item(5,u+9,v-14,19,10);
+      fish.forEach((n,j)=>{
+        const gap=fish.length>1?19:0;
+        item(n,u+(j-(fish.length-1)/2)*gap,v-17+j*2,fish.length>1?21:30,n===4?21:16);
+      });
+      if(order.includes(5))item(5,u+6,v-10,17,10);
     }
   }else if(shop===1){
-    marketPic(49,0,20,66,96);
+    marketPic(49,0,21,68,94);
     if(!onPlate&&k>0.9)coneStand(0,60,1);
-    let top=-24;
+    let top=-27;
     for(const n of rest){
       if(n<4){
-        item(n,0,top,83,63);top-=32;
+        item(n,0,top,88,69);top-=35;
+      }else if(n===4&&townPicture(76)){
+        marketPic(76,0,top+19,85,55);
       }else if(n===4){
         ctx.beginPath();ctx.moveTo(-35,top+29);ctx.bezierCurveTo(-28,top-6,24,top-9,36,top+29);
         for(let j=3;j>=-3;j--)ctx.quadraticCurveTo(j*11,top+(j%2?56:32),j*11-5,top+29);
         fs(vgrad(top,top+38,'#a85732','#51221b'),2,'#642917');gloss(-12,top+12,9,3);
-      }else item(5,7,top-3,39,37);
+      }else item(5,5,top-6,41,36);
     }
   }else if(shop===2){
-    plate();ell(0,29,70,22,'#723e292d',0);marketPic(first?51:50,0,-1,140,94);
+    plate();ell(0,29,70,22,'#723e292d',0);marketPic(first?51:50,0,-7,144,106);
     if(rest.includes(5)){
-      for(const x of [-43,-21,16,45]){
-        ctx.beginPath();ctx.moveTo(x,-30);ctx.quadraticCurveTo(x+11,0,x+3,12+Math.abs(x)%15);
-        fs(null,7,'#b95713');line(x+2,-18,x+5,-2,2,'#ffce52');
-      }
+      const syrup=new Path2D('M-57 -34 C-63 -53 -14 -60 22 -53 Q68 -47 56 -24 Q49 -20 49 -10 C49 -1 39 4 39 -8 Q39 -20 29 -18 Q22 -14 22 1 C22 18 9 16 10 4 Q12 -13 2 -13 L-20 -15 C-31 -15 -20 5 -32 3 Q-38 3 -38 -15 Q-38 -23 -47 -23 Q-58 -24 -57 -34Z');
+      ctx.fillStyle=vgrad(-54,12,'#ffb539e8','#bf480bea');ctx.fill(syrup);
+      ctx.lineWidth=2;ctx.strokeStyle='#984216';ctx.stroke(syrup);
+      line(14,-7,14,5,3,'#ffe284');gloss(-34,-42,11,4);
     }
-    if(rest.includes(2))item(2,-25,-37,72,48);
-    if(rest.includes(3))item(3,29,-29,67,47);
-    if(rest.includes(4))item(4,4,-52,36,28);
+    if(rest.includes(2))item(2,-24,-40,76,52);
+    if(rest.includes(3))item(3,30,-32,64,50);
+    if(rest.includes(4))item(4,4,-58,36,27);
   }else if(shop===3){
-    // Keep the highlights and glass rim. Recolour only the drink inside.
-    marketPic(52,0,-13,103,162);
-    ctx.save();ctx.beginPath();ctx.moveTo(-44,-23);ctx.lineTo(-34,54);
-    ctx.quadraticCurveTo(0,70,34,54);ctx.lineTo(44,-23);
-    ctx.quadraticCurveTo(0,-34,-44,-23);ctx.clip();
-    const flavor=onPlate&&rest.length ? rest[0] : order.at(-1),tint=foodTints[3][flavor];
-    ctx.globalAlpha=flavor===1?0.25:0.89;
-    ctx.fillStyle=vgrad(-28,65,shade(tint,0.48),shade(tint,-0.1));
-    ctx.fillRect(-46,-36,92,106);ctx.globalAlpha=1;
-    for(let j=0;j<42;j++)circ(29*Math.sin(7*j),-12+(j*13)%64,1+j%2,'#ffffff40',0);
-    line(-34,-16,-26,41,6,'#ffffff88');ctx.restore();
-    if(!onPlate)rest.forEach((n,j)=>item(n,(j-(rest.length-1)/2)*20,-26+(j%2)*6,27,25));
+    smoothieGlass(onPlate&&rest.length ? rest[0] : order.at(-1));
+    if(!onPlate)rest.forEach((n,j)=>item(n,(j-(rest.length-1)/2)*20,-23+(j%2)*6,26,24));
   }else if(shop===4){
-    marketPic(first?53:54,0,-1,165,136);
+    marketPic(first?53:54,0,-1,170,136);
     const spots=rest.length===1?[[0,-30]]:rest.length===2?[[-24,-29],[24,-29]]:
-      [[-38,-24],[0,-42],[37,-24],[1,-9]];
+      [[-39,-21],[-11,-39],[34,-27],[5,-10]];
     rest.forEach((n,j)=>{
-      if(rest.length<=4)item(n,...spots[j],50,40);
-      else item(n,(j%3-1)*38,-40+Math.floor(j/3)*28,39,31);
+      const [u,v]=rest.length<=4?spots[j]:[(j%3-1)*38,-40+Math.floor(j/3)*28];
+      ell(u,v+11,19,6,'#74361844',0);
+      item(n,u,v,rest.length<=4?44:36,rest.length<=4?37:30);
     });
   }else if(shop===5){
-    plate();ell(0,25,72,26,'#723e292d',0);marketPic([55,61,60,62][order[1]||0],0,-6,145,111);
+    plate();ell(0,25,72,26,'#723e292d',0);marketPic([55,61,60,62][order[1]||0],0,-12,147,121);
     for(const n of order.slice(2)){
-      for(let j=0;j<15;j++){
-        const a=(j+(n===5?0.5:0))*Math.PI*2/15;
-        const u=Math.cos(a)*(43+j%3*5),v=Math.sin(a)*(31+j%3*3)-16;
-        if(n===4)line(u-3,v-3,u+3,v+2,4,CONFETTI[j%CONFETTI.length]);
+      const count=n===4?21:10;
+      for(let j=0;j<count;j++){
+        const a=(j+(n===5 ? .44 : 0))*TAU/count+.083*Math.sin(j*7+n);
+        const r=46+9*Math.sin(j*4.3+n),u=Math.cos(a)*r,v=Math.sin(a)*r*.71-21;
+        if(n===4){
+          const dx=3*Math.cos(2*j),dy=3*Math.sin(2*j);
+          line(u-dx,v-dy+1,u+dx,v+dy+1,4.1,'#8c373344');
+          line(u-dx,v-dy,u+dx,v+dy,3.6,CONFETTI[j%CONFETTI.length]);
+          gloss(u-dx*.5,v-dy*.5-1,1.4,.7);
+        }
         else{
-          ctx.save();ctx.translate(u,v);
+          ctx.save();ctx.translate(u,v);ctx.rotate(.42*Math.sin(j*3.5));
           ctx.fillStyle='#60312b';ctx.fill(donutChip);
           ctx.strokeStyle='#401f1b';ctx.lineWidth=1.5;ctx.stroke(donutChip);
           gloss(-1,-1,1.6,1);ctx.restore();
@@ -131,11 +161,13 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false){
       ctx.save();ctx.translate(x,y);ctx.rotate(angle);
       ell(0,4,30,11,'#70341355',0);
       if(sealed){
-        marketPic(57,0,-9,70,47);
+        marketPic(57,0,-9,67,53);
         // Leave the back pleats visible on small order tickets.
         if(onPlate && y>-31)rest.slice(1).forEach((n,l)=>{
           const gap=Math.min(16,50/(rest.length-1));
-          item(n,(l-(rest.length-2)/2)*gap,-12,16,12);
+          const x=(l-(rest.length-2)/2)*gap;
+          if(n===3&&townPicture(78))marketPic(78,x,-12,11,9);
+          else item(n,x,-12,16,12);
         });
       }else{
         marketPic(58,0,-2,63,37);
@@ -145,7 +177,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false){
     }
     // Cover the bottom of the wrappers with the near edge of the steamer.
     ctx.save();ctx.beginPath();ctx.moveTo(-85,-23);
-    ctx.bezierCurveTo(-80,32,80,32,85,-23);
+    ctx.bezierCurveTo(-80,30,80,30,85,-23);
     ctx.lineTo(85,64);ctx.lineTo(-85,64);ctx.closePath();ctx.clip();
     marketPic(56,0,-4,188,144);ctx.restore();
   }else{
@@ -153,11 +185,19 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false){
     ctx.save();ctx.translate(0,grilling?-27:21);ctx.rotate(-0.07);
     for(const row of [-14,14]){
       ell(0,row+6,Math.max(12,rest.length*16),12,'#73422833',0);
-      line(-81,row,81,row,6,'#814423');line(-81,row-1,81,row-1,3,'#ffce78');
+      line(-83,row,82,row,6,'#683214');line(-83,row-1,82,row-1,3,'#ffc96a');
+      rr(71,row-5,17,10,4);fs(vgrad(row-5,row+5,'#ffd794','#e09639'),2,'#683214');
       const pieces=onPlate&&rest.length===1?[rest[0],rest[0],rest[0]]:
         onPlate&&rest.length&&rest.length<5?[rest[0],...rest.slice(1),rest[0]]:rest;
       const gap=Math.min(32,148/pieces.length);
-      pieces.forEach((n,j)=>item(n,((pieces.length-1)/2-j)*gap,row,gap+6,32));
+      pieces.forEach((n,j)=>{
+        ctx.save();ctx.translate(((pieces.length-1)/2-j)*gap,row+1.3*Math.sin(j*3+row));
+        ctx.rotate(.19*Math.cos(2*j+row));
+        const chicken=n===1;
+        const raw=chicken&&!cooked&&townPicture(77);
+        marketPic(raw?77:42+n,0,0,gap+8,chicken?36:32);
+        ctx.restore();
+      });
     }
     ctx.restore();
   }
@@ -176,8 +216,8 @@ const dishPieces=[[0,48],[49],[50,51],[52],[53,54],[55,60,61,62,35],[56,57,58],[
 const marketFoot=37, supplyFoot=48;
 const bakerySupplies={11:'bowl_cherries',18:'ing_milk',34:'jar_sprinkles',35:'ing_choc'};
 const marketVessels={
-  basket:{id:72,height:78,rx:41,ry:18},
-  bowl:{id:73,height:81,rx:43,ry:19},
+  basket:{id:72,height:80,rx:43,ry:22},
+  bowl:{id:73,height:80,rx:44,ry:14},
   tray:{id:74,height:63}
 };
 
@@ -218,12 +258,19 @@ function drawMarketSupply(n){
   // A tall crock gives long ingredients a stable foot and a clear silhouette.
   if(n===42||n===39){
     const bamboo=n===42,edge=bamboo?'#83512b':'#446735';
-    ell(0,-14,31,11,'#693f2a',3,INK);
+    if(townPicture(79))marketPic(79,0,4,67,66);
+    if(!townPicture(79))ell(0,-14,31,11,'#693f2a',3,INK);
     for(let j=-4;j<=4;j++){
       const x=j*3.9,y=-59+Math.abs(j)*2+(j%2)*3;
       line(x,-4,x*1.85,y,7,edge);
       line(x,-4,x*1.85,y,3.5,bamboo?'#ffdc88':'#a9da4c');
       if(!bamboo)line(x+2,-6,x*1.85+4,y+4,2,'#55913b');
+    }
+    if(townPicture(79)){
+      ctx.save();ctx.beginPath();ctx.moveTo(-38,-21);ctx.quadraticCurveTo(0,5,38,-21);
+      ctx.lineTo(38,38);ctx.lineTo(-38,38);ctx.closePath();ctx.clip();
+      marketPic(79,0,4,67,66);ctx.restore();
+      return;
     }
     ctx.beginPath();ctx.moveTo(-31,-14);ctx.bezierCurveTo(-23,-3,23,-3,31,-14);
     ctx.lineTo(26,28);ctx.bezierCurveTo(23,39,-23,39,-26,28);ctx.closePath();
@@ -281,13 +328,13 @@ function drawMarketSupply(n){
   const {id,height,rx,ry}=marketVessels[basket?'basket':tray?'tray':'bowl'];
   const vessel=()=>marketPic(id,0,foot-height/2,104,height);
   vessel();
-  const rim=foot-height*.66;
+  const rim=foot-height*(basket ? .63 : .68);
   // Clip the lower part of the pile to the inside of the rim. Leave the
   // crown free so a berry or scoop can rise above the back of the vessel.
   ctx.save();ctx.beginPath();
   if(tray){
-    ctx.moveTo(-51,-66);ctx.lineTo(-51,-19);ctx.lineTo(-42,9);
-    ctx.lineTo(42,9);ctx.lineTo(51,-19);ctx.lineTo(51,-66);
+    ctx.moveTo(-51,-66);ctx.lineTo(-51,-19);ctx.lineTo(-42,19);
+    ctx.lineTo(42,19);ctx.lineTo(51,-19);ctx.lineTo(51,-66);
   }else{
     ctx.moveTo(-52,-67);ctx.lineTo(-rx,rim);
     ctx.ellipse(0,rim,rx,ry,0,Math.PI,0,true);ctx.lineTo(52,-67);
@@ -302,7 +349,7 @@ function drawMarketSupply(n){
     }else{
       for(const row of [0,1])for(let j=-1;j<=1;j++){
         const tilt=n===38||n===43 ? .24 : .09;
-        piece(j*(row?26:22),row?-4:-23+(j*j*5),35,37,(row ? .08 : -.09)+j*tilt);
+        piece(j*(row?26:22),row?2:-19+(j*j*5),35,39,(row ? .08 : -.09)+j*tilt);
       }
     }
   }else if(n===37){

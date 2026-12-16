@@ -439,12 +439,18 @@ function drawPantryShelf(x, shop, left, stall) {
   const sign = left ? 30 : -30;
   rr(sign - 37, -62, 74, 62, 8); fs('#d5945b', 3, edge);
   rr(sign - 32, -57, 64, 52, 5); fs('#fff5da', 2, edge);
-  if(stall!=null)stallDish(stall,stalls[stall].sample,sign,-30,stall===6 ? .29 : .31);
+  if(stall!=null){
+    // Leave a margin inside the frame for the cherry and smoothie straw.
+    const [y,k]=stall===1?[-24,.22]:stall===3?[-27,.27]:[-30,stall===6 ? .29 : .30];
+    stallDish(stall,stalls[stall].sample,sign,y,k);
+  }
   else if (shop) {
     const choice = shop.choices[left ? 0 : 2].id;
+    const tall=shop.index===1||shop.index===3;
+    const base=id==='pizza' ? -30 : id==='burger'||shop.index===6||tall ? -11 : -16;
+    const size=id==='burger'||tall ? .42 : shop.index===6 ? .48 : .52;
     shop.draw({ k: 'g', cooked: true, choice, tops: shop.tops.slice(left ? 0 : 2, left ? 2 : 4).map(t => t.id) },
-      sign, id === 'pizza' ? -30 : id === 'burger' || shop.index===6 ? -11 : -16,
-      id === 'burger' ? 0.42 : shop.index===6 ? 0.48 : 0.52);
+      sign,base,size);
   } else drawCupcake({ state: 'baked', frost: 'straw', cherry: true, spr: true }, sign, -22, 0.32);
   ctx.translate(-sign * 1.4, 0);
   if (id === 'burger') {

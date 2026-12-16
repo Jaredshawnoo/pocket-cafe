@@ -18,6 +18,12 @@ try {
   await page.goto(pathToFileURL(resolve('index.html')).href);
   await page.waitForFunction(()=>Object.keys(ART).every(n=>artOK(n)),null,{polling:50});
   await page.evaluate(()=>document.fonts.ready);
+  const missing=await page.evaluate(()=>{
+    const required=[...Array.from({length:63},(_,i)=>i).filter(i=>i!==59),63,72,73,74,75,76,77,78,79];
+    return required.filter(n=>!townPicture(n));
+  });
+  assert.deepEqual(missing,[],'Missing Town artwork');
+
   const shops=await page.evaluate(()=>['bakery',...Object.keys(SHOPS)]);
   // Test the painted supply, ignoring transparent padding and soft shadows.
   // A shared origin alone cannot catch an ingredient floating over its board.
