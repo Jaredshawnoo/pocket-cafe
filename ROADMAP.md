@@ -259,6 +259,7 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Each critter giggles in its own voice (the chick squeaks, the bear chuckles), in kitchens too; friend pages say which shop each critter loves
   - Album slideshow: a play button shows every photo big, one after another, with its name (read aloud in Kids mode) and a giggle from its critter, then "The end!". A tap stops it
   - Four more stickers fill the last sticker page: New friends (meet 5 critters), Tickle time, Movie night (watch a slideshow to the end) and Detective chef (solve 5 mysteries)
+  - The Free Kitchen window follows the real clock: morning, afternoon, sunset, and stars with a moon in the evening (levels keep their own morning-to-night order)
   - Cold dishes (sushi, sundaes, smoothies) twinkle with frost when they come off the station instead of steaming
   - Sundae and smoothie sprinkles scatter over the whole scoop instead of sitting in one clump
   - Save size: a chef with every album complete (1,164 photos) has a 165 KB save code, up from under 1 KB. Fine for now; compress the code if that ever matters
