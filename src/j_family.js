@@ -158,7 +158,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.52', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.53', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
@@ -166,10 +166,8 @@ try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
 const wnUp = id => (x, y) => { ctx.save(); ctx.translate(x, y + 2); ctx.scale(0.6, 0.6); upIcon(id, 0, 0); ctx.restore(); };
 const WN_ITEMS = [
-  ['Online kitchens','Battle a friend in any kitchen',(x,y)=>trophyIcon(x, y + 2, 0.85)],
-  ['Cook together','Team Cook online, any kitchen',(x,y)=>{ heartIcon(x - 9, y - 4, 12, true); heartIcon(x + 11, y + 8, 10, true); }],
-  ['One Food Street','Kitchens open after Burger Bar',(x,y)=>blit(shopMini('district0'), x, y + 2, 300, 230, 0.17)],
-  ['New sticker','Open Sushi Cove to earn it',(x,y)=>{ starIcon(x - 10, y + 6, 14, true); starIcon(x + 13, y - 10, 10, true); }]
+  ['Topping labels','See each order\'s toppings',(x,y)=>{ drawPart(r => partPic('pc_pickle', r), x - 14, y + 2, 14); drawPart(r => partPic('pc_btomato', r), x + 14, y + 2, 14); }],
+  ['Easy to read','Clear on small screens too',(x,y)=>drawPart(r => partPic('pc_basil', r), x, y + 2, 18)]
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, wnT * 3));

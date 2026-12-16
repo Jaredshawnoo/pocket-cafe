@@ -3,7 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Topping labels under each order (not released yet)
+## v0.53 release
+
+Released Dec 16 (Jared: "Yes"). Topping labels under each order (below). New What's new card (`WN_VER` v0.53). `CACHE` is `pocket-cafe-v0.53`.
+
+## Topping labels under each order
 
 Jared: on small screens it's hard to see which toppings an order wants without tapping it. Each order bubble now has a row of little round labels under the dish, one per topping. They copy the labels on the pasta sauce pots, which Jared liked: one piece on a small label. Only toppings get a label (Jared: the dish picture already shows the filling, sauce or frosting).
 
