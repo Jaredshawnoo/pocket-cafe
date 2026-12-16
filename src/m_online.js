@@ -164,7 +164,7 @@ function onlineMsg(m) {
   }
   if (!ONLINE.ranked && d.k==='teamReady' && ONLINE.host) { ONLINE.teamReady=true; ONLINE.kitchens=d.kitchens===true; return; }
   if (!ONLINE.ranked && d.k==='visit' && !ONLINE.host && onlineShopOK(d.shop)) {
-    ONLINE.visit={shop:d.shop,room:cleanRoom(d.room)};return;
+    ONLINE.visit={shop:d.shop,room:cleanRoom(d.room),ups:d.ups===true};return;
   }
   if (d.k === 'start' && !liveMatch() && !ONLINE.host && onlineShopOK(d.shop)) { startOnlineBattle(d.shop,d.coop===true,d.room,d.boss===true,d.ups===true); return; }
   if (d.k === 'lobby' && !ONLINE.host) { if (screenName === 'play' && P && P.online && BATTLE.state === 'end') onlineToLobby(false); return; }
@@ -187,7 +187,7 @@ function onlineMsg(m) {
   if (d.k === 'end' && !ONLINE.host && B.state !== 'end') { onlineSend({t:'msg',d:{k:'confirm',w:d.w}}); const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1; endOnline(w, ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts'); }
 }
 function showHostShop() {
-  onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:shopRoom(duoShop)}});
+  onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:shopRoom(duoShop),ups:clashUpsOn()}});
 }
 function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', recovery: true, profile: boardProfile(), look: myLook() })); }
 function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); onlineConnect(() => onlineSend({ t: 'join', code, recovery: true, profile: boardProfile(), look: myLook() })); }
@@ -421,6 +421,9 @@ screens.online = {
         fittedLabel(SHOP_NAME(o.visit.shop),500,322,460,28,'#875437');
         roomPreview(o.visit.shop,o.visit.room,273,351,454);
         fittedLabel('The host picks Battle, Team Cook or Banquet',500,580,688,22);
+        // the host's kitchen choice for battles, and what this chef brings with it
+        { ctx.save(); ctx.translate(500, 252); rr(-98, -21, 196, 42, 21); fs('#ffffff', 3, '#c98b6a');
+          boostIcon(o.visit.ups ? 'speed' : 'slot', -72, 0, true); fittedLabel(o.visit.ups ? 'Upgraded kitchens' : 'Equal kitchens', 14, 0, 150, 17, '#77432d', 700); ctx.restore(); }
       } else { txt('Your host is choosing a shop and mode' + '.'.repeat(1 + ((T * 2) | 0) % 3), 500, 400, 22, '#8a5a4a', 'center', 700); }
     }
     drawParts();
@@ -440,7 +443,7 @@ screens.online = {
       return false;
     }
     if (o.st === 'lobby' && o.host) {
-      if (inBox(s, 500, 252, 204, 50)) { bS('oUps').kick(-5); sfx.pop(1.1); S().clashEqual = clashUpsOn(); persist(); return true; }
+      if (inBox(s, 500, 252, 204, 50)) { bS('oUps').kick(-5); sfx.pop(1.1); S().clashEqual = clashUpsOn(); persist(); showHostShop(); return true; }
       for (const { id, x } of onlineCards()) if (inBox(s, x, 386, 144, 156)) { bS('os' + id).kick(-5); sfx.pop(1.1); duoShop = id; showHostShop(); return true; }
       const pages = onlinePages().length;
       if (pages > 1) for (const [id, x, d] of [['oPrev', 52, -1], ['oNext', 948, 1]]) if (inBox(s, x, 386, 72, 120)) { pressBtn(id); sfx.paper(); onlinePage = (onlinePage + d + pages) % pages; return true; }

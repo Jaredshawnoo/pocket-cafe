@@ -54,6 +54,10 @@ try {
     check(clashWhisks === 2 && whisks() === 1, 'bakery mixer: 2 whisks in a clash, 1 at home');
     // online: Equal unless the host picked Upgraded; ranked always Equal; Team Cook keeps the shop
     ONLINE.host = false; ONLINE.ranked = false;
+    onlineMsg({ t: 'msg', d: { k: 'visit', shop: 'pasta', room: shopRoom('pasta'), ups: true } });
+    check(ONLINE.visit && ONLINE.visit.ups === true, 'guest lobby learns the host picked Upgraded');
+    onlineMsg({ t: 'msg', d: { k: 'visit', shop: 'pasta', room: shopRoom('pasta') } });
+    check(ONLINE.visit.ups === false, 'an older host reads as Equal');
     startOnlineBattle('pasta', false, null, false, false);
     check(P.kit && P.oven.length === 3 && P.bakeTime === 3.2, 'online Equal');
     startOnlineBattle('pasta', false, null, false, true);

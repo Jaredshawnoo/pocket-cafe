@@ -60,7 +60,7 @@ function boostIcon(kind, x, y, on) {
 function drawBoostRow(shop, kit, x, y, who) {
   const on = kitBoosts(shop, kit), list = boostList(shop), n = on.filter(Boolean).length;
   list.forEach((b, i) => boostIcon(b[0], x + (i - (list.length - 1) / 2) * 34, y, on[i]));
-  const cap = !clashUpsOn() ? 'Every boost' : n === list.length ? 'Every boost' : n ? n + (n === 1 ? ' boost' : ' boosts') : who === 'guest' ? 'Guest: no boosts' : 'No boosts yet';
+  const cap = n === list.length ? 'Every boost' : n ? n + (n === 1 ? ' boost' : ' boosts') : who === 'guest' ? 'Guest: no boosts' : 'No boosts yet';
   txt(cap, x, y + 32, 15, '#8a5a4a', 'center', 700);
 }
 const barH = () => clamp(H * 0.1, 62, 84);
@@ -457,7 +457,10 @@ function drawHalfFx(h) {
     shadowOn(10, 4, 0.3); rr(-w / 2, -34, w, 68, 34); fs(glow(0, -10, w / 2, b.col), 5, shade(b.col, -0.45)); shadowOff(); txt(b.txt, 0, 0, 36, '#ffffff', 'center', 700, true, shade(b.col, -0.5)); ctx.restore(); }
   if (B.state === 'count') { const n = Math.max(1, Math.ceil(B.count - 1)), f = (B.count - 1) % 1, k = 1 + (1 - f) * 0.3;
     ctx.save(); ctx.fillStyle = 'rgba(60,30,20,.3)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); ctx.translate(500, 300); ctx.scale(k, k); txt(String(n), 0, 0, 130, '#ffffff', 'center', 700, true, '#8a3a2e'); ctx.restore();
-    txt(h.label || (h.id ? 'Top chef' : 'Bottom chef'), 500, 420, 30, '#ffffff', 'center', 700, true, h.id ? '#9a4a0a' : '#1a5a9a'); }
+    txt(h.label || (h.id ? 'Top chef' : 'Bottom chef'), 500, 420, 30, '#ffffff', 'center', 700, true, h.id ? '#9a4a0a' : '#1a5a9a');
+    // the kitchen's boosts, so each player knows what they're cooking with
+    if (P && P.kit) { ctx.save(); ctx.translate(500, 492); ctx.scale(1.25, 1.25); rr(-120, -42, 240, 86, 24); fs('rgba(255,248,238,.94)', 3, '#c98b6a');
+      drawBoostRow(B.shop, P.kit, 0, -12, h.id && h.chef && !h.chef.prof ? 'guest' : 'chef'); ctx.restore(); } }
   if (B.state === 'end') { const win = B.winner === h.id, tie = B.winner === -1, gone = B.winner === -2;
     ctx.save(); ctx.fillStyle = 'rgba(60,30,20,.35)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0); ctx.restore();
     const k = easeOutBack(Math.min(1, B.endT * 3)); ctx.save(); ctx.translate(500, 560); ctx.scale(k, k);

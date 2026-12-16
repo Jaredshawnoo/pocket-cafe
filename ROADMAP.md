@@ -3,6 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Both players see the clash kitchens (not released yet)
+
+- The online guest's lobby shows the host's choice (Upgraded or Equal kitchens). It comes with the shop preview the host already sends, and changes when the host switches it.
+- During the 3-2-1 countdown, each kitchen shows its boosts under the chef's name, on one iPad and online.
+
 ## v0.60 release
 
 Released Dec 16 (Jared: "Yes"). Upgrades count in Kitchen Clash, and the Food Street machine pictures match their machines (below). What's new card `WN_VER` v0.60: Clash with your upgrades, Family chefs face off (both not in Kids mode, where Kitchen Clash isn't offered). `CACHE` is `pocket-cafe-v0.60`.
