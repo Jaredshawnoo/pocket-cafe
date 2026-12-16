@@ -176,49 +176,51 @@ function findCustomer(it, only) {
   if (!P.practice && relaxed() && ((it.t === 'cup' && it.frost) || it.t === 'main')) for (const c of list) { if (c.state !== 'wait') continue; const j = c.items.findIndex(x => !x.done && !x.pending && x.t === 'cup'); if (j >= 0) return { c, j, close: true }; }
   return null;
 }
-// The toppings of a dish as little round labels, one simple piece on each (like the labels on the
-// pasta sauce pots), in a row under the dish in its order bubble so small screens can see them.
+// The toppings of a dish as little round labels, one piece on each (like the labels on the pasta
+// sauce pots), in a row under the dish in its order bubble so small screens can see them.
+// Pieces are the same sticker pictures the dishes use; the drawn piece is the fallback.
 function orderParts(it) {
   const g = P.g;
   if (it.t === 'main' && g) {
     const parts = [];
     g.tops.forEach(t => {
       if (!it.tops?.includes(t.id)) return;
-      if (g.district) parts.push(r => districtPiece(t.art, 0, 0, r * 0.029));
-      else if (t.id === 'parmesan') parts.push(parmesanWedge); // its shreds are too pale to read on a white label
-      else parts.push(r => plainTopBit(t.id, 0, 0, r * (PART_S[t.id] || 0.7), true));
+      if (g.district) { parts.push(r => districtPiece(t.art, 0, 0, r * 0.026)); return; }
+      const n = PIECE[t.id], plain = r => plainTopBit(t.id, 0, 0, r * (PART_S[t.id] || 0.7), true);
+      // the burger's tomato, pickle and onion pictures are side-on layers, so they keep their drawn slices
+      parts.push(n?.startsWith('pc_') ? r => partPic(n, r) || plain(r) : plain);
     });
     return parts;
   }
   if (it.t === 'cup' && FROST[it.frost]) {
     const parts = [];
-    if (it.spr) parts.push(r => { // three sprinkles
-      [[-0.34, -0.22, 0.7], [0.32, -0.28, -0.5], [0, 0.34, 0.15]].forEach(([u, v, a], i) => {
-        ctx.save(); ctx.translate(u * r, v * r); ctx.rotate(a); rr(-r * 0.36, -r * 0.14, r * 0.72, r * 0.28, r * 0.14); fs(SPR_COLS[i * 2 % 6], 1, 'rgba(83,34,24,.45)'); ctx.restore();
-      });
-    });
-    if (it.cherry) parts.push(r => { // one cherry
+    if (it.spr) parts.push(r => partPic('sprinkles', r) || [[-0.34, -0.22, 0.7], [0.32, -0.28, -0.5], [0, 0.34, 0.15]].forEach(([u, v, a], i) => {
+      ctx.save(); ctx.translate(u * r, v * r); ctx.rotate(a); rr(-r * 0.36, -r * 0.14, r * 0.72, r * 0.28, r * 0.14); fs(SPR_COLS[i * 2 % 6], 1, 'rgba(83,34,24,.45)'); ctx.restore();
+    }));
+    if (it.cherry) parts.push(r => partPic('pc_cherry', r) || (() => {
       const k = r / 22; ctx.save(); ctx.scale(k, k);
       ctx.beginPath(); ctx.moveTo(2, -8); ctx.quadraticCurveTo(4, -22, 14, -24); ctx.strokeStyle = '#436029'; ctx.lineWidth = 3.5; ctx.stroke();
       circ(0, 4, 11, glow(-4, 0, 15, '#f33251'), 2.5, '#8d1c36'); gloss(-4, -1, 4, 3, 0.9); ctx.restore();
-    });
+    })());
     return parts;
   }
   return [];
 }
-function parmesanWedge(r) {
-  ctx.beginPath(); ctx.moveTo(-r * 0.62, r * 0.38); ctx.lineTo(r * 0.62, r * 0.38); ctx.lineTo(r * 0.5, -r * 0.5); ctx.closePath();
-  fs(glow(0, 0, r, '#ffe9a0'), 1.6, '#b8902a');
-  [[-0.15, 0.1, 0.1], [0.25, -0.12, 0.08], [0.32, 0.2, 0.07]].forEach(([u, v, z]) => circ(u * r, v * r, z * r, '#e8c460', 0));
+// one sticker picture, centred and fitted inside a label of radius r (false if it isn't loaded)
+function partPic(n, r) {
+  if (!artOK(n)) return false;
+  const a = ART[n], k = (2 * r * 0.8) / Math.max(a.w, a.h);
+  ctx.drawImage(a.im, -a.w * k / 2, -a.h * k / 2, a.w * k, a.h * k); return true;
 }
-// how big each first-shop piece is drawn in its label (as a share of the label's radius)
+// how big each drawn piece sits in its label (as a share of the label's radius)
 const PART_S = { cheese: 0.6, pepperoni: 0.72, mushroom: 0.66, pmushroom: 0.66, olive: 0.82, pepper: 0.72, lettuce: 0.72, tcheese: 0.85, salsa: 0.85, guac: 0.68, corn: 1.05,
-  meatball: 0.7, basil: 0.78, peas: 0.95, bcheese: 0.72, btomato: 0.78, pickle: 0.92, onion: 0.92 };
+  meatball: 0.7, basil: 0.78, peas: 0.95, parmesan: 0.9, bcheese: 0.72, btomato: 0.78, pickle: 0.92, onion: 0.92 };
 const PART = 33; // one ingredient label, in game units
-// Draw one ingredient label: a white round label with a soft rim and one simple piece on it.
+// One ingredient label: a cream sticker with a soft shadow and a warm double rim, one piece on it.
 function drawPart(q, x, y, r) {
-  circ(x, y, r, '#ffffff', 1.6, '#d9b393');
+  shadowOn(3, 1.5, 0.22); circ(x, y, r, '#fff8f0', 0); shadowOff();
   ctx.save(); ctx.beginPath(); ctx.arc(x, y, r - 1, 0, TAU); ctx.clip(); ctx.translate(x, y); q(r); ctx.restore();
+  circ(x, y, r, null, 2.2, '#c98d6a'); circ(x, y, r - 2.6, null, 1, 'rgba(201,141,106,.35)');
 }
 // Food Street dishes get a wider slot so they can be drawn bigger (easier to see which filling and toppings)
 function bubbleLayout(c) {
