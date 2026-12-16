@@ -531,14 +531,15 @@ function cafeWall(id, wall) {
   ctx.fillRect(VX0,175,VX1-VX0,80);
 }
 function drawWallBg() {
-  const room=roomStyle(), paint=wallPaint[room[0]], mint=!paint && roomDecor().wallpaper, cl=CAFE[room[4]];
+  const room=roomStyle(), wall=pieceAt(5), curtain=pieceAt(3), paint=wall?.pale || wallPaint[room[0]], mint=!paint && roomDecor().wallpaper, cl=CAFE[room[4]];
   const xm = xmas();
   const gp = typeof P !== 'undefined' && P && P.g && (screenName === 'play' || previewRoom) ? P.g.pal : null;
   // the window shows the time of day: morning (levels 1-5), afternoon, sunset, then a starry night for the Expert row
   const tod = typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : 1;
   bgLayer('wall' + room.join('-') + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod, () => {
     cafeWall(gp ? P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
-    const trim = fabrics[room[1]] || (gp ? gp.awn[0] : cl.awn[0]);
+    if(wall) boutiqueWall(wall);
+    const trim = curtain?.a || fabrics[room[1]] || (gp ? gp.awn[0] : cl.awn[0]);
     shadowOn(9, 5, 0.2); rr(382,50,236,170,23); fs('#ad7051',3,'#945438'); shadowOff();
     // window with the street outside
     const SKY = [['#ffd8c0', '#eaf7ff'], ['#9fdcff', '#e6f7ff'], ['#ff9a72', '#ffdca8'], ['#26345e', '#4a5a8e']][tod];
@@ -558,16 +559,25 @@ function drawWallBg() {
     ell(440, 200, 90, 40, G[0], 0); ell(580, 205, 100, 46, G[1], 0); circ(560, 120, 34, G[2], 0); circ(530, 140, 26, G[3], 0); rr(552, 140, 12, 60, 4); fs(tod === 3 ? '#5a4030' : '#a86b45', 0);
     if (tod < 3) { ctx.globalAlpha = tod === 2 ? 0.8 : 1; circ(440, 100, 14, '#ffffff', 0); circ(460, 94, 18, '#ffffff', 0); circ(482, 102, 12, '#ffffff', 0); ctx.globalAlpha = 1; }
     }
+    if(pieceAt(9)) pieceArt(pieceAt(9),9,500,135);
     ctx.restore();
     rr(392, 60, 216, 150, 18); fs(null, 10, '#ffffff'); rr(392, 60, 216, 150, 18); fs(null, 3.5, '#c98b6a'); line(500, 64, 500, 206, 8, '#ffffff'); line(396, 135, 604, 135, 8, '#ffffff');
     rr(380, 205, 240, 16, 7); fs(vgrad(205, 221, '#ffffff', '#f0d8c8'), 3, '#c98b6a');
     for (const sx of [368, 632]) { ctx.beginPath(); ctx.moveTo(sx - 18, 50); ctx.lineTo(sx + 18, 50); ctx.quadraticCurveTo(sx + 8, 140, sx + 16, 220); ctx.lineTo(sx - 16, 220); ctx.quadraticCurveTo(sx - 8, 140, sx - 18, 50); ctx.closePath(); fs(vgrad(50, 220, shade(trim,0.28), trim), 3, shade(trim,-0.33));
       for(const dx of [-7,5]) line(sx+dx,60,sx+dx,214,3,'rgba(255,255,255,.26)');
+      if(curtain) {
+        for(const y of [93,116,178,193])line(sx-10,y,sx+10,y,3,curtain.pale);
+        emblem(curtain,sx,75,11);
+      }
       rr(sx-14,148,28,10,4); fs('#ffda88',2,'#995837'); }
     rr(340, 42, 320, 14, 7); fs('#c98b6a', 0);
+    if(curtain) for(let j=-4;j<=4;j++) {
+      ell(500+j*34,55,18,11,j%2?curtain.a:curtain.b,2,curtain.edge);
+    }
+    if(pieceAt(10)) pieceArt(pieceAt(10),10,303,151);
     // Keep the bakery's working shelf clear for the microwave and cocoa.
     for (const sx of gp ? [120, 880] : [880]) {
-      drawPantryShelf(500 + (lx(sx) - 500) * KXf(), gp ? P.g : null, sx === 120);
+      drawPantryShelf(500 + (lx(sx) - 500) * (previewRoom ? 1 : KXf()), gp ? P.g : null, sx === 120);
     }
     // wainscot
     rr(VX0 - 10, 255, VX1 - VX0 + 20, 80, 0); fs(paint ? vgrad(255,335,paint,shade(paint,-0.18)) : mint ? vgrad(255, 335, '#9fdcc8', '#7fc8b0') : gp ? vgrad(255, 335, gp.wains[0], gp.wains[1]) : vgrad(255, 335, cl.wains[0], cl.wains[1]), 0);
@@ -580,7 +590,7 @@ function drawWallBg() {
   });
 }
 function drawFrontBg() {
-  const room=roomStyle(), wood=tops[room[2]], gp=P?.g?.pal;
+  const room=roomStyle(), wood=pieceAt(8)?.a || tops[room[2]], gp=P?.g?.pal;
   const cl=wood?{counter:[shade(wood,0.6),wood],trim:shade(wood,-0.33)}:gp || CAFE[room[4]];
   bgLayer('front' + room.join('-') + (gp ? P.g.id : ''), () => {
     // the service counter the customers lean on (its colours follow the café makeover, or the shop)
@@ -591,15 +601,18 @@ function drawFrontBg() {
     ctx.fillStyle = wood ? vgrad(352,VY1,shade(wood,0.3),wood) : vgrad(352, VY1, '#e8b886', '#d49a66'); ctx.fillRect(VX0 - 2, 352, VX1 - VX0 + 4, VY1 - 352 + 2);
     for (let y = 400; y < VY1; y += 56) line(VX0, y, VX1, y, 2.5, 'rgba(150,90,50,.28)');
     for (let i = 0; i < 40; i++) { const x = VX0 + ((i * 97) % (VX1 - VX0)), y = 360 + ((i * 61) % Math.max(10, VY1 - 370)); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 30, y + 4, x + 70, y); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(150,90,50,.18)'; ctx.stroke(); }
+    if(pieceAt(8)) boutiqueCounter(pieceAt(8));
     ctx.fillStyle = 'rgba(80,35,20,.18)'; ctx.fillRect(VX0 - 2, 352, VX1 - VX0 + 4, 10);
   });
 }
 function drawLamps() {
-  for (const x of [250, 750]) {
+  const lamp=pieceAt(4);
+  for (const x of (lamp && P?.online?[135,865]:[250,750])) {
     const sw = S().reduceMotion ? 0 : Math.sin(T * 1.2 + x) * 0.03;
     ctx.save(); ctx.translate(x, VY0); ctx.rotate(sw);
     const y = 12 - VY0;
     line(0, 0, 0, y, 3, '#8a5a4a');
+    if(lamp){pieceArt(lamp,4,0,y);ctx.restore();continue;}
     const accent = fabrics[roomStyle()[1]] || P?.g?.pal.awn[0];
     const lc = accent ? [shade(accent,0.42),accent,shade(accent,-0.45)] : CAFE[roomStyle()[4]].lamp;
     ctx.beginPath(); ctx.moveTo(-34, y + 34); ctx.quadraticCurveTo(-30, y, 0, y); ctx.quadraticCurveTo(30, y, 34, y + 34); ctx.closePath(); fs(vgrad(y, y + 34, lc[0], lc[1]), 3.5, lc[2]);

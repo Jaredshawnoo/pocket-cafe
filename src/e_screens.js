@@ -239,7 +239,10 @@ screens.shop = {
     });
     if (shopTab !== 1 && !save.open[mkShop]) mkShop = 'bakery';
     if (shopTab !== 1) drawMkPills();
-    else cafeButton(500,563,362,'Shop studio','#268778',57);
+    else {
+      cafeButton(335,563,344,'Shop studio','#268778',57);
+      cafeButton(682,563,316,'Decor collections','#9855ad',57);
+    }
     if (shopTab === 2) { this.drawCafeTab(); drawParts(); return; }
     tabUps().forEach((u, i) => {
       const p = shopPos(i), lv = upNow(u), maxed = lv >= u.max, cost = maxed ? 0 : u.cost[lv], can = !maxed && save.coins >= cost, k = bS('u' + u.id).v;
@@ -302,7 +305,8 @@ screens.shop = {
     for (let d = 0; d < u.max; d++) starIcon(500 - (u.max - 1) * 26 + d * 52, 590, 14, d < lv);
   },
   down(p) {
-    if (shopTab===1 && inBox(p.s,500,563,372,66)) {go('studio');return true;}
+    if (shopTab===1 && inBox(p.s,682,563,326,66)) {go('boutique');return true;}
+    if (shopTab===1 && inBox(p.s,335,563,354,66)) {go('studio');return true;}
     for (const t of SHOP_TABS) if (inBox(p.s, t[1], headerY, 156, 80)) { pressBtn('tab' + t[0]); shopTab = t[0]; return true; }
     if (shopTab !== 1) { const pi = mkPillAt(p.s); if (pi) { if (save.open[pi]) { mkShop = pi; bS('pill' + pi).kick(-5); sfx.pop(); } else { bS('pill' + pi).kick(-4); sfx.no(); } return true; } }
     if (shopTab === 2) {
@@ -885,7 +889,7 @@ function finishLevel() {
   const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0; lv[P.lvl] = Math.max(prev, stars);
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
   stickersAfterLevel(stars);
-  save.coins += P.coins; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; persist();
+  save.coins += P.coins; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();
   if (stars > prev && boardProfile()) refreshBoard();
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up

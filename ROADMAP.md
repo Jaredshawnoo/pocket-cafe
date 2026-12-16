@@ -230,6 +230,11 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Shop studio previews and saves separate wall, curtain and lamp, and counter colours. Guests see live previews and use the host's look without changing saves.
   - Online Team Cook combines two independent kitchens into one 12-customer goal. Local Team Cook remains available.
   - Opt-in tie challenges match two searching chefs at the same score and tie count. Verified wins only separate equal scores. Test using `node tools/test/visits.mjs index.html`.
+- [x] **v0.45 Decor collections** (local build)
+  - 24 themed sets of 10 coin purchases and one completion clock each. Collect all 240 for 162,150 coins. Pieces are permanent for the chef, with separate placements per shop.
+  - Preview an item or a full set, enlarge the kitchen, confirm spending, or pin a savings goal. Level replays, Chef Challenge and Team Cook report progress toward the goal.
+  - Existing shop colours and upgrades still work. Online guests see the equipped pieces. Deploy the relay update before the client so tie battles also show collections.
+  - Run `node tools/test/boutique.mjs index.html` and `node tools/test/visits.mjs index.html` after building.
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)

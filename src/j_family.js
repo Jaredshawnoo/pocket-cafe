@@ -155,17 +155,17 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.42', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.45', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
-  ['Recipe book', '31 dishes to practice', (x,y)=>bookIcon(x,y)],
-  ['Chef wardrobe', 'Choose a hat and apron', (x,y)=>dressedChef(PROF.list[PROF.cur],x,y,21)],
-  ['Undo a topping', 'Fix your last sprinkle', (x,y)=>retryIcon(x,y,38)],
-  ['Golden guests', 'Serve a bigger order', (x,y)=>starIcon(x,y,25,true)],
-  ['Perfect serves', 'Earn extra coins', (x,y)=>coinIcon(x,y,23)],
-  ['Shift report', 'See your personal bests', (x,y)=>selectionMark(x,y)]
+  ['Decor collections', 'Find 240 pieces in Decor', (x,y)=>emblem(collections[0],x,y,23)],
+  ['Try a look', 'Preview all 24 sets', (x,y)=>emblem(collections[21],x,y,23)],
+  ['Saving up?', 'Pin a goal for your coins', (x,y)=>coinIcon(x,y,23)],
+  ['Bonus clocks', 'Collect all 10 in a set', (x,y)=>pieceArt(collections[23],10,x,y,0.8)],
+  ['Shop studio', 'Pick colours for each shop', (x,y)=>pieceArt(collections[3],3,x,y,0.72)],
+  ['Mix and match', 'Use pieces in every shop', (x,y)=>emblem(collections[8],x,y,24)]
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, wnT * 3));

@@ -139,6 +139,7 @@ Read this before you change art, layout or game rules. It records how the game i
 | `m_online.js` | Online Clash: lobby (`screens.online`), the relay link (`ONLINE`, `onlineConnect`), the online battle as wrappers around `screens.play` when `P.online` |
 | `t_board.js` | World leaderboard, approved nickname picker, per-chef opt-in and tie search |
 | `u_studio.js` | Shop studio, cosmetic snapshots and guest previews |
+| `v_boutique.js` | Coin catalogue, collection artwork, placements, completion clocks and savings goals |
 
 The relay server lives in `server/` (Node + `ws`, deployed to Fly.io as one machine). Rooms stay in memory. Only global leaderboard records persist, in SQLite. The origin must match the game site.
 | `r_ui.js` | shared menu pieces: pills, coin pill, ribbon, menu background, stitched lines, HUD button size |
@@ -197,3 +198,7 @@ Scripts live outside the repo, in the dev box's `test3/`:
 5. Copy the site files into the repo and commit, with a plain message saying what players will notice.
 6. Push. GitHub Pages serves `main` / root.
 7. Republish the Claude artifact too. Update `ROADMAP.md`.
+
+## Decor collections
+
+Keep collection IDs and piece order stable for old saves. Append new designs and update the allowed IDs on the relay. Each chef stores an ownership bit mask per set and eleven equipped IDs per decorated shop. A zero ID restores the base appearance. The first ten slots are purchases, and the last is the completion clock. Keep decor cosmetic and clear of food targets. Use the same art functions in previews and play.

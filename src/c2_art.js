@@ -206,17 +206,21 @@ function trayGlowSprite(sel) {
 /* ---------- café decor (bought in the shop's Decor tab) ---------- */
 function drawDecor() {
   const u = roomDecor();
-  if (u.plants) for (const px of [418, 582]) { rr(px - 15, 186, 30, 22, 6); fs('#e98a5f', 3, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 12 + k * 6, 176 - (k % 2) * 9, 11, (k - 2) * 0.45); fs('#6fc25c', 2.5, '#2f7a2a'); } }
-  if (u.bunting) for (const side of [0, 1]) {
+  const flag=pieceAt(0), pot=pieceAt(1), lights=pieceAt(2);
+  if(pot) for(const x of [426,574]) pieceArt(pot,1,x,205);
+  else if (u.plants) for (const px of [418, 582]) { rr(px - 15, 186, 30, 22, 6); fs('#e98a5f', 3, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 12 + k * 6, 176 - (k % 2) * 9, 11, (k - 2) * 0.45); fs('#6fc25c', 2.5, '#2f7a2a'); } }
+  if (flag || u.bunting) for (const side of [0, 1]) {
     const x0 = side ? 650 : VX0 - 10, x1 = side ? VX1 + 10 : 350, n = Math.max(4, Math.round((x1 - x0) / 46));
     ctx.beginPath(); ctx.moveTo(x0, 62); ctx.quadraticCurveTo((x0 + x1) / 2, 94, x1, 62); ctx.lineWidth = 3; ctx.strokeStyle = '#8a5a4a'; ctx.stroke();
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, fx = lerp(x0, x1, t), fy = 62 + 32 * 2 * t * (1 - t), sw = S().reduceMotion ? 0 : Math.sin(T * 2 + i) * 2;
+      if(flag){pieceArt(flag,0,fx+sw,fy,0.82,i%3);continue;}
       ctx.beginPath(); ctx.moveTo(fx - 13, fy); ctx.lineTo(fx + 13, fy); ctx.lineTo(fx + sw, fy + 22); ctx.closePath(); fs(['#ff8fb3', '#ffd56b', '#7fd6c2', '#9fd6ff', '#c3a2f2'][i % 5], 2.5, '#8a5a4a'); }
   }
-  if (u.lights) {
+  if (lights || u.lights) {
     const x0 = VX0 - 10, x1 = VX1 + 10, n = Math.round((x1 - x0) / 40);
     ctx.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; ctx.lineTo(lerp(x0, x1, t), 226 + Math.sin(t * Math.PI * 6) * 3); } ctx.lineWidth = 2.5; ctx.strokeStyle = '#5a6a4a'; ctx.stroke();
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, bx = lerp(x0, x1, t), by = 226 + Math.sin(t * Math.PI * 6) * 3 + 8, c = ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0'][i % 4], tw = S().reduceMotion ? 1 : 0.65 + 0.35 * Math.sin(T * 3 + i * 1.7);
+      if(lights){pieceArt(lights,2,bx,by-8,0.85,i%3);continue;}
       ctx.globalAlpha = tw * 0.35; circ(bx, by, 13, c, 0); ctx.globalAlpha = 1; circ(bx, by, 6, c, 2, 'rgba(0,0,0,.3)'); }
   }
 }
@@ -468,7 +472,7 @@ function award(id) {
   stickerToasts.push({ st, t: 0 }); later(0.2, () => sfx.star());
 }
 function drawStickerToast(dt) {
-  if (['rival','board','studio'].includes(screenName)) return;
+  if (['rival','board','studio','boutique'].includes(screenName)) return;
   if(screenName==='town' && opening && T-opening.start<2.4) return;
   const q = stickerToasts[0]; if (!q) return;
   // during a level, new stickers wait for the end-of-level card so they never cover the orders

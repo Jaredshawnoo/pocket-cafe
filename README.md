@@ -11,6 +11,8 @@ A cozy cooking game for our family. Runs in the browser on iPhone, iPad and Andr
 - Up to 4 chefs per device, each with their own save. Kids mode (parent area) makes it simple for little ones and reads hints out loud
 - 2 Players: Team Cook (cook together), Kitchen Clash (a split-screen battle on one iPad) and Online Clash (two devices, switched on by a parent)
 - Tap the trophy to pick an approved nickname. A grown-up can enable global scores for each chef in Parent area. Turning sharing off removes the listing and online wins when connected.
+- Choose **Shop / Decor / Decor collections** to preview and buy 240 pieces with earned coins. Tap the kitchen preview to enlarge it. Complete a set of ten to unlock its matching clock. Pin a piece you cannot afford and see the remaining cost after a shift.
+- Purchases belong to one chef and can be used across all five shops. Each shop remembers its own look. Changing colours or removing a decoration keeps the item in your collection.
 - Open Decor in the shop and tap Shop studio to change each kitchen. In Online play, the code maker hosts a battle or a shared 12-customer Team Cook shift.
 - With global scores, online play and tie challenges enabled, tied chefs can both tap Break tie and search for one bakery battle. This can match unfamiliar players. Kids mode keeps it off.
 - Seasonal looks for Christmas, Halloween, Valentine's, spring and summer

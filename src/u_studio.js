@@ -4,12 +4,18 @@ const fabrics=['','#e8718b','#459f93','#9175c7','#5289c3','#ea963f'];
 const wallPaint=['','#ffcfcd','#bce8e1','#d8caf9','#bdddf5','#ffde9d'];
 const tops=['','#ce9282','#85bcb3','#ae9ecc','#87abc6','#daab6e'];
 function cleanRoom(raw) {
-  return [5,5,5,63,3].map((max,i)=>boardNumber(raw?.[i],max)?raw[i]:0);
+  const room=[5,5,5,63,3].map((max,i)=>boardNumber(raw?.[i],max)?raw[i]:0);
+  if(Array.isArray(raw) && raw.length>5)
+    room.push(...pieces.map((_,i)=>boardNumber(raw[i+5],24)?raw[i+5]:0));
+  return room;
 }
 function shopRoom(id) {
   const v=cleanRoom(save.rooms?.[id]);
   v[3]=decorKeys.reduce((bits,key,i)=>save.up[key]?bits|(1<<i):bits,0);
   v[4]=tierOf(id)|0;
+  v.length=5;
+  const styles=fittedPieces(id);
+  if(styles.some(Boolean)) v.push(...styles);
   return v;
 }
 function roomStyle() {
@@ -37,6 +43,11 @@ function roomPreview(id,room,x,y,width) {
     rr(0,0,1000,426,34);fs(null,10,'#985c42');
   } finally { P=prev;previewRoom=false;ctx.restore(); }
 }
+// Switching a surface back to a swatch puts its design back in the collection.
+function studioSwatch(room,row,value){
+  room[row]=value;
+  if(room.length>5)for(const i of [[5],[3,4],[8]][row])room[5+i]=0;
+}
 screens.studio={
   enter(){roomDrafts={};editRoom(mkShop);},
   draw(){
@@ -48,16 +59,18 @@ screens.studio={
     boardPanel(52,189,472,308);
     fittedLabel(SHOP_NAME(id),288,224,414,27);
     roomPreview(id,room,70,253,436);
-    fittedLabel('Your guests see this look when you host',288,467,425,20,'#89563e');
+    const styled=room.length>5;
+    fittedLabel(styled?'Swatches replace pieces. You keep them.':'Your guests see this look when you host',288,467,425,20,'#89563e');
     boardPanel(548,189,400,308);
     [wallPaint,fabrics,tops].forEach((colors,row)=>{
       const y=245+row*97;
       fittedLabel(['Walls','Curtains & lamps','Counter'][row],748,y-27,340,20);
+      const override=[[5],[3,4],[8]][row].some(i=>room[5+i]);
       colors.forEach((col,i)=>{
         const x=594+i*61;
-        circ(x,y+13,23,col||'#fff',room[row]===i?5:2,room[row]===i?'#216854':'#af8066');
+        circ(x,y+13,23,col||'#fff',!override && room[row]===i?5:2,!override && room[row]===i?'#216854':'#af8066');
         if(!i) fittedLabel('Auto',x,y+13,39,16);
-        if(room[row]===i) selectionMark(x+17,y-3);
+        if(!override && room[row]===i) selectionMark(x+17,y-3);
       });
     });
     cafeButton(164,562,213,'Cancel','#9671be',60);
@@ -68,19 +81,22 @@ screens.studio={
     const {id,room}=studio;
     if(inBox(s,164,562,220,71)) go('shop');
     else if(inBox(s,836,562,220,71)){
-      const old=save.rooms;
-      save.rooms={...old};
-      for(const [shop,draft] of Object.entries(roomDrafts)) save.rooms[shop]=draft.slice(0,3);
-      if(!persist()){save.rooms=old;return true;}
+      const next={...save,rooms:{...save.rooms},fitted:{...save.fitted}};
+      for(const [shop,draft] of Object.entries(roomDrafts)){
+        next.rooms[shop]=draft.slice(0,3);
+        if(draft.length>5)next.fitted[shop]=draft.slice(5);
+      }
+      if(!writeVerified(SAVE_KEY,next)){saveNotice(false);return true;}
+      save=next;saveNotice(true);
       bgCache.clear();go('shop');
-    } else if(inBox(s,500,562,320,71)) room.fill(0,0,3);
+    } else if(inBox(s,500,562,320,71)) [0,1,2].forEach(row=>studioSwatch(room,row,0));
     else if(inBox(s,500,131,854,66)){
       const shop=SHOP_LIST[Math.round((s.x-156)/172)];
       if(shop && shop!==id) editRoom(shop);
     } else {
       const i=Math.round((s.x-594)/61),row=Math.round((s.y-258)/97);
       if(!boardNumber(i,5)||!boardNumber(row,2)||!inBox(s,594+i*61,258+row*97,60,67)) return false;
-      room[row]=i;
+      studioSwatch(room,row,i);
     }
     sfx.pop();return true;
   }

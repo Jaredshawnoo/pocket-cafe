@@ -145,7 +145,7 @@ function startTeam(shop, size) {
   Snd.setMood('calm');
 }
 function finishTeam() {
-  save.coins += P.coins; const st = save.stats; st.team = (st.team || 0) + 1; persist();
+  save.coins += P.coins; const st = save.stats; st.team = (st.team || 0) + 1; if(persist()) goalNotice();
   award('team_cook'); seasonSticker();
   P.result = { t: 0, team: true, stars: 3, snd: [false, false, false] };
   sfx.fanfare(); burst(500, 100, 50, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 });

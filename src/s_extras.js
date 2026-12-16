@@ -374,7 +374,10 @@ function trim(x,y,w,col) {
 function furnishings(front) {
   const tint=fabrics[roomStyle()[1]] || ({pizza:'#df6652',taco:'#47b598',pasta:'#a180c8',burger:'#5899c5'})[P.shop]||'#ea7996';
   if(front) {
-    if(roomDecor().inlay) trim(500,357 + DYf(),960,tint);
+    if(pieceAt(7)) for(let x=60;x<1000;x+=80) pieceArt(pieceAt(7),7,x,359+(previewRoom?0:DYf()),1,(x-60)%240);
+    else if(roomDecor().inlay) trim(500,357 + DYf(),960,tint);
+  } else if(pieceAt(6)) {
+    for(let i=0;i<3;i++) pieceArt(pieceAt(6),6,300+i*200,265);
   } else if(roomDecor().booth) {
     for(let i=0;i<3;i++)seatBack(300+i*200,266,198,70,tint);
   }
