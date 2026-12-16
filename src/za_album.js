@@ -643,8 +643,8 @@ screens.album = {
     }
     ctx.restore();
     if (!list.length) {
-      pill(240, 540, 520, 48, '#fff8ee');
-      fittedLabel('Serve a dish to take its photo!', 500, 564, 490, 22, '#815244');
+      pill(270, 574, 460, 40, '#fff8ee');
+      fittedLabel('Serve a dish to take its photo!', 500, 594, 430, 20, '#815244');
     } else if (pages > 1) {
       button(310, 586, 116, 56, '#9763ae'); txt('<', 310, 584, 34, '#ffffff', 'center', 700);
       button(690, 586, 116, 56, '#9763ae'); txt('>', 690, 584, 34, '#ffffff', 'center', 700);

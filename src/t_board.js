@@ -4,7 +4,8 @@ const boardFirst = ['Maple','Peach','Sunny','Berry','Cocoa','Mint','Honey','Cher
 const boardLast = ['Muffin','Panda','Waffle','Bunny','Cookie','Kitten','Pudding','Fox','Pancake','Penguin','Cupcake','Cub'];
 function defaultAlias() {
   const pr=boardChef();
-  if (!boardNumber(pr.alias,143)) pr.alias=Math.floor(Math.random()*144);
+  // pick once and keep it, so the same nickname shows on the board and in the parent area
+  if (!boardNumber(pr.alias,143)) { pr.alias=Math.floor(Math.random()*144); saveProfiles(); }
 }
 const boardChef = () => PROF.list[PROF.cur];
 const boardNumber = (n,max=Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n>=0 && n<=max;

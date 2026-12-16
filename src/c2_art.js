@@ -484,8 +484,8 @@ function drawStickerToast(dt) {
   if (screenName === 'battle' || (screenName === 'play' && P && !P.free && !P.result && !P.team)) return;
   if (screenName === 'play' && P && P.result && P.result.t < 1.2) return;
   q.t += dt; if (q.t > 2.6) { stickerToasts.shift(); return; }
-  const k = q.t < 0.35 ? easeOutBack(q.t / 0.35) : q.t > 2.2 ? 1 - (q.t - 2.2) / 0.4 : 1, y = (screenName === 'play' && P && P.result ? 62 : 92) + (1 - Math.min(1, k)) * -140;
-  ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.translate(500, y);
+  const k = q.t < 0.35 ? easeOutBack(q.t / 0.35) : q.t > 2.2 ? 1 - (q.t - 2.2) / 0.4 : 1, onCard = screenName === 'play' && P && P.result, y = (onCard ? 50 : 92) + (1 - Math.min(1, k)) * -140;
+  ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.translate(500, y); if (onCard) ctx.scale(0.78, 0.78); // smaller on the results card, so it clears the title
   blit(sprite('toastCard', 420, 130, (cx, cy) => { shadowOn(14, 6, 0.3); rr(cx - 190, cy - 46, 380, 92, 46); fs('#fff8f0', 5, '#c98b6a'); shadowOff(); }), 0, 0, 420, 130);
   const sk = 0.7 + (S().reduceMotion ? 0 : Math.sin(q.t * 6) * 0.03); ctx.save(); ctx.translate(-138, 0); ctx.rotate(-0.12); blit(stickerSprite(q.st, true), 0, 0, 120, 120, sk); ctx.restore();
   txt('New sticker!', 30, -16, 26, '#ff5a7a', 'center', 700); txt(q.st.name, 30, 16, 22, INK, 'center', 600); coinIcon(146, 12, 12); txt('+10', 146, -16, 18, '#9a6a0a', 'center', 700);

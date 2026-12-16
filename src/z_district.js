@@ -105,13 +105,7 @@ function districtLevels(){
   townBtn(380,485,192,'Quick play',()=>plaza.quick=true,quick?'#e38333':'#ac8570');
   if(!quick)starIcon(538,485,18,wins>0);
   fittedLabel(quick?wins+' / 10   •   One order at a time':wins+' / 30   •   Serve customers',quick?702:732,485,quick?394:347,23);
-  if(quick){
-    fittedLabel('Finish all 10 levels in six shops to earn Town Master',500,572,838,25);
-    return;
-  }
-  townBtn(270,572,204,'Paint',()=>{mkShop=g.id;go('studio');},'#9365ae');
-  townBtn(500,572,204,'Decor',()=>{mkShop=g.id;go('boutique');},'#9365ae');
-  townBtn(730,572,204,'Upgrades',()=>openTownUps(shop),'#ba6633');
+  // Upgrades, the shop studio and decor are behind the bag button, as in the first five shops.
 }
 function districtMenu(){
   const {shop}=plaza,g=SHOPS[districtId(shop)],ul=unlockList(g);
