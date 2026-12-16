@@ -161,14 +161,15 @@ Prompts follow the shared style words above, ask for "neat separate groups well 
 
 ```
 for f in wok_layers diner_layers rice_layers sd_layers; do python3 $f.py <images> <layers>; done
-python3 tofu_cubes.py <layers>/wok_tofu.png
+python3 keep_regions.py tofu <layers>/wok_tofu.png
+python3 keep_regions.py kiwi <layers>/sm_kiwi.png
 python3 pack_loaded.py <layers>
 ```
 
 That writes `src/town_loaded.js` (keys `tl_<set>_<layer>`, with `loadedBoxes`). The cutters need `opencv-python-headless` and `scipy`. The pile outlines (`ZONES`) are hand-placed for these exact drawings; a new drawing needs new zones.
 
-- Bowls: the cutter warps the plain noodles into the bowl for the base. On the noodle base, the stretch of back rim at the top left is redrawn along a curve fitted to the bowl's clean edge, because two strands from the plain bowl crossed it. Each pile drops colours that belong to other piles (onion purple, pepper red, green flecks). `tofu_cubes.py` trims the noodle tofu to its cubes: the GrabCut zone also caught mushroom stems, noodle curls and a toasted patch. Rice pile spots are refilled with rice bumps, and the back rim the broccoli hid is rebuilt from the clean rim on each side.
-- Pancakes: the bare top is a smooth golden gradient with one shine dab. The syrup pool is refilled smoothly where fruit sat. Waffles have no drawing of their own, so `waffleToppings` lays the syrup (kept inside the rim) and butter on the waffle top.
+- Bowls: the cutter warps the plain noodles into the bowl for the base. On the noodle base, the stretch of back rim at the top left is redrawn along a curve fitted to the bowl's clean edge, because two strands from the plain bowl crossed it. Each pile drops colours that belong to other piles (onion purple, pepper red, green flecks). `keep_regions.py tofu` trims the noodle tofu to its cubes: the GrabCut zone also caught mushroom stems, noodle curls and a toasted patch. Rice pile spots are refilled with rice bumps, and the back rim the broccoli hid is rebuilt from the clean rim on each side.
+- Pancakes: the bare top is a smooth golden gradient with one shine dab. The syrup pool is refilled smoothly where fruit sat. Waffles have no drawing of their own, so `waffleSyrup` draws a glossy maple pool with a drip over the front edge (the pancake syrup is the same orange as the waffle, and its ragged shape came from the fruit around it), and `waffleToppings` lays the pancake toppings a little smaller on top.
 - Sundae and donut: only the toppings are used (the base box is a reference, marked `!` in `pack_loaded.py`). They sit on the top scoop, over the fudge and under the cherry, and on the donut glaze over the sprinkles.
 - `stallDish` falls back to the older bites for any ingredient without a layer.
-- Smoothie: `smoothie.png` (node 16:2) is a domed cup with a row of fruit resting on the smoothie. Each fruit is cut by its own colour within its stretch of the row. In the game the row sits under the dome of the tinted cup (`smoothieRow`). Cherry, berry scoop and sprinkles still perch on the rim.
+- Smoothie: `smoothie.png` (node 16:2) is a domed cup with a row of fruit resting on the smoothie. Each fruit is cut by its own colour within its stretch of the row. `keep_regions.py kiwi` then drops the mango, banana and smoothie bits caught around the kiwi. In the game the row sits under the dome of the tinted cup (`smoothieRow`). Cherry, berry scoop and sprinkles still perch on the rim.

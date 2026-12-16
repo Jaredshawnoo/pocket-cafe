@@ -448,15 +448,26 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
 // Centre of each wrapper, tilt and pinch group, from back to front.
 // Waffles have no loaded drawing of their own: the pancake toppings are laid
 // onto the waffle's top, a touch smaller. Syrup stays inside its rim and runs into the squares.
+// Waffles have no drawing of their own: a smooth syrup pool that sits in the grid
+// and runs over the front edge, then the pancake toppings drawn a little smaller.
+function waffleSyrup(cx,cy,rx,ry){
+  const blob=()=>{ctx.beginPath();for(let i=0;i<=48;i++){const a=i/48*TAU,r=1+.035*Math.sin(4*a+.5)+.025*Math.sin(7*a+1.3);
+    const x=cx+rx*r*Math.cos(a),y=cy+ry*r*Math.sin(a);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();};
+  // the drip hangs over the front of the waffle
+  const dx=cx+rx*.32,top=cy+ry*.7,bot=cy+ry+19;
+  ctx.beginPath();ctx.moveTo(dx-7,top);ctx.lineTo(dx-6,bot-6);ctx.quadraticCurveTo(dx,bot+3,dx+6,bot-6);ctx.lineTo(dx+7,top);ctx.closePath();
+  fs(vgrad(top,bot,'#b95a08','#9a4605'),2,'#6e3006');
+  blob();fs(vgrad(cy-ry,cy+ry,'#c4640c','#a04a06'),2,'#6e3006');
+  ctx.save();blob();ctx.clip();ctx.globalAlpha*=.1;
+  for(let x=-3;x<=3;x++)line(cx+x*rx*.3,cy-ry*1.2,cx+x*rx*.3,cy+ry*1.2,3,'#7a3a08');
+  for(let y=-1;y<=1;y++)line(cx-rx*1.2,cy+y*ry*.55,cx+rx*1.2,cy+y*ry*.55,3,'#7a3a08');ctx.restore();
+  ell(cx-rx*.4,cy-ry*.4,rx*.26,ry*.16,'rgba(255,226,170,.75)',0);ell(cx+rx*.45,cy+ry*.2,rx*.09,ry*.09,'rgba(255,226,170,.6)',0);
+  ell(dx-2,bot-9,1.8,4,'rgba(255,240,200,.7)',0);
+}
 function waffleToppings(tops){
-  const [cy,k,rx,ry]=[-44,.88,54,27];
-  ctx.save();ctx.translate(0,cy);ctx.scale(k,k);ctx.translate(0,-cy);
-  if(tops.includes('syrup')){
-    ctx.save();ctx.translate(0,cy);ctx.scale(1/k,1/k);
-    ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,TAU);ctx.restore();ctx.clip();
-    ctx.globalAlpha*=.9;loadedPic('din','syrup',0,-12,132);ctx.restore();
-    ctx.save();ctx.translate(0,cy);ctx.scale(k,k);ctx.translate(0,-cy);
-  }
+  const [cy,k]=[-44,.76];
+  if(tops.includes('syrup'))waffleSyrup(0,-38,39,18);
+  ctx.save();ctx.translate(0,cy+8);ctx.scale(k,k);ctx.translate(0,-cy);
   for(const k of ['strawberry','blueberry','banana','chips','butter'])if(tops.includes(k))loadedPic('din',k,0,-12,132);
   ctx.restore();
 }
