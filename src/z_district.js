@@ -111,17 +111,13 @@ function districtDish(g,o,x,base,k){
   const extra=[];
   for(const n of ids){
     if(Math.floor(n/6)===i)order.push(n%6);
-    else if(i===4||i===6||i===7)order.push(n-6*i);
+    else if(i===3||i===4||i===6||i===7)order.push(n-6*i);
     else extra.push(n);
   }
   if(i===1)coneStand(0,-7,1);
   stallDish(i,order,0,-foot,1,o.cooked?3:0,false,true,o.cooked);
-  // Place garnishes on the food surface. The centre of a donut is open
-  // and a smoothie has one narrow rim for both fruit and other toppings.
-  if(i===3){
-    const gap=Math.min(25,76/Math.max(1,ids.length));
-    ids.forEach((n,j)=>districtPiece(n,(j-(ids.length-1)/2)*gap,-foot-27+j%2*5,gap/42));
-  }else if(i===0||i===5){
+  // Keep garnishes clear of the open centre of the donut.
+  if(i===0||i===5){
     const spots=i===0?[[-40,1],[34,1],[0,-31],[-25,-5]]:[[-41,-32],[39,-32],[0,-49]];
     extra.forEach((n,j)=>{
       const [u,v]=spots[j];
@@ -142,11 +138,17 @@ function districtDish(g,o,x,base,k){
 }
 function districtTicket(g,it,p){
   g.draw({...it,cooked:true},p.x,p.y+10,g.index===1||g.index===3 ? .42 : .48);
+  districtLabels(g,it,p.x,p.y+23,1);
+}
+// The front of the plate repeats the ticket key for hidden fillings.
+function districtLabels(g,it,x,y,k){
   const ids=districtIngredients(g,it);
+  if(!ids.length)return;
+  const step=k*Math.min(20,80/ids.length);
   ids.forEach((n,j)=>{
-    const step=Math.min(20,80/ids.length), x=p.x+(j-(ids.length-1)/2)*step;
-    circ(x,p.y+23,step*.5,'#fffaf1',1.2,'#ce9f79');
-    districtPiece(n,x,p.y+23,step/53);
+    const u=x+(j-(ids.length-1)/2)*step;
+    circ(u,y,step*.5,'#fffaf1',1.2*k,'#ce9f79');
+    districtPiece(n,u,y,step/53);
   });
 }
 // Share the same positions for drawing, dropping, swapping and picking up food.
@@ -227,16 +229,12 @@ function drawDistrictCooker(L){
       ctx.save();ctx.translate(sp.x,sp.y);ctx.scale(s,s);
       if(o.st==='burnt')ctx.filter='brightness(38%)';
       marketPic(25,0,-26,54,22);
-      const items=districtIngredients(g,o.item);
-      items.forEach((n,j)=>districtPiece(n,(j-(items.length-1)/2)*Math.min(15,52/items.length),-32+j%2*6,.39));
+      ctx.translate(0,-20);ctx.scale(.39,.32);
+      stirFry(districtIngredients(g,o.item),false);
       ctx.restore();
     }else if(g.index===3){
-      const c=g.menu.find(a=>a.id===o.item.choice).c;
       ctx.save();ctx.translate(sp.x,sp.y);ctx.scale(s,s);
-      rr(-21,-39,42,37,7);fs(vgrad(-39,0,shade(c,.5),c),0);
-      ell(0,-37,21,4,shade(c,.6),0);
-      line(-15,-30,-15,-11,4,'#ffffff95');
-      for(let j=0;j<5;j++)circ(-8+5*j,-8-(j*13+o.t*17)%26,1.7,'#fff9',0);
+      blendingFruit(districtIngredients(g,o.item),o.st==='bake'?o.t/P.bakeTime:1);
       ctx.restore();
     }else{
       ell(sp.x,sp.y,sp.width*.4,5*s,'#50251444',0);

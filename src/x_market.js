@@ -1,12 +1,12 @@
 /* District kitchens: an order is a stack of ingredient IDs, bottom first. */
 const stalls=[
- ['Sushi Cove','Roll',['Rice','Nori','Salmon','Avocado','Shrimp','Sesame'],['White grains','Seaweed wrap','Pink fish','Green slices','Curled seafood','Tiny seeds'],[0,1,2,3]],
+ ['Sushi Cove','Roll',['Rice','Nori','Salmon','Avocado','Shrimp','Sesame'],['White grains','Seaweed wrap','Pink fish','Green slices','Pink chunks','Tiny seeds'],[0,1,2,3]],
  ['Sundae Bay','Scoop',['Cone','Vanilla','Berry','Mint','Fudge','Cherry'],['Crunchy base','Creamy white','Pink scoop','Cool green','Dark drizzle','Red fruit'],[0,1,2,5]],
  ['Sunrise Diner','Griddle',['Pancake','Waffle','Egg','Bacon','Butter','Syrup'],['Round stack','Golden grid','Sunny side','Crispy strips','Yellow pat','Maple drizzle'],[0,2,3,4]],
- ['Smoothie Bar','Blend',['Milk','Berry','Mango','Kiwi','Banana','Blueberry'],['Creamy white','Red fruit','Orange cubes','Green wheels','Yellow slices','Blue fruit'],[0,1,2,5]],
- ['Wok Express','Stir-fry',['Rice','Noodles','Carrot','Broccoli','Tofu','Pepper'],['White grains','Long curls','Orange slices','Green trees','Bean curd','Red strips'],[1,2,3,4]],
+ ['Smoothie Bar','Blend',['Milk','Berry','Mango','Kiwi','Banana','Blueberry'],['Creamy white','Red fruit','Orange cubes','Green wedges','Yellow slices','Blue fruit'],[0,1,2,5]],
+ ['Wok Express','Stir-fry',['Rice','Noodles','Carrot','Broccoli','Tofu','Pepper'],['White grains','Long curls','Orange sticks','Green trees','Bean curd','Red strips'],[1,2,3,4]],
  ['Donut Dock','Glaze',['Ring','Cocoa','Berry','Lemon','Sprinkles','Chips'],['Golden circle','Dark icing','Pink icing','Yellow icing','Rainbow dots','Chocolate bits'],[0,2,4,5]],
- ['Dumpling Den','Steam',['Wrapper','Cabbage','Shrimp','Chives','Carrot','Mushroom'],['Round dough','Leafy green','Curled seafood','Green stems','Orange slices','Brown cap'],[0,1,2,3]],
+ ['Dumpling Den','Steam',['Wrapper','Cabbage','Shrimp','Chives','Carrot','Mushroom'],['Round dough','Green shreds','Curled seafood','Green rings','Orange sticks','Brown slices'],[0,1,2,3]],
  ['Skewer Shack','Grill',['Stick','Chicken','Pepper','Onion','Pineapple','Zucchini'],['Bamboo rod','Golden bites','Red strips','Purple layers','Yellow fruit','Green rounds'],[0,1,2,3,5]]
 ].map(([name,verb,foods,hints,sample],i)=>({name,verb,foods,hints,sample,col:districtColours[i]}));
 const foodTints=[
@@ -319,7 +319,7 @@ function drawTownCook(){
   const baseWidth=index&&!cooking?[95,38,95,44,55,95,68,95][p.shop]:95;
   ell(661,328,baseWidth,9,'#6a37282b',0);
   if(index&&!cooking){
-    stallDish(p.shop,p.stack,661,332-69*scale,scale,p.folds,false);
+    stallDish(p.shop,p.stack,661,332-69*scale,scale,p.folds,false,false,p.shop!==3||p.wait>0);
     if(p.wait&&[2,4,6,7].includes(p.shop)&&!S().reduceMotion)for(let i=0;i<3;i++){
       const h=193-30*((T*1.8+i/3)%1);
       ctx.beginPath();ctx.moveTo(625+i*36,h);ctx.bezierCurveTo(600+i*36,h-15,645+i*36,h-24,620+i*36,h-40);fs(null,5,'#ffffffcc');
@@ -337,11 +337,15 @@ function drawTownCook(){
       if(p.shop===7)drawGrillOrder(p,133,466);
       else if(p.shop===1)marketPic(6+p.recipe[1],133,440,72,55);
       else if(p.shop===3){
-        rr(97,451,57,39,9);fs(foodTints[3][p.recipe.at(-1)]+'ce',0);
-        p.recipe.slice(1).forEach((n,j)=>marketPic(18+n,106+j*13,451+(S().reduceMotion?0:Math.sin(j+T*8)*6),23,18));
+        ctx.save();ctx.translate(125,489+lift);ctx.scale(2.34,1.59);
+        blendingFruit(p.stack.slice(1).map(n=>18+n),p.progress/.68,true);
+        ctx.restore();
       }else if(p.shop===4){
-        marketPic(24+p.recipe[0],110,450,132,62);
-        p.recipe.slice(1).forEach((n,j)=>marketPic(24+n,67+j*28,443,38,33));
+        ctx.save();ctx.translate(116,432+lift);
+        marketPic(24+p.recipe[0],0,0,125,52);
+        ctx.translate(0,16);ctx.scale(.91,.72);
+        stirFry(p.stack.slice(1).map(n=>24+n),false);
+        ctx.restore();
       }else if(p.shop===6){
         for(const x of [96,132,168])ell(x,359+(S().reduceMotion?0:Math.sin(x+T*6)*4),8,13,'#ffffffba',0);
       }

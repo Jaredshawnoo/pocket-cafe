@@ -524,6 +524,10 @@ function drawStationsG(L, dim) {
         dish = { ...p, tops: p.tops.filter(id => !P.flyers.some(f => f.taco === p && f.topping === id)) };
       }
       g.draw(dish, pl.x, pl.y + TRAY_BASE, plateScale(L) * k);
+      if (g.district && (g.index === 3 || g.index === 6)) {
+        const scale = plateScale(L) * k;
+        districtLabels(g, dish, pl.x, pl.y + 21 * scale, 1.45 * scale);
+      }
     }
     if (P.hintT > 0 && !dragging) drawTrayHint(p, pl, L);
   });

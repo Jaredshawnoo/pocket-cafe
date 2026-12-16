@@ -46,17 +46,124 @@ function drawGrillOrder(p,x,y){
   }
   ctx.restore();
 }
+// Recipe ids stay the same. Onion, cherry and chicken have a second cut
+// for fillings so the skewer pieces and sundae cherries stay intact.
+const smallCuts={45:80,11:81,43:82};
+function prepPiece(n,x,y,w,angle=0){
+  const cut=smallCuts[n];
+  if(cut && townPicture(cut))n=cut;
+  const a=townPicture(n)||ART['market'+n];
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  marketPic(n,0,0,w,Math.min(w*.93,w*a.h/a.w));
+  ctx.restore();
+}
+
+// The same mixture goes into the blender, the finished glass and the ticket.
+// Dark berries carry more colour than banana and milk. Ignore sprinkles.
+const smoothieColors={
+  19:['#ff507e',4],20:['#ffad23',2],21:['#a4d940',1],22:['#ffdf77',1],
+  23:['#8855bf',6],11:['#df2e62',4],8:['#ff96b8',1]
+};
+function smoothieColor(ids){
+  const rgb=[0,0,0];
+  let total=0;
+  for(const n of ids){
+    if(!smoothieColors[n])continue;
+    const [c,weight]=smoothieColors[n];
+    hexRGB(c).forEach((v,j)=>rgb[j]+=v*weight);
+    total+=weight;
+  }
+  if(!total)return '#fff5d8';
+  // Keep mixed berries vivid when combined with green or yellow fruit.
+  if(ids.includes(23)||ids.includes(19)||ids.includes(11))rgb[1]*=.83;
+  return '#'+rgb.map(v=>Math.round(v/total).toString(16).padStart(2,'0')).join('');
+}
+function fruitPieces(ids){
+  const count=ids.length;
+  if(!count)return;
+  const spots=count===1?[[0,-9,47]]:count===2?[[-16,-9,38],[16,-5,36]]:
+    count===3?[[0,-23,36],[-17,-3,35],[16,-4,37]]:
+      [[-17,-21,33],[16,-22,33],[-17,0,32],[16,1,34],[-2,-9,30],[1,9,29]];
+  ids.forEach((n,j)=>{
+    const [x,y,w]=spots[j];
+    prepPiece(n,x,y,w,Math.sin(j*4+1)*.26);
+  });
+}
+function openSmoothie(ids){
+  // The front wall of the cup sits above the milk and sliced fruit.
+  const cup=new Path2D('M-48 -29 L-33 54 C-29 70 29 70 33 54 L48 -29');
+  ctx.save();ctx.clip(cup);
+  ctx.fillStyle=vgrad(-29,65,'#e8faff','#a6c6da');ctx.fill(cup);
+  const top=ids.length?-10:18;
+  ctx.fillStyle=vgrad(top,63,'#fff9e6','#e3c296');ctx.fillRect(-46,top,92,66-top);
+  ell(0,top,43,9,'#fffdf1',0);
+  ctx.restore();
+  ell(0,-29,48,11,'#b1d2df',4,INK);
+  ctx.save();ctx.translate(0,5);fruitPieces(ids);ctx.restore();
+  ctx.strokeStyle=INK;ctx.lineWidth=4;ctx.stroke(cup);
+  ctx.beginPath();ctx.moveTo(-48,-29);ctx.bezierCurveTo(-48,-15,48,-15,48,-29);
+  fs(null,9,INK);fs(null,5,'#ebfaff');
+  line(-33,-10,-27,35,7,'#ffffffa6');line(-25,43,-24,48,6,'#ffffffc9');
+}
+function blendingFruit(ids,progress,tapered=false){
+  const t=clamp(progress*1.35,0,1),c=mixHex('#fff4d3',smoothieColor(ids),t);
+  ctx.save();
+  if(tapered)ctx.clip(new Path2D('M-20 -41 H20 L16 -2 H-13 Z'));
+  else {rr(-21,-41,42,39,6);ctx.clip();}
+  ctx.fillStyle=vgrad(-40,0,shade(c,.42),c);ctx.fillRect(-21,-41,42,41);
+  ell(0,-38,21,4,shade(c,.6),0);
+  if(t<1){
+    ctx.save();ctx.translate(0,-21);
+    const scale=.52*(1-t*.65);
+    ctx.scale(scale,scale);ctx.globalAlpha*=1-t*t;
+    if(!S().reduceMotion)ctx.rotate(t*6);
+    fruitPieces(ids);
+    ctx.restore();
+  }
+  for(let j=0;j<6;j++)circ(-11+5*j,-7-(j*13+(S().reduceMotion?0:progress*54))%29,1.5,'#fff9',0);
+  line(-15,-32,-15,-11,4,'#ffffff95');
+  ctx.restore();
+}
+// Stagger the portions from back to front. On the plate, tuck the base
+// of each portion behind a small curve of rice or noodles.
+const stirFrySpots=[
+  [-22,-46,29,-.35],[17,-44,30,.36],[47,-30,28,-.52],[-49,-25,31,.23],
+  [-6,-29,34,-.19],[30,-16,28,.3],[-23,-12,28,.6],[6,-9,24,-.5]
+];
+const stirFryEdge=new Path2D('M-25 -26 H25 V13 Q-2 2 -25 17 Z');
+function stirFry(ids,inBowl){
+  if(!ids.length)return;
+  const count=Math.min(stirFrySpots.length,ids.length*3+1);
+  for(let j=0;j<count;j++){
+    const [x,y,w,a]=stirFrySpots[j];
+    const n=ids[(j+1)%ids.length];
+    ctx.save();ctx.translate(x,y);
+    ell(0,7,w*.39,4,'#8c380c60',0);
+    if(inBowl && j%3!==1)ctx.clip(stirFryEdge);
+    prepPiece(n,0,0,n===39?w*.68:w,a);
+    ctx.restore();
+  }
+}
+function dumplingFilling(ids){
+  if(!ids.length)return;
+  ell(0,-3,21,8,'#99461350',0);
+  const count=Math.max(3,ids.length);
+  for(let j=0;j<count;j++){
+    const angle=j*TAU/count+.4;
+    prepPiece(ids[j%ids.length],12*Math.cos(angle),-7+5*Math.sin(angle),count>4?14:18,angle*.3-.4);
+  }
+}
 // Tint only the pink filling in the original glass. Blending the new
 // flavour with its existing shading preserves the rim, reflections and straw.
-function smoothieGlass(flavor){
+function smoothieGlass(ids){
+  const color=smoothieColor(ids);
   const art=townPicture(52);
   if(!art)return marketPic(52,0,-13,112,162);
-  const glass=sprite('stationSmoothie'+flavor,112,162,()=>{
+  const glass=sprite('stationSmoothie'+color,112,162,()=>{
     ctx.drawImage(art.im,0,0,112,162);
-    if(flavor===1)return;
     const {width,height}=ctx.canvas;
     const pixels=ctx.getImageData(0,0,width,height),p=pixels.data;
-    const tint=foodTints[3][flavor].slice(1).match(/../g).map(v=>parseInt(v,16));
+    const tint=hexRGB(color);
     for(let y=Math.floor(height*.34);y<height;y++)for(let x=0;x<width;x++){
       const i=(y*width+x)*4;
       if(!p[i+3]||p[i]<95||p[i]<=p[i+2])continue;
@@ -120,17 +227,12 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
     if(rest.includes(3))item(3,30,-32,64,50);
     if(rest.includes(4))item(4,4,-58,36,27);
   }else if(shop===3){
-    smoothieGlass(onPlate&&rest.length ? rest[0] : order.at(-1));
-    if(!onPlate)rest.forEach((n,j)=>item(n,(j-(rest.length-1)/2)*20,-23+(j%2)*6,26,24));
+    const fruit=rest.map(n=>18+n);
+    if(cooked)smoothieGlass(fruit);
+    else openSmoothie(fruit);
   }else if(shop===4){
     marketPic(first?53:54,0,-1,170,136);
-    const spots=rest.length===1?[[0,-30]]:rest.length===2?[[-24,-29],[24,-29]]:
-      [[-39,-21],[-11,-39],[34,-27],[5,-10]];
-    rest.forEach((n,j)=>{
-      const [u,v]=rest.length<=4?spots[j]:[(j%3-1)*38,-40+Math.floor(j/3)*28];
-      ell(u,v+11,19,6,'#74361844',0);
-      item(n,u,v,rest.length<=4?44:36,rest.length<=4?37:30);
-    });
+    stirFry(rest.map(n=>24+n),true);
   }else if(shop===5){
     plate();ell(0,25,72,26,'#723e292d',0);marketPic([55,61,60,62][order[1]||0],0,-12,147,121);
     for(const n of order.slice(2)){
@@ -162,16 +264,13 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
       ell(0,4,30,11,'#70341355',0);
       if(sealed){
         marketPic(57,0,-9,67,53);
-        // Leave the back pleats visible on small order tickets.
-        if(onPlate && y>-31)rest.slice(1).forEach((n,l)=>{
-          const gap=Math.min(16,50/(rest.length-1));
-          const x=(l-(rest.length-2)/2)*gap;
-          if(n===3&&townPicture(78))marketPic(78,x,-12,11,9);
-          else item(n,x,-12,16,12);
-        });
+        // Filling is hidden once the wrapper closes.
+        if(rest.includes(3)&&townPicture(78)&&y>-31){
+          marketPic(78,-4,-14,10,8);marketPic(78,4,-10,8,7);
+        }
       }else{
         marketPic(58,0,-2,63,37);
-        rest.forEach((n,l)=>item(n,(l-(rest.length-1)/2)*Math.min(11,50/rest.length),-8+(l%2)*5,21,18));
+        dumplingFilling(rest.map(n=>36+n));
       }
       ctx.restore();
     }
@@ -256,15 +355,14 @@ function drawMarketSupply(n){
     return;
   }
   // A tall crock gives long ingredients a stable foot and a clear silhouette.
-  if(n===42||n===39){
-    const bamboo=n===42,edge=bamboo?'#83512b':'#446735';
+  if(n===42){
+    const edge='#83512b';
     if(townPicture(79))marketPic(79,0,4,67,66);
     if(!townPicture(79))ell(0,-14,31,11,'#693f2a',3,INK);
     for(let j=-4;j<=4;j++){
       const x=j*3.9,y=-59+Math.abs(j)*2+(j%2)*3;
       line(x,-4,x*1.85,y,7,edge);
-      line(x,-4,x*1.85,y,3.5,bamboo?'#ffdc88':'#a9da4c');
-      if(!bamboo)line(x+2,-6,x*1.85+4,y+4,2,'#55913b');
+      line(x,-4,x*1.85,y,3.5,'#ffdc88');
     }
     if(townPicture(79)){
       ctx.save();ctx.beginPath();ctx.moveTo(-38,-21);ctx.quadraticCurveTo(0,5,38,-21);
@@ -274,7 +372,7 @@ function drawMarketSupply(n){
     }
     ctx.beginPath();ctx.moveTo(-31,-14);ctx.bezierCurveTo(-23,-3,23,-3,31,-14);
     ctx.lineTo(26,28);ctx.bezierCurveTo(23,39,-23,39,-26,28);ctx.closePath();
-    fs(glow(-2,2,37,bamboo?'#f39955':'#67c8b5'),3,INK);
+    fs(glow(-2,2,37,'#f39955'),3,INK);
     for(const y of [-11,25]){
       ctx.beginPath();ctx.moveTo(-27,y);ctx.quadraticCurveTo(0,y+13,27,y);fs(null,4,'#fff0bd');
     }
@@ -299,7 +397,7 @@ function drawMarketSupply(n){
     if(n===6)coneStand(0,28,1);
     return;
   }
-  if([1,2,12,13,14,15,16,30,36,40,46].includes(n)){
+  if([1,2,12,13,14,15,16,30,36,46].includes(n)){
     marketPic(75,0,13,102,49);
     ell(0,8,40,13,'#6733155c',0);
     switch(n){
@@ -316,8 +414,6 @@ function drawMarketSupply(n){
       case 15:piece(-6,-17,78,55,-.04);piece(4,0,78,51,.1);break;
       case 16:piece(-12,-17,57,48,-.12);piece(11,-1,60,44,.1);break;
       case 36:piece(0,-17,90,83);break;
-      case 40:
-        piece(-12,-4,65,50,-.45);piece(13,-7,62,51,.32);piece(-1,-15,62,50,.18);break;
       case 46:
         piece(-14,-5,58,46,-.08);piece(14,0,58,47,.12);piece(-3,-22,53,42);break;
     }
@@ -344,23 +440,25 @@ function drawMarketSupply(n){
     if(n>=7&&n<=9){
       for(const x of [-16,16])piece(x,-28,41,40);
       for(const x of [-23,0,23])piece(x,-6,39,41);
-    }else if(n===28){
-      piece(0,-21,70,49);piece(0,-3,78,50);
+    }else if(n===28||n===38){
+      piece(-17,-15,51,43,-.12);piece(16,-18,49,43,.16);
+      piece(0,0,55,42,-.1);
     }else{
       for(const row of [0,1])for(let j=-1;j<=1;j++){
         const tilt=n===38||n===43 ? .24 : .09;
         piece(j*(row?26:22),row?2:-19+(j*j*5),35,39,(row ? .08 : -.09)+j*tilt);
       }
     }
-  }else if(n===37){
-    piece(0,-21,87,92,-.06);
-  }else if([4,19,27,41].includes(n)){
+  }else if([19,20,21,22,26,27,29,37,39,40,41].includes(n)){
+    const y=basket?-18:-22;
+    piece(-13,y-9,54,43,-.21);piece(16,y-7,51,43,.19);
+    piece(-18,y+8,51,41,.13);piece(17,y+10,51,41,-.24);
+    if(n===37||n===39)piece(0,y-2,58,39,.08);
+  }else if(n===4){
     piece(0,-36,43,45);
     piece(-22,-16,43,44,-.25);piece(22,-16,43,44,.26);piece(0,-9,43,42);
-  }else if(n===3||n===21){
-    for(let j=0;j<3;j++)piece((j-1)*12,-31+11*j,60,n===3?46:50,(j-1)*.21);
-  }else if(n===22||n===26||n===29){
-    piece(-9,-30,61,48,-.17);piece(11,-17,62,47,.19);piece(-10,-7,57,41);
+  }else if(n===3){
+    for(let j=0;j<3;j++)piece((j-1)*12,-31+11*j,60,46,(j-1)*.21);
   }else{
     const tall=n>=31&&n<=33;
     piece(0,tall?-22:-23,88,tall?84:72);

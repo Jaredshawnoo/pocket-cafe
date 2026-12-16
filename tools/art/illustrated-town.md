@@ -1,8 +1,8 @@
 # Illustrated Town food
 
-The built-in imagegen tool produced three transparent sheets using the existing Pocket Cafe game artwork as the style reference. The reference showed the donut, cone, sundae, cocoa, mushroom basket, meatball pan, cherries, egg basket, cookie, taco, bun basket and pasta bowl from `src/o_artdata.js`.
+The built-in imagegen tool produced four transparent sheets using the existing Pocket Cafe game artwork as the style reference. The reference showed the donut, cone, sundae, cocoa, mushroom basket, meatball pan, cherries, egg basket, cookie, taco, bun basket and pasta bowl from `src/o_artdata.js`.
 
-The game uses 66 individual WebP sprites embedded in `src/town_food.js`. The game loads them through `src/q_art.js` with the Food Street art. `src/town_art.js` supplies the canvas fallback and the appliances. Use `src/town_kitchen.js` for ingredient placement and Quick mode, and `src/z_district.js` for Kitchen mode.
+The game uses 69 individual WebP sprites embedded in `src/town_food.js`. The game loads them through `src/q_art.js` with the Food Street art. `src/town_art.js` supplies the canvas fallback and the appliances. Use `src/town_kitchen.js` for ingredient placement and Quick mode, and `src/z_district.js` for Kitchen mode.
 
 ## Sprite index
 
@@ -13,10 +13,13 @@ Rows are listed from top to bottom. Each number is the suffix of a `town` key. A
 | Bases | 48 49 50 51 52 | 53 54 55 56 57 | 58 34 60 61 62 | 7 8 9 76 11 |
 | Sweet and sushi | 0 1 2 3 4 5 | 12 13 14 15 16 17 | 19 20 21 22 23 10 | 31 32 33 35 - - |
 | Savoury | 25 26 27 28 29 36 | 37 38 39 41 43 44 | 45 46 47 42 77 78 | 72 73 74 75 79 63 |
+| Prepared cuts | 19 20 21 22 | 23 26 27 29 | 28 37 38 39 | 41 80 81 82 |
+
+The last sheet replaces 13 of the original pictures. Use 80, 81 and 82 for sliced onions, pitted cherries and diced chicken inside dishes. Keep 45, 11 and 43 for larger pieces on skewers and sundaes. The same recipe IDs drive both sizes.
 
 ## Generation prompts
 
-Each call used the shared instruction followed by one sheet description.
+The first three calls used the shared instruction followed by one sheet description.
 
 ### Shared instruction
 
@@ -57,3 +60,17 @@ Row 2: small cluster of green cabbage leaves; one curled pink shrimp; small bunc
 Row 3: single thick rounded purple onion wedge; one triangular chunk of pineapple; one round slice of zucchini; three plain bamboo skewers; one uncooked chicken chunk; one scallion ring.
 
 Row 4: empty woven wicker ingredient basket in the style of the mushroom basket in the reference with no food; an empty white ceramic ingredient bowl in the style of the noodle bowl with no food; empty shallow silver rectangular kitchen tray; thick oval wooden chopping board; small empty teal utensil crock; one round white dinner plate with pale blue rim.
+
+
+### Prepared cuts
+
+The fourth sheet used the same game reference and this standalone prompt. Prep references were [vegetable yakisoba](https://www.superhealthykids.com/one-pot-veggie-yakisoba/), [mango banana smoothie](https://www.mygingergarlickitchen.com/mango-banana-smoothie/) and [mushroom dumplings](https://foodandtravel.com/food/recipes/fried-mushroom-dumplings). Use the photos to judge how the food is cut and arranged. Match the bakery for lighting, outlines and proportions.
+
+```text
+Create a new SQUARE transparent sprite sheet of exactly 16 individual illustrated cooking ingredients for the same Pocket Cafe children's game. The uploaded image is the STYLE REFERENCE ONLY. Match its warm chocolate dark brown thick smooth outlines, thinner interior strokes, cute plump simple forms, saturated pastel colors, gentle shaded cartoon volume, a few creamy gloss dabs. Slightly elevated front view. Crisp readable at 40px. No 3D, no realism. These are tidy little loose heaps of freshly CUT FOOD designed to go in bowls. No containers, dishes, bowls, baskets, shadows on ground, text, faces, borders or other props. Each heap must be compact with pieces touching, bold and easy to read. All pieces in a heap are the SAME ingredient. Use a precise 4 columns by 4 rows square grid, equal cells with invisible grid lines. Center each icon in its own cell, about 75 percent of cell width, transparent generous spacing between all icons. Strict order from left to right:
+Row 1: (1) three bright red strawberry halves, showing pink cut centers, seeds, no green or leaves. (2) four juicy golden mango cubes. (3) three green kiwi quarter wedges with black seeds around pale centers, peeled. (4) three creamy yellow banana coin slices, little star centers.
+Row 2: (1) three ripe navy blueberries. (2) small stack of five short bright orange matchstick carrot batons. (3) two little bright green broccoli florets, short stems. (4) three narrow slightly curved red bell pepper strips.
+Row 3: (1) three white tofu cubes with lightly golden fried faces. (2) tiny fluffy mound of shredded light green and white cabbage ribbons. (3) three bite size chunks of chopped cooked shrimp striped coral pink and white. (4) small pile of chopped green scallion rings with pale green hollow centers.
+Row 4: (1) three sliced brown mushrooms with ivory flesh. (2) three thin purple onion crescent slivers. (3) small heap of three glossy pitted dark red cherry halves without stems. (4) three small chunks of golden brown grilled chicken breast, with gentle toasted sear marks.
+Every icon isolated on transparency. No large whole fruits or vegetables. All 16 cells must contain only their specified food.
+```

@@ -19,10 +19,27 @@ try {
   await page.waitForFunction(()=>Object.keys(ART).every(n=>artOK(n)),null,{polling:50});
   await page.evaluate(()=>document.fonts.ready);
   const missing=await page.evaluate(()=>{
-    const required=[...Array.from({length:63},(_,i)=>i).filter(i=>i!==59),63,72,73,74,75,76,77,78,79];
+    const required=[...Array.from({length:63},(_,i)=>i).filter(i=>i!==59),63,72,73,74,75,76,77,78,79,80,81,82];
     return required.filter(n=>!townPicture(n));
   });
   assert.deepEqual(missing,[],'Missing Town artwork');
+  const [berry,mango,mixed,reversed]=await page.evaluate(()=>
+    [[19],[20],[19,20],[20,19]].map(smoothieColor));
+  assert.equal(mixed,reversed,'Fruit order changed the blended colour');
+  assert(![berry,mango].includes(mixed),'The glass should reflect both fruits');
+
+  // Free Kitchen lets the player add all five extras, including ingredients
+  // borrowed from another shop. Exercise the open and finished dishes.
+  await page.evaluate(()=>{
+    for(const i of [3,4,6]){
+      const g=SHOPS[districtId(i)];
+      for(const choice of g.choices)for(let count=0;count<=g.tops.length;count++){
+        const tops=g.tops.slice(0,count).map(t=>t.id);
+        for(const cooked of [false,true])
+          g.draw({choice:choice.id,tops,cooked},120,200,1);
+      }
+    }
+  });
 
   const shops=await page.evaluate(()=>['bakery',...Object.keys(SHOPS)]);
   // Test the painted supply, ignoring transparent padding and soft shadows.
