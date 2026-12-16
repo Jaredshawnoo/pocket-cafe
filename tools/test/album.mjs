@@ -129,12 +129,15 @@ await pg.evaluate(() => { startAny('bakery', 3); go('play'); });
 await pg.waitForTimeout(1200);
 await pg.evaluate(() => { P.intro = false; stickerServed({ t: 'cup', frost: 'choc', tiers: 3, spr: true, cherry: true }); });
 await pg.waitForTimeout(2600); await pg.screenshot({ path: `${out}/wall-bakery.png` });
+// A Free Kitchen cupcake notes each swirl; one flavour all the way up is the same photo as a plain one.
+if (await pg.evaluate(() => albumSig(albumPhoto('bakery', { t: 'cup', frost: 'choc', tf: ['choc', 'choc', 'choc'], tiers: 3, spr: true, cherry: false })) !== albumSig({ t: 'cup', frost: 'choc', tiers: 3, spr: true, cherry: false })))
+  fail('a one-flavour Free Kitchen cupcake should match the plain photo');
 // In the Free Kitchen, following the lightbulb hints cooks the mystery dish.
-for (const shop of ['pizza', 'district4']) {
+for (const shop of ['pizza', 'district4', 'bakery']) {
   await pg.evaluate(shop => { const m = albumMysteries(shop); cookMystery(shop, m[Math.min(m.length - 1, 20)]); }, shop);
   await pg.waitForTimeout(1500);
   let solved = false;
-  for (let i = 0; i < 40 && !solved; i++) {
+  for (let i = 0; i < 50 && !solved; i++) {
     const h = await pg.evaluate(() => { if (!albumGoal) return 'solved'; const s = suggest(); return s && { x: s.x, y: s.y }; });
     if (h === 'solved') solved = true; else { if (h) await pg.mouse.click(h.x, h.y); await pg.waitForTimeout(h ? 450 : 700); }
   }

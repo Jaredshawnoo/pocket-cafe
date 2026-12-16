@@ -11034,11 +11034,16 @@ const albumCount = shop => (save.album && Array.isArray(save.album[shop]) ? save
 // A photo is the smallest thing that draws the dish again.
 function albumPhoto(shop, it) {
   if (!it) return null;
-  if (shop === 'bakery') return it.t === 'cup' ? { t: 'cup', frost: it.frost, tf: it.tf, tiers: it.tiers, spr: !!it.spr, cherry: !!it.cherry } : null;
+  if (shop === 'bakery') return it.t === 'cup' ? albumNorm({ t: 'cup', frost: it.frost, tf: it.tf, tiers: it.tiers, spr: !!it.spr, cherry: !!it.cherry }) : null;
   if (it.t !== 'main' || !SHOPS[shop] || !SHOPS[shop].draw) return null;
   return { t: 'main', choice: it.choice || null, tops: [...(it.tops || [])].sort() };
 }
-const albumSig = p => JSON.stringify(p);
+const albumSig = p => JSON.stringify(albumNorm(p));
+// The Free Kitchen notes each swirl's flavour. One flavour all the way up is the same cupcake as a plain one.
+function albumNorm(p) {
+  if (!p || p.t !== 'cup' || !Array.isArray(p.tf) || !p.tf.every(f => f === p.frost)) return p;
+  const { tf, ...q } = p; return q;
+}
 function albumSnap(shop, it) {
   const photo = albumPhoto(shop, it);
   if (!photo) return false;
@@ -11171,6 +11176,32 @@ function goalSuggestG(n) {
   }
   if (freeTray() >= 0 && (g.mode !== 'base' || P.oven.some(o => !o))) return ring(L.base, 52);
   return null;
+}
+// The bakery: batter, bake, three swirls of the right frosting, then sprinkles and a cherry.
+function goalSuggestCup(n) {
+  const L = CL(), T3 = P.trays.map(p => (p && !p.arriving ? p : null)), ring = (o, r) => ({ x: o.x, y: o.y, r });
+  if (!waiting().length) return null;
+  const extras = p => (!p.spr || n.spr) && (!p.cherry || n.cherry);
+  const pickTray = i => P.sel !== i && T3[P.sel]?.k === 'cup' ? ring(L.trays[i], 55) : null;
+  for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (p && p.k === 'cup' && p.tiers >= 3 && p.frost === n.frost && !!p.spr === n.spr && !!p.cherry === n.cherry) return ring({ x: L.trays[i].x, y: L.trays[i].y - 40 }, 70); }
+  for (let i = 0; i < T3.length; i++) {
+    const p = T3[i]; if (!p || p.k !== 'cup' || p.tiers < 3 || p.frost !== n.frost || !extras(p)) continue;
+    return pickTray(i) || ring(L[n.spr && !p.spr ? 'spr' : 'cherry'], 58);
+  }
+  if (P.oven.some(o => o && o.st === 'done') && (freeTray() >= 0 || P.trays.some(q => readyToBake(q)))) return ring(L.oven, 112);
+  for (let i = 0; i < T3.length; i++) {
+    const p = T3[i]; if (!p || p.k !== 'cup' || p.tiers >= 3 || (p.frost && p.frost !== n.frost) || !extras(p)) continue;
+    return pickTray(i) || ring(L.disp[n.frost], 60);
+  }
+  for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (readyToBake(p) && P.oven.some(o => !o)) return ring({ x: L.trays[i].x, y: L.trays[i].y - 30 }, 64); }
+  return null;
+}
+{
+  const free = freeSuggest;
+  freeSuggest = function () {
+    const n = albumGoal && P && P.shop === albumGoal.shop && albumGoal.photo;
+    return (n && n.t === 'cup' && goalSuggestCup(n)) || free();
+  };
 }
 {
   const free = freeSuggestG;
