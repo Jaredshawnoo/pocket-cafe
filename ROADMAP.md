@@ -3,6 +3,14 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Dish of the day (not released yet)
+
+- Each day one dish is the special: a shop the chef has open and a choice they've already unlocked there (Pesto pizza, Chocolate cupcake, Yogurt smoothie...). It's picked once a day for each chef and kept all day. It moves around the shops from day to day.
+- The level card in that shop says "Dish of the day!" with the dish. About 4 in 10 customers there want it, and their bubbles get a small gold star. Its Food Street card gets a gently rocking gold star, which turns green with a tick once today's is done.
+- Each special dish served puts +5 coins in the coin jar. The level's own score and stars are unchanged, so leaderboards and codes stay fair. Five in a day gives +25 more, and five days done gives the "Dish of the day" sticker.
+- Works in every mode, Relaxed and Kids included, since it has no timer. It's off in practice, challenges, Team Cook, Kitchen Clash, online games, free play and score codes.
+- Code in `src/zg_daily.js`. Test: `tools/test/daily.mjs`.
+
 ## Speed and memory check for older devices (not released yet)
 
 - Measured with the CPU slowed 4× and 6× (a stand-in for older iPads and phones). The game opens in about 3 seconds there, under 1 second normally. Its own code takes under 1 ms a frame; the rest is painting pixels, which real devices do on the graphics chip. The test browser paints in software, so its frame rates are lower than a real device's. The download (5.5 MB, art already in WebP) is cached after the first visit.

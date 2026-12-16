@@ -1030,7 +1030,8 @@ function drawIntro() {
     starPath(cx, 284, 66, 10, 0.75, T); fs('#fff1a8', 0);
     if (SIDES[t]) drawSide(t, cx, 290, 1.6); else if (FROST[t]) drawCupcake({ frost: t, state: 'baked' }, cx, 306, 0.95); else drawCupcake({ frost: 'straw', spr: t === 'spr', cherry: t === 'cherry', state: 'baked' }, cx, 314, 0.95);
     txt('New!', 580, 252, 36, '#ff5a7a', 'center', 700); txt(NEW_INFO[t], 580, 294, 26, INK, 'center', 600);
-  } else {
+  } else if (P.daily) drawDailyIntro();
+  else {
     txt(`${P.sp.n} hungry customers`, 500, 232, 30, INK, 'center', 600);
     for (let i = 0; i < Math.min(5, P.sp.n); i++) { const kd = KINDS[i % KINDS.length]; drawCritter({ kind: kd.kind, col: kd.cols[0], acc: 'none', mood: 'happy', blink: 0 }, 500 - (Math.min(5, P.sp.n) - 1) * 30 + i * 60, 296, 24); }
   }
