@@ -1931,6 +1931,9 @@ function orderParts(it) {
   const g = P.g;
   if (it.t === 'main' && g) {
     const parts = [];
+    // Taco fillings are hard to tell apart in the small taco picture, so the filling gets a label too (first).
+    const fill = !g.district && CHOICE_PIC[it.choice];
+    if (fill) parts.push(r => partPic(fill, r) || drawFillPile(it.choice, 0, 0, r / 40, false));
     g.tops.forEach(t => {
       if (!it.tops?.includes(t.id)) return;
       if (g.district) { parts.push(r => districtPiece(t.art, 0, 0, r * 0.026)); return; }
@@ -1954,6 +1957,7 @@ function orderParts(it) {
   return [];
 }
 // The burger's dish pictures for these are side-on layers, so their labels use single slices drawn for them.
+const CHOICE_PIC = { beef: 'rawf_beef', chicken: 'rawf_chicken', beans: 'rawf_beans' }; // raw, as on the counter
 const LABEL_PIC = { btomato: 'pc_btomato', pickle: 'pc_pickle', onion: 'pc_onion' };
 // one sticker picture, centred and fitted inside a label of radius r (false if it isn't loaded)
 function partPic(n, r) {
