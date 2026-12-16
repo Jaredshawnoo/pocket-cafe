@@ -248,6 +248,16 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   if (r.join() !== 'true,-1,1') fail(`Sing! should make a tapped friend sing instead of opening its page: ${r}`);
   await pg.mouse.click(862, 96); await pg.waitForTimeout(250);
 }
+// Dress-up: the hanger tries on outfits (a best buddy starts in its crown), and the friend visits wearing one.
+{
+  await pg.evaluate(() => { friendBig = KINDS.findIndex(q => q.kind === 'penguin'); }); await pg.waitForTimeout(300);
+  await pg.mouse.click(372, 352); await pg.waitForTimeout(200); await pg.mouse.click(372, 352); await pg.waitForTimeout(200);
+  const w = await pg.evaluate(() => friendWear('penguin')); await pg.screenshot({ path: `${out}/dress-up.png` });
+  await pg.evaluate(() => { friendVisit({ kind: 'penguin', col: '#4a5a7a' }, 'district2'); }); await pg.waitForTimeout(3500);
+  const v = await pg.evaluate(() => [P.slots[1].acc, !!P.slots[1].vip, !!save.stickers.dress_up]);
+  if (w !== 'bow' || v.join() !== 'bow,false,true') fail(`dress-up should go crown, nothing, bow and be worn on visits: ${w} ${v}`);
+  await pg.evaluate(() => { go('friends'); }); await pg.waitForTimeout(1200);
+}
 // A friend's wish: the visit asks for a dish the friend tasted first; serving it to the friend makes it come true.
 {
   await pg.evaluate(() => { const d = friendsData(), k = Object.keys(d).find(k => d[k].photos.length); friendVisit(d[k].who, friendShop(d[k])); }); await pg.waitForTimeout(3500);

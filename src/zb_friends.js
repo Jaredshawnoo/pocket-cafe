@@ -29,7 +29,7 @@ function dropStills() { for (const k of [...spriteCache.keys()]) if (k.startsWit
 const friendsMet = d => KINDS.filter(k => d[k.kind]).length;
 // A critter facing the chef, drawn once and kept.
 function friendPic(who, size, mood = 'happy') {
-  if (typeof bestBuddy === 'function' && bestBuddy(who.kind)) who = { ...who, vip: true }; // best buddies wear a crown
+  if (typeof bestBuddy === 'function' && bestBuddy(who.kind) && !who.dressed) who = { ...who, vip: true }; // best buddies wear a crown
   return sprite('friend|' + who.kind + '|' + who.col + '|' + (who.acc || '') + '|' + (who.vip ? 'v' : '') + '|' + size + '|' + mood, size, size * 1.1, (cx, cy) => {
     const look = LOOK; LOOK = { x: cx, y: cy + size }; // looking out at the chef
     try { drawCritter({ ...who, arr: 2, blink: 0, mood }, cx, cy + size * 0.12, size * 0.33); } finally { LOOK = look; }
@@ -646,7 +646,7 @@ function happyBirthdayTune() {
   };
   const pic = friendPic;
   friendPic = function (who, size, mood) {
-    if (who && isBirthday(who.kind) && !bestBuddy(who.kind)) who = { ...who, acc: 'partyhat' };
+    if (who && isBirthday(who.kind) && !bestBuddy(who.kind) && !who.dressed) who = { ...who, acc: 'partyhat' };
     return pic.call(this, who, size, mood);
   };
   const draw = screens.friends.draw;
@@ -668,14 +668,14 @@ function happyBirthdayTune() {
   spawnFreeCritter = function (slot) {
     spawn.apply(this, arguments);
     const c = P.slots[slot];
-    if (c && c.friend && P.birthday && !c.vip) c.acc = 'partyhat';
+    if (c && c.friend && P.birthday && !c.vip && !c.dressed) c.acc = 'partyhat';
   };
   const visit = friendVisit;
   friendVisit = function (who, shop) {
     const bday = isBirthday(who.kind);
     visit.apply(this, arguments);
     if (!bday) return;
-    later(0.18, () => { if (P && P.friendDay === who) { P.birthday = true; const c = P.slots[1]; if (c && c.friend && !c.vip) c.acc = 'partyhat'; } });
+    later(0.18, () => { if (P && P.friendDay === who) { P.birthday = true; const c = P.slots[1]; if (c && c.friend && !c.vip && !c.dressed) c.acc = 'partyhat'; } });
     later(1.6, () => { if (P && P.birthday) { popup(500, 210, "It's " + friendName(who.kind) + "'s birthday!", '#ff6f93', 30); } });
   };
   const fed = onFed;
@@ -764,3 +764,56 @@ function lampSway(x) { const k = lampTaps[x]; if (!k) return 0; const a = T - k;
     return down.apply(this, arguments);
   };
 }
+
+// Dress-up: a hanger button on a friend's page tries on hats and things, one tap at a time.
+// The friend wears its outfit on visits. Best buddies can also wear their gold crown.
+const WARDROBE = ['none', 'bow', 'flower', 'glasses', 'shades', 'beanie', 'chefhat', 'scarf', 'phones', 'partyhat', 'nightcap', 'santa', 'witch', 'flowercrown', 'sunhat', 'hearts'];
+const WEAR_NAME = { none: 'Nothing on', bow: 'A bow', flower: 'A flower', glasses: 'Glasses', shades: 'Sunglasses', beanie: 'A beanie', chefhat: 'A chef hat', scarf: 'A scarf', phones: 'Headphones', partyhat: 'A party hat', nightcap: 'A nightcap', santa: 'A Santa hat', witch: 'A witch hat', flowercrown: 'A flower crown', sunhat: 'A sun hat', hearts: 'Heart boppers', crown: 'The gold crown' };
+const friendWear = kind => (save.friendWear || {})[kind];
+const wardrobeOf = kind => bestBuddy(kind) ? ['crown', ...WARDROBE] : WARDROBE;
+function dressed(who) {
+  const w = who && friendWear(who.kind); if (w == null) return who;
+  return { ...who, acc: w === 'crown' ? 'none' : w, vip: w === 'crown' && bestBuddy(who.kind), dressed: true };
+}
+function hangerIcon(x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-15, 9); ctx.lineTo(0, -1); ctx.lineTo(15, 9); ctx.closePath(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(0, -5); ctx.arc(3, -8, 4, Math.PI * 0.75, Math.PI * 2.2); ctx.stroke();
+  ctx.restore();
+}
+{
+  const pic = friendPic;
+  friendPic = function (who, size, mood) { return pic.call(this, dressed(who), size, mood); };
+  const spawn = spawnFreeCritter;
+  spawnFreeCritter = function (slot) {
+    spawn.apply(this, arguments);
+    const c = P.slots[slot]; if (!c || !c.friend) return;
+    const w = friendWear(c.kind); if (w == null) return;
+    c.dressed = true; c.vip = w === 'crown' && bestBuddy(c.kind); c.acc = w === 'crown' ? 'none' : w;
+  };
+  const big = screens.friends.drawBig;
+  screens.friends.drawBig = function (d) {
+    big.apply(this, arguments);
+    const q = KINDS[friendBig]; if (!q || !d[q.kind]) return;
+    const k = bS('frWear').v; ctx.save(); ctx.translate(372, 352); ctx.scale(k, k);
+    shadowOn(5, 3, 0.25); circ(0, 0, 30, glow(0, -6, 30, '#c3a2f2'), 4, '#6a4aa8'); shadowOff(); hangerIcon(0, 2, 1);
+    ctx.restore();
+  };
+  const down = screens.friends.down;
+  screens.friends.down = function ({ s }) {
+    const d = friendsMemo || (friendsMemo = friendsData());
+    if (friendBig >= 0 && Math.hypot(s.x - 372, s.y - 352) < 36) {
+      const kind = KINDS[friendBig].kind, f = d[kind]; if (!f) return true;
+      const list = wardrobeOf(kind), cur = friendWear(kind) ?? (bestBuddy(kind) ? 'crown' : f.who.acc || 'none'), next = list[(list.indexOf(cur) + 1) % list.length];
+      save.friendWear = save.friendWear || {}; save.friendWear[kind] = next; persist();
+      for (const key of [...spriteCache.keys()]) if (key.startsWith('friend|' + kind + '|')) spriteCache.delete(key); // try-ons aren't kept
+      bS('frWear').kick(-5); sfx.pop(1.2 + Math.random() * 0.2); friendHop = T; sfx.giggle(critterPitch(kind));
+      burst(270, 190, 8, { shape: 'star', colors: ['#c3a2f2', '#ffd23d', '#ff9ab5'], speed: 200, g: 60, size: 10, life: 0.7 });
+      Voice.say(WEAR_NAME[next] || ''); award('dress_up');
+      return true;
+    }
+    return down.apply(this, arguments);
+  };
+}
+STICKERS.push({ id: 'dress_up', name: 'Dress-up', how: 'Try on a hat for a critter friend', bg: '#efe2ff', draw: r => {
+  drawCritter({ kind: 'bunny', col: '#fff3f6', acc: 'sunhat', mood: 'happy', blink: 0 }, 0, r * 0.16, r * 0.38); } });
