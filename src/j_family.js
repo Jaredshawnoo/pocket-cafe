@@ -158,24 +158,34 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.53', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.54', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
-try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
-  if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
 const wnUp = id => (x, y) => { ctx.save(); ctx.translate(x, y + 2); ctx.scale(0.6, 0.6); upIcon(id, 0, 0); ctx.restore(); };
+// The round purple Back button, small, for the card.
+const wnBack = (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 0.5); circ(0, 4, 46, shade('#c3a2f2', -0.35), 0); circ(0, 0, 46, glow(0, 0, 46, '#c3a2f2'), 4.5, shade('#c3a2f2', -0.5));
+  ctx.beginPath(); ctx.moveTo(14, -24); ctx.lineTo(-16, 0); ctx.lineTo(14, 24); ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore(); };
+// [title, line, picture, shown in Kids mode]. Kids mode only has the first five shops, so news about
+// Food Street, Online Clash or the leaderboard is left off its card; with nothing left, it skips the card.
 const WN_ITEMS = [
-  ['Topping labels','See each order\'s toppings',(x,y)=>{ drawPart(r => partPic('pc_pickle', r), x - 14, y + 2, 14); drawPart(r => partPic('pc_btomato', r), x + 14, y + 2, 14); }],
-  ['Easy to read','Clear on small screens too',(x,y)=>drawPart(r => partPic('pc_basil', r), x, y + 2, 18)]
+  ['Taco fillings', 'See which filling a taco needs', (x, y) => drawPart(r => partPic('rawf_chicken', r), x, y + 2, 20), true],
+  ['Bouncy buttons', 'Buttons squish when you tap', (x, y) => { button(x, y - 2, 50, 30, '#4fcf7a'); }, true],
+  ['One Back button', 'One round arrow on every page', wnBack, true],
+  ['20 kitchen levels', 'Expert rows on Food Street', (x, y) => { starPath(x, y, 22, 5, 0.5); fs(glow(x, y, 22, '#c3a2f2'), 3, '#4a2a8a'); }, false]
 ];
+const wnList = () => WN_ITEMS.filter(it => !isKids() || it[3]);
+try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
+  // A Kids chef with nothing to see leaves the card for the next grown-up chef who opens the game.
+  if (seen !== WN_VER) { if (played && wnList().length) wnShow = true; else if (!played) localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 function drawWhatsNew() {
   wnT += 1 / 60; const k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, wnT * 3));
   ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
   ctx.save(); ctx.translate(500, 322); ctx.scale(k, k); ctx.translate(-500, -322);
   drawCard(800, 490);
   txt("What's new!", 500, 140, 42, '#ff5a7a', 'center', 700, true, '#8a3a2e');
-  WN_ITEMS.forEach(([t, d, draw], i) => { const x = i % 2 ? 516 : 136, y = 216 + (3 - Math.ceil(WN_ITEMS.length / 2)) * 46 + ((i / 2) | 0) * 92;
+  const list = wnList(), one = list.length % 2; // an odd last item sits in the middle
+  list.forEach(([t, d, draw], i) => { const x = one && i === list.length - 1 ? 326 : i % 2 ? 516 : 136, y = 216 + (3 - Math.ceil(list.length / 2)) * 46 + ((i / 2) | 0) * 92;
     circ(x + 34, y, 34, '#ffffff', 3, '#e8d0c0'); draw(x + 34, y);
     txt(t, x + 84, y - 12, 22, INK, 'left', 700); txt(d, x + 84, y + 18, 19, '#815244', 'left', 600); });
   button(500, 510, 260, 70, '#4fcf7a'); txt("Let's cook!", 500, 506, 32, '#ffffff', 'center', 700, true, '#1f7a3e');
