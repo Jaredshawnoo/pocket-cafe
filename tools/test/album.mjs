@@ -262,6 +262,20 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   await pg.screenshot({ path: `${out}/lullaby.png` });
   await pg.mouse.click(862, 96); await pg.waitForTimeout(250);
 }
+// Thank-you postcards: a visit leaves a postcard in the friends book; the mailbox opens it and marks it read.
+{
+  const before = await pg.evaluate(() => (save.postcards || []).length);
+  await pg.evaluate(() => { const d = friendsData(), k = Object.keys(d)[0]; friendVisit(d[k].who, friendShop(d[k])); }); await pg.waitForTimeout(3500);
+  await pg.evaluate(() => { const c = P.slots.find(c => c && c.friend), shop = P.g ? P.shop : 'bakery', ph = save.album[shop][0]; P.friendWish = null; onFed(c, { ...ph }, false); onFed(c, { ...ph }, false); });
+  const pc = await pg.evaluate(() => [save.postcards.length, !!save.postcards[0].p, postUnread()]);
+  if (pc[0] !== Math.min(12, before + 1) || !pc[1] || !pc[2]) fail(`one fed visit should mail exactly one postcard about the dish: ${pc}`);
+  await pg.evaluate(() => go('friends')); await pg.waitForTimeout(900);
+  await pg.mouse.click(190, 96); await pg.waitForTimeout(400);
+  const open = await pg.evaluate(() => [postOpen, postUnread()]);
+  await pg.screenshot({ path: `${out}/postcard.png` });
+  await pg.mouse.click(500, 610); await pg.waitForTimeout(200);
+  if (open.join() !== '0,0' || (await pg.evaluate(() => postOpen)) !== -1) fail(`the mailbox should open the newest postcard and a tap outside should close it: ${open}`);
+}
 // Dress-up: the hanger tries on outfits (a best buddy starts in its crown), and the friend visits wearing one.
 {
   await pg.evaluate(() => { friendBig = KINDS.findIndex(q => q.kind === 'penguin'); }); await pg.waitForTimeout(300);
@@ -307,6 +321,7 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
 }
 // Cravings: a thought bubble names one topping; a treat with it counts toward the Mind reader sticker.
 {
+  await pg.evaluate(() => { startFree('district5'); go('play'); }); await pg.waitForTimeout(2500); // a shop with toppings (the birthday friend may live at the bakery)
   const r = await pg.evaluate(() => { const c = P.slots[0], g = P.g; c.crave = g.tops[0].id; const before = save.stats.crave || 0;
     onFed(c, { t: 'main', choice: g.choices[0].id, tops: [g.tops[1].id] }, false); const miss = (save.stats.crave || 0) - before;
     c.crave = g.tops[0].id; onFed(c, { t: 'main', choice: g.choices[0].id, tops: [g.tops[0].id] }, false); return [miss, (save.stats.crave || 0) - before, c.crave]; });

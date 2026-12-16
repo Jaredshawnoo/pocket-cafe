@@ -969,3 +969,99 @@ function yawn() { tone(520, 0.5, { bus: 'character', type: 'triangle', vol: 0.12
     return down.apply(this, arguments);
   };
 }
+
+// Thank-you postcards: after a friend's visit, the friend mails a postcard to the friends book about
+// the treat you made. A mailbox on the friends page shows how many are new; tap it to read them.
+const POST_MAX = 12, mailBtn = { x: 190, y: 96, w: 110, h: 56 };
+let postOpen = -1;
+const POST_EXTRA = ['It was so yummy!', 'Come visit me again!', 'You are the best chef!', 'My tummy is so happy!', 'I saved you a hug!'];
+function postPhoto(pc) { const list = save.album && save.album[pc.s]; return pc.p && list ? list.find(ph => albumKey(ph) === pc.p) || null : null; }
+function postWords(pc) {
+  const ph = postPhoto(pc), title = ph ? albumTitle(pc.s, ph) : null, i = KINDS.findIndex(q => q.kind === pc.k);
+  return { title, lead: pc.b ? 'Thank you for my birthday' : 'Thank you for the', extra: pc.b ? 'Best birthday ever!' : POST_EXTRA[(pc.d + i) % POST_EXTRA.length] };
+}
+function postSay(pc) {
+  const w = postWords(pc), name = friendName(pc.k);
+  Voice.say('Dear chef. ' + w.lead + ' ' + (w.title ? w.title.join(' ') : 'treat') + '! ' + w.extra + ' Love, ' + name + '.');
+}
+const postUnread = () => (save.postcards || []).filter(pc => pc.u).length;
+{
+  const fed = onFed;
+  onFed = function (c, it) {
+    fed.apply(this, arguments);
+    if (!P || !P.free || P.online || !c || !c.friend || !P.friendDay || P.postcardSent) return;
+    P.postcardSent = true;
+    const shop = P.g ? P.shop : 'bakery'; let key = null;
+    try { const ph = albumPhoto(shop, it); if (ph && save.album && (save.album[shop] || []).some(x => albumKey(x) === albumKey(ph))) key = albumKey(ph); } catch (e) { key = null; }
+    const list = save.postcards || (save.postcards = []);
+    list.unshift({ k: c.kind, s: shop, p: key, d: dayNum(), u: 1, ...(P.birthday ? { b: 1 } : {}) });
+    if (list.length > POST_MAX) list.length = POST_MAX;
+    persist();
+  };
+}
+function drawPostcard(pc, n, of) {
+  ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
+  ctx.save(); ctx.translate(500, 320); ctx.rotate(-0.012);
+  shadowOn(14, 6, 0.25); rr(-350, -210, 700, 420, 18); fs('#fffdf6', 4, '#c98b6a'); shadowOff();
+  ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(-10, -170); ctx.lineTo(-10, 170); ctx.lineWidth = 2.5; ctx.strokeStyle = '#e6cbb8'; ctx.stroke(); ctx.setLineDash([]);
+  // stamp and postmark
+  rr(250, -186, 74, 86, 6); fs('#ffe2ea', 3, '#e58aa5'); heartIcon(287, -146, 18, true);
+  ctx.beginPath(); ctx.arc(226, -138, 30, 0, TAU); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(138,90,224,.45)'; ctx.stroke();
+  for (const dy of [-8, 0, 8]) { ctx.beginPath(); ctx.moveTo(150, -138 + dy); ctx.quadraticCurveTo(175, -146 + dy, 196, -138 + dy); ctx.stroke(); }
+  ctx.restore();
+  const ph = postPhoto(pc), w = postWords(pc), d = friendsMemo || {};
+  if (ph) { ctx.save(); ctx.translate(326, 320); ctx.rotate(-0.06); polaroid(pc.s, ph, 0, 0, 1.12, false, false); ctx.restore(); }
+  else { circ(326, 300, 110, '#ffe9f0', 0); const f = d[pc.k]; if (f) blit(friendPic(f.who, 200, 'happy'), 326, 300, 200, 220); }
+  fittedLabel('Dear chef,', 640, 210, 300, 26, '#8a6a5a');
+  fittedLabel(w.lead, 640, 256, 320, 24, INK);
+  if (w.title) { fittedLabel(w.title[0], 640, 296, 320, 28, '#c2456e'); fittedLabel(w.title[1] + '!', 640, 332, 320, 28, '#c2456e'); }
+  else fittedLabel('treat!', 640, 300, 320, 28, '#c2456e');
+  fittedLabel(w.extra, 640, 384, 320, 22, INK);
+  fittedLabel('Love, ' + friendName(pc.k), 610, 448, 220, 26, '#8a5ae0');
+  const f = d[pc.k]; if (f) blit(friendPic(f.who, 84, 'happy'), 760, 438, 84, 92);
+  if (of > 1) {
+    for (const [x, dir] of [[110, -1], [890, 1]]) { circ(x, 320, 32, '#fff8ee', 3.5, '#c98b6a'); ctx.beginPath(); ctx.moveTo(x + dir * 12, 320); ctx.lineTo(x - dir * 8, 306); ctx.lineTo(x - dir * 8, 334); ctx.closePath(); fs('#c98b6a', 0); }
+    rr(442, 548, 116, 36, 18); fs('#fff8ee', 3, '#c98b6a'); fittedLabel((n + 1) + ' of ' + of, 500, 567, 100, 20, INK);
+  }
+}
+{
+  const S0 = screens.friends, draw = S0.draw, down = S0.down, enter = S0.enter;
+  S0.enter = function () {
+    postOpen = -1; const r = enter.apply(this, arguments);
+    if (friendBig < 0 && postUnread()) later(2.6, () => { if (screenName === 'friends' && postOpen < 0 && postUnread()) { bS('frMail').kick(8); Voice.say('You\'ve got mail!'); } });
+    return r;
+  };
+  S0.draw = function () {
+    draw.apply(this, arguments);
+    const list = save.postcards || [];
+    if (list.length && friendBig < 0 && postOpen < 0) {
+      const un = postUnread(), wob = un && !S().reduceMotion ? Math.sin(T * 5) * 0.06 * (Math.sin(T * 1.3) > 0.6 ? 1 : 0) : 0;
+      const k = bS('frMail').v; ctx.save(); ctx.translate(mailBtn.x, mailBtn.y); ctx.rotate(wob); ctx.scale(k, k);
+      button(0, 0, mailBtn.w, mailBtn.h, '#7ac6ff');
+      rr(-26, -16, 52, 34, 5); fs('#ffffff', 3, '#3a7ab8'); ctx.beginPath(); ctx.moveTo(-26, -14); ctx.lineTo(0, 6); ctx.lineTo(26, -14); ctx.lineWidth = 3; ctx.strokeStyle = '#3a7ab8'; ctx.stroke();
+      if (un) { circ(44, -24, 15, '#ff5a7a', 3, '#ffffff'); txt(String(un), 44, -23, 17, '#ffffff', 'center', 700); }
+      ctx.restore();
+    }
+    if (postOpen >= 0 && list[postOpen]) drawPostcard(list[postOpen], postOpen, list.length);
+  };
+  S0.down = function (e) {
+    const s = e.s, list = save.postcards || [];
+    if (postOpen >= 0) {
+      if (list.length > 1 && inBox(s, 110, 320, 88, 88)) { postOpen = (postOpen + list.length - 1) % list.length; sfx.pop(1.1); postSay(list[postOpen]); return true; }
+      if (list.length > 1 && inBox(s, 890, 320, 88, 88)) { postOpen = (postOpen + 1) % list.length; sfx.pop(1.1); postSay(list[postOpen]); return true; }
+      if (inBox(s, 500, 320, 700, 420)) { postSay(list[postOpen]); sfx.pop(1.2); return true; }
+      postOpen = -1; sfx.pop(0.9); return true;
+    }
+    if (list.length && friendBig < 0 && inBox(s, mailBtn.x, mailBtn.y, mailBtn.w + 10, mailBtn.h + 10)) {
+      postOpen = 0; bS('frMail').kick(-5); sfx.pop(1.3); postSay(list[0]);
+      list.forEach(pc => { delete pc.u; }); persist();
+      return true;
+    }
+    return down.apply(this, arguments);
+  };
+  const hud = hudButtons;
+  hudButtons = function () {
+    if (screenName === 'friends' && postOpen >= 0) { const B = hudB(), m = 14; return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => { postOpen = -1; sfx.pop(0.9); } }]; }
+    return hud();
+  };
+}
