@@ -162,10 +162,7 @@ Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.p
   - Level 12: hot cocoa
 - **New topping:** add `{ id, name }` to the shop's `tops` and a `case` in `topBit()`. The 5 topping slots are full in every shop now.
 - **New side or dessert:** add it to `SIDES` and `SIDE_OF`, then add a drawing in `drawSide()`. Its station sprite comes from `kind` (`cook` = toaster/fryer, `prep` = tub).
-- **New shop:**
-  - Add it to `SHOPS` with: choices, tops, fruit drink, palette, `mode` ('whole' = build then bake, 'fill' = cook the filling, 'base' = cook the base), cooker type and dish `draw`.
-  - Then add it to `SHOP_LIST`, `SHOP_COST` and `SIDE_OF`, its storefront art, its stickers (open, first dish, champion, Free Kitchen party) and a music style in `STY`.
-  - Burger Bar is the worked example: mode 'fill' on the grill, patties in `PATTY`, strawberry drink (`fruit.key 's'`).
+- **New shop:** follow the playbook in section 9. It lists every table and file a shop touches.
 - **Level curve:** `NCUST`, `patienceOf`, `gapOf` and `itemsOf` in `d_game.js` are shared by every shop.
 - **New season:** add it to `SEASONS` and the date rule in `season()` (`b_core.js`), then give it a case in `seasonAccOf()`, `seasonAcc()`, `drawSeasonFx()`, `seasonThing()` and `drawSeasonFront()`, a sticker, and an option in the parent area's `optHoliday`.
 - **Online Clash:** the host (who made the code) is the referee: it decides sudden death and the winner and sends `end`. Every message received is checked against a whitelist (`onlineMsg`) before use. For local testing, run the relay with `ALLOWED_ORIGINS=null` and set `localStorage['pocketcafe.devserver']` to its `ws://` address (`test3/online2.py` plays a whole online battle between two windows).
@@ -202,3 +199,89 @@ Scripts live outside the repo, in the dev box's `test3/`:
 ## Decor collections
 
 Keep collection IDs and piece order stable for old saves. Append new designs and update the allowed IDs on the relay. Each chef stores an ownership bit mask per set and eleven equipped IDs per decorated shop. A zero ID restores the base appearance. The first ten slots are purchases, and the last is the completion clock. Keep decor cosmetic and clear of food targets. Use the same art functions in previews and play.
+
+## 9. New shop playbook
+
+What the first five shops taught us, written down so the next shop is mostly filling in a form. Burger Bar is the worked example: copy its shape, change the food. Don't copy the bakery. Its engine in `d_game.js` (mixing bowl, frosting layers, cookies) is one of a kind; every new shop runs on the shared engine in `f_shops.js`.
+
+### 9.1 Decide the shop on one card first
+Fill this in and show Jared before any art or code. Every line has a slot in the game already, so if something doesn't fit a line, it's a new feature, not a new shop.
+
+| Line | Rule | Burger Bar |
+|---|---|---|
+| Name and dish | "___ Bar/Town/Place", one main dish | Burger Bar, Burger |
+| Cooking mode | `whole` (build, then cook it all), `fill` (cook the filling, then build), or `base` (cook the base, then top it) | `fill` |
+| Cooker | `oven`, `grill` or `pot`, drawn far left | grill |
+| Base | one item that starts every dish, plus its counter station picture | Burger buns, bun basket |
+| 3 choices | sauces or fillings. Each must differ by **shape or texture**, not just colour | beef, crispy chicken (crumbs), veggie (seeds) |
+| 5 toppings | each in a real-life container, each piece on the food matches it | cheese, lettuce, tomato, pickles, onion |
+| Drink | a fruit drink with its own fruit on the rim; a `fruit.key` letter not used yet | strawberry shake, `s` |
+| Side (level 9) | `kind: 'cook'` (toaster or fryer) | fries |
+| Dessert (level 12) | `kind: 'prep'` (display case) | sundae |
+| Palette | wall, wainscot, counter, awning, door: pick colours no other shop uses | sky blue and red |
+| Music | one `STY` entry: an instrument and a tempo no other shop uses | bright square with claps |
+| Arena twist | one line for Kitchen Clash | Big orders |
+| 4 makeover names | small → grand | Burger Shack → Grand Burger Bar |
+| Price | next step up in `SHOP_COST` (250, 500, 800, 1200 so far) | 1,200 coins |
+
+Keep it kid-safe and kind: real food, no brands, nothing spicy-scary, and check the name isn't another game's or a real chain's.
+
+### 9.2 Make the pictures (one batch, all in the sticker style)
+Jared wants every picture made in Figma in the sticker style (section 3, Food pictures), never hand-drawn canvas food. Make them all in one go so they match, on a plain background, and cut them with `tools/art/`. Name them by the prefixes the game already uses:
+
+- `bin_<top>`: each topping's container (5), and `pot_<choice>` or `raw_<choice>` for each choice's container (3)
+- `pc_<top>`: one piece of each topping as it sits on the dish (cut from the same bin picture so they match)
+- the dish layers: an empty, a cooked and a burnt base, plus each choice on it (`tc_*`, `pat_*`, `sauce_*`, `ly_*` are the patterns)
+- `<base>` station (`dough_board`, `bun_basket`, `taco_rack`, `pasta_box`) and add it to `BASE_PIC` in `q_art.js`
+- `dr_<fruit key>`: the drink; `sd_<side>` and `sd_<dessert>`
+- `ap_<cooker>` only if the shop needs a new cooker
+- Storefront for Food Street and the map (drawn in `c_art.js`, matching the other four)
+
+Figma image calls use credits on Jared's plan, so tell him before a big batch. Save source sheets to the project files (`art/sheets/`).
+
+### 9.3 Wire it in (every place a shop id appears)
+Search the code for `burger` and add the new shop beside it in each place. Today that is:
+
+| File | What to add |
+|---|---|
+| `f_shops.js` | entry in `SHOPS` (the card above), `SHOP_LIST`, `SHOP_COST`, `MK_NAMES`; `topBit()` cases; a `draw<Dish>()`; check `shopMini()` |
+| `q_art.js` | picture-based `draw<Dish>()` and the `SHOPS.<id>.draw =` line, `BASE_PIC`, any special layer order (like `BURGER_LAYERS`) |
+| `p_items.js` | `PILE` containers and `topBit` pieces for the 5 toppings |
+| `g_sides.js` | 2 entries in `SIDES` and the shop in `SIDE_OF`; art in `drawSide()` |
+| `b_core.js` | music in `STY` |
+| `c_art.js` | storefront sign and front details (the `id === 'burger'` branches) |
+| `e_screens.js` | cooker and drink upgrades in `UPS` (one line in the per-shop list), `mk_<id>` makeover costs, `MK_PILL`, dish offsets on cards |
+| `h_challenge.js` | 4 stickers: `open_`, `first_`, `champ_`, `free_`; offset in `stkShopDish` |
+| `l_battle.js` | `ARENA` entry and its twist in `applyArena` |
+| `m_online.js` | the dish in `CODE_FOODS` (code pictures) |
+| `s_extras.js` | recipe book fruit name, a regular guest in `regulars`, the room tint |
+| `n_snack.js`, `j_family.js` | dish offsets so it sits right in Snack Time and the menu book |
+| `k_kids.js` | check `hintWords()` reads naturally for the new base, choices and toppings |
+| `j_family.js` | a line on the What's new card |
+
+The shop's levels, unlocks, customers, hints, Free Kitchen, Chef Challenge, Team Cook and records come from the shared engine with no extra code, as long as the data above is complete.
+
+### 9.4 Numbers to keep the same
+New shops get the same feel as the old ones by reusing these, not by tuning their own:
+- Unlocks: `unlockList()` (choice 1 + topping 1, drink, then one new thing per level, side at 9, dessert at 12). On a new item's level, every other customer orders it.
+- Level curve: `NCUST`, `patienceOf`, `gapOf`, `itemsOf`; difficulty only through `DIFFS`.
+- Upgrades: cooker speed `[60, 140, 260]`, bigger cooker `[150]`, drink speed `[50, 120, 240]`, drink shelf `[120]`. Makeovers step up by about 50 coins from the shop before.
+- Dish price 9–11 coins; sides and desserts 6.
+- Layout: same kitchen map as section 4 (cooker far left, row 1 base + 3 choices + 2 toppings + juicer, row 2 plates + 3 toppings). Don't move stations for one shop.
+
+### 9.5 Lessons from the first shops
+- **Pictures first, code second.** Hand-drawn canvas food was redone twice (v0.27, v0.30, then tacos again in v0.38). Get the Figma pictures right on the first pass.
+- **Toppings must be told apart without colour.** Shape, texture or a picture label (sauce pots have a tomato, leaf or garlic badge). Check with a colourblind view.
+- **Show the dish in order bubbles big enough** that every topping reads on an iPhone SE.
+- **Every station sits on a board** with its bottom edge anchored (`counterItem`); tap animations keep that edge still.
+- **Tap or drag both work** for every station, cooker and plate. Near misses on the cooker take the nearest ready portion.
+- **Taller dishes** (burgers, tacos) need their own layer heights and must shrink to fit plates and bubbles.
+- **The working plate glows gold**; anything added to a plate makes it the working plate.
+- **Never more than 5 shops on one row.** Food Street, the 2 Players cards, the online lobby, Makeovers pills, Shop studio and the recipe book all space 5 cards across the stage (`i - 2`, `i * 172`...). A 6th shop needs those screens laid out again first (two rows or a scroller), so plan it as its own step.
+
+### 9.6 Check it before it ships
+1. Build (`python3 build.py && python3 build_site.py` in `src/`).
+2. Screenshots of the kitchen, map, Food Street, menu book and order bubbles on iPhone SE (568x320), a wide phone (932x430) and iPad (1180x820). Jared reviews these on a branch before it goes to `main`.
+3. `audit7.mjs` (0 overlaps, 0 off-screen), `cook.mjs`, `shift.mjs <html> <shop> ...`, `progression.mjs`.
+4. A bot run of all 20 levels on Normal (3 stars, 0 lost) and a monkey test (0 errors).
+5. Release checklist in section 8 (version, `CACHE` in `sw.js`, `ROADMAP.md`).
