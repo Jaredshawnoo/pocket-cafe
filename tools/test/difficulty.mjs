@@ -48,6 +48,12 @@ try {
     check(pay.relaxed.bonus === 0 && pay.easy.bonus < pay.normal.bonus && pay.normal.bonus < pay.hard.bonus, 'bonus grows with difficulty');
     // Battles are always Normal and pay no bonus.
     if (typeof BATTLE !== 'undefined') { const was = BATTLE.on; BATTLE.on = true; save.mode = 'hard'; check(diffBonus() === 0 && D() === DIFFS.normal, 'battles stay Normal without a bonus'); BATTLE.on = was; }
+    // The level map shows the stars won on the chosen difficulty (Relaxed shows the best).
+    save.ms = { easy: { pizza: { 0: 3, 1: 1 } }, hard: { pizza: { 0: 2 } } }; save.hard = { 'pizza:1': 1 };
+    const at = (mode, i, best) => { save.mode = mode; return modeStarsAt('pizza', i, best); };
+    check(at('relaxed', 0, 3) === 3 && at('easy', 0, 3) === 3 && at('easy', 1, 3) === 1, 'map stars follow the difficulty');
+    check(at('normal', 0, 3) === 0 && at('hard', 0, 3) === 2 && at('hard', 1, 3) === 1 && at('hard', 2, 3) === 0, 'Hard map stars, old Hard wins count one');
+    check(at('easy', 0, 2) === 2, 'never more than the best stars');
     return { fails, pay };
   });
   assert.deepEqual(report.fails, []);

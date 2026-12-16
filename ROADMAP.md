@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Not released yet
+
+- Level map stars follow the difficulty (Jared, Dec 16: "start the new fixes"). On Easy, Normal and Hard the map and the kitchen levels page show the stars won on that setting (`save.ms`; old Hard wins count one star on Hard), so each setting is its own run to 3 stars. Stars won on another setting show faint. Relaxed shows the best from any setting. Which levels are open, and the node colours, still use the best stars, so nothing locks again. Test: `tools/test/difficulty.mjs`.
+
 ## v0.55 release
 
 Released Dec 16 (Jared: "push it and i will deploy"). Easy, Normal and Hard leaderboards, decor sets that open with stars, 7 new sets and Solid Gold (below). What's new card `WN_VER` v0.55. `CACHE` is `pocket-cafe-v0.55`. Jared deployed the relay the same evening: the six difficulty boards answer, the old all-difficulty board kept its scores, old town requests are refused, and a live phone-vs-tablet Online Clash still works.

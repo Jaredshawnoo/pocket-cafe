@@ -5136,6 +5136,10 @@ function levelRibbon(curShop) {
   const bx = w / 2 - 34; circ(bx, 0, 15, '#ffffff', 3, '#8a3a2e'); rr(bx - 9, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); rr(bx + 1, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); ctx.restore();
   return w;
 }
+// Stars under a level are for the chosen difficulty, which is what the Easy, Normal and Hard leaderboards count.
+// Relaxed shows the best from any difficulty. Hard wins from before v0.55 count one star.
+const modeStarsAt = (shop, i, best) => save.mode === 'relaxed' ? best
+  : Math.min(best, Math.max(save.ms?.[save.mode]?.[shop]?.[i] || 0, save.mode === 'hard' && save.hard[shop + ':' + i] ? 1 : 0));
 function drawLevelNode(curShop, i, p, open, st, isNext, ex, quick = false) {
   const available = open && !isNext && !st;
   const k = NODE_K * bS('n' + i).v * (isNext && !S().reduceMotion ? 1 + Math.sin(T * 4) * 0.05 : 1);
@@ -5148,7 +5152,10 @@ function drawLevelNode(curShop, i, p, open, st, isNext, ex, quick = false) {
   if (open) txt(String(i + 1), 0, 2, 40, '#ffffff', 'center', 700, true, available ? '#37668f' : isNext ? '#9a6a0a' : ex ? '#4a2a8a' : '#9a2a4a'); else lockIcon(0, 2, 1);
   if (quick) {
     if (st) { circ(0, 63, 15, '#41bc7c', 3, '#226f49'); line(-7,63,-2,68,5,'white'); line(-2,68,8,57,5,'white'); }
-  } else for (let s = 0; s < 3; s++) starIcon(-30 + s * 30, 65 - (s === 1 ? 2 : 0), 12, s < st);
+  } else { const shown = modeStarsAt(curShop, i, st);
+    // Stars earned on another difficulty but not this one show faint, so it's clear what's left to win here.
+    for (let s = 0; s < 3; s++) { const x = -30 + s * 30, y = 65 - (s === 1 ? 2 : 0);
+      if (s >= shown && s < st) { ctx.globalAlpha = 0.35; starIcon(x, y, 12, true); ctx.globalAlpha = 1; } else starIcon(x, y, 12, s < shown); } }
   if (!quick && save.hard[curShop + ':' + i]) drawChili(34, -36, 0.8);
   ctx.restore();
 }
