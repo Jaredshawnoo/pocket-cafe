@@ -202,6 +202,7 @@ let albumNext = null;
 function solveMystery() {
   const shop = albumGoal.shop;
   albumGoal = null; award('album_mystery');
+  save.albumSolved = (save.albumSolved | 0) + 1; if (save.albumSolved >= 5) award('album_mystery5');
   albumNext = albumMysteries(shop).length ? { shop, t0: T, game: P } : null;
   if (!albumComplete(P.shop)) albumCheer('Mystery solved!', 26); // otherwise the album cheer says it all
 }
@@ -639,7 +640,7 @@ screens.album = {
       const ph = albumBig < list.length && list[albumBig], who = ph && albumWho(albumShop, ph);
       if (who && Math.hypot(s.x - 432, s.y - 370) < 62) {
         if (T - albumHop.t > 0.5) {
-          albumHop = { photo: ph, t: T }; sfx.giggle(critterPitch(who.kind) * (0.95 + Math.random() * 0.1));
+          albumHop = { photo: ph, t: T }; sfx.giggle(critterPitch(who.kind) * (0.95 + Math.random() * 0.1)); award('album_tickle');
           burst(432, 330, 6, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6'], speed: 160, g: -60, size: 10, life: 0.8 });
           Voice.say(pick(['Yum yum!', 'Hee hee!', 'So tasty!', 'Thank you, chef!']));
         }

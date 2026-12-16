@@ -175,6 +175,7 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   await pg.waitForTimeout(1000);
   const hop = await pg.evaluate(() => { const list = save.album.district4; albumBig = list.findIndex(ph => albumWho('district4', ph)); screens.album.tap({ x: 432, y: 370 }); return [albumBig, albumHop.photo === list[albumBig]]; });
   await pg.waitForTimeout(200); await pg.screenshot({ path: `${out}/critter-giggle.png` });
+  if (!(await pg.evaluate(() => !!save.stickers.album_tickle))) fail('making a photo critter giggle should give the Tickle time sticker');
   if (hop[0] < 0 || !hop[1]) fail(`tapping the critter in a big photo should make it giggle and keep the photo open: ${hop}`);
 }
 // Critter friends: a book on the shelf, a card per critter met, and a sticker for meeting all ten.
@@ -186,7 +187,7 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   if (fr[0] !== 'friends' || fr[1] < 2 || !fr[2] || !fr[3]) fail(`the Critter friends book should list the critters met: ${fr}`);
   const all = await pg.evaluate(() => { startAny('district5', 2); screenName = 'play'; P.intro = false; const G = SHOPS.district5;
     KINDS.forEach((q, i) => { P.lastFed = { kind: q.kind, col: q.cols[0] }; stickerServed({ t: 'main', choice: G.choices[i % G.choices.length].id, tops: G.tops.filter((t, j) => (i + 3) >> j & 1).map(t => t.id) }); });
-    return [friendsMet(friendsData()), !!save.stickers.album_friends]; });
+    return [friendsMet(friendsData()), !!save.stickers.album_friends && !!save.stickers.album_friends5]; });
   if (all[0] !== 10 || !all[1]) fail(`meeting every critter should give the Best friends sticker: ${all}`);
   await pg.evaluate(() => { friendBig = -1; go('friends'); }); await pg.waitForTimeout(1000); await pg.screenshot({ path: `${out}/friends.png` });
 }
@@ -198,6 +199,7 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   await pg.waitForTimeout(1200); await pg.screenshot({ path: `${out}/slideshow.png` });
   const n = await pg.evaluate(() => { const s = albumShow; for (let k = 0; k < 2000 && albumShow; k++) screens.album.update(0.05); return [s.i + 1, save.album.district5.length, albumShow]; });
   if (!on || n[0] !== n[1] || n[2]) fail(`the slideshow should play every photo and close: ${on} ${n}`);
+  if (!(await pg.evaluate(() => !!save.stickers.album_show))) fail('watching a slideshow to the end should give the Movie night sticker');
   await pg.mouse.click(150, 586); await pg.waitForTimeout(300); await pg.mouse.click(700, 300); await pg.waitForTimeout(200);
   if (await pg.evaluate(() => albumShow || albumBig >= 0)) fail('a tap should stop the slideshow without opening a photo');
   await pg.mouse.click(150, 586); await pg.waitForTimeout(300); await pg.evaluate(() => leaveAlbum()); await pg.waitForTimeout(900);

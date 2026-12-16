@@ -129,7 +129,7 @@ screens.friends = {
     if (friendBig >= 0) {
       const f = d[KINDS[friendBig].kind];
       if (f && Math.hypot(s.x - 270, s.y - 300) < 110) {
-        if (T - friendHop > 0.5) { friendHop = T; sfx.giggle(critterPitch(f.who.kind) * (0.95 + Math.random() * 0.1)); burst(270, 210, 7, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6'], speed: 180, g: -60, size: 12, life: 0.8 }); Voice.say(pick(['Hello, chef!', 'Yum yum!', 'Hee hee!', 'Cook me something new!'])); }
+        if (T - friendHop > 0.5) { friendHop = T; award('album_tickle'); sfx.giggle(critterPitch(f.who.kind) * (0.95 + Math.random() * 0.1)); burst(270, 210, 7, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6'], speed: 180, g: -60, size: 12, life: 0.8 }); Voice.say(pick(['Hello, chef!', 'Yum yum!', 'Hee hee!', 'Cook me something new!'])); }
         return true;
       }
       // A photo opens its album, right at that dish.
@@ -167,6 +167,30 @@ screens.friends = {
     return hud();
   };
 }
+// Stickers for the album's extras: meeting critters, tickling them, watching a slideshow, solving mysteries.
+STICKERS.push(
+  { id: 'album_friends5', name: 'New friends', how: 'Meet 5 critter friends', bg: '#ffe6d6', draw: r => {
+    for (const x of [-0.36, -0.16]) { ctx.beginPath(); ctx.ellipse(r * x, -r * 0.28, r * 0.07, r * 0.2, x * 0.8, 0, TAU); fs('#fff3f6', 2.5, '#b08a8a'); }
+    circ(-r * 0.24, r * 0.08, r * 0.3, '#fff3f6', 2.5, '#b08a8a');
+    ctx.beginPath(); ctx.moveTo(r * 0.2, -r * 0.2); ctx.quadraticCurveTo(r * 0.22, -r * 0.34, r * 0.3, -r * 0.32); ctx.lineWidth = 2.5; ctx.strokeStyle = '#a8840a'; ctx.stroke();
+    circ(r * 0.24, r * 0.08, r * 0.3, '#ffd84d', 2.5, '#a8840a'); ctx.beginPath(); ctx.moveTo(r * 0.2, r * 0.13); ctx.lineTo(r * 0.28, r * 0.13); ctx.lineTo(r * 0.24, r * 0.19); ctx.closePath(); fs('#ff9a3c', 0);
+    for (const x of [-0.34, -0.14, 0.14, 0.34]) circ(r * x, r * 0.04, r * 0.04, INK, 0);
+    heartIcon(0, -r * 0.42, r * 0.14, true); } },
+  { id: 'album_tickle', name: 'Tickle time', how: 'Tap a critter in a photo to make it giggle', bg: '#e4f4ff', draw: r => {
+    circ(0, r * 0.06, r * 0.42, '#c8915f', 2.5, '#6a4a30');
+    ctx.lineWidth = Math.max(2, r * 0.05); ctx.strokeStyle = INK; ctx.lineCap = 'round';
+    for (const x of [-0.16, 0.16]) { ctx.beginPath(); ctx.arc(r * x, r * 0.02, r * 0.07, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, r * 0.14, r * 0.12, 0.2, Math.PI - 0.2); ctx.stroke();
+    heartIcon(r * 0.42, -r * 0.38, r * 0.14, true); } },
+  { id: 'album_show', name: 'Movie night', how: 'Watch an album slideshow to the end', bg: '#efe2ff', draw: r => {
+    rr(-r * 0.5, -r * 0.34, r * 1, r * 0.68, r * 0.08); fs('#5a5f78', 2.5, '#2f3248');
+    for (let i = -2; i <= 2; i++) { rr(r * (i * 0.2 - 0.05), -r * 0.3, r * 0.1, r * 0.08, 1); fs('#ffffff', 0); rr(r * (i * 0.2 - 0.05), r * 0.22, r * 0.1, r * 0.08, 1); fs('#ffffff', 0); }
+    ctx.beginPath(); ctx.moveTo(-r * 0.1, -r * 0.15); ctx.lineTo(r * 0.16, 0); ctx.lineTo(-r * 0.1, r * 0.15); ctx.closePath(); fs('#ff5a7a', 0); } },
+  { id: 'album_mystery5', name: 'Detective chef', how: 'Solve 5 mystery dishes', bg: '#fff1c8', draw: r => {
+    circ(-r * 0.08, -r * 0.08, r * 0.3, 'rgba(200,235,255,.8)', Math.max(3, r * 0.08), '#7a5a3a');
+    ctx.beginPath(); ctx.moveTo(r * 0.14, r * 0.14); ctx.lineTo(r * 0.42, r * 0.42); ctx.lineWidth = Math.max(4, r * 0.12); ctx.lineCap = 'round'; ctx.strokeStyle = '#7a5a3a'; ctx.stroke();
+    txt('?', -r * 0.08, -r * 0.07, r * 0.36, '#c9a08a', 'center', 700); } }
+);
 // A sticker for meeting every critter.
 STICKERS.push({ id: 'album_friends', name: 'Best friends', how: 'Meet all 10 critter friends', bg: '#efe2ff', draw: r => {
   heartIcon(0, r * 0.06, r * 0.42, true); heartIcon(-r * 0.46, -r * 0.3, r * 0.18, true); heartIcon(r * 0.48, -r * 0.24, r * 0.2, true);
@@ -176,8 +200,9 @@ STICKERS.push({ id: 'album_friends', name: 'Best friends', how: 'Meet all 10 cri
   const served = stickerServed;
   stickerServed = function (it) {
     served(it);
-    if (!P || P.practice || P.online || !P.shop || save.stickers?.album_friends) return;
+    if (!P || P.practice || P.online || !P.shop || (save.stickers?.album_friends && save.stickers?.album_friends5)) return;
     const kinds = new Set(Object.values(save.albumWho || {}).flatMap(m => Object.values(m || {}).map(w => w && w[0])));
+    if (KINDS.filter(q => kinds.has(q.kind)).length >= 5) award('album_friends5');
     if (KINDS.every(q => kinds.has(q.kind))) award('album_friends');
   };
 }

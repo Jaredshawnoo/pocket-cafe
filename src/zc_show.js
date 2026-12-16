@@ -68,7 +68,7 @@ function drawShow() {
     if (s.t > SHOW_STEP) {
       const list = save.album[s.shop] || [];
       if (s.i + 1 < list.length) { s.i++; s.t = 0; showSay(); }
-      else { s.end = true; s.t = 0; sfx.fanfare(); burst(500, 300, 26, { shape: 'star', colors: ['#ffd23d', '#ff7aa0', '#7fd6c2', '#ffffff'], speed: 380, g: 260, size: 12, life: 1.1 }); Voice.say('The end!'); }
+      else { s.end = true; s.t = 0; award('album_show'); sfx.fanfare(); burst(500, 300, 26, { shape: 'star', colors: ['#ffd23d', '#ff7aa0', '#7fd6c2', '#ffffff'], speed: 380, g: 260, size: 12, life: 1.1 }); Voice.say('The end!'); }
     }
   };
   A.draw = function () {
