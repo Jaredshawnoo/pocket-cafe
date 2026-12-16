@@ -421,7 +421,7 @@ function bgLayer(key, draw) {
   if (previewRoom) return draw();
   const cache = BGC || bgCache, cw = ctx.canvas.width, ch = ctx.canvas.height;
   let c = cache.get(key);
-  if (!c || c.width !== cw || c.height !== ch) { c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); withCtx(g, draw); cache.set(key, c); }
+  if (!c || c.width !== cw || c.height !== ch) { c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); withCtx(g, draw); if (key.includes('|ph')) for (const k of [...cache.keys()]) if (k.includes('|ph')) cache.delete(k); cache.set(key, c); }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
 }
 function fillView(c) { ctx.fillStyle = c; ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, VY1 - VY0 + 4); }
@@ -439,7 +439,14 @@ function drawPantryShelf(x, shop, left, stall) {
   const sign = left ? 30 : -30;
   rr(sign - 37, -62, 74, 62, 8); fs('#d5945b', 3, edge);
   rr(sign - 32, -57, 64, 52, 5); fs('#fff5da', 2, edge);
-  if(stall!=null){
+  const own=stall==null&&(shop?left:true)&&typeof wallPhoto==='function'?wallPhoto(shop?P.shop:'bakery'):null;
+  if(own){
+    // The chef's newest album photo hangs here, with a little gold star.
+    const f=Math.min(58/own.w,46/own.h,0.7),w=own.w*f,h=own.h*f;
+    ctx.drawImage(own.c,sign-w/2,-8-h,w,h);
+    starPath(sign+31,-58,8,5,0.45); fs('#ffd23d',2,'#c48a1c');
+  }
+  else if(stall!=null){
     // Leave a margin inside the frame for the cherry and smoothie straw.
     const [y,k]=stall===1?[-24,.22]:stall===3?[-27,.27]:[-30,stall===6 ? .29 : .30];
     stallDish(stall,stalls[stall].sample,sign,y,k);
@@ -544,7 +551,8 @@ function drawWallBg(stall) {
   const gp = typeof P !== 'undefined' && P && P.g && (screenName === 'play' || previewRoom) ? P.g.pal : null;
   // the window shows the time of day: morning (levels 1-5), afternoon, sunset, then a starry night for the Expert row
   const tod = stall!=null?1:typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : 1;
-  bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod, () => {
+  const shot = stall==null && typeof wallPhotoKey==='function' ? wallPhotoKey(gp ? P.shop : 'bakery') : '';
+  bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod + shot, () => {
     cafeWall(stall!=null?['pizza','burger','taco','pasta'][stall%4]:gp ? P.g.pattern || P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
     if(wall) boutiqueWall(wall);
     const trim = curtain?.a || fabrics[room[1]] || (gp ? gp.awn[0] : cl.awn[0]);

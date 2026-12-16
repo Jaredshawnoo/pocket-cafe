@@ -29,7 +29,21 @@ function albumSnap(shop, it) {
   return true;
 }
 
-// A new photo pops up over the kitchen for a moment, then tucks itself away.
+// The newest photo hangs in the kitchen's wall frame while the chef plays.
+function wallLatest(shop) {
+  if (screenName !== 'play' || !P || !shop || P.shop !== shop && !(shop === 'bakery' && !P.g)) return null;
+  const a = save.album && save.album[shop];
+  return Array.isArray(a) && a.length ? a[a.length - 1] : null;
+}
+const wallPhotoKey = shop => { const p = wallLatest(shop); return p ? '|ph' + albumSig(p) : ''; };
+const wallPhoto = shop => { const p = wallLatest(shop); return p ? albumPicture(shop, p) : null; };
+// Where that frame is, so a new photo can fly into it.
+function wallFrame() {
+  const left = !!(P && P.g), sx = left ? 120 : 880;
+  return { x: 500 + (lx(sx) - 500) * KXf() + (left ? 30 : -30), y: 152 };
+}
+
+// A new photo pops up over the kitchen for a moment, then flies into the wall frame.
 let albumPop = null;
 {
   const served = stickerServed;
@@ -47,9 +61,9 @@ function drawAlbumPop() {
   const t = T - albumPop.t0, still = S().reduceMotion;
   if (t > 2.3 || screenName !== 'play') { albumPop = null; return; }
   const inK = still ? 1 : easeOutBack(clamp(t / 0.35, 0, 1));
-  const out = clamp((t - 1.7) / 0.6, 0, 1), e = out * out;
-  const x = lerp(500, 120, still ? 0 : e), y = lerp(215, 120, still ? 0 : e), k = 0.78 * inK * (1 - 0.6 * e);
-  ctx.save(); ctx.globalAlpha *= 1 - e * 0.9;
+  const out = clamp((t - 1.6) / 0.55, 0, 1), e = out * out * (3 - 2 * out);
+  const to = wallFrame(), x = lerp(500, to.x, still ? 0 : e), y = lerp(215, to.y, still ? 0 : e), k = 0.78 * inK * (1 - 0.55 * e);
+  ctx.save(); ctx.globalAlpha *= 1 - clamp((t - 2.15) / 0.15, 0, 1);
   ctx.translate(x, y); ctx.scale(k, k); ctx.rotate(-0.06);
   polaroid(albumPop.shop, albumPop.photo, 0, 0, 1, true);
   ctx.restore();
