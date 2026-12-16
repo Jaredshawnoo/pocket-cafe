@@ -5,7 +5,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 
 ## Old Café Town code removed (not released yet)
 
-Jared (Dec 16): remove the hidden town hub code. `w_plaza.js`, `x_market.js` and `y_social.js` are gone, and so are `tools/test/town.mjs` and the parent area's "Town friends" codes (they only showed the hidden town). What the game still uses moved to `src/w_town.js`: the screen that hosts each kitchen's levels, recipes and Quick play, the kitchen menus and dish art, the online reactions, and the chef outfits, pets and shop music older saves bought in the hub. Save fields are untouched, so nothing a player owns is lost. Quick play is the only town shift mode left. About 600 fewer lines.
+Jared (Dec 16): remove the hidden town hub code. `w_plaza.js`, `x_market.js` and `y_social.js` are gone, and so are `tools/test/town.mjs` and the parent area's "Town friends" codes (they only showed the hidden town). What the game still uses moved to `src/w_town.js`: the screen that hosts each kitchen's levels, recipes and Quick play, the kitchen menus and dish art, the online reactions, and the chef outfits, pets and shop music older saves bought in the hub. Save fields are untouched, so nothing a player owns is lost. Quick play is the only town shift mode left. Old PR #1 (v0.34 layout pass) closed. About 540 fewer lines of game code.
 
 ## Online Clash in the kitchens (not released yet)
 
