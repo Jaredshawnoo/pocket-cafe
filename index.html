@@ -1158,7 +1158,7 @@ function drawFrontBg() {
 function drawLamps() {
   const lamp=pieceAt(4);
   for (const x of (lamp && P?.online?[135,865]:[250,750])) {
-    const sw = S().reduceMotion ? 0 : Math.sin(T * 1.2 + x) * 0.03;
+    const sw = S().reduceMotion ? 0 : Math.sin(T * 1.2 + x) * 0.03 + (typeof lampSway === 'function' ? lampSway(x) : 0);
     ctx.save(); ctx.translate(x, VY0); ctx.rotate(sw);
     const y = 12 - VY0;
     line(0, 0, 0, y, 3, '#8a5a4a');
@@ -12620,6 +12620,19 @@ STICKERS.push({ id: 'crave_10', name: 'Mind reader', how: 'Give 10 critters the 
   circ(r * 0.2, -r * 0.18, r * 0.05, '#ffffff', 2, '#d8b8a8'); circ(r * 0.3, -r * 0.3, r * 0.08, '#ffffff', 2, '#d8b8a8');
   circ(r * 0.46, -r * 0.48, r * 0.2, '#ffffff', 2.5, '#d8b8a8'); circ(r * 0.46, -r * 0.5, r * 0.08, '#ff4a5a', 2, '#9a1a2a');
   ctx.beginPath(); ctx.moveTo(r * 0.46, -r * 0.58); ctx.quadraticCurveTo(r * 0.5, -r * 0.66, r * 0.56, -r * 0.66); ctx.lineWidth = 2; ctx.strokeStyle = '#5a8a3a'; ctx.stroke(); } });
+
+// Tap a hanging lamp and it swings (and chimes softly) before settling back.
+const lampTaps = {};
+function lampSway(x) { const k = lampTaps[x]; if (!k) return 0; const a = T - k; if (a > 3) { delete lampTaps[x]; return 0; } return Math.sin(a * 7) * 0.32 * Math.exp(-a * 1.3); }
+{
+  const down = screens.play.down;
+  screens.play.down = function (p) {
+    if (P && !P.result && !P.paused && !P.battle && !P.online && !S().reduceMotion && p.s.y < 72) {
+      for (const x of [250, 750]) if (Math.abs(p.s.x - x) < 44 && !lampTaps[x]) { lampTaps[x] = T; tone(x < 500 ? 1046 : 1318, 0.5, { type: 'sine', vol: 0.08 }); tone(x < 500 ? 1568 : 1976, 0.4, { type: 'sine', vol: 0.03, delay: 0.02 }); }
+    }
+    return down.apply(this, arguments);
+  };
+}
 
 // Album slideshow: the play button shows every photo big, one after another, oldest first,
 // with its name (read aloud in Kids mode) and a giggle from the critter who tasted it.

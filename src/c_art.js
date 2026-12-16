@@ -628,7 +628,7 @@ function drawFrontBg() {
 function drawLamps() {
   const lamp=pieceAt(4);
   for (const x of (lamp && P?.online?[135,865]:[250,750])) {
-    const sw = S().reduceMotion ? 0 : Math.sin(T * 1.2 + x) * 0.03;
+    const sw = S().reduceMotion ? 0 : Math.sin(T * 1.2 + x) * 0.03 + (typeof lampSway === 'function' ? lampSway(x) : 0);
     ctx.save(); ctx.translate(x, VY0); ctx.rotate(sw);
     const y = 12 - VY0;
     line(0, 0, 0, y, 3, '#8a5a4a');

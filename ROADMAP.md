@@ -270,7 +270,7 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Cravings: in the Free Kitchen about a third of the critters show a thought bubble with one thing they'd love (a topping, a frosting, sprinkles or a cherry). Putting it in their treat gets "Just what I wanted!"; anything else is still a happy treat. Ten give the Mind reader sticker
   - Presents: a best buddy leaves a wrapped present on the counter after eating; tap it and it pops open with confetti and 15 coins
   - Free Kitchen milestones: at 10, 25, 50 and 100 happy critters the whole counter cheers (25 in one visit gives the Happy counter sticker)
-  - The kitchen window is a toy: tap it and a bird flutters past (a robin in December), or a shooting star at night. Tap the dish photo on the wall to hear its name
+  - The kitchen window is a toy: tap it and a bird flutters past (a robin in December), or a shooting star at night. Tap the dish photo on the wall to hear its name, or a hanging lamp to make it swing and chime (not with Reduce motion)
   - Sticker book header fits a three-digit count (100 stickers now)
   - Bedtime: in the evening Free Kitchen (7pm to 6am), some critters come in starry nightcaps and doze with their eyes closed while little z's float up; feeding one wakes it
   - Cold dishes (sushi, sundaes, smoothies) twinkle with frost when they come off the station instead of steaming

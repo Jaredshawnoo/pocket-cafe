@@ -271,6 +271,8 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   await pg.evaluate(() => { P.friendWish = null; }); await pg.waitForTimeout(100);
   await pg.mouse.click(470, 95); await pg.waitForTimeout(200);
   if (!(await pg.evaluate(() => !!winFx))) fail('tapping the kitchen window should send something past it');
+  await pg.mouse.click(750, 35); await pg.waitForTimeout(150);
+  if (!(await pg.evaluate(() => !!lampTaps[750]))) fail('tapping a hanging lamp should swing it');
 }
 // Today's birthday friend wears a party hat on its visit, and feeding it plays Happy Birthday.
 {
