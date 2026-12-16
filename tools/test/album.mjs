@@ -250,6 +250,16 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   for (let n = 0; n < 14; n++) { const q = await pg.evaluate(() => singSong && friendSpot(KINDS.findIndex(k => k.kind === songSinger(TWINKLE[singSong.i])))); if (!q) break; await pg.mouse.click(q.x, q.y); await pg.waitForTimeout(60); }
   await pg.waitForTimeout(700);
   if (!(await pg.evaluate(() => !!save.stickers.song_twinkle))) fail('following the glowing friends should play the whole song');
+  const sung0 = await pg.evaluate(() => save.stats.sung); await pg.waitForTimeout(3600);
+  if (await pg.evaluate(s => save.stats.sung !== s || singSong !== null, sung0)) fail('the finale should sing by itself without counting toward the choir sticker, then end');
+  // Lullaby (the evening ending): the friends doze off one by one, and a tap wakes one with a yawn.
+  const met = await pg.evaluate(() => { const met = SING_ORDER().filter(k => friendsMemo[k]); singSong = { i: TWINKLE.length, done: true }; lullaby(met, singSong); return met; });
+  await pg.waitForTimeout(2600 + met.length * 420);
+  const zz = await pg.evaluate(() => [friendsAsleep.size, singSong]);
+  const q = await pg.evaluate(k => friendSpot(KINDS.findIndex(x => x.kind === k)), met[0]); await pg.mouse.click(q.x, q.y); await pg.waitForTimeout(150);
+  const woke = await pg.evaluate(() => friendsAsleep.size);
+  if (zz[0] !== met.length || zz[1] !== null || woke !== met.length - 1) fail(`the lullaby should send every friend to sleep and a tap should wake one: ${zz} ${woke}`);
+  await pg.screenshot({ path: `${out}/lullaby.png` });
   await pg.mouse.click(862, 96); await pg.waitForTimeout(250);
 }
 // Dress-up: the hanger tries on outfits (a best buddy starts in its crown), and the friend visits wearing one.

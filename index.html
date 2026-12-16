@@ -11902,7 +11902,7 @@ function friendPic(who, size, mood = 'happy') {
   if (typeof bestBuddy === 'function' && bestBuddy(who.kind) && !who.dressed) who = { ...who, vip: true }; // best buddies wear a crown
   return sprite('friend|' + who.kind + '|' + who.col + '|' + (who.acc || '') + '|' + (who.vip ? 'v' : '') + '|' + size + '|' + mood, size, size * 1.1, (cx, cy) => {
     const look = LOOK; LOOK = { x: cx, y: cy + size }; // looking out at the chef
-    try { drawCritter({ ...who, arr: 2, blink: 0, mood }, cx, cy + size * 0.12, size * 0.33); } finally { LOOK = look; }
+    try { drawCritter({ ...who, arr: 2, blink: mood === 'sleep' ? 1 : 0, mood: mood === 'sleep' ? 'idle' : mood }, cx, cy + size * 0.12, size * 0.33); } finally { LOOK = look; }
   });
 }
 // A shadow for a critter not met yet.
@@ -12189,12 +12189,13 @@ STICKERS.push({ id: 'best_buddy', name: 'Best buddies', how: 'Give a critter fri
 let friendSing = false, singNotes = [];
 const singBtn = { x: 862, y: 96, w: 150, h: 56 };
 const SING_ORDER = () => KINDS.map(q => q.kind).sort((a, b) => critterPitch(a) - critterPitch(b));
-function singNote(kind, x, y, hz) {
+function singNote(kind, x, y, hz, encore) {
   const i = SING_ORDER().indexOf(kind), f = hz || pnote(10 + i), vib = { vib: 5.5, vibAmt: f * 0.012 };
   tone(f, 0.42, { bus: 'character', type: 'triangle', vol: 0.16, attack: 0.02, ...vib });
   tone(f * 2, 0.3, { bus: 'character', type: 'square', lp: 1400 + i * 120, vol: 0.035, attack: 0.03, ...vib }); // a little "la"
   singNotes.push({ kind, x: x + rnd(-24, 24), y: y - 70, t: T, col: ['#ff6f93', '#8a5ae0', '#4fb3ff', '#4fcf7a', '#ffb02e'][i % 5], flip: Math.random() < 0.5 });
   if (singNotes.length > 24) singNotes.shift();
+  if (encore) return; // the finale sings by itself, so it doesn't count toward the sticker
   save.stats.sung = (save.stats.sung || 0) + 1; if (save.stats.sung >= 30) award('critter_choir'); else if (save.stats.sung % 5 === 0) persist();
 }
 function drawSingNote(n) {
@@ -12744,7 +12745,13 @@ function songSinger(hz) {
           singSong.done = true;
           later(0.5, () => { sfx.fanfare(); popup(500, 330, 'Bravo!', '#ffd23d', 48); for (const x of [250, 500, 750]) burst(x, 200, 14, { shape: 'star', colors: CONFETTI, speed: 320, g: 380, size: 11, life: 1.3 });
             Voice.say('Bravo! What a song!'); award('song_twinkle'); });
-          later(2.4, () => { singSong = null; });
+          const met = SING_ORDER().filter(k => friendsMemo && friendsMemo[k]), song = singSong;
+          if (lateHour()) { lullaby(met, song); return true; }
+          // Finale: the whole choir sings up and back down, hopping as each one sings.
+          [...met, ...met.slice(0, -1).reverse()].forEach((k, j) => later(0.9 + j * 0.11, () => {
+            if (singSong !== song || !friendSing || screenName !== 'friends' || friendBig >= 0) return;
+            const i = KINDS.findIndex(q => q.kind === k), p = friendSpot(i); bS('fr' + k).kick(7); singNote(k, p.x, p.y, null, true); }));
+          later(1.3 + met.length * 0.22, () => { if (singSong === song) singSong = null; });
         }
         return true;
       }
@@ -12785,6 +12792,51 @@ STICKERS.push({ id: 'song_twinkle', name: 'Little star', how: 'Play Twinkle Twin
       later(1.0, () => { if (!sameGame(g)) return; sfx.bell(); popup(c.x, c.y + 64, name + ' dropped by!', '#ffd23d', 30);
         Voice.say(P.birthday ? name + ' dropped by! It\'s ' + name + '\'s birthday!' : name + ' dropped by to say hi!'); });
     }
+  };
+}
+
+// Lullaby: in the evening, finishing Twinkle Twinkle sends the choir to sleep. The friends hum down
+// the scale one by one and doze off with little z's; tap a sleepy friend to wake it with a yawn.
+const lateHour = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
+let friendsAsleep = new Set();
+function lullaby(met, song) {
+  const down = met.slice().reverse();
+  down.forEach((k, j) => later(2.4 + j * 0.42, () => {
+    if (singSong !== song || !friendSing || screenName !== 'friends' || friendBig >= 0) return;
+    const i = KINDS.findIndex(q => q.kind === k), p = friendSpot(i);
+    tone(pnote(10 + SING_ORDER().indexOf(k)) / 2, 0.7, { bus: 'character', type: 'sine', vol: 0.12, attack: 0.08 });
+    friendsAsleep.add(k); bS('fr' + k).kick(-3);
+    if (j === down.length - 1) { singSong = null; later(0.6, () => { if (friendsAsleep.size) Voice.say('Good night, friends!'); }); }
+  }));
+}
+function yawn() { tone(520, 0.5, { bus: 'character', type: 'triangle', vol: 0.12, attack: 0.05, slide: 330 }); }
+{
+  const S0 = screens.friends, draw = S0.draw, down = S0.down, enter = S0.enter;
+  S0.enter = function () { friendsAsleep = new Set(); return enter.apply(this, arguments); };
+  S0.draw = function () {
+    draw.apply(this, arguments);
+    if (!friendsAsleep.size || friendBig >= 0) return;
+    const d = friendsMemo; if (!d) return;
+    KINDS.forEach((q, i) => {
+      if (!friendsAsleep.has(q.kind) || !d[q.kind]) return;
+      const p = friendSpot(i), k = bS('fr' + q.kind).v;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k); circ(0, -26, 58, '#e8ecff', 0); blit(friendPic(d[q.kind].who, 120, 'sleep'), 0, -26, 120, 132); ctx.restore();
+      for (let z = 0; z < 2; z++) {
+        const a = S().reduceMotion ? 0.3 + z * 0.35 : (T * 0.4 + z / 2 + i * 0.17) % 1;
+        ctx.save(); ctx.globalAlpha = a < 0.15 ? a / 0.15 : a > 0.75 ? (1 - a) / 0.25 : 1;
+        txt('z', p.x + 40 + a * 26, p.y - 70 - a * 46, 16 + a * 12, '#ffffff', 'center', 700, true, '#5a6ab8'); ctx.restore();
+      }
+    });
+  };
+  S0.down = function (e) {
+    if (friendsAsleep.size && friendBig < 0 && friendSing && !singSong && inBox(e.s, songBtn.x, songBtn.y, songBtn.w + 10, songBtn.h + 10)) friendsAsleep.clear(); // a new song wakes everyone
+    if (friendsAsleep.size && friendBig < 0) {
+      for (let i = 0; i < KINDS.length; i++) {
+        const k = KINDS[i].kind, p = friendSpot(i);
+        if (friendsAsleep.has(k) && inBox(e.s, p.x, p.y, 160, 196)) { friendsAsleep.delete(k); yawn(); bS('fr' + k).kick(6); return true; }
+      }
+    }
+    return down.apply(this, arguments);
   };
 }
 
