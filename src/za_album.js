@@ -25,9 +25,42 @@ function albumSnap(shop, it) {
   if (list.some(p => albumSig(p) === sig)) return false;
   list.push(photo);
   if (list.length > ALBUM_MAX) list.shift();
+  albumStickers(shop);
   persist();
   return true;
 }
+// Stars for each album, and stickers for filling them.
+const ALBUM_STARS = [5, 10, 25, 50];
+function albumStickers(shop) {
+  const n = albumCount(shop), shops = Object.values(save.album || {}).filter(a => Array.isArray(a) && a.length).length;
+  award('album_first');
+  if (n >= 10) award('album_10');
+  if (n >= 25) award('album_25');
+  if (shops >= 5) award('album_shops');
+}
+// A little polaroid for the sticker art: white card, coloured photo, a dot of food.
+function miniPolaroid(x, y, r, a, photo, food) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  rr(-r * 0.36, -r * 0.42, r * 0.72, r * 0.84, r * 0.06); fs('#ffffff', 2, '#c9ab9a');
+  rr(-r * 0.29, -r * 0.35, r * 0.58, r * 0.52, r * 0.04); fs(photo, 0);
+  circ(0, -r * 0.1, r * 0.15, food, 1.5, 'rgba(90,40,20,.5)');
+  ctx.restore();
+}
+STICKERS.push(
+  { id: 'album_first', name: 'Say cheese!', how: 'Take your first dish photo', bg: '#ffe0ec', draw: r => {
+    rr(-r * 0.6, -r * 0.32, r * 1.2, r * 0.8, r * 0.16); fs('#5a5f78', 2.5, '#2f3248');
+    rr(-r * 0.42, -r * 0.48, r * 0.34, r * 0.2, r * 0.06); fs('#5a5f78', 2.5, '#2f3248');
+    circ(0, r * 0.08, r * 0.3, '#dfe8ff', 3, '#2f3248'); circ(0, r * 0.08, r * 0.17, '#4a78c8', 0); circ(-r * 0.06, r * 0.02, r * 0.06, '#ffffff', 0);
+    circ(r * 0.4, -r * 0.18, r * 0.07, '#ffd23d', 0); } },
+  { id: 'album_10', name: 'Photo chef', how: 'Put 10 dishes in one album', bg: '#fff0c8', draw: r => {
+    miniPolaroid(-r * 0.2, r * 0.04, r, -0.25, '#ffd9c6', '#f2a03a'); miniPolaroid(r * 0.18, -r * 0.02, r, 0.18, '#d8eefc', '#ff7a8a'); } },
+  { id: 'album_25', name: 'Super snapper', how: 'Put 25 dishes in one album', bg: '#e6dcff', draw: r => {
+    miniPolaroid(-r * 0.26, r * 0.06, r, -0.3, '#ffe2b8', '#7ac25c'); miniPolaroid(r * 0.24, r * 0.06, r, 0.3, '#ffd6e6', '#f2a03a');
+    miniPolaroid(0, -r * 0.04, r, 0, '#dff4e4', '#ff7a8a'); starIcon(r * 0.42, -r * 0.42, r * 0.2, true); } },
+  { id: 'album_shops', name: 'Food explorer', how: 'Take dish photos in 5 shops', bg: '#d8f2e4', draw: r => {
+    [[-0.5, '#ffd9c6', '#f2a03a'], [-0.17, '#d8eefc', '#ff7a8a'], [0.17, '#fff3c4', '#7ac25c'], [0.5, '#ead8ff', '#c98bdc']].forEach(([a, ph, fd], j) =>
+      miniPolaroid(Math.sin(a) * r * 0.55, r * 0.2 - Math.cos(a) * r * 0.25, r * 0.8, a, ph, fd)); } }
+);
 
 // The newest photo hangs in the kitchen's wall frame while the chef plays.
 function wallLatest(shop) {
@@ -193,8 +226,9 @@ screens.album = {
     albumPage = clamp(albumPage, 0, pages - 1);
     pill(272, 66, 456, 58, '#fff8ee');
     fittedLabel(SHOP_NAME(albumShop) + ' album', 500, 96, 420, 30, '#ff5a7a');
-    pill(772, 70, 170, 50, '#fff8ee');
-    fittedLabel(list.length === 1 ? '1 dish' : list.length + ' dishes', 857, 96, 140, 22, INK);
+    pill(772, 62, 170, 76, '#fff8ee');
+    fittedLabel(list.length === 1 ? '1 dish' : list.length + ' dishes', 857, 86, 140, 22, INK);
+    ALBUM_STARS.forEach((m, j) => starIcon(815 + j * 28, 116, 11, list.length >= m));
     for (let i = 0; i < ALBUM_PAGE; i++) {
       const n = albumPage * ALBUM_PAGE + i, s = albumSpot(i);
       ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a);
@@ -216,7 +250,8 @@ screens.album = {
       button(690, 570, 116, 68, '#9763ae'); txt('>', 690, 568, 34, '#ffffff', 'center', 700);
       txt((albumPage + 1) + ' / ' + pages, 500, 568, 24, INK, 'center', 700);
     } else {
-      fittedLabel('Every new mix of toppings adds a photo', 500, 586, 560, 21, '#815244', 600);
+      const next = ALBUM_STARS.find(m => list.length < m);
+      fittedLabel(next ? `Every new mix adds a photo. Next star at ${next} dishes!` : 'Every new mix adds a photo. All four stars!', 500, 586, 600, 21, '#815244', 600);
     }
     if (albumBig >= 0 && albumBig < list.length) {
       ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);

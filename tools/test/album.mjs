@@ -29,6 +29,8 @@ const counts = await pg.evaluate(shops => {
   got.practice = albumCount('pizza');
   return got;
 }, shops);
+const stk = await pg.evaluate(() => ['album_first', 'album_10', 'album_25', 'album_shops'].map(id => !!save.stickers[id]));
+if (stk.join() !== 'true,false,false,true') fail(`album stickers wrong: ${stk}`);
 for (const s of shops) if (counts[s] !== 6) fail(`${s}: ${counts[s]} photos, expected 6 (one per mix, repeats and order ignored)`);
 if (counts.practice !== 6) fail('practice serves should not add photos');
 await pg.reload(); await pg.waitForFunction(() => Object.keys(ART).every(n => artOK(n)), null, { polling: 50 });
@@ -41,6 +43,12 @@ for (const s of shops) {
   await pg.mouse.click(200, 262); await pg.waitForTimeout(100);
   if (s === 'district2' || s === 'pizza' || s === 'bakery') await pg.screenshot({ path: `${out}/${s}.png` });
 }
+// The sticker book page with the album stickers, and a fuller album's stars.
+await pg.evaluate(() => { const i = STICKERS.findIndex(s => s.id === 'album_first'); stkPage = (i / 30) | 0; go('book'); });
+await pg.waitForTimeout(900); await pg.screenshot({ path: `${out}/book.png` });
+await pg.evaluate(() => { const G = SHOPS.pizza; for (let i = 0; i < 12; i++) albumSnap('pizza', { t: 'main', choice: G.choices[i % 3].id, tops: G.tops.filter((t, j) => (i + 7) >> j & 1).map(t => t.id) }); openAlbum('pizza'); });
+await pg.waitForTimeout(800); await pg.screenshot({ path: `${out}/stars.png` });
+if (!(await pg.evaluate(() => save.stickers.album_10))) fail('10 photos in one album should give the Photo chef sticker');
 // The new-photo card over a kitchen.
 await pg.evaluate(() => { startAny('district4', 2); go('play'); });
 await pg.waitForTimeout(1200);
