@@ -3,6 +3,18 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Food Street kitchens on equal footing (not released yet)
+
+Jared asked for the eight Food Street kitchens to match the first five shops (Dec 16, "Yes"). On the branch, not on main:
+- Stickers: one for opening each kitchen and one for finishing its 10 levels (15 new, `src/ze_equal.js`)
+- Chef ranks count every kitchen's stars. The online leaderboard still counts only the first five (the 300-star board)
+- Chef records has a Food Street kitchens page: dishes, stars, hard wins, Quick play and Challenge best
+- Free Kitchen shows all 13 shops (Kids mode keeps the first five)
+- Recipe book: a second row of tabs for the kitchens, and "Practice this recipe" works in all of them
+- Chef Challenge: each kitchen card on Food Street has the Challenge button (after level 5), in place of Quick play, which stays on the kitchen's levels page. A kitchen's best counts toward the leaderboard's challenge score
+- Team Cook and Kitchen Clash: the shop picker pages through the kitchens after the first five, and each kitchen has an arena twist. Online hosts still pick from the first five (see Next ideas)
+- Test: `node tools/test/equal.mjs index.html`
+
 ## v0.50 release
 
 Released Dec 16 (Jared: "Yes"). Fixes from the audit after v0.49: new and reset chefs no longer get their saves changed on the next launch, the fast-drink upgrade has two real levels (with coins back for the dead one), Food Street levels pages match the first five shops, and small layout and nickname fixes. No new What's new card (`WN_VER` stays v0.49). `CACHE` is `pocket-cafe-v0.50`.
@@ -335,7 +347,7 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Town levels page drops its Paint, Decor and Upgrades buttons (the bag opens the same screen, like the first five); Quick play no longer promises the hidden Town Master trophy
   - "So close!" is readable, the New sticker toast clears the results title, the empty album banner clears the photos, and a new chef's leaderboard nickname is saved when picked
 - [ ] **Next ideas**
-  - From the audit: the Food Street kitchens are still left out of the recipe book and practice, Free Kitchen, Team Cook, Kitchen Clash, Chef Challenge, chef ranks (stars only count the first five shops), Chef records and stickers (no "open" or "finish" sticker per kitchen)
+  - Online Clash hosts can't pick a Food Street kitchen yet. Guests on v0.51 and later already accept one, so a later release can let hosts pick kitchens without leaving friends on older versions stuck waiting
   - Sundae Bay and Donut Dock share almost the same pink machine; give one its own cooker
   - Back buttons differ: Decor collections and the recipe book use a text Back, the studio and wardrobe only Cancel
   - The hidden town hub code (`w_plaza.js`, `x_market.js`, `y_social.js`) and `tools/test/town.mjs` could be removed or brought back; PR #1 (old v0.34 layout pass) is still open
