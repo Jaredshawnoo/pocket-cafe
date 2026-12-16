@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.50 release
+
+Released Dec 16 (Jared: "Yes"). Fixes from the audit after v0.49: new and reset chefs no longer get their saves changed on the next launch, the fast-drink upgrade has two real levels (with coins back for the dead one), Food Street levels pages match the first five shops, and small layout and nickname fixes. No new What's new card (`WN_VER` stays v0.49). `CACHE` is `pocket-cafe-v0.50`.
+
 ## v0.49 release
 
 Released Dec 16 (Jared: "If it matches the other ones then yes publish it"). Harder settings pay a coin bonus, every shop buys its own upgrades, there are new upgrades (Warming lamp, and a Guests tab with Snack bowl, Order bell and Lucky cat), the Food Street kitchens use the same upgrade screen as the first five shops, and prices are up 30%. What's new: Difficulty bonus, Every shop upgrades, Lucky cat, Snack bowl, Order bell, Warming lamp. `CACHE` is `pocket-cafe-v0.49`. Details are in the Dec 16 entries below.
