@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Old Café Town code removed (not released yet)
+
+Jared (Dec 16): remove the hidden town hub code. `w_plaza.js`, `x_market.js` and `y_social.js` are gone, and so are `tools/test/town.mjs` and the parent area's "Town friends" codes (they only showed the hidden town). What the game still uses moved to `src/w_town.js`: the screen that hosts each kitchen's levels, recipes and Quick play, the kitchen menus and dish art, the online reactions, and the chef outfits, pets and shop music older saves bought in the hub. Save fields are untouched, so nothing a player owns is lost. Quick play is the only town shift mode left. About 600 fewer lines.
+
 ## Online Clash in the kitchens (not released yet)
 
 Jared: "The online clash could use more shops" (Dec 16). Online hosts can now pick any of the eight Food Street kitchens for Battle, Team Cook or Banquet, with arrows paging through them after the first five. The guest's game says it can play them (`kitchens:true` on its `teamReady` message); a guest on v0.51 or older never says so, and its host keeps the first five shops, so nobody is left waiting. No relay change. Test: `node tools/test/online-kitchens.mjs index.html`
@@ -358,7 +362,7 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
 - [ ] **Next ideas**
   - Sundae Bay and Donut Dock share almost the same pink machine; give one its own cooker
   - Back buttons differ: Decor collections and the recipe book use a text Back, the studio and wardrobe only Cancel
-  - The hidden town hub code (`w_plaza.js`, `x_market.js`, `y_social.js`) and `tools/test/town.mjs` could be removed or brought back; PR #1 (old v0.34 layout pass) is still open
+  - The relay still has the old town server code (`server/town.js`: friends, races, weekly cups). Nothing in the game calls it now; it can go at the next relay deploy
   - Players challenge each other (Jared, Dec 16, "eventually"). Online Clash already does invite-by-game-number battles and Team Cook through our relay, off until a parent switches it on. Ideas to grow it: same-device split-screen challenge (fully offline), a "beat my score" challenge code that two players type in at home (no server needed), and a per-shop clash so upgraded shops matter
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)

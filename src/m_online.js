@@ -225,7 +225,6 @@ function endOnline(w, why) {
   if (ONLINE.host && w !== -2) onlineSend({ t: 'msg', d: { k: 'end', served:h.seenServed, w: w === -1 ? 'tie' : w === 0 ? 'host' : 'guest', why } });
   if (P.coop && why==='team') {
     if(P.boss){P.coins+=180;save.village={...village(),boss:true};}
-    noteShift(P.served,P.coins,!P.lost);
     save.stats.team=(save.stats.team||0)+1; save.coins+=P.coins; if(persist()) goalNotice();
     award('team_cook');seasonSticker();sfx.fanfare();
     burst(500,120,50,{shape:'confetti',colors:CONFETTI,speed:460,g:520,size:15,life:2});

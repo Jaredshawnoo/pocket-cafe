@@ -1050,7 +1050,6 @@ function scheduleFinish(delay) {
 }
 function finishLevel() {
   if (P.practice) { P.result = {t:0,practice:true}; return; }
-  noteShift(P.served,P.coins,!P.lost,!!P.g?.district);
   recordShift();
   if (P.team) return finishTeam();
   if (P.chal) return finishChallenge();
@@ -1307,7 +1306,6 @@ function clearReset() {
   document.getElementById('resetMsg').textContent = '';
 }
 function openParent() {
-  clearPalPanel();
   document.getElementById('optOnline').checked = !!S().online;
   optKids.checked = isKids();
   optBoard.checked = !!boardProfile(); optTie.checked=!!boardChef().ties; boardOptions();
@@ -1442,10 +1440,6 @@ document.getElementById('doneBtn').addEventListener('click', () => {
   const saved = persist();
   setBoardOption();
   if (!saveProfiles() || !saved) saveNotice(false, 'Settings only apply for now. Check storage.');
-  if(screenName==='plaza' && !pr.kids) {
-    if(plaza.page==='friends')loadTownBoard('friends');
-    if(!onlineOK())closeRace();
-  }
   if (pr.kids !== was && screenName !== 'title') go('title');
   Snd.setVolumes(); bgCache.clear(); playTime = 0; nudged = false; parentEl.classList.add('hidden');
 });
