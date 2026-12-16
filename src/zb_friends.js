@@ -20,6 +20,12 @@ function friendShop(f) {
   const n = {}; for (const [shop] of f.photos) n[shop] = (n[shop] || 0) + 1;
   return Object.keys(n).sort((a, b) => n[b] - n[a])[0];
 }
+// A photo drawn once and kept, for views that show several small ones at a time.
+function polaroidStill(shop, photo) {
+  return sprite('polS|' + shop + '|' + albumKey(photo), 170, 210, (cx, cy) => { const t = T; T = 0; try { polaroid(shop, photo, cx, cy - 3, 1); } finally { T = t; } });
+}
+// They're let go when a friend's page closes, so browsing every friend doesn't pile them up.
+function dropStills() { for (const k of [...spriteCache.keys()]) if (k.startsWith('polS|')) spriteCache.delete(k); }
 const friendsMet = d => KINDS.filter(k => d[k.kind]).length;
 // A critter facing the chef, drawn once and kept.
 function friendPic(who, size, mood = 'happy') {
@@ -77,7 +83,7 @@ function friendsCover(x, y) {
 }
 
 screens.friends = {
-  enter() { Snd.setMood('menu'); friendsMemo = friendsData(); friendBig = friendReturn; friendReturn = -1; },
+  enter() { Snd.setMood('menu'); dropStills(); friendsMemo = friendsData(); friendBig = friendReturn; friendReturn = -1; },
   update() {},
   draw() {
     drawMapBg(false);
@@ -120,7 +126,7 @@ screens.friends = {
     const ph = f.photos.slice(-6);
     ph.forEach(([shop, photo], j) => {
       const { x, y } = friendPhotoSpot(j, ph.length);
-      ctx.save(); ctx.translate(x, y); ctx.rotate((j % 2 ? 1 : -1) * 0.04); polaroid(shop, photo, 0, 0, 0.66); ctx.restore();
+      ctx.save(); ctx.translate(x, y); ctx.rotate((j % 2 ? 1 : -1) * 0.04); blit(polaroidStill(shop, photo), 0, 3, 170 * 0.66, 210 * 0.66); ctx.restore();
     });
     if (f.photos.length > 6) fittedLabel('and ' + (f.photos.length - 6) + ' more!', 644, 516, 300, 18, '#8a6a5a');
   },
@@ -143,7 +149,7 @@ screens.friends = {
         albumPage = Math.floor(n / ALBUM_PAGE); albumBig = n;
         return true;
       }
-      friendBig = -1; sfx.pop(0.9); return true;
+      friendBig = -1; dropStills(); sfx.pop(0.9); return true;
     }
     for (let i = 0; i < KINDS.length; i++) {
       const p = friendSpot(i);
@@ -162,7 +168,7 @@ screens.friends = {
   hudButtons = function () {
     if (screenName === 'friends') {
       const B = hudB(), m = 14;
-      return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => { if (friendBig >= 0) { friendBig = -1; sfx.pop(0.9); } else go('albums'); } }];
+      return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => { if (friendBig >= 0) { friendBig = -1; dropStills(); sfx.pop(0.9); } else go('albums'); } }];
     }
     return hud();
   };
