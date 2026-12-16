@@ -618,9 +618,10 @@ function drawWinFx() {
 // A birthday friend: each day one critter friend has a birthday. It wears a party hat on its card,
 // and cooking for it plays Happy Birthday with confetti. (No streaks: tomorrow is simply someone else's turn.)
 let bdayMemo = null;
+const dayNum = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 function birthdayKind() {
   if (bdayMemo && T - bdayMemo.t < 1) return bdayMemo.kind;
-  const d = new Date(), day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+  const day = dayNum();
   const data = friendsMemo && screenName === 'friends' ? friendsMemo : friendsData(), met = KINDS.map(q => q.kind).filter(k => data[k]);
   const kind = met.length ? met[(day * 7) % met.length] : null;
   bdayMemo = { t: T, kind }; return kind;
@@ -689,7 +690,7 @@ function happyBirthdayTune() {
       for (let k = 0; k < 5; k++) later(k * len / 5, () => burst(rnd(250, 750), 120, 12, { shape: k % 2 ? 'confetti' : 'star', colors: CONFETTI, speed: 300, g: 380, size: 10, life: 1.3 }));
       popup(500, 236, 'Happy birthday, ' + friendName(c.kind) + '!', '#ff6f93', 34);
       for (const q of P.slots) if (q && q.state !== 'leave') { q.mood = 'giggle'; q.moodT = len; }
-      award('birthday');
+      award('birthday'); save.bdayDone = dayNum(); persist(); // celebrated: no more surprise birthday visits today
     });
   };
 }
@@ -882,7 +883,7 @@ STICKERS.push({ id: 'song_twinkle', name: 'Little star', how: 'Play Twinkle Twin
     if (!P || !P.free || P.online || P.friendDay || P.surprise || albumGoal || P.fedTotal < 3) return;
     P.surprise = 'checked';
     const d = friendsData(), kinds = Object.keys(d); if (!kinds.length) return;
-    const bday = birthdayKind(), pickKind = bday && d[bday] ? bday : Math.random() < 0.45 ? pick(kinds) : null;
+    const bday = birthdayKind(), pickKind = bday && d[bday] && save.bdayDone !== dayNum() ? bday : Math.random() < 0.45 ? pick(kinds) : null;
     if (!pickKind) return;
     const who = d[pickKind].who; P.friendDay = who; P.surprise = 'coming';
     if (pickKind === bday) P.birthday = true;
