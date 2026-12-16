@@ -62,6 +62,9 @@ function friendsCover(x, y) {
   else txt('?', 10, -4, 50, shade(col, -0.3), 'center', 700);
   heartIcon(-34, 34, 9, true); heartIcon(54, 30, 7, true);
   circ(60, -54, 19, '#ffd23d', 3, '#a8740a'); fittedLabel(met + '/' + KINDS.length, 60, -53, 30, 15, '#7a4a00');
+  if ((save.postcards || []).some(pc => pc.u)) { // new mail waits inside
+    ctx.save(); ctx.translate(-50, -52); ctx.rotate(-0.12); rr(-22, -15, 44, 30, 5); fs('#ffffff', 3, '#e05a80');
+    ctx.beginPath(); ctx.moveTo(-21, -13); ctx.lineTo(0, 3); ctx.lineTo(21, -13); ctx.lineWidth = 2.5; ctx.strokeStyle = '#e05a80'; ctx.stroke(); ctx.restore(); }
   if (bday && d[bday]) { ctx.save(); ctx.translate(-12, 38); ctx.rotate(-0.08); rr(-44, -13, 88, 26, 13); fs('#ff6f93', 3, '#9a2a5a'); fittedLabel('Birthday!', 0, 0, 76, 15, '#ffffff'); ctx.restore(); }
   ctx.restore();
   fittedLabel('Critter friends', x, y + 72, 172, 19, met ? INK : '#a58a7e');
@@ -69,7 +72,7 @@ function friendsCover(x, y) {
 {
   // Make room for the friends book and draw it after the covers.
   const drawShelf = screens.albums.draw, downShelf = screens.albums.down, enterShelf = screens.albums.enter;
-  screens.albums.enter = function () { friendsMemo = null; later(0.4, () => { if (screenName === 'albums') Voice.say('Dish albums! Tap a book.'); }); return enterShelf.apply(this, arguments); };
+  screens.albums.enter = function () { friendsMemo = null; later(0.4, () => { if (screenName === 'albums') Voice.say((save.postcards || []).some(pc => pc.u) ? 'Dish albums! There is mail in the Critter friends book!' : 'Dish albums! Tap a book.'); }); return enterShelf.apply(this, arguments); };
   screens.albums.draw = function () {
     drawShelf.apply(this, arguments);
     const p = shelfSpot(ALBUM_SHOPS().length); friendsCover(p.x, p.y);

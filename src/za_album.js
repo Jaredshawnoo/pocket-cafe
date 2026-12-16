@@ -764,7 +764,7 @@ function albumIcon(x, y, s) {
     if (screenName === 'title' && list.length && anyAlbum()) {
       const g = list.find(b => b.id === 'gear'), left = Math.min(...list.filter(b => b.id !== 'chefs').map(b => b.x));
       if (g) list.push({ id: 'albums', x: left - g.w - 10, y: g.y, w: g.w, h: g.h, tap: () => { sfx.pop(1.1); go('albums'); },
-        draw: () => { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); albumIcon(0, 2, 1.3); if (ALBUM_SHOPS().some(albumHasNew)) circ(32, -32, 11, '#ff5a7a', 3, '#ffffff'); } });
+        draw: () => { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); albumIcon(0, 2, 1.3); if (ALBUM_SHOPS().some(albumHasNew) || (save.postcards || []).some(pc => pc.u)) circ(32, -32, 11, '#ff5a7a', 3, '#ffffff'); /* new photos, or a postcard from a friend */ } });
     }
     return list;
   };
