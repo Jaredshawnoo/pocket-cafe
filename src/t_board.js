@@ -18,9 +18,10 @@ function boardProfile() {
   const pr=boardChef();
   if (isKids() || !pr.boardKey || pr.removing) return;
   let stars=0,challenge=0;
+  // Stars stay with the first five shops (the 300-star board); a challenge best can come from any kitchen.
+  for (const shop in save.chal||{}) if (SHOPS[shop] && boardNumber(save.chal[shop],99999)) challenge=Math.max(challenge,save.chal[shop]);
   for (const shop of SHOP_LIST) {
-    const levels=levelsOf(shop), best=save.chal?.[shop];
-    if (boardNumber(best,99999)) challenge=Math.max(challenge,best);
+    const levels=levelsOf(shop);
     for (let i=0;i<LEVEL_N;i++) if (boardNumber(levels[i],3)) stars+=levels[i];
   }
   return {key:pr.boardKey,alias:boardNumber(pr.alias,143)?pr.alias:0,stars,challenge};

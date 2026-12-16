@@ -13,7 +13,7 @@ try {
   await page.waitForFunction("typeof townStickers==='function'", null, { polling: 50 });
   const r = await page.evaluate(() => {
     const out = {};
-    const step = (n = 30) => { for (let i = 0; i < n; i++) { T += .05; updateTrans(.05); screen().update?.(.05); } };
+    const step = (n = 30) => { for (let i = 0; i < n; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); } };
     wnShow = false; save.mode = 'relaxed'; save.coins = 1000;
     // stickers: one to open each bought kitchen, one to finish each kitchen's 10 levels
     out.count = STICKERS.filter(s => /^(open|champ)_district/.test(s.id)).length;
@@ -37,6 +37,18 @@ try {
       return P.served;
     });
     go('recipes'); step(); screen().draw();
+    // Chef Challenge opens under each kitchen's card after level 5, as in the first five shops
+    save.mode = 'normal'; for (let k = 0; k < 5; k++) levelsOf('district2')[k] = 2;
+    go('town'); for (let i = 0; i < 30; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); }
+    const ids = streetIds();
+    const at = townPos(ids.indexOf('district2')); street.x = street.to = at.x - 500;
+    const q2 = townPos(ids.indexOf('district2')); streetTap({ x: q2.x, y: q2.y + 216 });
+    for (let i = 0; i < 30; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); }
+    out.chal = [screenName, P.chal?.shop, P.lvl];
+    P.intro = false; P.served = 9; P.lost = 3; step(80); out.best = save.chal?.district2;
+    const b = resultButtons().find(b => b.id === 'map'); screen().down({ s: { x: b.x, y: b.y } });
+    for (let i = 0; i < 30; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); }
+    out.back = screenName;
     return out;
   });
   assert.equal(r.count, 15);
@@ -47,6 +59,9 @@ try {
   assert.equal(r.free, 13);
   assert.equal(r.tabs, 13);
   assert.deepEqual(r.practice, [1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(r.chal, ['play', 'district2', 9]);
+  assert.equal(r.best, 9);
+  assert.equal(r.back, 'town');
   assert.deepEqual(errors, []);
-  console.log('Food Street on equal footing: open and champion stickers, ranks count kitchen stars, kitchen records page, Free Kitchen in all 13 shops, recipe book and practice for every kitchen');
+  console.log('Food Street on equal footing: open and champion stickers, ranks count kitchen stars, kitchen records page, Free Kitchen in all 13 shops, recipe book and practice for every kitchen, Chef Challenge in the kitchens');
 } finally { await browser.close(); }
