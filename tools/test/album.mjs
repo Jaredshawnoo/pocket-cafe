@@ -143,6 +143,16 @@ for (const shop of ['pizza', 'district4', 'bakery']) {
   }
   if (!solved) fail(`${shop}: following the hints should cook the mystery dish`);
 }
+// Making every cupcake completes the bakery album: a sticker, a gold ribbon and a cheer.
+{
+  const done = await pg.evaluate(() => {
+    startAny('bakery', 3); screenName = 'play'; P.intro = false;
+    for (const frost of ['straw', 'choc', 'vanilla']) for (const spr of [false, true]) for (const cherry of [false, true]) stickerServed({ t: 'cup', frost, tiers: 3, spr, cherry });
+    return [albumComplete('bakery'), !!save.stickers.album_full, albumMysteries('bakery').length];
+  });
+  if (!done[0] || !done[1] || done[2]) fail(`a full bakery album should be complete: ${JSON.stringify(done)}`);
+  await pg.evaluate(() => go('albums')); await pg.waitForTimeout(1000); await pg.screenshot({ path: `${out}/shelf-complete.png` });
+}
 if (errs.length) fail(errs.join('\n'));
 console.log(process.exitCode ? 'Album test failed' : `Album passed: ${shops.length} shops, 6 photos each, kept after reload, practice skipped. Screens in ${out}/`);
 await b.close();
