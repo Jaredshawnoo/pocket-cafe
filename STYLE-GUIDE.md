@@ -228,6 +228,7 @@ Playwright scripts in the repo (`tools/test/`, run with `NODE_PATH=/opt/node22/l
 - `zones.mjs <html> <out> <w> <h>`: draws every tap area over the kitchen.
 - `order-size.mjs <html>`: every order in every shop, level and difficulty has at most 3 things and fits its bubble at 80% or more.
 - `beat.mjs <html> [shots]`: Beat-a-score codes round trip for every shop, level and setting, catch most typos, and a code run changes no stars, progress or coins.
+- `memory.mjs <html>`: after all 13 shops and the menus, the drawing caches stay within budget (older iPads limit canvas memory) and no screen redraws its cache every frame.
 - `clash-kit.mjs <html>`: Kitchen Clash kitchens. Upgraded brings each player's own boosts (at most one level each), Equal gives both every boost, ranked online is always Equal, Team Cook keeps the whole shop, and nothing leaks into the next normal level.
 
 Scripts live outside the repo, in the dev box's `test3/`:

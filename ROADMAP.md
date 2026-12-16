@@ -3,6 +3,12 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Speed and memory check for older devices (not released yet)
+
+- Measured with the CPU slowed 4× and 6× (a stand-in for older iPads and phones). The game opens in about 3 seconds there, under 1 second normally. Its own code takes under 1 ms a frame; the rest is painting pixels, which real devices do on the graphics chip. The test browser paints in software, so its frame rates are lower than a real device's. The download (5.5 MB, art already in WebP) is cached after the first visit.
+- Found and fixed: the drawing caches had no limit. After visiting all 13 shops and the menus they held about 125 MB of canvases and kept growing, which risks Safari's canvas memory limit on older iPads (drawings go blank when it's hit). Small drawings now keep the most recently used ones within 48 MB (`SPRITE_PX`), and at most four full-screen backgrounds are kept (`BG_KEEP`), in `c_art.js`. No screen has to redraw its cache in steady play.
+- Test: `tools/test/memory.mjs`.
+
 ## Both players see the clash kitchens (not released yet)
 
 - The online guest's lobby shows the host's choice (Upgraded or Equal kitchens). It comes with the shop preview the host already sends, and changes when the host switches it.

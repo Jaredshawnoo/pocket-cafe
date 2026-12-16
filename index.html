@@ -552,12 +552,21 @@ const FONT = 'Fredoka, ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", sy
 const spriteCache = new Map(), bgCache = new Map();
 function withCtx(g, fn) { const prev = ctx; ctx = g; try { fn(); } finally { ctx = prev; } }
 // A cached drawing w x h stage units; draw(cx, cy) paints it centred.
+// Older iPads give a page only so much canvas memory, so the caches keep the most recently used drawings
+// within a budget (about 48 MB of small drawings and four full-screen backgrounds) and redraw the rest when needed.
+const SPRITE_PX = 12e6, BG_KEEP = 4;
+function keepRecent(cache, key, c) { cache.delete(key); cache.set(key, c); }
+function trimSprites() {
+  let px = 0; for (const c of spriteCache.values()) px += c.width * c.height;
+  for (const [k, c] of spriteCache) { if (px <= SPRITE_PX) break; px -= c.width * c.height; spriteCache.delete(k); }
+}
 function sprite(key, w, h, draw) {
   let c = spriteCache.get(key);
-  if (!c) {
+  if (c) keepRecent(spriteCache, key, c);
+  else {
     const density = /^(shopMini|storeMini|cupA|station)/.test(key) ? Math.max(1.5, RS) : RS;
     c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * density)); c.height = Math.max(1, Math.ceil(h * density));
-    const g = c.getContext('2d'); g.scale(density, density); withCtx(g, () => draw(w / 2, h / 2)); spriteCache.set(key, c);
+    const g = c.getContext('2d'); g.scale(density, density); withCtx(g, () => draw(w / 2, h / 2)); spriteCache.set(key, c); trimSprites();
   }
   return c;
 }
@@ -967,7 +976,9 @@ function bgLayer(key, draw) {
   if (previewRoom) return draw();
   const cache = BGC || bgCache, cw = ctx.canvas.width, ch = ctx.canvas.height;
   let c = cache.get(key);
-  if (!c || c.width !== cw || c.height !== ch) { c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); withCtx(g, draw); if (key.includes('|ph')) for (const k of [...cache.keys()]) if (k.includes('|ph')) cache.delete(k); cache.set(key, c); }
+  if (!c || c.width !== cw || c.height !== ch) { c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); withCtx(g, draw); if (key.includes('|ph')) for (const k of [...cache.keys()]) if (k.includes('|ph')) cache.delete(k); cache.set(key, c);
+    for (const k of cache.keys()) { if (cache.size <= BG_KEEP) break; cache.delete(k); } }
+  else keepRecent(cache, key, c);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
 }
 function fillView(c) { ctx.fillStyle = c; ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, VY1 - VY0 + 4); }
