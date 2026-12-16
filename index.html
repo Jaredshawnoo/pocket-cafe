@@ -11925,11 +11925,13 @@ function friendsCover(x, y) {
   shadowOn(8, 4, 0.2); rr(-74, -64, 148, 118, 14); fs(vgrad(-64, 54, shade(col, 0.42), shade(col, 0.12)), 3.5, shade(col, -0.45)); shadowOff();
   rr(-74, -64, 20, 118, 10); fs(shade(col, -0.08), 0); line(-54, -60, -54, 50, 2.5, shade(col, -0.35));
   circ(10, -6, 42, '#fff8ee', 3, shade(col, -0.35));
-  const first = KINDS.map(q => d[q.kind]).filter(Boolean).sort((a, b) => b.n - a.n)[0];
+  const bday = met && typeof birthdayKind === 'function' ? birthdayKind() : null; // today's birthday friend is on the cover
+  const first = (bday && d[bday]) || KINDS.map(q => d[q.kind]).filter(Boolean).sort((a, b) => b.n - a.n)[0];
   if (first) blit(friendPic(first.who, 120), 10, -4, 74, 81);
   else txt('?', 10, -4, 50, shade(col, -0.3), 'center', 700);
   heartIcon(-34, 34, 9, true); heartIcon(54, 30, 7, true);
   circ(60, -54, 19, '#ffd23d', 3, '#a8740a'); fittedLabel(met + '/' + KINDS.length, 60, -53, 30, 15, '#7a4a00');
+  if (bday && d[bday]) { ctx.save(); ctx.translate(-12, 38); ctx.rotate(-0.08); rr(-44, -13, 88, 26, 13); fs('#ff6f93', 3, '#9a2a5a'); fittedLabel('Birthday!', 0, 0, 76, 15, '#ffffff'); ctx.restore(); }
   ctx.restore();
   fittedLabel('Critter friends', x, y + 72, 172, 19, met ? INK : '#a58a7e');
 }
