@@ -7,6 +7,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 
 - Coin balance after the order size rule. v0.57's smaller orders cut what a level can pay, across all 13 shops: Easy -4%, Normal and Relaxed -16%, Hard -27%. Star goals follow the orders, so stars stayed fair, but saving up got slower. Orders are now worth more per setting (`DIFFS[*].coin`: Easy 1.05, Normal 1.2, Hard 1.35; `RELAXED_COIN` 1.2, through `coinK()`), so each level pays within 2% of v0.56 again. Upgrade check: playing a shop's 20 levels at 3 stars pays for 40–65% of that shop's upgrades and makeovers. This is about the same as v0.56; the bakery moved from 36% to 41%. Prices are unchanged.
 - `tools/test/order-size.mjs` now covers all 13 shops (14,160 orders), not just the first five.
+- Phone check of all 13 shops (568 × 320 at 3× pixel density, busy counters and full orders). Fine: the pizza and pasta sauces, pancake stacks, skewers, the bakery and all shelf items. Fixed: three orders whose main choice was hidden or too small on a phone now start with a label, like Taco Town's filling. Burger Bar shows the patty (one patty, as in the burger, filling the label: beef, crispy chicken or veggie). Sushi Cove shows the roll filling (salmon, avocado or shrimp) and the noodle bar shows its choice (broccoli, tofu or chicken), each on a tinted circle. Test: `tools/test/district.mjs`.
 
 ## v0.57 release
 

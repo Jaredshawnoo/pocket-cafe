@@ -1936,14 +1936,16 @@ function orderParts(it, g = P?.g) {
     const parts = [];
     // Taco fillings are hard to tell apart in the small taco picture, so the filling gets a label too (first).
     const fill = !g.district && CHOICE_PIC[it.choice];
-    if (fill) parts.push(r => partPic(fill, r) || drawFillPile(it.choice, 0, 0, r / 40, false));
-    // A blended smoothie hides its milk, yogurt or orange juice, and a dumpling wrapper hides its
-    // filling, so these get a label too (first).
-    const base = g.district && (g.index === 3 || g.index === 6) && g.choices.find(c => c.id === it.choice);
+    // A side-on patty is flat, so it fills the label's width.
+    if (fill) parts.push(r => partPic(fill, r, g.id === 'burger' ? 1.08 : 0.8) || (g.id === 'taco' ? drawFillPile(it.choice, 0, 0, r / 40, false) : circ(0, 0, r * 0.55, g.choices.find(c => c.id === it.choice)?.c || '#9a5a3a', 1.5, INK)));
+    // A blended smoothie hides its milk, yogurt or orange juice, a dumpling wrapper hides its filling,
+    // and a sushi roll's filling and the noodle bar's choice are too small to see on a phone, so these
+    // get a label too (first).
+    const base = g.district && [0, 3, 4, 6].includes(g.index) && g.choices.find(c => c.id === it.choice);
     if (base) parts.push(r => {
       // Each one has its own tint behind it, and the bottles are drawn tall enough to read.
-      circ(0, 0, r, { 18: '#dcefff', 110: '#fbe6f0', 111: '#ffe0b0', 37: '#e6f6d2', 38: '#ffe2d6', 41: '#f3e8da' }[base.art] || '#fff8f0', 0);
-      districtPiece(base.art, 0, base.art === 110 ? 2 : 0, r * (base.art === 110 ? 0.034 : g.index === 6 ? 0.031 : 0.038));
+      circ(0, 0, r, { 18: '#dcefff', 110: '#fbe6f0', 111: '#ffe0b0', 37: '#e6f6d2', 38: '#ffe2d6', 41: '#f3e8da', 2: '#ffd9cc', 3: '#e3f4cc', 4: '#fff0d6', 27: '#e3f4cc', 28: '#f6f1e6', 43: '#fbe4c8' }[base.art] || '#fff8f0', 0);
+      districtPiece(base.art, 0, base.art === 110 ? 2 : 0, r * (base.art === 110 ? 0.034 : g.index === 3 ? 0.038 : 0.031));
     });
     g.tops.forEach(t => {
       if (!it.tops?.includes(t.id)) return;
@@ -1968,12 +1970,13 @@ function orderParts(it, g = P?.g) {
   return [];
 }
 // The burger's dish pictures for these are side-on layers, so their labels use single slices drawn for them.
-const CHOICE_PIC = { beef: 'rawf_beef', chicken: 'rawf_chicken', beans: 'rawf_beans' }; // raw, as on the counter
+// Burger patties hide under the lettuce and tomato on a phone, so they get one too.
+const CHOICE_PIC = { beef: 'rawf_beef', chicken: 'rawf_chicken', beans: 'rawf_beans', patty: 'pat_patty', chickp: 'pat_chickp', veggie: 'pat_veggie' }; // taco: raw, as on the counter; burger: one patty, as in the burger
 const LABEL_PIC = { btomato: 'pc_btomato', pickle: 'pc_pickle', onion: 'pc_onion' };
 // one sticker picture, centred and fitted inside a label of radius r (false if it isn't loaded)
-function partPic(n, r) {
+function partPic(n, r, fit = 0.8) {
   if (!artOK(n)) return false;
-  const a = ART[n], k = (2 * r * 0.8) / Math.max(a.w, a.h);
+  const a = ART[n], k = (2 * r * fit) / Math.max(a.w, a.h);
   ctx.drawImage(a.im, -a.w * k / 2, -a.h * k / 2, a.w * k, a.h * k); return true;
 }
 // how big each drawn piece sits in its label (as a share of the label's radius)

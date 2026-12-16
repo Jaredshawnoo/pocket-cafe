@@ -106,9 +106,9 @@ try {
         const dish={choice:choice.id,tops:g.tops.map(a=>a.id)};
         g.draw(dish,300,430,.7);
         districtTicket(g,dish,{x:300,y:130});
-        // A smoothie's base and a dumpling's filling can't be seen, so they get a label.
+        // Choices that are hidden or too small on a phone get a label: sushi, smoothie, noodles, dumplings.
         const parts=orderParts({t:'main',...dish,tops:[g.tops[0].id]});
-        check(parts.length===(i===3||i===6?2:1),g.name+' order labels');
+        check(parts.length===([0,3,4,6].includes(i)?2:1),g.name+' order labels');
         parts.forEach(q=>q(16));
       }
     }
