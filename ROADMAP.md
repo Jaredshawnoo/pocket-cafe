@@ -239,7 +239,7 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Preview an item or a full set, enlarge the kitchen, confirm spending, or pin a savings goal. Level replays, Chef Challenge and Team Cook report progress toward the goal.
   - Existing shop colours and upgrades still work. Online guests see the equipped pieces. Deploy the relay update before the client so tie battles also show collections.
   - Run `node tools/test/boutique.mjs index.html` and `node tools/test/visits.mjs index.html` after building.
-- [x] **Overnight, Dec 15–16: town food art and the Dish album** (branch `claude/stoic-johnson-ab6mit`, separate from PR #4 and PR #5; no version bump, so it can sit on top of v0.47)
+- [x] **v0.47 (released Dec 16): town food art and the Dish album** (built overnight Dec 15–16 on `claude/stoic-johnson-ab6mit`, on top of v0.46. PR #5's Food Street rewrite is not in it and needs to become v0.48)
   - Town food art: toppings are drawn into each finished dish and cut into layers, so combined dishes look made, not pasted. Wok piles in neat sections with tofu cubes, smoothie fruit under the dome, waffle syrup pool, cooked dumplings tinted by their filling with garnishes on the crowns. Commands are in `tools/art/illustrated-town.md`
   - Dish album: every new mix a chef serves becomes a polaroid with a fun name ("Super Cheesy Tomato Pizza"). One album per shop, a shelf from the title screen, stars at 5/10/25/50 photos, five stickers
   - The newest (or favourite) photo hangs in the kitchen wall frame; a new photo flashes, clicks and flies there
@@ -283,13 +283,14 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Review fixes: delayed celebrations stay in their own game, the present and heart pill hide under the pause card, the wish card yields to Another mystery?, a surprise visit never repeats a celebrated birthday, temporary hats and try-on outfits are not saved as a friend's look, and choir notes are saved
   - Old saves from main load cleanly (coins kept, every new screen opens without errors)
   - Test with `node tools/test/album.mjs $PWD/index.html <outdir>` after building
-- [x] **Dec 16: fruit-free Sundae Bay, Donut Dock and Smoothie Bar** (Jared's call, same branch, no version bump)
+- [x] **v0.47 also: fruit-free Sundae Bay, Donut Dock and Smoothie Bar** (Jared's call, Dec 16)
   - Sundae Bay: five ice cream flavours (vanilla, strawberry, mint, chocolate, bubblegum) and three toppings (rainbow sprinkles, chocolate sprinkles, chocolate drizzle). Quick play's cherry is now sprinkles
   - Donut Dock: three doughs (classic, chocolate, strawberry) and five toppings (icing sugar, cinnamon sugar, chocolate, strawberry and vanilla glaze). The first glaze coats the donut and any others are drizzled across it; sugars dust the top
   - Smoothie Bar: pick milk, yogurt or orange juice, add any of five fruits, blend. No toppings; the glass takes the colour of the drink and fruit together
   - New ingredients are the bold sticker art recoloured in the game (`src/town_menu.js`, numbers from 100). Glazes are lifted from the painted glazed donuts so they fit any dough
   - Menus can have five choices and three toppings: the kitchen keeps the same eight bins after the base (five along the top, three below), so the bakery grid is unchanged
   - Old saves: album photos, critter friends, favourites, New! ribbons, wishes and postcards move to the nearest new dish (fruit and cherries dropped, a smoothie's fruit blended into milk, an iced donut keeps its icing as a glaze)
+  - What's new card for v0.47: Dish album, Critter friends, Critter choir, ice cream flavours, donut glazes, Smoothie Bar. `CACHE` is `pocket-cafe-v0.47`
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)
