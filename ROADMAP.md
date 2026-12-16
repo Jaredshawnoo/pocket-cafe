@@ -265,6 +265,7 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - The build now stops if two files declare the same top-level function (a slideshow helper briefly replaced the game's own play icon, which broke the Next button on the end-of-day card; fixed)
   - Four more stickers fill the last sticker page: New friends (meet 5 critters), Tickle time, Movie night (watch a slideshow to the end) and Detective chef (solve 5 mysteries)
   - The Free Kitchen window follows the real clock: morning, afternoon, sunset, and stars with a moon in the evening (levels keep their own morning-to-night order)
+  - Bedtime: in the evening Free Kitchen (7pm to 6am), some critters come in starry nightcaps and doze with their eyes closed while little z's float up; feeding one wakes it
   - Cold dishes (sushi, sundaes, smoothies) twinkle with frost when they come off the station instead of steaming
   - Sundae and smoothie sprinkles scatter over the whole scoop instead of sitting in one clump
   - Save size: a chef with every album complete (1,164 photos) would have a 168 KB backup code. Big saves now get a packed PC2 code instead (LZW, 40 KB for that chef); small saves keep the old PC1 code, and restore reads both and ignores line breaks

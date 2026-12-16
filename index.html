@@ -12235,6 +12235,49 @@ STICKERS.push({ id: 'critter_choir', name: 'Critter choir', how: 'Make your crit
   ctx.beginPath(); ctx.ellipse(r * 0.42, -r * 0.16, r * 0.1, r * 0.075, -0.4, 0, TAU); fs('#8a5ae0', 2, INK);
   ctx.beginPath(); ctx.moveTo(r * 0.5, -r * 0.19); ctx.lineTo(r * 0.5, -r * 0.5); ctx.quadraticCurveTo(r * 0.6, -r * 0.42, r * 0.62, -r * 0.32); ctx.lineWidth = Math.max(2, r * 0.05); ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.stroke(); } });
 
+// Bedtime: in the evening Free Kitchen (the window shows stars), some critters come in nightcaps
+// and doze while they wait, with little z's floating up. Feeding one wakes it with a smile.
+const nightKitchen = () => { const hr = new Date().getHours(); return (hr >= 19 || hr < 6) && P && P.free && !P.online && screenName === 'play'; };
+{
+  const acc0 = seasonAcc;
+  seasonAcc = function (acc, r) {
+    if (acc !== 'nightcap') return acc0.apply(this, arguments);
+    ctx.save(); ctx.translate(0, -r * 0.7);
+    ctx.beginPath(); ctx.moveTo(-r * 0.6, 0); ctx.quadraticCurveTo(-r * 0.4, -r * 0.7, r * 0.2, -r * 0.78); ctx.quadraticCurveTo(r * 0.72, -r * 0.8, r * 0.86, -r * 0.3);
+    ctx.quadraticCurveTo(r * 0.5, -r * 0.42, r * 0.58, 0); ctx.closePath(); fs(glow(0, -r * 0.4, r * 0.7, '#7a9ae8'), 3.5, '#2a3a8a');
+    for (const [x, y] of [[-r * 0.22, -r * 0.3], [r * 0.18, -r * 0.5], [r * 0.3, -r * 0.18]]) { starPath(x, y, r * 0.07, 5, 0.5); fs('#ffe066', 0); }
+    rr(-r * 0.64, -r * 0.08, r * 1.28, r * 0.2, r * 0.1); fs('#ffffff', 3, '#b8c4d0');
+    circ(r * 0.88, -r * 0.24, r * 0.13, '#ffffff', 3, '#b8c4d0');
+    ctx.restore();
+  };
+  const spawn = spawnFreeCritter;
+  spawnFreeCritter = function (slot) {
+    spawn.apply(this, arguments);
+    const c = P.slots[slot];
+    if (c && !c.friend && !c.vip && nightKitchen() && Math.random() < 0.45) { c.acc = 'nightcap'; c.sleepy = true; }
+  };
+  const upd = screens.play.update;
+  screens.play.update = function () {
+    const r = upd.apply(this, arguments);
+    if (P && P.free) for (const c of P.slots) if (c && c.sleepy && c.state === 'wait' && !c.fed && c.mood === 'idle') c.blink = 1; // eyes closed, dozing
+    return r;
+  };
+  const draw = screens.play.draw;
+  screens.play.draw = function () {
+    draw.apply(this, arguments);
+    if (!P || !P.free || P.result || P.paused) return;
+    for (const c of P.slots) {
+      if (!c || !c.sleepy || c.state !== 'wait' || c.fed) continue;
+      for (let i = 0; i < 3; i++) {
+        const a = ((T * 0.45 + i / 3 + (c.arr % 5) * 0.13) % 1);
+        ctx.save(); ctx.globalAlpha = a < 0.15 ? a / 0.15 : a > 0.75 ? (1 - a) / 0.25 : 1;
+        txt('z', c.x + 48 + a * 34 + Math.sin(a * 7) * 5, c.y - 70 - a * 64, 18 + a * 14, '#ffffff', 'center', 700, true, '#5a6ab8');
+        ctx.restore();
+      }
+    }
+  };
+}
+
 // Album slideshow: the play button shows every photo big, one after another, oldest first,
 // with its name (read aloud in Kids mode) and a giggle from the critter who tasted it.
 // Nothing to do but watch; a tap anywhere stops it.
