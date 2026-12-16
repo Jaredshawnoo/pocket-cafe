@@ -1102,7 +1102,7 @@ function drawResult() {
   ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
   if(P.report?.best) cafeButton(500,579,266,'Shift report','#9c6db8',58);
   drawCard(600, 466);
-  if (r.chal || r.team) { if (r.team) drawTeamResult(); else drawChalResult(); resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, 112, 92, b.c); if (b.id === 'map') mapIcon(0, -4, 44); else retryIcon(0, -4, 44); ctx.restore(); }); ctx.restore(); return; }
+  if (r.chal || r.team) { if (r.team) drawTeamResult(); else drawChalResult(); resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, 112, 92, b.c); cardIcon(b.id, 0, 0, b.c, b.id === 'map' ? (r.team ? 'Done' : 'Map') : 'Again'); ctx.restore(); }); ctx.restore(); return; }
   txt(r.stars > 0 ? (r.stars === 3 ? 'Perfect day!' : 'Day complete!') : 'So close!', 500, 134, 42, r.stars > 0 ? '#ff5a7a' : '#ff9a3a', 'center', 700, true, '#8a3a2e');
   for (let i = 0; i < 3; i++) {
     const on = i < r.stars && r.t > 0.45 + i * 0.35, sk = on ? easeOutBack(Math.min(1, (r.t - 0.45 - i * 0.35) * 4)) : 1;
@@ -1119,8 +1119,13 @@ function drawResult() {
   if (P.lost) { miniFace(hx + 74, 362, 11, 0); txt(String(P.lost), hx + 102, 363, 22, INK); }
   if (best) txt('New best!', hx + (P.lost ? 74 : 0) + 112, 363, 22, '#237049');
   if (r.unlock && r.t > 1.2) { const uk = easeOutBack(Math.min(1, (r.t - 1.2) * 3)); ctx.save(); ctx.translate(500, 402); ctx.scale(uk, uk); ctx.font = `700 20px ${FONT}`; const w = ctx.measureText(r.unlock).width + 56; shadowOn(8, 3, 0.25); rr(-w / 2, -20, w, 40, 20); fs(glow(0, -6, w / 2, '#c3a2f2'), 3, '#4a2a8a'); shadowOff(); starPath(-w / 2 + 22, 0, 9, 5, 0.5); fs('#fff1a8', 0); txt(r.unlock, 12, 1, 20, '#ffffff', 'center', 700, true, '#4a2a8a'); ctx.restore(); }
-  resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, 112, 92, b.c); if (b.id === 'next') playIcon(4, -4, 40); else if (b.id === 'retry') retryIcon(0, -4, 44); else if (b.id === 'shop') shopIcon(0, -4, b.c, 0.9); else mapIcon(0, -4, 44); ctx.restore(); });
+  resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, 112, 92, b.c); cardIcon(b.id, 0, 0, b.c, { map: 'Map', retry: 'Again', next: 'Next', shop: 'Shop' }[b.id]); ctx.restore(); });
   ctx.restore();
+}
+// The icon and a short label inside a square card button (pause and results cards), label outlined like the menu buttons.
+function cardIcon(id, x, y, col, label) {
+  if (id === 'next' || id === 'play') playIcon(x + 4, y - 13, 34); else if (id === 'retry') retryIcon(x, y - 13, 38); else if (id === 'shop') shopIcon(x, y - 13, col, 0.72); else if (id === 'home') homeIcon(x, y - 13, col, 0.78); else mapIcon(x, y - 13, 38);
+  fittedLabel(label, x, y + 25, 98, 18, '#ffffff', 700, shade(col, -0.5));
 }
 function resultDown(p) {
   if (P.result.t < 0.5 || P.result.chosen) return true;
@@ -1169,15 +1174,15 @@ function leaveTeam() {
 }
 function drawPause() {
   dim(); drawCard(480, 320); txt('Paused', 500, 230, 48, '#ff5a7a', 'center', 700, true, '#8a3a2e');
-  [{ id: 'map', x: 380, c: '#c3a2f2', l: P.team ? 'Leave' : 'Map' }, { id: 'retry', x: 500, c: '#ffc23d', l: 'Again' }, { id: 'play', x: 620, c: '#4fcf7a', l: 'Keep going' }].forEach(b => { button(b.x, 372, 104, 92, b.c); txt(b.l, b.x, 440, 18, '#a07a6a', 'center', 700); if (b.id === 'play') playIcon(b.x + 4, 368, 40); else if (b.id === 'retry') retryIcon(b.x, 368, 44); else mapIcon(b.x, 368, 44); });
+  [{ id: 'map', x: 368, c: '#c3a2f2', l: P.team ? 'Leave' : 'Map' }, { id: 'retry', x: 500, c: '#ffc23d', l: 'Again' }, { id: 'play', x: 632, c: '#4fcf7a', l: 'Keep going' }].forEach(b => { button(b.x, 372, 112, 92, b.c); cardIcon(b.id, b.x, 372, b.c, b.l); });
 }
 function pauseDown(p) {
   const hit = x => inBox(p.s, x, 380, 116, 104);
   if (P.online) return true;
-  if (P.team && hit(380)) { leaveTeam(); return true; }
-  if (hit(380)) { sfx.pop(); P.paused = false; if(P.g?.district && !P.chal)return backDistrict(P.g.index); go(P.chal ? 'town' : 'map'); }
+  if (P.team && hit(368)) { leaveTeam(); return true; }
+  if (hit(368)) { sfx.pop(); P.paused = false; if(P.g?.district && !P.chal)return backDistrict(P.g.index); go(P.chal ? 'town' : 'map'); }
   else if (hit(500)) { sfx.pop(); if (P.team) startTeam(P.team.shop, P.team.size); else if (P.free) startFree(P.shop || 'bakery'); else if (P.chal) startChallenge(P.chal.shop); else startAny(P.shop || 'bakery', P.lvl); }
-  else if (hit(620)) { sfx.pop(); P.paused = false; lastInteract = T; }
+  else if (hit(632)) { sfx.pop(); P.paused = false; lastInteract = T; }
   return true;
 }
 
@@ -1257,10 +1262,9 @@ function drawHud(dt) {
     const bounce = S().reduceMotion ? 1 : clamp(sp.v, 0.9, 1.1);
     ctx.scale((2 - bounce) * b.w / 100, bounce * b.w / 100);
     if (b.draw) { b.draw(); ctx.restore(); continue; }
-    if (b.id === 'retryPractice') { circ(0,0,45,'#ffce62',4,INK);retryIcon(0,0,45);ctx.restore();continue; }
     if (b.id === 'board') { circ(0,0,45,glow(0,0,45,'#fff5e7'),4,'#ac6f51'); trophyIcon(0,-3,1.24); ctx.restore(); continue; }
     if (b.id === 'gear') { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ctx.restore(); ctx.globalAlpha = 1; continue; }
-    const col = { street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
+    const col = { retryPractice: '#ffc23d', street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
     circ(0, 4, 46, shade(col, -0.35), 0); circ(0, 0, 46, glow(0, 0, 46, col), 4.5, shade(col, -0.5)); gloss(-14, -22, 18, 8, 0.45);
     if (b.id === 'book') { bookIcon(0, 0); if (save.newSticker) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 14, '#ff5a5a', 4, '#ffffff'); } }
     else if (b.id === 'street') { ctx.save(); rr(-26, -10, 52, 36, 6); fs('#ffffff', 3.5); rr(-8, 4, 16, 22, 4); fs(shade(col, -0.25), 3); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-30 + i * 15, -22); ctx.lineTo(-15 + i * 15, -22); ctx.lineTo(-15 + i * 15, -10); ctx.arc(-22.5 + i * 15, -10, 7.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? '#ffffff' : '#ffd23d', 3); } ctx.restore(); }
@@ -1269,6 +1273,7 @@ function drawHud(dt) {
     else if (b.id === 'shop') { shopIcon(0, 0, col);
       if (screenName==='plaza' ? districtAffordable(plaza.shop) : anyAffordable()) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 16, '#ff5a5a', 4, '#ffffff'); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); } }
     else if (b.id === 'back') { ctx.beginPath(); ctx.moveTo(14, -24); ctx.lineTo(-16, 0); ctx.lineTo(14, 24); ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+    else if (b.id === 'retryPractice') retryIcon(0, 0, 45);
     else if (b.id === 'pause') { rr(-17, -20, 12, 40, 5); fs('#ffffff', 4); rr(5, -20, 12, 40, 5); fs('#ffffff', 4); }
     else if (b.id === 'help') { circ(0, -6, 18, '#fff6c8', 4); rr(-9, 10, 18, 12, 4); fs('#ffffff', 4); line(-6, -6, 6, -6, 3, '#e0a020'); }
     ctx.restore();

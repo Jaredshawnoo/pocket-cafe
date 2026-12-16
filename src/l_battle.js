@@ -442,7 +442,7 @@ function drawBattleBar(hh, bh) {
 }
 function drawBattlePause() {
   dim(); drawCard(480, 300); txt('Paused', 500, 220, 48, '#ff5a7a', 'center', 700, true, '#8a3a2e');
-  [['bQuit', 410, '#c3a2f2'], ['bRes', 590, '#4fcf7a']].forEach(([id, x, c]) => { const k = bS(id).v; ctx.save(); ctx.translate(x, 370); ctx.scale(k, k); button(0, 0, 150, 92, c); if (id === 'bRes') playIcon(4, -4, 40); else homeIcon(0, -4, c); ctx.restore(); });
+  [['bQuit', 410, '#c3a2f2'], ['bRes', 590, '#4fcf7a']].forEach(([id, x, c]) => { const k = bS(id).v; ctx.save(); ctx.translate(x, 370); ctx.scale(k, k); button(0, 0, 150, 92, c); cardIcon(id === 'bRes' ? 'play' : 'home', 0, 0, c, id === 'bRes' ? 'Keep going' : 'Home'); ctx.restore(); });
   txt('Quit', 410, 434, 20, '#8a5a4a', 'center', 700); txt('Keep going', 590, 434, 20, '#8a5a4a', 'center', 700);
 }
 function battlePauseDown(p) {
