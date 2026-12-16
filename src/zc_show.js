@@ -17,7 +17,7 @@ function showSay() {
   const who = albumWho(s.shop, ph);
   if (who) later(1.6, () => { if (albumShow === s && save.album[s.shop][s.i] === ph) { albumHop = { photo: ph, t: T }; sfx.giggle(critterPitch(who.kind) * 0.95); } });
 }
-function playIcon(x, y, k, on) {
+function showPlayIcon(x, y, k, on) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   circ(0, 0, 36, glow(0, 0, 36, on ? '#ffe9f0' : '#fff5e7'), 4, '#ac6f51');
   ctx.beginPath(); ctx.moveTo(-9, -15); ctx.lineTo(16, 0); ctx.lineTo(-9, 15); ctx.closePath(); fs('#ff5a7a', 3, '#b02a50');
@@ -74,7 +74,7 @@ function drawShow() {
   A.draw = function () {
     draw.apply(this, arguments);
     const list = save.album?.[albumShop] || [];
-    if (!albumShow && albumBig < 0 && list.length >= 2) playIcon(showBtn.x, showBtn.y, bS('albPlay').v, false);
+    if (!albumShow && albumBig < 0 && list.length >= 2) showPlayIcon(showBtn.x, showBtn.y, bS('albPlay').v, false);
     if (albumShow) { drawShow(); drawParts(); }
   };
   A.up = function (p) {

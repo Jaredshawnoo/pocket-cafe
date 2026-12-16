@@ -258,6 +258,8 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Tap a critter in a big photo, or on its friend page, and it giggles and hops
   - Each critter giggles in its own voice (the chick squeaks, the bear chuckles), in kitchens too; friend pages say which shop each critter loves
   - Album slideshow: a play button shows every photo big, one after another, with its name (read aloud in Kids mode) and a giggle from its critter, then "The end!". A tap stops it
+  - The end-of-day card pins the day's new album photos in its corner ("+2 photos!")
+  - The build now stops if two files declare the same top-level function (a slideshow helper briefly replaced the game's own play icon, which broke the Next button on the end-of-day card; fixed)
   - Four more stickers fill the last sticker page: New friends (meet 5 critters), Tickle time, Movie night (watch a slideshow to the end) and Detective chef (solve 5 mysteries)
   - The Free Kitchen window follows the real clock: morning, afternoon, sunset, and stars with a moon in the evening (levels keep their own morning-to-night order)
   - Cold dishes (sushi, sundaes, smoothies) twinkle with frost when they come off the station instead of steaming

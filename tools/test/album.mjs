@@ -205,6 +205,15 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   await pg.mouse.click(150, 586); await pg.waitForTimeout(300); await pg.evaluate(() => leaveAlbum()); await pg.waitForTimeout(900);
   if (await pg.evaluate(() => albumShow || screenName !== 'album')) fail('back should stop the slideshow first');
 }
+// The end-of-day card counts the day's new photos.
+{
+  await pg.evaluate(() => { startAny('district7', 2); go('play'); }); await pg.waitForTimeout(1500);
+  const n = await pg.evaluate(() => { P.intro = false; const G = SHOPS.district7;
+    for (let i = 0; i < 2; i++) { P.lastFed = { kind: 'fox', col: '#ff9a4a' }; stickerServed({ t: 'main', choice: G.choices[i].id, tops: G.tops.slice(0, 3 + i).map(t => t.id) }); }
+    P.served = 2; P.coins = 20; finishLevel(); return P.dayPhotos && P.dayPhotos.length; });
+  await pg.waitForTimeout(2500); await pg.screenshot({ path: `${out}/day-photos.png` });
+  if (n !== 2) fail(`the end-of-day card should count the day's new photos: ${n}`);
+}
 if (errs.length) fail(errs.join('\n'));
 console.log(process.exitCode ? 'Album test failed' : `Album passed: ${shops.length} shops, 6 photos each, kept after reload, practice skipped. Screens in ${out}/`);
 await b.close();
