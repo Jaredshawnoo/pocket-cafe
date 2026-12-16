@@ -1923,18 +1923,17 @@ function findCustomer(it, only) {
   if (!P.practice && relaxed() && ((it.t === 'cup' && it.frost) || it.t === 'main')) for (const c of list) { if (c.state !== 'wait') continue; const j = c.items.findIndex(x => !x.done && !x.pending && x.t === 'cup'); if (j >= 0) return { c, j, close: true }; }
   return null;
 }
-// The parts of a dish, as the counter's own containers: a row of these sits under the dish in its
-// order bubble, so small screens can still see which filling and toppings go on.
+// The toppings of a dish, as the counter's own containers: a row of these sits under the dish in its
+// order bubble, so small screens can still see which toppings go on (the dish itself shows its base).
 function orderParts(it) {
   const g = P.g;
   if (it.t === 'main' && g) {
-    const ci = g.choices.findIndex(c => c.id === it.choice), parts = [];
-    if (ci >= 0) parts.push({ spr: () => choiceBinSprite(g, ci), w: 110, h: 120 });
+    const parts = [];
     g.tops.forEach((t, j) => { if (it.tops?.includes(t.id)) parts.push({ spr: () => topBinSprite(g, j), w: 110, h: 110 }); });
     return parts;
   }
   if (it.t === 'cup' && FROST[it.frost]) {
-    const parts = [{ spr: () => dispenserSprite(it.frost), w: 120, h: 130 }];
+    const parts = [];
     if (it.spr) parts.push({ spr: sprinkleJarSprite, w: 110, h: 120 });
     if (it.cherry) parts.push({ spr: cherryBowlSprite, w: 120, h: 100 });
     return parts;
