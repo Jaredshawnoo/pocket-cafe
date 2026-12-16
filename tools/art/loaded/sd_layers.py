@@ -62,3 +62,44 @@ out('sd_chips',L,keep(m>0,600))
 # the scoop's own box (ice cream and fudge, no cherry or cone) places the toppings on any scoop
 a=np.zeros((H,W),np.uint8); a[150:640,200:800]=255; a[A==0]=0
 Image.fromarray(np.dstack([L,a])).save(O+'sd_ref.png')
+
+# ---- smoothie: a row of fruit under the dome, touching each other
+L=np.array(Image.open(D+'smoothie.png').convert('RGB')); H,W=L.shape[:2]; A=cut_bg(L); hsv=cv2.cvtColor(L,cv2.COLOR_RGB2HSV)
+band=poly([(240,340),(250,200),(330,160),(440,150),(470,125),(560,125),(600,180),(680,185),(770,190),(775,345),(600,352),(400,352)],H,W)
+# fruit is everything in the band that is not the clear dome (grey) or the pink smoothie
+pinkish=((hsv[...,0]>=160)|(hsv[...,0]<=3))&(hsv[...,1]<150)&(hsv[...,2]>170)
+greyish=(hsv[...,1]<40)&(hsv[...,2]>150)
+U=band&~pinkish&~greyish
+U=cv2.morphologyEx(U.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((5,5),np.uint8))
+U=cv2.morphologyEx(U,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11,11)))
+U=keep(U>0,3000)>0
+h,s_,v=hsv[...,0].astype(int),hsv[...,1].astype(int),hsv[...,2].astype(int)
+cls={'strawberry':((h<=8)|(h>=172))&(s_>120)&(v>120),
+     'mango':(h>=12)&(h<=24)&(s_>150)&(v>150),
+     'kiwi':(h>=28)&(h<=55)&(s_>100)&(v>90),
+     'banana':(h>=18)&(h<=35)&(s_<140)&(v>200),
+     'blueberry':(h>=100)&(h<=135)&(s_>60)}
+# each fruit: the hull of its own colour, grown over its outline, minus the colours of its neighbours
+# each fruit has its own stretch of the row, left to right
+xx=np.arange(W)[None,:]
+span={'strawberry':(240,405),'mango':(358,478),'kiwi':(448,566),'banana':(542,676),'blueberry':(660,770)}
+cls={k:m&(xx>=span[k][0])&(xx<=span[k][1]) for k,m in cls.items()}
+cls['kiwi']|=(xx>=465)&(xx<=545)&U&~cls['mango']&~cls['banana']&(hsv[...,1]>40)
+hulls={}
+for k,m in cls.items():
+  c=keep((m&U),500)
+  cs,_=cv2.findContours(c,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)
+  hm=np.zeros((H,W),np.uint8)
+  if cs: cv2.fillPoly(hm,[cv2.convexHull(np.vstack(cs))],255)
+  hulls[k]=hm>0
+for k in cls:
+  others=np.zeros((H,W),bool)
+  for j,m in cls.items():
+    if j!=k: others|=m&~hulls[k]
+  others=cv2.dilate(others.astype(np.uint8),np.ones((3,3),np.uint8))>0
+  m=(cv2.dilate(hulls[k].astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(31,31)))>0)&U&~others
+  m=keep(cv2.morphologyEx(m.astype(np.uint8),cv2.MORPH_OPEN,np.ones((7,7),np.uint8))>0,1500)
+  out('sm_'+k,L,m)
+# reference box: the lid's width, from the dome top down to the lid rim
+a=np.zeros((H,W),np.uint8); a[100:360,190:836]=255
+Image.fromarray(np.dstack([L,a])).save(O+'sm_ref.png')

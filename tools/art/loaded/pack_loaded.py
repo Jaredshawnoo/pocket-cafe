@@ -18,6 +18,7 @@ SETS = {
   'degg':   (140, 'din_egg.png', {}),
   # Toppings only: the base is a reference box (! = not packed), the game draws its own scoop and donut.
   'sdt':  (144, '!sd_ref.png', {k: 'sd_%s.png' % k for k in 'sprinkles chips blueberry'.split()}),
+  'smf':  (192, '!sm_ref.png', {k: 'sm_%s.png' % k for k in 'strawberry mango kiwi banana blueberry'.split()}),
   'dnf':  (288, '!dn_base_ref.png', {k: 'dn_%s.png' % k for k in 'cherry strawberry blueberry'.split()}),
 }
 EXTRA = json.load(open(os.path.join(P, 'extra_sets.json'))) if os.path.exists(os.path.join(P, 'extra_sets.json')) else {}

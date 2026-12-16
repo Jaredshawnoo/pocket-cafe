@@ -170,3 +170,4 @@ That writes `src/town_loaded.js` (keys `tl_<set>_<layer>`, with `loadedBoxes`). 
 - Pancakes: the bare top is a smooth golden gradient with one shine dab. The syrup pool is refilled smoothly where fruit sat. Waffles have no drawing of their own, so `waffleToppings` lays the syrup (kept inside the rim) and butter on the waffle top.
 - Sundae and donut: only the toppings are used (the base box is a reference, marked `!` in `pack_loaded.py`). They sit on the top scoop, over the fudge and under the cherry, and on the donut glaze over the sprinkles.
 - `stallDish` falls back to the older bites for any ingredient without a layer.
+- Smoothie: `smoothie.png` (node 16:2) is a domed cup with a row of fruit resting on the smoothie. Each fruit is cut by its own colour within its stretch of the row. In the game the row sits under the dome of the tinted cup (`smoothieRow`). Cherry, berry scoop and sprinkles still perch on the rim.

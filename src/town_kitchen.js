@@ -102,6 +102,7 @@ const wokPiles={26:'carrot',27:'broccoli',28:'tofu',29:'pepper',39:'chives',41:'
 const stackToppings={16:'butter',17:'syrup',19:'strawberry',22:'banana',23:'blueberry',35:'chips'};
 const scoopToppings={34:'sprinkles',35:'chips',23:'blueberry'};
 const donutFruit={11:'cherry',19:'strawberry',23:'blueberry'};
+const cupFruit={19:'strawberry',20:'mango',21:'kiwi',22:'banana',23:'blueberry'};
 // The bite that goes into a dish for each recipe id.
 const dishBites={
   2:'salmon',3:'avocado',4:'shrimp',5:'sesame',8:'berry',11:'cherryhalf',14:'egg',15:'bacon',16:'butter',
@@ -262,7 +263,14 @@ function smoothieGlass(ids){
   blit(glass,0,-17,100,169);
 }
 // A slice of each fruit perched on the rim, so every fruit in the blend can be told apart without colour.
+const smoothieRow=-47;
 function smoothieGarnish(ids){
+  // Fresh fruit rests on the smoothie under the dome, in a neat row as drawn.
+  // Anything without a drawn piece (cherry, berry scoop, sprinkles) still sits on the rim.
+  if(loadedOK('smf')){
+    loadedTops('smf',ids.map(n=>cupFruit[n]).filter(Boolean),0,smoothieRow,90);
+    ids=ids.filter(n=>!cupFruit[n]);
+  }
   const fruit=[...new Set(ids)].slice(0,4);
   const seats=[[-44,-36,-.5],[44,-36,.5],[-30,-42,-.25],[30,-42,.25]];
   fruit.forEach((n,j)=>{const [x,y,a]=seats[j];prepPiece(n,x,y,22,a);});
