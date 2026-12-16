@@ -1071,6 +1071,9 @@ function finishLevel() {
   if (!rush && P.served === 0) stars = 0;
   const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0; lv[P.lvl] = Math.max(prev, stars);
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
+  // Best stars on each difficulty, for the Easy, Normal and Hard leaderboards (Relaxed has no timers, so no board).
+  if (BOARD_MODES.includes(save.mode) && !P.free && !(typeof BATTLE !== 'undefined' && BATTLE.on)) {
+    const byShop = ((save.ms ||= {})[save.mode] ||= {}), lvm = (byShop[P.shop || 'bakery'] ||= {}); lvm[P.lvl] = Math.max(lvm[P.lvl] || 0, stars); }
   stickersAfterLevel(stars);
   const bonus = Math.round(P.coins * diffBonus());
   save.coins += P.coins + bonus; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();

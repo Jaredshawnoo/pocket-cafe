@@ -158,7 +158,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.54', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.55', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -169,10 +169,10 @@ const wnBack = (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 0.5);
 // [title, line, picture, shown in Kids mode]. Kids mode only has the first five shops, so news about
 // Food Street, Online Clash or the leaderboard is left off its card; with nothing left, it skips the card.
 const WN_ITEMS = [
-  ['Taco fillings', 'See which filling a taco needs', (x, y) => drawPart(r => partPic('rawf_chicken', r), x, y + 2, 20), true],
-  ['Bouncy buttons', 'Buttons squish when you tap', (x, y) => { button(x, y - 2, 50, 30, '#4fcf7a'); }, true],
-  ['One Back button', 'One round arrow on every page', wnBack, true],
-  ['20 kitchen levels', 'Expert rows on Food Street', (x, y) => { starPath(x, y, 22, 5, 0.5); fs(glow(x, y, 22, '#c3a2f2'), 3, '#4a2a8a'); }, false]
+  ['Fair leaderboards', 'Easy, Normal and Hard boards', (x, y) => trophyIcon(x, y + 2, 0.78), false],
+  ['7 new decor sets', 'Sunflowers, rainbows and more', (x, y) => emblem(collections[collections.length - 7], x, y, 22), true],
+  ['Sets open with stars', 'Earn stars to open new sets', (x, y) => starIcon(x, y, 20, true), true],
+  ['Solid Gold', 'The hardest set of all', (x, y) => emblem(collections[collections.length - 1], x, y, 22), true]
 ];
 const wnList = () => WN_ITEMS.filter(it => !isKids() || it[3]);
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);

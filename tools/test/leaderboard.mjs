@@ -55,8 +55,9 @@ try {
   for (const [p,alias,stars,best] of [[a,13,3,24],[b,13,2,32]]) {
     await p.evaluate(([alias,stars,best])=>{
       boardChef().alias=alias;
-      save.levels[0]=stars;
+      save.levels[0]=stars; save.mode='normal';
       save.chal={bakery:1,pizza:best};
+      save.ms={normal:{bakery:{0:stars}}}; save.chalM={normal:{bakery:1,pizza:best}};
       openParent();
       optBoard.checked=true;
       document.getElementById('doneBtn').click();
@@ -72,7 +73,7 @@ try {
       catch {}
     }
     for (const [i,alias,stars] of [[1,0,287],[2,143,258],[3,117,258],[4,68,3]]) {
-      await boardRequest({op:'sync',key:String(i).repeat(64),alias,stars,challenge:30,page:0,tab:0,wins:99});
+      await boardRequest({op:'sync',key:String(i).repeat(64),alias,stars,challenge:30,page:0,tab:0,wins:99,modes:{stars:[0,stars,0],challenge:[0,30,0]}});
     }
     await refreshBoard();
     return ranks.data.rows.map(r=>r.place).join()==='1,2,2,4' && !JSON.stringify(ranks.data).includes('owner');
@@ -90,10 +91,28 @@ try {
   await tap(b,500,140);
   await b.waitForFunction('ranks.tab===1 && !!ranks.data');
   await shot(b,'43-challenge');
+  // Easy, Normal and Hard boards: an Easy score stays off the Hard board
+  await tap(a,205,140);
+  await a.waitForFunction('ranks.tab===0 && ranks.diff===1 && ranks.data?.total===6');
+  await a.evaluate("save.ms.easy={bakery:{0:3,1:3}}; save.chalM.easy={pizza:90}; refreshBoard()");
+  await a.waitForFunction("ranks.state==='ready'");
+  await tap(a,516,229);
+  await a.waitForFunction("ranks.diff===0 && ranks.state==='ready' && ranks.data?.mine.score===6");
+  assert(await a.evaluate('ranks.data.total===1 && ranks.data.mine.place===1'));
+  await shot(a,'43-easy');
+  await tap(a,796,229);
+  await a.waitForFunction("ranks.diff===2 && ranks.state==='ready' && !!ranks.data");
+  assert(await a.evaluate('ranks.data.total===0 && ranks.data.mine.score===0'));
+  // a relay that hasn't been updated refuses the difficulty boards: the old board shows instead
+  assert(await a.evaluate(async()=>{
+    const real=boardRequest; boardRequest=p=>p.tab>=3?Promise.reject(Error('refused')):real(p);
+    try { ranks.tab=0; ranks.legacy=false; await refreshBoard(); return ranks.legacy && ranks.state==='ready' && ranks.data.total===6; }
+    finally { boardRequest=real; ranks.legacy=false; }
+  }));
   await tap(a,795,140);
   await a.waitForFunction('ranks.tab===2 && !!ranks.data');
   assert(await a.evaluate('ranks.data.total===0'));
-  console.log('Privacy, approved names, score bounds, ties and paging passed');
+  console.log('Privacy, approved names, score bounds, ties, paging, Easy/Normal/Hard boards and the old-relay fallback passed');
   for(const p of [a,b]) await p.evaluate("screenName='online'");
   await a.evaluate('onlineHost()');
   await a.waitForFunction("ONLINE.st === 'hosting'");

@@ -26,7 +26,9 @@ function chalUpdate() {
 }
 function finishChallenge() {
   const shop = P.chal.shop, s = P.served; save.chal = save.chal || {};
-  const prev = save.chal[shop] || 0; save.chal[shop] = Math.max(prev, s); save.coins += P.coins; if(persist()) goalNotice();
+  const prev = save.chal[shop] || 0; save.chal[shop] = Math.max(prev, s);
+  // Challenge bests per difficulty for the leaderboards; Relaxed plays a challenge like Normal.
+  { const m = save.mode === 'relaxed' ? 'normal' : save.mode; if (BOARD_MODES.includes(m)) { const c = ((save.chalM ||= {})[m] ||= {}); c[shop] = Math.max(c[shop] || 0, s); } } save.coins += P.coins; if(persist()) goalNotice();
   if (s > prev && boardProfile()) refreshBoard();
   if (s >= 10) award('chal_10'); if (s >= 25) award('chal_25'); if (s >= 50) award('chal_50');
   P.result = { t: 0, chal: true, stars: 0, newBest: s > prev && s > 0, snd: [false, false, false] };

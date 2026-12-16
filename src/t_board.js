@@ -13,7 +13,28 @@ function boardName(n) {
   if (!boardNumber(n,143)) n=0;
   return boardFirst[Math.floor(n/12)]+' '+boardLast[n%12];
 }
-const ranks = {tab:0,page:0,from:'title',seq:0,state:'off',data:null};
+const ranks = {tab:0,diff:1,page:0,from:'title',seq:0,state:'off',data:null,legacy:false};
+// Stars and Chef Challenge have a board for each of Easy, Normal and Hard (Jared, Dec 16: so an Easy score
+// can't top a Hard one). Server tabs: 0-2 the old boards and battle wins, 3-5 stars, 6-8 challenge.
+const BOARD_MODES = ['easy','normal','hard'], MODE_NAMES = ['Easy','Normal','Hard'];
+const boardTab = () => ranks.tab===2 || ranks.legacy ? ranks.tab : 3+ranks.tab*3+ranks.diff;
+function modeStars(m) {
+  let n=0;
+  for (const shop of SHOP_LIST) {
+    const lv=save.ms?.[m]?.[shop]||{};
+    for (let i=0;i<LEVEL_N;i++) {
+      // Hard wins from before this board count one star each.
+      const s=Math.max(boardNumber(lv[i],3)?lv[i]:0, m==='hard'&&save.hard?.[shop+':'+i]?1:0);
+      n+=s;
+    }
+  }
+  return n;
+}
+function modeChal(m) {
+  let best=0;
+  for (const shop in save.chalM?.[m]||{}) if (SHOPS[shop] && boardNumber(save.chalM[m][shop],99999)) best=Math.max(best,save.chalM[m][shop]);
+  return best;
+}
 function boardProfile() {
   const pr=boardChef();
   if (isKids() || !pr.boardKey || pr.removing) return;
@@ -24,7 +45,8 @@ function boardProfile() {
     const levels=levelsOf(shop);
     for (let i=0;i<LEVEL_N;i++) if (boardNumber(levels[i],3)) stars+=levels[i];
   }
-  return {key:pr.boardKey,alias:boardNumber(pr.alias,143)?pr.alias:0,stars,challenge};
+  return {key:pr.boardKey,alias:boardNumber(pr.alias,143)?pr.alias:0,stars,challenge,
+    modes:{stars:BOARD_MODES.map(modeStars),challenge:BOARD_MODES.map(modeChal)}};
 }
 function boardRequest(payload) {
   return new Promise((resolve,reject)=>{
@@ -33,15 +55,16 @@ function boardRequest(payload) {
       clearTimeout(timer);
       ws.onclose=ws.onerror=ws.onmessage=null;
       ws.close();
-      if (value) resolve(value); else reject(new Error('Leaderboard unavailable'));
+      if (value) resolve(value); else reject(new Error(refused?'refused':'Leaderboard unavailable'));
     };
     const timer=setTimeout(()=>finish(),15000);
+    let refused=false;
     ws.onerror=ws.onclose=()=>finish();
     ws.onopen=()=>ws.send(JSON.stringify({t:'board',...payload}));
     ws.onmessage=e=>{
       let d;
       try { d=JSON.parse(e.data); } catch { return finish(); }
-      if (d?.t==='board') finish(d.error?null:d);
+      if (d?.t==='board') { if (d.error) { refused=true; finish(); } else finish(d); }
     };
   });
 }
@@ -54,7 +77,7 @@ function queueBoard(key,action) {
   return job;
 }
 async function refreshBoard(page=0) {
-  const seq=++ranks.seq, profile=boardProfile(), tab=ranks.tab;
+  const seq=++ranks.seq, profile=boardProfile(), tab=boardTab();
   ranks.data=null;
   ranks.state=profile?'loading':'off';
   if (!profile) return;
@@ -69,7 +92,11 @@ async function refreshBoard(page=0) {
     if (!Array.isArray(d.rows) || d.rows.length>4 || !d.rows.every(valid) ||
         !valid(d.mine) || !boardNumber(d.page) || !boardNumber(d.total)) throw Error();
     ranks.data=d; ranks.page=d.page; ranks.state='ready';
-  } catch { if (seq===ranks.seq) ranks.state='offline'; }
+  } catch (e) {
+    // A relay that hasn't been updated yet refuses the difficulty boards: show the old boards instead.
+    if (seq===ranks.seq && e?.message==='refused' && tab>=3 && !ranks.legacy) { ranks.legacy=true; return refreshBoard(page); }
+    if (seq===ranks.seq) ranks.state='offline';
+  }
 }
 const optBoard=document.getElementById('optBoard'), optKids=document.getElementById('optKids');
 const optTie=document.getElementById('optTie'), optPlay=document.getElementById('optOnline');
@@ -145,6 +172,16 @@ function openBoard(from) {
 }
 const boardTabs=['Campaign stars','Chef Challenge','Battle wins'];
 const boardColors=['#cb732d','#9160b8','#248e83'];
+const chipX = i => 516+i*140;
+// Easy, Normal and Hard, with the same chilis as the difficulty buttons.
+function modeChips(color) {
+  MODE_NAMES.forEach((name,i)=>{
+    const on=i===ranks.diff, x=chipX(i), col=on?color:'#ffffff';
+    if (on) button(x,229,132,54,color); else pill(x-66,202,132,54,'#ffffff','#e0c0b0');
+    for (let c=0;c<=i;c++) drawChili(x-36+c*12-(i*6),229,0.42,on?'#ffe0d6':'#f0a090');
+    fittedLabel(name,x+14,227,76,21,on?'#ffffff':'#b08070',700,on?shade(color,-0.5):null);
+  });
+}
 function boardPanel(x,y,w,h) {
   rr(x,y+6,w,h,29); fs('#b57755',4,'#784334');
   rr(x,y,w,h,29); fs('#fff8e9',4,'#8c503a');
@@ -167,7 +204,8 @@ function boardRow(row,y,me) {
   if(won) fittedLabel(row.breaks+(row.breaks===1?' tie won':' ties won'),867,y+14,104,15,'#6e4837');
 }
 screens.board={
-  enter(){ Snd.setMood('menu'); defaultAlias(); ranks.picking=false; ranks.tab=ranks.returnTab??0; ranks.returnTab=null; ranks.page=0; refreshBoard(); },
+  enter(){ Snd.setMood('menu'); defaultAlias(); ranks.picking=false; ranks.tab=ranks.returnTab??0; ranks.returnTab=null; ranks.page=0;
+    if (ranks.returnDiff==null) ranks.diff=Math.max(0,BOARD_MODES.indexOf(save.mode==='relaxed'?'normal':save.mode)); ranks.returnDiff=null; refreshBoard(); },
   draw(){
     drawMapBg(false);
     const {tab,data:d,state}=ranks, color=boardColors[tab], pr=boardChef();
@@ -188,7 +226,8 @@ screens.board={
     boardFace(alias,202,320,37);
     fittedLabel(boardName(alias),202,394,259,28);
     fittedLabel(ranks.picking?'Preview':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'Nickname',202,431,246,21,'#90624a');
-    fittedLabel(d && !ranks.picking?d.mine.score+' '+['stars','served','wins'][tab]:'',202,469,241,26,color);
+    const onMode=tab<2&&!ranks.legacy?' on '+MODE_NAMES[ranks.diff]:'';
+    fittedLabel(d && !ranks.picking?d.mine.score+' '+['stars','served','wins'][tab]+onMode:'',202,469,241,26,color);
     cafeButton(202,535,232,ranks.picking?'Done':'Edit name','#9462b8',55);
     if (ranks.picking) {
       fittedLabel('Pick a name',656,235,499,32,'#8958aa');
@@ -203,11 +242,13 @@ screens.board={
       return;
     }
     if (state==='ready') {
-      fittedLabel(['Most stars across all 100 levels','Most served in one challenge','Online Clash wins'][tab],656,229,520,24,color);
+      if (tab<2&&!ranks.legacy) modeChips(color);
+      else fittedLabel(['Most stars across all 100 levels','Most served in one challenge','Online Clash wins'][tab],656,229,520,24,color);
       d.rows.forEach((row,i)=>boardRow(row,289+i*65,row.id===d.mine.id));
       if (!d.total) {
         trophyIcon(656,344,1.7);
-        fittedLabel(['Earn a star to take first place!','Finish a challenge to join in!','Win an online battle to join in!'][tab],656,430,497,26);
+        fittedLabel(['Earn a star'+onMode+' to take first place!','Finish a challenge'+onMode+' to join in!','Win an online battle to join in!'][tab],656,430,497,26);
+        if (tab===0&&onMode) fittedLabel('Relaxed stars stay off the boards.',656,468,497,20,'#90624a');
       }
       if (d.page) cafeButton(460,541,131,'Prev',color,48);
       if ((d.page+1)*4<d.total) cafeButton(851,541,131,'Next',color,48);
@@ -244,6 +285,11 @@ screens.board={
     else if (inBox(s,656,509,285,68) && ranks.state==='offline') refreshBoard();
     else if (d?.page && inBox(s,460,541,139,58)) refreshBoard(d.page-1);
     else if (d && (d.page+1)*4<d.total && inBox(s,851,541,139,58)) refreshBoard(d.page+1);
+    else if (ranks.tab<2 && !ranks.legacy && ranks.state!=='off' && MODE_NAMES.some((_,i)=>{
+      if (!inBox(s,chipX(i),229,140,58)) return false;
+      if (i!==ranks.diff) { ranks.diff=i; ranks.page=0; sfx.pop(); refreshBoard(); }
+      return true;
+    })) {}
     else boardTabs.forEach((_,i)=>{
       if (inBox(s,205+i*295,140,278,63) && (i!==ranks.tab || ranks.state!=='loading')) {
         ranks.tab=i; ranks.page=0; sfx.pop(); refreshBoard();
@@ -261,7 +307,7 @@ screens.rival={
     boardPanel(152,66,696,490);
     trophyIcon(500,141,1.6);
     fittedLabel('Break the tie',500,223,596,40,'#b84e48');
-    fittedLabel(boardTabs[ranks.tab]+'   /   Rank '+ranks.data.mine.place,500,276,570,26);
+    fittedLabel(boardTabs[ranks.tab]+(ranks.tab<2&&!ranks.legacy?' on '+MODE_NAMES[ranks.diff]:'')+'   /   Rank '+ranks.data.mine.place,500,276,570,26);
     fittedLabel(searching?'Looking for a tied chef...':state==='error'?ONLINE.err:'Play one bakery battle against a tied chef.',500,334,635,24);
     fittedLabel(searching?'We will look for up to one minute.':'Both chefs must search. Your opponent may be a stranger.',500,375,636,21);
     fittedLabel(ranks.tab===2?'The winner earns one battle win.':'A win breaks this tie and adds one battle win.',500,412,614,21,'#237759');
@@ -274,9 +320,9 @@ screens.rival={
   down({s}){
     const busy=['waking','searching','lobby'].includes(ONLINE.st);
     if(inBox(s,busy?500:344,492,260,80)) {
-      onlineClose();ONLINE.st='menu';ranks.returnTab=ranks.tab;go('board');
+      onlineClose();ONLINE.st='menu';ranks.returnTab=ranks.tab;ranks.returnDiff=ranks.diff;go('board');
     } else if(!busy && inBox(s,656,492,250,80) && onlineOK() && boardChef().ties && boardProfile()) {
-      onlineConnect(()=>onlineSend({t:'match',profile:boardProfile(),tab:ranks.tab,look:myLook()}));
+      onlineConnect(()=>onlineSend({t:'match',profile:boardProfile(),tab:boardTab(),look:myLook()}));
     }
     return true;
   }

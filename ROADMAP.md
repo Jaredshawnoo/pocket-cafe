@@ -3,6 +3,17 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Fair leaderboards and more decor (not released yet)
+
+Jared (Dec 16): "have a leaderboard for easy normal and hard modes instead of just one leaderboard where someone could do easy and get the highest score. Also add more items ... you can only buy those when you buy the previous or ... a certain amount of stars. Also make one crazy gold type theme as the last one but make it incredibly hard to get."
+
+- Leaderboards: Campaign stars and Chef Challenge each have an Easy, a Normal and a Hard board, picked with chili buttons on the board screen (it opens on the chef's own setting). Stars count on the board of the difficulty they were earned on (`save.ms`, best per level); Relaxed stars stay off the boards because Relaxed has no timers. Hard wins from before this change count one star each on Hard. Challenge bests are kept per difficulty (`save.chalM`); a challenge in Relaxed plays like Normal, so it counts there. Battle wins stay one board (battles are always Normal). The relay (`server/board.js`) has six new score columns, added on start without touching existing scores; older games keep using the old all-difficulty boards (tabs 0 and 1). If the game meets a relay without the new boards, it shows the old boards instead. Tie-break matches work on every board. Needs `fly deploy` (see `server/README.md`).
+- Decor sets open with stars (all shops' stars together, as in chef ranks): set 1 and 2 are open, then 3, 6, 10 ... up to 320 stars for Royal Garden. Kids mode, with 300 stars in all, scales the numbers to match. A set with a piece already bought stays open, so nothing a chef started is locked. Locked sets show "Earn N more ★" in the set book and on the buy button; you can still preview them.
+- 7 new sets (25-31): Sunflower Farm, Rainbow Bakery, Ocean Breeze, Strawberry Fields, Pumpkin Patch, Candy Castle and Northern Lights (350-600 stars, price tiers 11-18). 32 sets, 320 pieces; the set book has three pages.
+- Solid Gold (set 32), the last one: needs every other set finished and 720 of the 780 stars, costs about 45,000 coins for all ten pieces (tier 20), and every piece sparkles. Finishing it earns the Solid gold sticker. Buying everything in every set costs 477,645 coins.
+- What's new for v0.55 (`WN_VER` v0.55): Fair leaderboards (not in Kids mode), 7 new decor sets, Sets open with stars, Solid Gold.
+- Relay Dockerfile no longer copies the removed `town.js`.
+
 ## v0.54 release
 
 Released Dec 16 (Jared: "Yes publish"). Everything in the section below: Food Street kitchens with 20 levels, buttons polish, taco filling labels, no sauce pot icons, and a What's new card with a Kids mode version (`WN_VER` v0.54). `CACHE` is `pocket-cafe-v0.54`. The relay clean-up still needs `fly deploy`.

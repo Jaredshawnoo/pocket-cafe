@@ -16,11 +16,12 @@ Use Node 22.13 or later. The relay uses built-in SQLite. Local runs write `serve
 - The server stores a hash of the chef key, an integer nickname choice, a chef number and campaign, challenge and battle scores. These scores also rely on local saves. The private key stays out of save codes and opponent messages. No free text is displayed.
 - Stars and Chef Challenge bests come from local saves. Range checks cannot verify offline play. A win requires a linked round, a host result and a guest acknowledgement. Older guests cannot confirm wins. A pair of cooperating clients could still submit false results.
 - Removing a chef deletes their record including wins. A failed removal stays pending on the device. Retry from Parent area while connected before clearing browser data.
+- Boards (the protocol's `tab` number): 0 all-difficulty stars and 1 all-difficulty challenge (kept for games older than v0.55), 2 battle wins, 3-5 stars on Easy, Normal and Hard, 6-8 Chef Challenge on Easy, Normal and Hard. Games from v0.55 send `modes: {stars:[e,n,h], challenge:[e,n,h]}` with each sync; older games leave it out and their difficulty scores stay as they were. New columns are added on start, so existing scores are kept. A game that meets a relay without these boards falls back to the old ones.
 - Run `node tools/test/leaderboard.mjs index.html` from the repository root with Playwright and relay dependencies installed.
 
 ## Hosted kitchens and tie challenges
 
-A food-code host sends a shop id and five base cosmetic numbers, optionally followed by eleven equipped collection IDs (0 to 24). Coins, ownership and savings goals stay on the device. The guest previews the kitchen and uses it for that round. Team Cook combines served counts and awards no battle wins.
+A food-code host sends a shop id and five base cosmetic numbers, optionally followed by eleven equipped collection IDs (0 to 32 since v0.55; older games show sets past 24 as plain). Coins, ownership and savings goals stay on the device. The guest previews the kitchen and uses it for that round. Team Cook combines served counts and awards no battle wins.
 
 Tie challenges use a separate 60-second queue. The game requires parent opt-in for global scores, online play and tie searches. Both chefs must search on the same board with the same positive score and tie count. There is no player directory for invitations or free-text messaging. The first chef hosts one bakery round. The server checks the tie again before crediting a confirmed win. A new personal best clears tie wins for that score. On the wins board the battle win itself separates players.
 

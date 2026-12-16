@@ -83,7 +83,7 @@ try {
   await both("BATTLE.state==='end'");
   console.log('Studio, host styling, guest isolation, shared goal and competitive rematch passed');
   for(const p of [a,b]){
-    await p.evaluate("onlineQuit();trans=null;screenName='board';save.levels[0]=3;openParent();optBoard.checked=true;optBoard.dispatchEvent(new Event('change'));optTie.checked=true;document.getElementById('doneBtn').click()");
+    await p.evaluate("onlineQuit();trans=null;screenName='board';save.levels[0]=3;save.mode='normal';save.ms={normal:{bakery:{0:3}}};openParent();optBoard.checked=true;optBoard.dispatchEvent(new Event('change'));optTie.checked=true;document.getElementById('doneBtn').click()");
     await ready(p);
   }
   await a.evaluate('refreshBoard()');
