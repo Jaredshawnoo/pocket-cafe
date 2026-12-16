@@ -324,7 +324,17 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Every upgrade, makeover, decor-collection piece and town wardrobe item costs 30% more, rounded to 5 (Turbo oven 80/180/340, Comfy music 260/520, Grand Burger Bar 1820, decor pieces from 80). One setting, `PRICE_K` in `b_core.js`: base prices stay in the code and go through `coinCost`/`coinCosts`, so it's easy to tune
   - Unchanged: opening a shop or a town kitchen, what dishes pay, and anything already bought
   - With the difficulty bonus, Normal earns about 25% more per level, so Normal players save up a little slower than before; Easy and Relaxed save up noticeably slower; Hard about the same
+- [x] **Audit after v0.49** (Jared, Dec 16: "see what needs to be fixed and what needs to be added"). Fixed on the branch, not yet released:
+  - One-time save fixes (`menu2`, `up2`, `up3`) ran again on a new or reset chef's first reload, giving free upgrade copies and turning new-menu album photos back into plain dishes. New and reset chefs now start from `freshSave()` with the flags set, and `movePhoto` leaves new-menu dishes alone. Test: `tools/test/saves.mjs`
+  - Fast drinks had a middle level that did nothing (2 presses, then 2). Now two real levels everywhere (2 presses, then 1); chefs who bought the dead level get the coins back once (flag `up4`)
+  - Town upgrade screen: no hint at hidden shop pills, no makeover arrows for other shops
+  - Town levels page drops its Paint, Decor and Upgrades buttons (the bag opens the same screen, like the first five); Quick play no longer promises the hidden Town Master trophy
+  - "So close!" is readable, the New sticker toast clears the results title, the empty album banner clears the photos, and a new chef's leaderboard nickname is saved when picked
 - [ ] **Next ideas**
+  - From the audit: the Food Street kitchens are still left out of the recipe book and practice, Free Kitchen, Team Cook, Kitchen Clash, Chef Challenge, chef ranks (stars only count the first five shops), Chef records and stickers (no "open" or "finish" sticker per kitchen)
+  - Sundae Bay and Donut Dock share almost the same pink machine; give one its own cooker
+  - Back buttons differ: Decor collections and the recipe book use a text Back, the studio and wardrobe only Cancel
+  - The hidden town hub code (`w_plaza.js`, `x_market.js`, `y_social.js`) and `tools/test/town.mjs` could be removed or brought back; PR #1 (old v0.34 layout pass) is still open
   - Players challenge each other (Jared, Dec 16, "eventually"). Online Clash already does invite-by-game-number battles and Team Cook through our relay, off until a parent switches it on. Ideas to grow it: same-device split-screen challenge (fully offline), a "beat my score" challenge code that two players type in at home (no server needed), and a per-shop clash so upgraded shops matter
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)
