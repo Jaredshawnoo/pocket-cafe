@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Online Clash in the kitchens (not released yet)
+
+Jared: "The online clash could use more shops" (Dec 16). Online hosts can now pick any of the eight Food Street kitchens for Battle, Team Cook or Banquet, with arrows paging through them after the first five. The guest's game says it can play them (`kitchens:true` on its `teamReady` message); a guest on v0.51 or older never says so, and its host keeps the first five shops, so nobody is left waiting. No relay change. Test: `node tools/test/online-kitchens.mjs index.html`
+
 ## v0.51 release
 
 Released Dec 16 (Jared: "Yes publish"). The Food Street kitchens on equal footing and stars to open shops (below). New What's new card (`WN_VER` v0.51). `CACHE` is `pocket-cafe-v0.51`.
@@ -352,7 +356,6 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Town levels page drops its Paint, Decor and Upgrades buttons (the bag opens the same screen, like the first five); Quick play no longer promises the hidden Town Master trophy
   - "So close!" is readable, the New sticker toast clears the results title, the empty album banner clears the photos, and a new chef's leaderboard nickname is saved when picked
 - [ ] **Next ideas**
-  - Online Clash hosts can't pick a Food Street kitchen yet. Guests on v0.51 and later already accept one, so a later release can let hosts pick kitchens without leaving friends on older versions stuck waiting
   - Sundae Bay and Donut Dock share almost the same pink machine; give one its own cooker
   - Back buttons differ: Decor collections and the recipe book use a text Back, the studio and wardrobe only Cancel
   - The hidden town hub code (`w_plaza.js`, `x_market.js`, `y_social.js`) and `tools/test/town.mjs` could be removed or brought back; PR #1 (old v0.34 layout pass) is still open

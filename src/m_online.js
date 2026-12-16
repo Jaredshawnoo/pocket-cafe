@@ -146,8 +146,10 @@ function onlineMsg(m) {
     ONLINE.ranked=m.ranked===true;
     ONLINE.visit=null; ONLINE.teamReady=false;
     if(!ONLINE.ranked) {
-      if(ONLINE.host) showHostShop();
-      else onlineSend({t:'msg',d:{k:'teamReady'}});
+      // A guest on an older version can't play the kitchens: until it says it can, the host picks from the first five.
+      ONLINE.kitchens=false;
+      if(ONLINE.host) { if(!SHOP_LIST.includes(duoShop)) duoShop='bakery'; onlinePage=0; showHostShop(); }
+      else onlineSend({t:'msg',d:{k:'teamReady',kitchens:true}});
     }
     if (ONLINE.ranked) {
       ONLINE.host=m.host!==false;
@@ -160,7 +162,7 @@ function onlineMsg(m) {
   if(d.k==='reaction' && boardNumber(d.i,3)){
     ONLINE.cheer='Chef: '+reactions[d.i];ONLINE.cheerUntil=T+2.4;return;
   }
-  if (!ONLINE.ranked && d.k==='teamReady' && ONLINE.host) { ONLINE.teamReady=true;return; }
+  if (!ONLINE.ranked && d.k==='teamReady' && ONLINE.host) { ONLINE.teamReady=true; ONLINE.kitchens=d.kitchens===true; return; }
   if (!ONLINE.ranked && d.k==='visit' && !ONLINE.host && onlineShopOK(d.shop)) {
     ONLINE.visit={shop:d.shop,room:cleanRoom(d.room)};return;
   }
@@ -192,8 +194,12 @@ function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); 
 
 /* ---------- the online battle (runs in the normal kitchen screen, with P.online set) ---------- */
 const COOP_GOAL=12;
-// A guest also accepts the Food Street kitchens, ready for when hosts can pick them.
+// Guests accept the first five shops and the Food Street kitchens.
 const onlineShopOK = shop => SHOP_LIST.includes(shop) || (typeof TOWN_IDS !== 'undefined' && TOWN_IDS.includes(shop));
+// The host's shop picker: the first five, then the kitchens four to a page once the guest can play them.
+let onlinePage = 0;
+const onlinePages = () => ONLINE.kitchens ? [SHOP_LIST, TOWN_IDS.slice(0, 4), TOWN_IDS.slice(4)] : [SHOP_LIST];
+const onlineCards = () => { const p = onlinePages(), ids = p[Math.min(onlinePage, p.length - 1)]; return ids.map((id, i) => ({ id, x: 500 + (i - (ids.length - 1) / 2) * 150 })); };
 function startOnlineBattle(shop,coop=false,room,boss=false) {
   clearRecovery(); link.nextPing = 0; leaveMatch = null;
   Object.assign(BATTLE, { on: true, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', shop, lastBeep: 4 });
@@ -361,9 +367,9 @@ function foodTile(i, x, y, s, sel) {
 const keyX = i => 500 + ((i % 4) - 1.5) * 140, keyY = i => (i < 4 ? 336 : 460);
 screens.online = {
   enter() { Snd.setMood('menu'); if (!['lobby', 'hosting', 'waking'].includes(ONLINE.st)) { ONLINE.st = 'menu'; ONLINE.err = ''; }
-    // Hosts pick from the first five shops, so friends on an older version can still join.
-    if (!SHOP_LIST.includes(duoShop)) duoShop = 'bakery'; },
-  update(dt) { ONLINE.t += dt; ['oHost', 'oJoin', 'oGo', 'oBack', 'oDel', 'oCancel', ...SHOP_LIST.map(s => 'os' + s)].forEach(id => bS(id).update(dt));
+    // Hosts start on the first five shops; the kitchens appear once the guest says it can play them.
+    if (!ONLINE.kitchens && !SHOP_LIST.includes(duoShop)) duoShop = 'bakery'; },
+  update(dt) { ONLINE.t += dt; ['oHost', 'oJoin', 'oGo', 'oBack', 'oDel', 'oCancel', 'oPrev', 'oNext', ...SHOP_LIST.concat(TOWN_IDS).map(s => 'os' + s)].forEach(id => bS(id).update(dt));
     ONLINE.pingT -= dt; if (ONLINE.ws && ONLINE.pingT <= 0) { ONLINE.pingT = 20; onlineSend({ t: 'ping' }); } },
   draw() {
     drawMapBg(false); const o = ONLINE;
@@ -400,7 +406,9 @@ screens.online = {
       [[myLook(), 330, 'You', '#3f8fd8'], [other, 670, 'Friend', '#ff7a3a']].forEach(([lk, x, lab, col], i) => { circ(x, 196, 56, '#ffffff', 5, col); drawCritter({ ...lk, acc: 'chefhat', mood: 'giggle', blink: 0, arr: i + 1 }, x, 204, 38); txt(lab, x, 272, 22, col, 'center', 700); });
       txt(o.host?'Your shop':'Visiting', 500, 196, 28, '#ff5a7a', 'center', 700, true, '#ffffff');
       if (o.host) {
-        SHOP_LIST.forEach((id, i) => { const x = 500 + (i - 2) * 150, sel = id === duoShop, k = bS('os' + id).v, ar = ARENA[id]; ctx.save(); ctx.translate(x, 386); ctx.scale(k, k);
+        if (onlinePages().length > 1) [['oPrev', 52, '‹'], ['oNext', 948, '›']].forEach(([id, x, t]) => {
+          const k = bS(id).v; ctx.save(); ctx.translate(x, 386); ctx.scale(k, k); circ(0, 0, 28, '#bd7555', 4, '#8a4a30'); txt(t, 0, -3, 40, '#ffffff', 'center', 700); ctx.restore(); });
+        onlineCards().forEach(({ id, x }) => { const sel = id === duoShop, k = bS('os' + id).v, ar = ARENA[id]; ctx.save(); ctx.translate(x, 386); ctx.scale(k, k);
           rr(-68, -74, 136, 148, 20); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3.5, sel ? '#ffb020' : '#c98b6a'); blit(shopMini(id), 0, -24, 300, 230, 0.36); if (sel) selectionMark(51, -56); txt(ar[0], 0, 38, 16, INK, 'center', 700); for (let c = 0; c < ar[2]; c++) drawChili((c - (ar[2] - 1) / 2) * 18, 60, 0.5); ctx.restore(); });
         cafeButton(221,548,247,'Battle!','#c65949',72);
         cafeButton(521,548,260,o.teamReady?'Team Cook':'Update guest',o.teamReady?'#298b70':'#98796d',72);
@@ -428,9 +436,12 @@ screens.online = {
       return false;
     }
     if (o.st === 'lobby' && o.host) {
-      for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(s, 500 + (i - 2) * 150, 386, 144, 156)) { bS('os' + SHOP_LIST[i]).kick(-5); sfx.pop(1.1); duoShop = SHOP_LIST[i]; showHostShop(); return true; }
+      for (const { id, x } of onlineCards()) if (inBox(s, x, 386, 144, 156)) { bS('os' + id).kick(-5); sfx.pop(1.1); duoShop = id; showHostShop(); return true; }
+      const pages = onlinePages().length;
+      if (pages > 1) for (const [id, x, d] of [['oPrev', 52, -1], ['oNext', 948, 1]]) if (inBox(s, x, 386, 72, 120)) { pressBtn(id); sfx.paper(); onlinePage = (onlinePage + d + pages) % pages; return true; }
       for(const [i,x] of [221,521,798].entries())if(inBox(s,x,548,i===1?264:251,86)){
         if(i&&!o.teamReady){sfx.no();return true;}
+        if(!onlinePages().flat().includes(duoShop)) duoShop='bakery';
         startOnlineBattle(duoShop,i>0,null,i===2);return true;
       }
     }
