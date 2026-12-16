@@ -245,6 +245,13 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - The newest (or favourite) photo hangs in the kitchen wall frame; a new photo flashes, clicks and flies there
   - Mystery dishes fill empty slots as silhouettes. Cook it! opens that shop's Free Kitchen with the dish pinned up top; making it says Mystery solved!
   - Swipe between album pages, New! ribbons on unseen photos, and Kids mode reads names and mystery hints aloud with the device's offline voice
+  - Ingredient pictures beside the names on every card, and on the Free Kitchen mystery card, for chefs who can't read yet
+  - With a mystery pinned, the lightbulb hint leads to that exact dish in every shop (a hint-only bot cooks it everywhere)
+  - The critter who first ate a dish peeks into its photo; Kids mode says "Bunny loved the Kiwi Strawberry Smoothie!"
+  - Album complete: a cheer, a gold Complete! ribbon and a Full album sticker (seven album stickers in all)
+  - Fixes found on the way: the bakery Free Kitchen never saved photos; one-flavour Free Kitchen cupcakes never matched their mystery; mixed-swirl cupcakes get their own names (Rainbow Cupcake)
+  - Cooked dumplings show their filling through the wrapper and toppings on the crowns; eating crumbs take the dish's colours
+  - Save size: a chef with every album complete (1,164 photos) has a 165 KB save code, up from under 1 KB. Fine for now; compress the code if that ever matters
   - Test with `node tools/test/album.mjs $PWD/index.html <outdir>` after building
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
