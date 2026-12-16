@@ -302,6 +302,14 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
     c.crave = g.tops[0].id; onFed(c, { t: 'main', choice: g.choices[0].id, tops: [g.tops[0].id] }, false); return [miss, (save.stats.crave || 0) - before, c.crave]; });
   if (r.join() !== '0,1,') fail(`a craving should only count when the treat has it: ${r}`);
 }
+// Surprise visit: after three treats in an ordinary Free Kitchen, today's birthday friend drops by.
+{
+  await pg.evaluate(() => { startFree('district3'); go('play'); }); await pg.waitForTimeout(2500);
+  const r = await pg.evaluate(() => { for (let i = 0; i < 3; i++) { P.fedTotal++; onFed(P.slots[0], { t: 'cookie' }, false); } P.slots[1] = null; P.respawn[1] = 0.05; return P.friendDay && P.friendDay.kind === birthdayKind(); });
+  await pg.waitForTimeout(1500);
+  const v = await pg.evaluate(() => [P.surprise, !!(P.slots[1] && P.slots[1].friend)]);
+  if (!r || v.join() !== 'here,true') fail(`the birthday friend should drop by an ordinary Free Kitchen: ${r} ${v}`);
+}
 // A save with big albums gets the short packed backup code, and it restores exactly.
 {
   const r = await pg.evaluate(() => { for (const s of ALBUM_SHOPS().slice(0, 6)) for (const m of albumMysteries(s).slice()) albumSnap(s, m);

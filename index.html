@@ -12639,7 +12639,8 @@ function lampSway(x) { const k = lampTaps[x]; if (!k) return 0; const a = T - k;
 const WARDROBE = ['none', 'bow', 'flower', 'glasses', 'shades', 'beanie', 'chefhat', 'scarf', 'phones', 'partyhat', 'nightcap', 'santa', 'witch', 'flowercrown', 'sunhat', 'hearts'];
 const WEAR_NAME = { none: 'Nothing on', bow: 'A bow', flower: 'A flower', glasses: 'Glasses', shades: 'Sunglasses', beanie: 'A beanie', chefhat: 'A chef hat', scarf: 'A scarf', phones: 'Headphones', partyhat: 'A party hat', nightcap: 'A nightcap', santa: 'A Santa hat', witch: 'A witch hat', flowercrown: 'A flower crown', sunhat: 'A sun hat', hearts: 'Heart boppers', crown: 'The gold crown' };
 const friendWear = kind => (save.friendWear || {})[kind];
-const wardrobeOf = kind => bestBuddy(kind) ? ['crown', ...WARDROBE] : WARDROBE;
+// Frogs' raised eyes leave room only for a bow, a flower or a scarf (as in drawCritter).
+const wardrobeOf = kind => { const w = kind === 'frog' ? ['none', 'bow', 'flower', 'scarf'] : WARDROBE; return bestBuddy(kind) ? ['crown', ...w] : w; };
 function dressed(who) {
   const w = who && friendWear(who.kind); if (w == null) return who;
   return { ...who, acc: w === 'crown' ? 'none' : w, vip: w === 'crown' && bestBuddy(who.kind), dressed: true };
@@ -12740,6 +12741,35 @@ STICKERS.push({ id: 'song_twinkle', name: 'Little star', how: 'Play Twinkle Twin
   circ(-r * 0.12, r * 0.02, r * 0.045, INK, 0); circ(r * 0.12, r * 0.02, r * 0.045, INK, 0);
   ctx.beginPath(); ctx.arc(0, r * 0.1, r * 0.08, 0.2, Math.PI - 0.2); ctx.lineWidth = Math.max(2, r * 0.04); ctx.strokeStyle = INK; ctx.stroke();
   for (const [x, y] of [[-0.5, -0.36], [0.48, -0.4]]) { ctx.beginPath(); ctx.ellipse(r * x, r * y, r * 0.07, r * 0.05, -0.4, 0, TAU); fs('#8a5ae0', 2, INK); ctx.beginPath(); ctx.moveTo(r * (x + 0.06), r * (y - 0.02)); ctx.lineTo(r * (x + 0.06), r * (y - 0.24)); ctx.lineWidth = 2; ctx.stroke(); } } });
+
+// Surprise visits: in an ordinary Free Kitchen session, after a few treats a critter friend sometimes
+// drops by by itself (today's birthday friend first), bringing its wish if it has tasted dishes here.
+{
+  const fed = onFed;
+  onFed = function (c) {
+    fed.apply(this, arguments);
+    if (!P || !P.free || P.online || P.friendDay || P.surprise || albumGoal || P.fedTotal < 3) return;
+    P.surprise = 'checked';
+    const d = friendsData(), kinds = Object.keys(d); if (!kinds.length) return;
+    const bday = birthdayKind(), pickKind = bday && d[bday] ? bday : Math.random() < 0.45 ? pick(kinds) : null;
+    if (!pickKind) return;
+    const who = d[pickKind].who; P.friendDay = who; P.surprise = 'coming';
+    if (pickKind === bday) P.birthday = true;
+    const mine = d[pickKind].photos.filter(([s]) => s === P.shop);
+    if (mine.length) P.surpriseWish = friendWishPick(who, P.shop); // shown once the friend is at the counter
+  };
+  const spawn = spawnFreeCritter;
+  spawnFreeCritter = function (slot) {
+    spawn.apply(this, arguments);
+    const c = P.slots[slot];
+    if (c && c.friend && P.surprise === 'coming') {
+      P.surprise = 'here'; const name = friendName(c.kind);
+      if (P.surpriseWish) { P.friendWish = P.surpriseWish; P.surpriseWish = null; }
+      later(1.0, () => { if (!P || screenName !== 'play' || P.result) return; sfx.bell(); popup(c.x, c.y + 64, name + ' dropped by!', '#ffd23d', 30);
+        Voice.say(P.birthday ? name + ' dropped by! It\'s ' + name + '\'s birthday!' : name + ' dropped by to say hi!'); });
+    }
+  };
+}
 
 // Album slideshow: the play button shows every photo big, one after another, oldest first,
 // with its name (read aloud in Kids mode) and a giggle from the critter who tasted it.
