@@ -563,8 +563,8 @@ const stkPos = i => {
   const col = i % 6, count = Math.min(6, STICKERS.length - i + col);
   return { x: 500 + (col - (count - 1) / 2) * 140, y: 184 + Math.floor((i % 30) / 6) * 94 };
 };
-let stkPage = 0; const stkPages = () => Math.ceil(STICKERS.length / 30) + 1, onPage = i => ((i / 30) | 0) === stkPage; // the last page is Chef records
-const recordsPage = () => stkPage === stkPages() - 1;
+let stkPage = 0; const stkPages = () => Math.ceil(STICKERS.length / 30) + 2, onPage = i => ((i / 30) | 0) === stkPage; // the last two pages are Chef records
+const recordsPage = () => stkPage >= stkPages() - 2;
 let stkTip = null;
 screens.book = {
   enter() { Snd.setMood('menu'); save.newSticker = false; persist(); stkTip = null; },
@@ -573,7 +573,7 @@ screens.book = {
     drawMapBg(false);
     const got = STICKERS.filter(st => save.stickers[st.id]).length;
     pill(290, 66, 420, 58); if (recordsPage()) txt('Chef records', 453, 96, 30, '#8a5ae0', 'center', 700); else { txt('Sticker Book', 400, 96, 30, '#8a5ae0', 'center', 700); fittedLabel(`${got}/${STICKERS.length}`, 552, 96, 84, 24, INK); }
-    if (recordsPage()) drawRecords();
+    if (recordsPage()) { if (stkPage === stkPages() - 1) drawTownRecords(); else drawRecords(); }
     STICKERS.forEach((st, i) => { if (recordsPage() || !onPage(i)) return; const p = stkPos(i), on = !!save.stickers[st.id], k = bS('s' + st.id).v; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(on ? ((i * 37) % 11 - 5) * 0.025 : 0); ctx.scale(k, k); blit(stickerSprite(st, on), 0, 0, 120, 120, 0.8); ctx.restore(); });
     if (stkPages() > 1) { [[-1, 52], [1, 948]].forEach(([d, x]) => { const can = stkPage + d >= 0 && stkPage + d < stkPages(), k = bS('pg' + d).v; ctx.save(); ctx.translate(x, 372); ctx.scale(k, k);
         circ(0, 0, 34, can ? glow(0, 0, 34, '#c3a2f2') : '#e8dcd4', 4, can ? '#6a4aa8' : '#c8b8b0'); ctx.beginPath(); ctx.moveTo(-8 * d, -13); ctx.lineTo(10 * d, 0); ctx.lineTo(-8 * d, 13); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); });

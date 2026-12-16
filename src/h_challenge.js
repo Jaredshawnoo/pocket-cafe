@@ -66,7 +66,8 @@ function drawChalResult() {
 
 /* ---------- chef ranks: from all the stars across Food Street ---------- */
 const RANKS = [[0, 'Kitchen Helper'], [15, 'Junior Chef'], [45, 'Chef'], [90, 'Head Chef'], [135, 'Master Chef'], [180, 'Food Street Star'], [260, 'Kitchen Legend']];
-const totalStars = () => SHOP_LIST.reduce((a, id) => a + shopStars(id), 0);
+// every shop counts: the first five and the Food Street kitchens
+const totalStars = () => [...SHOP_LIST, ...Object.keys(SHOPS).filter(id => SHOPS[id].district)].reduce((a, id) => a + shopStars(id), 0);
 function rankIdx(s = totalStars()) { let r = 0; RANKS.forEach((x, i) => { if (s >= x[0]) r = i; }); return r; }
 function chefHat(x, y, k = 1, band = '#ff8fb3') {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);

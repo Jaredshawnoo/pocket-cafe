@@ -4893,7 +4893,8 @@ function drawChalResult() {
 
 /* ---------- chef ranks: from all the stars across Food Street ---------- */
 const RANKS = [[0, 'Kitchen Helper'], [15, 'Junior Chef'], [45, 'Chef'], [90, 'Head Chef'], [135, 'Master Chef'], [180, 'Food Street Star'], [260, 'Kitchen Legend']];
-const totalStars = () => SHOP_LIST.reduce((a, id) => a + shopStars(id), 0);
+// every shop counts: the first five and the Food Street kitchens
+const totalStars = () => [...SHOP_LIST, ...Object.keys(SHOPS).filter(id => SHOPS[id].district)].reduce((a, id) => a + shopStars(id), 0);
 function rankIdx(s = totalStars()) { let r = 0; RANKS.forEach((x, i) => { if (s >= x[0]) r = i; }); return r; }
 function chefHat(x, y, k = 1, band = '#ff8fb3') {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
@@ -5557,8 +5558,8 @@ const stkPos = i => {
   const col = i % 6, count = Math.min(6, STICKERS.length - i + col);
   return { x: 500 + (col - (count - 1) / 2) * 140, y: 184 + Math.floor((i % 30) / 6) * 94 };
 };
-let stkPage = 0; const stkPages = () => Math.ceil(STICKERS.length / 30) + 1, onPage = i => ((i / 30) | 0) === stkPage; // the last page is Chef records
-const recordsPage = () => stkPage === stkPages() - 1;
+let stkPage = 0; const stkPages = () => Math.ceil(STICKERS.length / 30) + 2, onPage = i => ((i / 30) | 0) === stkPage; // the last two pages are Chef records
+const recordsPage = () => stkPage >= stkPages() - 2;
 let stkTip = null;
 screens.book = {
   enter() { Snd.setMood('menu'); save.newSticker = false; persist(); stkTip = null; },
@@ -5567,7 +5568,7 @@ screens.book = {
     drawMapBg(false);
     const got = STICKERS.filter(st => save.stickers[st.id]).length;
     pill(290, 66, 420, 58); if (recordsPage()) txt('Chef records', 453, 96, 30, '#8a5ae0', 'center', 700); else { txt('Sticker Book', 400, 96, 30, '#8a5ae0', 'center', 700); fittedLabel(`${got}/${STICKERS.length}`, 552, 96, 84, 24, INK); }
-    if (recordsPage()) drawRecords();
+    if (recordsPage()) { if (stkPage === stkPages() - 1) drawTownRecords(); else drawRecords(); }
     STICKERS.forEach((st, i) => { if (recordsPage() || !onPage(i)) return; const p = stkPos(i), on = !!save.stickers[st.id], k = bS('s' + st.id).v; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(on ? ((i * 37) % 11 - 5) * 0.025 : 0); ctx.scale(k, k); blit(stickerSprite(st, on), 0, 0, 120, 120, 0.8); ctx.restore(); });
     if (stkPages() > 1) { [[-1, 52], [1, 948]].forEach(([d, x]) => { const can = stkPage + d >= 0 && stkPage + d < stkPages(), k = bS('pg' + d).v; ctx.save(); ctx.translate(x, 372); ctx.scale(k, k);
         circ(0, 0, 34, can ? glow(0, 0, 34, '#c3a2f2') : '#e8dcd4', 4, can ? '#6a4aa8' : '#c8b8b0'); ctx.beginPath(); ctx.moveTo(-8 * d, -13); ctx.lineTo(10 * d, 0); ctx.lineTo(-8 * d, 13); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); });
@@ -13579,6 +13580,57 @@ function drawShow() {
     ctx.restore(); ctx.restore();
     if (!r.photoSnd) { r.photoSnd = true; sfx.shutter(); }
   };
+}
+
+/* =====================================================================
+   Food Street kitchens on equal footing with the first five shops
+   (Jared, Dec 16 2026): stickers for opening and finishing each kitchen,
+   their stars count toward chef ranks, and Chef records has a page for them.
+   ===================================================================== */
+const TOWN_IDS = stalls.map((_, i) => districtId(i));
+// a kitchen's signature dish, sized for a sticker (r is the sticker's radius)
+const stkTownDish = (d, tops = 2) => r => {
+  const g = SHOPS[d], saved = P; P = { g };
+  try { g.draw({ k: 'g', cooked: true, choice: g.choices[0].id, tops: g.tops.slice(0, tops).map(t => t.id) }, 0, r * 0.62, r * 0.0175); }
+  finally { P = saved; }
+};
+STICKERS.push(
+  ...TOWN_IDS.slice(1).map(d => ({ id: 'open_' + d, name: SHOPS[d].name, how: 'Open ' + SHOPS[d].name, bg: shade(stalls[SHOPS[d].index].col, 0.72),
+    draw: r => blit(shopMini(d), 0, 4, 300, 230, r / 150) })),
+  ...TOWN_IDS.map(d => ({ id: 'champ_' + d, name: SHOPS[d].name.split(' ')[0] + ' champion', how: 'Finish all 10 ' + SHOPS[d].name + ' levels', bg: shade(stalls[SHOPS[d].index].col, 0.8),
+    draw: stkTownDish(d, 3) }))
+);
+// Sushi Cove is open from the start (like the bakery), so it has no opening sticker.
+function townStickers() {
+  TOWN_IDS.forEach((d, i) => {
+    if (i > 0 && townOpen(5 + i)) award('open_' + d);
+    if (districtCleared(i)) award('champ_' + d);
+  });
+}
+{
+  const fin = finishLevel; finishLevel = function (...a) { const r = fin.apply(this, a); if (P?.g?.district) townStickers(); return r; };
+  const open = openTownShop; openTownShop = function (...a) { const r = open.apply(this, a); townStickers(); return r; };
+  const enter = screens.town.enter; screens.town.enter = function () { enter.call(this); townStickers(); };
+}
+
+/* ---------- Chef records, second page: the eight Food Street kitchens ---------- */
+function drawTownRecords() {
+  const dish = save.stats?.dish || {};
+  txt('Food Street kitchens', 500, 167, 24, '#8a5a4a', 'center', 700);
+  TOWN_IDS.forEach((d, i) => {
+    const y = 226 + i * 46, open = townOpen(5 + i), lv = levelsOf(d), g = SHOPS[d];
+    rr(130, y - 20, 740, 40, 16); fs(open ? '#ffffff' : 'rgba(255,255,255,.55)', 3, '#e0c8b8');
+    ctx.save(); if (!open) ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.rect(150, y - 19, 90, 38); ctx.clip(); blit(shopMini(d), 196, y + 4, 300, 230, 0.2); ctx.restore();
+    txt(g.name, 262, y + 1, 19, open ? INK : '#b8a49a', 'left', 700);
+    if (!open) { txt('Not open yet', 470, y + 1, 16, '#b8a49a', 'left', 600); return; }
+    let stars = 0, hard = 0, quick = 0;
+    for (let k = 0; k < districtCount; k++) { stars += lv[k] || 0; if (save.hard[d + ':' + k]) hard++; if (quickWon(i, k)) quick++; }
+    txt(`${dish[d] || 0} dishes`, 440, y + 1, 16, '#8a5a4a', 'left', 600);
+    starIcon(560, y, 12, stars > 0); txt(`${stars}/30`, 600, y + 1, 18, INK, 'center', 700);
+    drawChili(664, y, 0.6, hard ? '#ff4a3a' : '#f0c0b8'); txt(String(hard), 690, y + 1, 18, INK, 'center', 700);
+    circ(744, y, 11, quick ? '#ffb02e' : '#f3e4d8', 2.5, quick ? '#9a5a0a' : '#d8c0b0'); txt(`${quick}/10`, 790, y + 1, 18, INK, 'center', 700);
+  });
+  txt('Stars · Hard wins · Quick play', 500, 606, 16, '#a07a6a', 'center', 600);
 }
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
