@@ -306,7 +306,13 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Now the harder the setting, the bigger the coin bonus at the end of a level: Easy +10%, Normal +25%, Hard +50% of the coins earned. It is added on top and doesn't move the star goals, so it is only ever a reward. None in Relaxed, practice, Team Cook, Chef Challenge or battles (always Normal)
   - Shown as a gold "+50%" tag under the chosen difficulty, a chili badge on the level card ("+50% coins") and a "Hard bonus +82" pill beside the coins on the results card
   - Test with `node tools/test/difficulty.mjs index.html`
+- [x] **Every shop has its own upgrades** (Jared, Dec 16: "each one has to upgrade its stuff")
+  - Comfy music (calmer guests), Tip jar (bigger tips) and the six decorations (party flags, window plants, fairy lights, walls, booths, tile trim) used to be bought once for every shop. Now each of the 13 shops buys its own, like the cooker and drink upgrades already were
+  - Save keys are `<shop>_patience`, `<shop>_tips`, `<shop>_bunting` and so on; the bakery keeps the plain keys. `OWN_UPS` and `upKey`/`upLv` in `d_game.js`, `OWN_UP_LIST` in `e_screens.js`
+  - The shop screen's Decor tab now has the shop pills too. Each Food Street kitchen's upgrades page has Kitchen and Decor tabs (red dot when the other tab has something you can buy)
+  - Old saves: anything already bought is copied to every shop once (flag `up2`), so nobody loses an upgrade. Online visits show the host's decor for that shop. Decorator sticker: all four decorations in one shop
 - [ ] **Next ideas**
+  - Players challenge each other (Jared, Dec 16, "eventually"). Online Clash already does invite-by-game-number battles and Team Cook through our relay, off until a parent switches it on. Ideas to grow it: same-device split-screen challenge (fully offline), a "beat my score" challenge code that two players type in at home (no server needed), and a per-shop clash so upgraded shops matter
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)
 - [x] **Battle mode mockup** for Jared, due in the morning (Jared's idea, 10:05pm). Done: a design canvas called Kitchen Clash battle mode mockup

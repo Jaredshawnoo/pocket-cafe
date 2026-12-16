@@ -136,6 +136,13 @@ screens.map = {
 
 function drawMapBg(path) { if (path) screens.map._bg(); else bgLayer('shopbg', () => menuBg('#ffe3d3', '#ffd9c6')); }
 /* ---------- upgrade shop (coins are earned only by playing) ---------- */
+// Upgrades each shop buys for itself: music and the tip jar in the kitchen, decor to make it prettier.
+const OWN_UP_LIST = [
+  { id: 'patience', tab: 0, name: 'Comfy music', max: 1, cost: [200] }, { id: 'tips', tab: 0, name: 'Tip jar', max: 1, cost: [180] },
+  { id: 'bunting', tab: 1, name: 'Party flags', max: 1, cost: [60] }, { id: 'plants', tab: 1, name: 'Window plants', max: 1, cost: [90] },
+  { id: 'lights', tab: 1, name: 'Fairy lights', max: 1, cost: [130] }, { id: 'wallpaper', tab: 1, name: 'Mint walls', max: 1, cost: [160] },
+  { id: 'booth', tab: 1, name: 'Cozy booths', info: 'Tufted seats', max: 1, cost: [130] },
+  { id: 'inlay', tab: 1, name: 'Tile trim', info: 'Hand-set tiles', max: 1, cost: [85] }];
 const UPS = [
   // kitchen: make the café faster
   { id: 'ovenSpeed', tab: 0, shop: 'bakery', name: 'Turbo oven', max: 3, cost: [60, 140, 260] }, { id: 'ovenSlot', tab: 0, shop: 'bakery', name: 'Bigger oven', max: 1, cost: [150] },
@@ -147,12 +154,8 @@ const UPS = [
     ['pasta', 'Hot stove', 'Bigger stove', 'Cooks faster', 'Fast grape soda', 'Soda shelf'], ['burger', 'Hot grill', 'Bigger grill', 'Cooks faster', 'Fast shakes', 'Shake shelf']]
     .flatMap(([s, sp, sl, si, ds, dl]) => [{ id: s + '_ovenSpeed', base: 'ovenSpeed', tab: 0, shop: s, name: sp, info: si, max: 3, cost: [60, 140, 260] }, { id: s + '_ovenSlot', base: 'ovenSlot', tab: 0, shop: s, name: sl, max: 1, cost: [150] },
       { id: s + '_drinkSpeed', base: 'drinkSpeed', tab: 0, shop: s, name: ds, max: 3, cost: [50, 120, 240] }, { id: s + '_drinkSlot', base: 'drinkSlot', tab: 0, shop: s, name: dl, info: 'Keeps a drink ready', max: 1, cost: [120] }]),
-  { id: 'patience', tab: 0, name: 'Comfy music', max: 1, cost: [200] }, { id: 'tips', tab: 0, name: 'Tip jar', max: 1, cost: [180] },
-  // decor: make the café prettier
-  { id: 'bunting', tab: 1, name: 'Party flags', max: 1, cost: [60] }, { id: 'plants', tab: 1, name: 'Window plants', max: 1, cost: [90] },
-  { id: 'lights', tab: 1, name: 'Fairy lights', max: 1, cost: [130] }, { id: 'wallpaper', tab: 1, name: 'Mint walls', max: 1, cost: [160] },
-  { id:'booth', tab:1, name:'Cozy booths', info:'Tufted seats', max:1, cost:[130] },
-  { id:'inlay', tab:1, name:'Tile trim', info:'Hand-set tiles', max:1, cost:[85] },
+  // every shop buys its own music, tip jar and decor (the bakery keeps the plain keys)
+  ...SHOP_LIST.flatMap(s => OWN_UP_LIST.map(o => ({ ...o, id: s === 'bakery' ? o.id : s + '_' + o.id, ...(s === 'bakery' ? {} : { base: o.id }), shop: s }))),
   // café makeover: a prettier shop that brings more customers
   { id: 'cafe', tab: 2, name: 'Café makeover', max: 3, cost: [200, 450, 900] },
   { id: 'mk_pizza', tab: 2, max: 3, cost: [300, 600, 1100] }, { id: 'mk_taco', tab: 2, max: 3, cost: [350, 700, 1200] },
@@ -165,9 +168,9 @@ const mkOpen = () => SHOP_LIST.filter(id => save.open[id]);
 const SHOP_TABS = [[0, 433, 'Kitchen', '#ffc23d'], [1, 593, 'Decor', '#ff8fb3'], [2, 753, 'Makeovers', '#7fd6c2']];
 const UP_INFO = { ovenSpeed: 'Bakes faster', ovenSlot: '3 at once', mixer: 'Fewer whisks', bigBowl: 'More per bowl', piping: 'Faster frosting', drinkSpeed: 'Fewer presses', drinkSlot: 'Stores juice', patience: 'Calmer customers', tips: 'Bigger tips', bunting: 'Happier guests', plants: 'Happier guests', lights: 'Happier guests', wallpaper: 'Happier guests' };
 let shopTab = 0;
-// the Kitchen tab shows the picked shop's own kitchen (plus the café-wide music and tip jar)
-const tabUps = () => UPS.filter(u => u.tab === shopTab && (shopTab !== 0 || !u.shop || u.shop === mkShop));
-const shopPos = i => (shopTab === 0 ? { x: [200, 500, 800][i % 3], y: (tabUps().length > 6 ? [234, 386, 538] : [284, 460])[(i / 3) | 0] } : { x: [200,500,800][i % 3], y: [252,436][(i / 3) | 0] });
+// the Kitchen and Decor tabs show the picked shop's own upgrades
+const tabUps = () => UPS.filter(u => u.tab === shopTab && (!u.shop || u.shop === mkShop));
+const shopPos = i => ({ x: [200, 500, 800][i % 3], y: (tabUps().length > 6 ? [234, 386, 538] : shopTab === 0 ? [284, 460] : [268, 428])[(i / 3) | 0] });
 // Freeze inherited upgrade levels before changing a legacy bakery key.
 let lastPurchase = null;
 function buyTier(u, lv) {
@@ -185,10 +188,10 @@ const canBuy = u => (!u.shop || !!save.open[u.shop]) && upNow(u) < u.max && save
 const shopHasBuy = (id, tab) => UPS.some(u => u.tab === tab && u.shop === id && canBuy(u));
 const anyAffordable = () => UPS.some(canBuy);
 function upIcon(id, x, y) {
-  if (id==='booth') return seatBack(x,y-22,84,50,'#db7068');
-  if (id==='inlay') { for (let j=-1;j<=1;j++) trim(x,y+16*j,82,'#46ad9f'); return; }
   const us = id.indexOf('_') > 0 && !id.startsWith('mk_') ? id.split('_') : null;
   if (us) { fruitFor = SHOPS[us[0]].fruit; id = us[1]; }
+  if (id==='booth') return seatBack(x,y-22,84,50,'#db7068');
+  if (id==='inlay') { for (let j=-1;j<=1;j++) trim(x,y+16*j,82,'#46ad9f'); return; }
   ctx.save(); ctx.translate(x, y);
   if (id === 'ovenSpeed' || id === 'ovenSlot') { blit(us ? cookerSprite(SHOPS[us[0]]) : ovenSprite(), 0, 6, 220, 250, 0.36); if (id === 'ovenSpeed') { ctx.beginPath(); ctx.moveTo(22, -34); ctx.lineTo(8, -6); ctx.lineTo(20, -6); ctx.lineTo(10, 20); ctx.lineTo(34, -12); ctx.lineTo(22, -12); ctx.closePath(); fs('#ffd23d', 3, '#9a6a0a'); } else { circ(30, -28, 14, '#4fcf7a', 3, '#1f7a3e'); line(23, -28, 37, -28, 4, '#fff'); line(30, -35, 30, -21, 4, '#fff'); } }
   else if (id === 'drinkSpeed' && artOK('ap_juicer')) { picFit('ap_juicer', -6, 40, 70, 84); ctx.beginPath(); ctx.moveTo(36, -30); ctx.lineTo(22, -2); ctx.lineTo(34, -2); ctx.lineTo(24, 24); ctx.lineTo(48, -8); ctx.lineTo(36, -8); ctx.closePath(); fs('#ffd23d', 3, INK); }
@@ -250,9 +253,9 @@ screens.shop = {
       if (!on && UPS.some(u => u.tab === t[0] && canBuy(u))) circ(64, -28, 9, '#ff5a5a', 3, '#ffffff');
       ctx.restore();
     });
-    if (shopTab !== 1 && !save.open[mkShop]) mkShop = 'bakery';
-    if (shopTab !== 1) drawMkPills();
-    else {
+    if (!save.open[mkShop]) mkShop = 'bakery';
+    drawMkPills();
+    if (shopTab === 1) {
       cafeButton(335,563,344,'Shop studio','#268778',57);
       cafeButton(682,563,316,'Decor collections','#9855ad',57);
     }
@@ -321,7 +324,7 @@ screens.shop = {
     if (shopTab===1 && inBox(p.s,682,563,326,66)) {go('boutique');return true;}
     if (shopTab===1 && inBox(p.s,335,563,354,66)) {go('studio');return true;}
     for (const t of SHOP_TABS) if (inBox(p.s, t[1], headerY, 156, 80)) { pressBtn('tab' + t[0]); shopTab = t[0]; return true; }
-    if (shopTab !== 1) { const pi = mkPillAt(p.s); if (pi) { if (save.open[pi]) { mkShop = pi; bS('pill' + pi).kick(-5); sfx.pop(); } else { bS('pill' + pi).kick(-4); sfx.no(); } return true; } }
+    { const pi = mkPillAt(p.s); if (pi) { if (save.open[pi]) { mkShop = pi; bS('pill' + pi).kick(-5); sfx.pop(); } else { bS('pill' + pi).kick(-4); sfx.no(); } return true; } }
     if (shopTab === 2) {
       if (mkOpen().length > 1) for (const [d, x] of [[-1, 70], [1, 930]]) if (dist(p.s.x, p.s.y, x, 318) < 48) { const L = mkOpen(), i = Math.max(0, L.indexOf(mkShop)); mkShop = L[(i + d + L.length) % L.length]; bS('mk' + d).kick(-5); sfx.pop(); return true; }
       const u = UPS.find(q => q.id === mkId(mkShop)), lv = save.up[u.id] || 0;
@@ -337,7 +340,7 @@ screens.shop = {
       const u = list[i], c = shopPos(i);
       if (inBox(p.s, c.x, c.y, 284, 140)) {
         const lv = upNow(u);
-        if (canBuy(u)) { if (!buyTier(u, lv)) return true; if (u.tab === 0) award('upgrade'); if (u.tab === 1 && ['bunting', 'plants', 'lights', 'wallpaper'].every(k => save.up[k])) award('decorator'); if (u.tab) bgCache.clear(); bS('u' + u.id).kick(6); sfx.buy(); buzz(20); burst(c.x, c.y, 24, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#4fcf7a'], speed: 360, g: 300, size: 12 }); }
+        if (canBuy(u)) { if (!buyTier(u, lv)) return true; if (u.tab === 0) award('upgrade'); if (u.tab === 1 && ['bunting', 'plants', 'lights', 'wallpaper'].every(k => upLv(k, u.shop))) award('decorator'); if (u.tab) bgCache.clear(); bS('u' + u.id).kick(6); sfx.buy(); buzz(20); burst(c.x, c.y, 24, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#4fcf7a'], speed: 360, g: 300, size: 12 }); }
         else { bS('u' + u.id).kick(-4); sfx.no(); }
         return true;
       }
@@ -347,7 +350,7 @@ screens.shop = {
   hint() {
     if (shopTab === 2 && canBuy(UPS.find(q => q.id === mkId(mkShop)))) { showHint({ type: 'tap', x: 500, y: 530 }); return; }
     const list = tabUps(), i = list.findIndex(canBuy);
-    if (i < 0 && shopTab !== 1) { const o = SHOP_LIST.findIndex(id => id !== mkShop && shopHasBuy(id, shopTab)); if (o >= 0) { showHint({ type: 'tap', x: mkPillX(o), y: sectionY }); return; } }
+    if (i < 0) { const o = SHOP_LIST.findIndex(id => id !== mkShop && shopHasBuy(id, shopTab)); if (o >= 0) { showHint({ type: 'tap', x: mkPillX(o), y: sectionY }); return; } }
     if (i < 0 && UPS.some(canBuy)) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && canBuy(u))); showHint({ type: 'tap', x: t[1], y: headerY }); return; }
     if (shopTab === 2) return; const c = shopPos(Math.max(0, i)); showHint({ type: 'tap', x: c.x + 46, y: c.y + 38 });
   }

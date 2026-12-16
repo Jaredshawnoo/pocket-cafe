@@ -155,37 +155,67 @@ function districtMenu(){
   ],i=>districtOpen(shop,i));
   fittedLabel('Base, filling, toppings, '+stalls[shop].verb.toLowerCase()+', serve!',500,584,846,24);
 }
-function districtUpgradeRows(g){
+// Each town kitchen buys its own kitchen upgrades and decor, on two tabs.
+function districtUpgradeRows(g,tab=0){
+  if(tab)return OWN_UP_LIST.filter(u=>u.tab===1).map(u=>[u.id,u.name,u.cost]);
   return [
     ['ovenSpeed','Faster '+g.main.toLowerCase()+' prep',[60,140,260]],
     ['ovenSlot','Extra cooking space',[150]],
     ['drinkSpeed','Faster drinks',[60,180]],
     ['drinkSlot','Drink shelf',[120]],
+    ['patience','Comfy music: calmer guests',[200]],
+    ['tips','Tip jar: bigger tips',[180]],
     ['mk_'+g.id,'Makeover and more guests',[300,600,1100]]
   ];
 }
+const districtCanBuy=(g,tab)=>districtUpgradeRows(g,tab).some(([key,,costs])=>costs[upLv(key,g.id)]<=save.coins);
 function districtAffordable(shop){
   const g=SHOPS[districtId(shop)];
-  return districtUpgradeRows(g).some(([key,,costs])=>costs[upLv(key,g.id)]<=save.coins);
+  return districtCanBuy(g,0)||districtCanBuy(g,1);
 }
 function districtUpgrades(){
-  const {shop,quick}=plaza,g=SHOPS[districtId(shop)];
+  const {shop,quick}=plaza,g=SHOPS[districtId(shop)],tab=plaza.upTab|0;
   townHead(g.name+' upgrades',()=>townPage('levels',{shop,quick}));
   boardPanel(85,105,830,472);
-  districtUpgradeRows(g).forEach(([key,label,costs],i)=>{
-    const id=upKey(key,g.id),lv=upLv(key,g.id),cost=costs[lv],y=165+i*86;
-    fittedLabel(label,332,y,400,25);
-    for(let j=0;j<costs.length;j++)starIcon(606+31*(j-(costs.length-1)/2),y,15,j<lv);
+  ['Kitchen','Decor'].forEach((label,t)=>{
+    const x=500+(t-.5)*220;
+    townBtn(x,146,200,label,()=>{plaza.upTab=t;plaza.armed=null;},tab===t?['#ffb02e','#ff7aa0'][t]:'#c9ad9c',48);
+    if(tab!==t&&districtCanBuy(g,t))circ(x+92,128,8,'#ff5a5a',3,'#ffffff');
+  });
+  districtUpgradeRows(g,tab).forEach(([key,label,costs],i)=>{
+    const id=upKey(key,g.id),lv=upLv(key,g.id),cost=costs[lv],y=212+i*54;
+    fittedLabel(label,332,y,400,23);
+    for(let j=0;j<costs.length;j++)starIcon(606+31*(j-(costs.length-1)/2),y,14,j<lv);
     const armed=plaza.armed===id;
-    townBtn(780,y,194,!cost?'Max':armed?'Buy for '+cost+'?':cost+' coins',()=>{
+    townBtn(780,y,194,!cost?(tab?'Yours!':'Max'):armed?'Buy for '+cost+'?':cost+' coins',()=>{
       if(!cost||save.coins<cost)return sfx.no();
       if(!armed){plaza.armed=id;return;}
       const next={...save,coins:save.coins-cost,up:{...save.up,[id]:lv+1}};
       plaza.armed=null;
       if(!writeVerified(SAVE_KEY,next))return saveNotice(false);
       save=next;bgCache.clear();sfx.star();
-    },!cost||save.coins<cost?'#987665':armed?'#be6734':'#25856b');
+      if(tab&&['bunting','plants','lights','wallpaper'].every(k=>upLv(k,g.id)))award('decorator');
+    },!cost||save.coins<cost?'#987665':armed?'#be6734':'#25856b',46);
   });
+}
+
+// Music, the tip jar and decor used to be shared by every shop. Old saves give each shop a copy of
+// what was bought, so nothing is lost; from then on each shop upgrades its own.
+function moveUpgrades(s){
+  if(!s||s.up2)return s;
+  s.up2=1;
+  const up=s.up&&typeof s.up==='object'?s.up:(s.up={});
+  const shops=[...SHOP_LIST.filter(id=>id!=='bakery'),...stalls.map((_,i)=>districtId(i))];
+  for(const key of OWN_UPS)if(up[key])for(const shop of shops)if(up[shop+'_'+key]===undefined)up[shop+'_'+key]=up[key];
+  return s;
+}
+{
+  const ns=normalizeSave;
+  normalizeSave=function(s){return moveUpgrades(ns(s));};
+  // The chef already loaded before this file ran.
+  const had=!!save.up2;
+  moveUpgrades(save);
+  if(!had&&OWN_UPS.some(k=>save.up[k]))persist();
 }
 
 function districtPiece(n,x,y,k){

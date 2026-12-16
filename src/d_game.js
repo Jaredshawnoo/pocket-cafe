@@ -54,8 +54,17 @@ let P = null;
 // Cooker and drink upgrades belong to each shop (pizza_ovenSpeed...). The bakery keeps the old keys,
 // and a shop that never bought its own starts from the old shared level, so no save loses anything.
 const SHOP_UPS = ['ovenSpeed', 'ovenSlot', 'drinkSpeed', 'drinkSlot'];
-const upKey = (key, shop) => (SHOP_UPS.includes(key) && typeof SHOPS !== 'undefined' && SHOPS[shop] ? shop + '_' + key : key);
-function upLv(key, shop = P && P.shop) { const v = save.up[upKey(key, shop)]; return v === undefined ? (SHOPS[shop]?.district && SHOP_UPS.includes(key) ? 0 : save.up[key] || 0) : v; }
+// Music, the tip jar and decor belong to each shop too (Jared, Dec 16 2026). They used to be shared, so
+// moveUpgrades (z_district.js) gives every shop a copy of what was bought before; after that a shop
+// has only what was bought for it. The bakery keeps the plain keys.
+const DECOR_UPS = ['bunting', 'plants', 'lights', 'wallpaper', 'booth', 'inlay'];
+const OWN_UPS = ['patience', 'tips', ...DECOR_UPS];
+const upKey = (key, shop) => ((SHOP_UPS.includes(key) || OWN_UPS.includes(key)) && typeof SHOPS !== 'undefined' && SHOPS[shop] ? shop + '_' + key : key);
+function upLv(key, shop = P && P.shop) {
+  const v = save.up[upKey(key, shop)];
+  if (OWN_UPS.includes(key)) return v || 0;
+  return v === undefined ? (SHOPS[shop]?.district && SHOP_UPS.includes(key) ? 0 : save.up[key] || 0) : v;
+}
 const PRESSES = () => (P.g?.district ? [3,2,1] : [3,2,2,1])[upLv('drinkSpeed')] || 1;
 const whisks = () => 3 - save.up.mixer, bowlServ = () => 3 + save.up.bigBowl, frostStep = () => 1 + save.up.piping;
 const ING = ['flour', 'egg', 'sugar', 'milk', 'chips'];
@@ -150,7 +159,7 @@ function ovenSlotPos(L, i, n) {
   return { x: L.oven.x + (i - (n - 1) / 2) * width, y: L.oven.y + 64, width, k: ovenK(n) };
 }
 const ovenK = n => (n === 3 ? 0.44 : 0.5);
-const decorCount = () => ['bunting', 'plants', 'lights', 'wallpaper'].filter(k => save.up[k]).length;
+const decorCount = (shop = P && P.shop) => ['bunting', 'plants', 'lights', 'wallpaper'].filter(k => upLv(k, shop)).length;
 const has = id => FREE() || P.sp.have.includes(id) || (id === 'juice' && !!P.g && P.sp.have.includes('drink'));
 const waiting = () => P.slots.filter(c => c && c.state === 'wait').sort((a, b) => a.arr - b.arr);
 function matchItem(a, b) { if (a.t !== b.t) return false; if (a.t === 'main') return a.choice === b.choice && a.tops.join() === b.tops.join(); if (a.t !== 'cup') return true; return a.frost === b.frost && !!a.spr === !!b.spr && !!a.cherry === !!b.cherry; }
@@ -184,7 +193,7 @@ function spawnCustomer() {
   const free = P.slots.map((s, i) => (s ? -1 : i)).filter(i => i >= 0); if (!free.length) return false;
   const slot = pick(free), L = CL(), spec = P.queue[P.spawned++], fromLeft = L.spots[slot].x < 500;
   const c = { ...spec, items: spec.items.map(it => ({ ...it, done: false, pending: false })), slot, arr: P.arrN++, x: fromLeft ? -160 : 1160, y: L.spots[slot].y,
-    state: 'enter', t: 0, patMax: P.sp.patience * (1 + 0.25 * save.up.patience + 0.05 * decorCount()), mood: 'idle', blink: 0, blinkT: rnd(1, 3), sq: new Spring(1), hop: 1, r: 64, sx: fromLeft ? -160 : 1160 };
+    state: 'enter', t: 0, patMax: P.sp.patience * (1 + 0.25 * upLv('patience') + 0.05 * decorCount()), mood: 'idle', blink: 0, blinkT: rnd(1, 3), sq: new Spring(1), hop: 1, r: 64, sx: fromLeft ? -160 : 1160 };
   welcomeGuest(c);
   if (c.regular || c.golden) later(0.92, () => popup(c.x, c.y-48, c.golden ? 'Golden guest!' : c.name+' is back!', '#ffd23d', 26));
   { const sa = seasonAccOf(); if (sa && !c.vip && !c.regular && (c.arr % 3 !== 2)) c.acc = sa; }
@@ -230,7 +239,7 @@ function payCustomer(c) {
     scheduleFinish(0.9); return;
   }
   const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * (relaxed() ? 1 : D().coin) * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
-  const tip = Math.round(base * 0.5 * (relaxed() ? 1 : frac) * (1 + 0.25 * save.up.tips) * (c.close ? 0.6 : 1) * (c.vip ? 2 : c.critic ? 3 : 1));
+  const tip = Math.round(base * 0.5 * (relaxed() ? 1 : frac) * (1 + 0.25 * upLv('tips')) * (c.close ? 0.6 : 1) * (c.vip ? 2 : c.critic ? 3 : 1));
   let bonus = 0;
   if (!relaxed()) { P.combo = P.t - P.lastPay < 8 ? P.combo + 1 : 0; P.lastPay = P.t; if (P.combo > 0) { bonus = P.combo * 3; later(0.25, () => { popup(500, 200, `Combo ×${P.combo + 1}!`, '#ffd23d', 44); sfx.combo(P.combo); }); } }
   const total = base + tip + bonus + serviceBonus(c); P.coins += total; P.served++; { const st = save.stats; st.dish = st.dish || {}; const sk = P.shop || 'bakery'; st.dish[sk] = (st.dish[sk] || 0) + c.items.length; } if (P.chal) chalServed(); stickerCustomer(c); if (c.critic) award('critic'); if (c.twin) award('twins'); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');

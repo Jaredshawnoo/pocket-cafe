@@ -37,7 +37,7 @@ try {
     if (process.env.SHOTS) await p.screenshot({path:resolve(process.env.SHOTS,name+'.png')});
   };
   const ready = p => p.waitForFunction("ranks.state==='ready' && !trans");
-  await a.evaluate("screenName='shop';shopTab=1;mkShop='bakery';decorKeys.forEach(k=>save.up[k]=1)");
+  await a.evaluate("screenName='shop';shopTab=1;mkShop='bakery';SHOP_LIST.forEach(s=>decorKeys.forEach(k=>save.up[s==='bakery'?k:s+'_'+k]=1))");
   await tap(a,500,563);
   await a.waitForFunction("screenName==='studio' && !trans");
   for(let i=0;i<5;i++){

@@ -11,7 +11,7 @@ function cleanRoom(raw) {
 }
 function shopRoom(id) {
   const v=cleanRoom(save.rooms?.[id]);
-  v[3]=decorKeys.reduce((bits,key,i)=>save.up[key]?bits|(1<<i):bits,0);
+  v[3]=decorKeys.reduce((bits,key,i)=>upLv(key,id)?bits|(1<<i):bits,0);
   v[4]=tierOf(id)|0;
   v.length=5;
   const styles=fittedPieces(id);
