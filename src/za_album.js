@@ -295,6 +295,28 @@ function albumNames(shop, photo) {
   return [g.district && g.baseName, photo.choice && name(photo.choice), ...photo.tops.map(name)].filter(Boolean);
 }
 
+// A small picture of each ingredient beside its name, as on the shelf, for chefs who can't read yet.
+function albumIcons(shop, photo) {
+  if (shop === 'bakery') return [(x, y) => blit(dispenserSprite(photo.frost), x, y, 120, 130, 0.3),
+    ...(photo.spr ? [(x, y) => blit(sprinkleJarSprite(), x, y, 110, 120, 0.3)] : []), ...(photo.cherry ? [(x, y) => blit(cherryBowlSprite(), x, y + 2, 120, 100, 0.34)] : [])];
+  const g = SHOPS[shop], ci = g.choices.findIndex(c => c.id === photo.choice);
+  if (g.district) {
+    const art = id => (g.menu.find(m => m.id === id) || {}).art, pic = n => n == null ? null : (x, y) => marketFit(n, x, y + 16, 42, 34);
+    return [pic(g.base), ci >= 0 ? pic(g.choices[ci].art) : null, ...photo.tops.map(id => pic(art(id)))].filter(Boolean);
+  }
+  return [ci >= 0 ? (x, y) => blit(choiceBinSprite(g, ci), x, y, 110, 120, 0.3) : null,
+    ...photo.tops.map(id => { const j = g.tops.findIndex(t => t.id === id); return j < 0 ? null : (x, y) => blit(topBinSprite(g, j), x, y, 110, 110, 0.32); })].filter(Boolean);
+}
+function albumRows(shop, photo, names, top) {
+  let icons = []; try { icons = albumIcons(shop, photo); } catch (e) { icons = []; }
+  const withIcons = icons.length === names.length;
+  names.forEach((nm, j) => {
+    const y = top + 118 + j * 38;
+    if (withIcons) { icons[j](664, y); fittedLabel(nm, 782, y, 220, 22, INK); }
+    else fittedLabel(nm, 762, y, 270, 22, INK);
+  });
+}
+
 /* The album screen */
 let albumShop = 'bakery', albumPage = 0, albumBig = -1, albumBack = null;
 const albumIsNew = (shop, photo) => !!save.albumNew?.[shop]?.includes(albumSig(photo));
@@ -384,7 +406,7 @@ screens.album = {
       shadowOn(10, 5, 0.2); rr(612, top, 300, h, 26); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
       fittedLabel('Mystery dish!', 762, top + 34, 270, 26, '#ff5a7a'); fittedLabel('Can you cook it?', 762, top + 66, 270, 22, '#c2456e');
       line(652, top + 90, 872, top + 90, 2, 'rgba(201,139,106,.4)');
-      names.forEach((nm, j) => fittedLabel(nm, 762, top + 118 + j * 38, 270, 22, INK));
+      albumRows(albumShop, myst, names, top);
       const k = bS('albCook').v;
       ctx.save(); ctx.translate(762, top + h + 46); ctx.scale(k, k);
       button(0, 0, 250, 64, '#5cc98a'); fittedLabel('Cook it!', 0, 0, 200, 26, '#ffffff');
@@ -397,7 +419,7 @@ screens.album = {
       shadowOn(10, 5, 0.2); rr(612, top, 300, h, 26); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
       fittedLabel(a, 762, top + 34, 270, 26, '#ff5a7a'); fittedLabel(b, 762, top + 66, 270, 24, '#c2456e');
       line(652, top + 90, 872, top + 90, 2, 'rgba(201,139,106,.4)');
-      names.forEach((nm, j) => fittedLabel(nm, 762, top + 118 + j * 38, 270, 22, INK));
+      albumRows(albumShop, list[albumBig], names, top);
       // Hang this one on the kitchen wall.
       const fav = albumFav(albumShop) === list[albumBig], by = top + h + 46, k = bS('albFav').v;
       ctx.save(); ctx.translate(762, by); ctx.scale(k, k);
