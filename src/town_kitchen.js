@@ -231,6 +231,32 @@ function smoothieGarnish(ids){
   const seats=[[-40,-38,-.5],[40,-38,.5],[-24,-48,-.25],[24,-48,.25]];
   fruit.forEach((n,j)=>{const [x,y,a]=seats[j];prepPiece(n,x,y,22,a);});
 }
+// The roll picture with its nori side covered in rice grains, for rolls made before the nori goes on.
+function riceRoll(){
+  return sprite('townRiceRoll',70,66,(cx,cy)=>{
+    marketPic(48,cx,cy,70,66);
+    const {width,height}=ctx.canvas,px=ctx.getImageData(0,0,width,height),p=px.data;
+    const solid=(x,y)=>x>=0&&y>=0&&x<width&&y<height&&p[(y*width+x)*4+3]>140;
+    const edge=Math.max(2,Math.round(width/35));
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const i=(y*width+x)*4;
+      if(p[i+3]<200||p[i]+p[i+1]+p[i+2]>200)continue;
+      if(!solid(x-edge,y)||!solid(x+edge,y)||!solid(x,y+edge))continue;
+      const h=Math.imul(x>>1,73856093)^Math.imul(y>>1,19349663),grain=(h>>>3)%9===0?-30:(h>>>7)%5===0?-12:0;
+      const shade=lerp(255,214,clamp((x/width-.2)*1.4,0,1))+grain;
+      p[i]=shade;p[i+1]=shade-4;p[i+2]=shade-16;
+    }
+    ctx.putImageData(px,0,0);
+  });
+}
+function grillMarked(n,w,h){
+  return sprite('townGrill'+n+'_'+Math.round(w),w,h,(cx,cy)=>{
+    marketPic(n,cx,cy,w,h);
+    ctx.globalCompositeOperation='source-atop';
+    for(const d of [-.22,.12])line(cx+d*w-6,cy-h*.4,cx+d*w+6,cy+h*.4,Math.max(2.5,w*.09),'#4a2412aa');
+    ctx.globalCompositeOperation='source-over';
+  });
+}
 const donutChip=new Path2D('M-5 1 Q-4 -1 0 -6 Q5 -2 5 2 Q0 6 -5 2Z');
 // Dish origins share the same baseline, on counters and in menu previews.
 function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooked=true){
@@ -247,8 +273,8 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
     plate();
     for(const [u,v,roll] of [[0,-23,0],[-37,11,1],[37,11,2]]){
       ell(u,v+27,33,10,'#563b2933',0);
-      if(!order.includes(1)){marketPic(0,u,v,67,48);continue;}
-      marketPic(48,u,v,70,66);
+      // No nori yet: an inside-out roll, rice on the outside, like a real uramaki.
+      if(order.includes(1))marketPic(48,u,v,70,66);else blit(riceRoll(),u,v,70,66);
       ctx.save();ctx.translate(u,v-18);makiFilling(rest,roll);ctx.restore();
     }
   }else if(shop===1){
@@ -268,16 +294,23 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
       }else item(5,0,top-2-(rest.includes(4)?10:0),34,31);
     }
   }else if(shop===2){
-    plate();ell(0,29,70,22,'#723e292d',0);marketPic(first?51:50,0,-7,144,106);
+    plate();
+    // Eggs and bacon are served beside the stack, as at a real diner. Butter and syrup stay on top.
+    const sides=rest.includes(2)||rest.includes(3);
+    if(sides){ctx.save();ctx.translate(-26,-4);ctx.scale(.8,.8);}
+    ell(0,29,70,22,'#723e292d',0);marketPic(first?51:50,0,-7,144,106);
     if(rest.includes(5)){
       const syrup=new Path2D('M-57 -34 C-63 -53 -14 -60 22 -53 Q68 -47 56 -24 Q49 -20 49 -10 C49 -1 39 4 39 -8 Q39 -20 29 -18 Q22 -14 22 1 C22 18 9 16 10 4 Q12 -13 2 -13 L-20 -15 C-31 -15 -20 5 -32 3 Q-38 3 -38 -15 Q-38 -23 -47 -23 Q-58 -24 -57 -34Z');
       ctx.fillStyle=vgrad(-54,12,'#ffb539e8','#bf480bea');ctx.fill(syrup);
       ctx.lineWidth=2;ctx.strokeStyle='#984216';ctx.stroke(syrup);
       line(14,-7,14,5,3,'#ffe284');gloss(-34,-42,11,4);
     }
-    if(rest.includes(2))item(2,-24,-40,76,52);
-    if(rest.includes(3))item(3,30,-32,64,50);
-    if(rest.includes(4))item(4,4,-34,34,25);
+    if(rest.includes(4))item(4,4,-38,38,28);
+    if(sides){
+      ctx.restore();
+      if(rest.includes(3))item(3,50,-16,58,44);
+      if(rest.includes(2))item(2,54,16,70,48);
+    }
   }else if(shop===3){
     const fruit=rest.map(n=>18+n);
     if(cooked){smoothieGlass(fruit);smoothieGarnish(fruit);}
@@ -349,7 +382,9 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
         // Use a single mushroom, tofu cube or pepper on a mixed skewer.
         const cut=n<0?smallCuts[42+n]:null;
         const piece=cut&&townPicture(cut)?cut:42+n;
-        marketPic(raw?77:piece,0,0,gap+5,chicken?34:30);
+        // Grilled vegetables and fruit get char lines like the chicken art already has.
+        if(cooked&&!chicken)blit(grillMarked(piece,gap+5,30),0,0,gap+5,30);
+        else marketPic(raw?77:piece,0,0,gap+5,chicken?34:30);
         ctx.restore();
       });
     }
