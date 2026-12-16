@@ -5932,29 +5932,38 @@ function hudButtons() {
   if (screenName === 'play' && P && !P.intro && !P.result && !P.paused) return [{ id: 'pause', x: Lx, y: Ty, w: B, h: B, tap: () => { cancelGestures(); P.paused = true; } }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
   return [];
 }
-// home: a little house with a door and chimney
 // sticker book: a purple book with a star sticker on the cover
 function bookIcon(x, y) {
   ctx.save(); ctx.translate(x, y); rr(-22, -26, 44, 52, 7); fs('#ffffff', 3.5); rr(-22, -26, 9, 52, 4); fs('#e2d6ff', 0); line(-13, -24, -13, 24, 2.5, 'rgba(74,42,34,.35)');
   ctx.save(); ctx.translate(5, -2); ctx.rotate(-0.15); circ(0, 0, 13, '#ffffff', 2, '#d8c0b4'); starPath(0, 0, 9); fs('#ffd23d', 2, '#9a6a0a'); ctx.restore();
   rr(-8, 13, 24, 5, 2.5); fs('#ff8fb3', 0); ctx.restore();
 }
+// home: a little cottage with a red roof, a round window and a heart puffing from the chimney
 function homeIcon(x, y, col, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  rr(11, -27, 9, 16, 3); fs('#ffffff', 3.5);
-  const roof = () => { ctx.beginPath(); ctx.moveTo(-29, -1); ctx.lineTo(0, -27); ctx.lineTo(29, -1); };
-  roof(); ctx.lineWidth = 13; ctx.strokeStyle = INK; ctx.stroke(); roof(); ctx.lineWidth = 6.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  rr(-19, -6, 38, 32, 6); fs('#ffffff', 3.5);
-  rr(-7, 7, 14, 19, 5); fs(shade(col, -0.25), 3, INK); circ(3, 17, 1.8, '#ffffff', 0);
+  heartPath(17, -33, 7); fs('#ffb3c6', 2.5, INK);
+  rr(10, -27, 11, 17, 3); fs('#e8987a', 3, INK);
+  ell(0, 27, 30, 5, '#8fd67a', 2.5, '#4f9a45');
+  rr(-21, -7, 42, 33, 6); fs(vgrad(-7, 26, '#fffaf0', '#ffe6c9'), 3.5, INK);
+  ctx.beginPath(); ctx.moveTo(-31, -2); ctx.quadraticCurveTo(-27, 2, -22, -1); ctx.lineTo(0, -28); ctx.lineTo(22, -1); ctx.quadraticCurveTo(27, 2, 31, -2); ctx.lineTo(0, -32); ctx.closePath();
+  fs(vgrad(-32, 2, '#ff8a8a', '#e8505e'), 3.5, INK);
+  line(-14, -12, -4, -21, 3, 'rgba(255,255,255,.6)');
+  rr(2, 5, 14, 21, 7); fs('#c98a5a', 3, INK); circ(12, 16, 1.8, '#ffe08a', 0);
+  circ(-10, 8, 6.5, '#a8e4ff', 3, INK); line(-10, 2, -10, 14, 2, INK); line(-16, 8, -4, 8, 2, INK);
   ctx.restore();
 }
-// shop: a shopping bag with a coin on the front
+// shop: a mint shopping bag tied with a pink bow, a gold coin on the front and a sparkle
 function shopIcon(x, y, col, k = 1) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  ctx.beginPath(); ctx.arc(0, -12, 11, Math.PI, 0); ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-21, -12); ctx.lineTo(21, -12); ctx.lineTo(25, 26); ctx.quadraticCurveTo(25, 30, 21, 30); ctx.lineTo(-21, 30); ctx.quadraticCurveTo(-25, 30, -25, 26); ctx.closePath(); fs('#ffffff', 3.5);
-  rr(-21, -12, 42, 7, 3); fs(shade(col, 0.25), 0);
-  coinIcon(0, 11, 11);
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, -12, 12, Math.PI, 0); ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-22, -12); ctx.lineTo(22, -12); ctx.lineTo(26, 25); ctx.quadraticCurveTo(26, 30, 21, 30); ctx.lineTo(-21, 30); ctx.quadraticCurveTo(-26, 30, -26, 25); ctx.closePath();
+  fs(vgrad(-12, 30, '#a6ecdc', '#5cc6ad'), 3.5, INK);
+  ctx.beginPath(); ctx.moveTo(-22, -12); ctx.lineTo(22, -12); ctx.lineTo(22.8, -4); ctx.lineTo(-22.8, -4); ctx.closePath(); fs('#3fa58c', 0);
+  line(-18, 0, -19.5, 22, 3, 'rgba(255,255,255,.45)');
+  for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, -8); ctx.quadraticCurveTo(d * 13, -19, d * 12, -4); ctx.closePath(); fs('#ff8fb3', 2.5, INK); }
+  circ(0, -8, 3.5, '#ff5a8a', 2.5, INK);
+  coinIcon(0, 13, 11);
+  starPath(19, -22, 7, 4, 0.35, 0); fs('#fff6b0', 2, '#c99a1a');
   ctx.restore();
 }
 function drawHud(dt) {
@@ -5966,11 +5975,11 @@ function drawHud(dt) {
     if (b.id === 'retryPractice') { circ(0,0,45,'#ffce62',4,INK);retryIcon(0,0,45);ctx.restore();continue; }
     if (b.id === 'board') { circ(0,0,45,glow(0,0,45,'#fff5e7'),4,'#ac6f51'); trophyIcon(0,-3,1.24); ctx.restore(); continue; }
     if (b.id === 'gear') { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ctx.restore(); ctx.globalAlpha = 1; continue; }
-    const col = { street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
+    const col = { street: '#ff8a6a', book: '#c3a2f2', home: '#7fd6c2', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
     circ(0, 4, 46, shade(col, -0.35), 0); circ(0, 0, 46, glow(0, 0, 46, col), 4.5, shade(col, -0.5)); gloss(-14, -22, 18, 8, 0.45);
     if (b.id === 'book') { bookIcon(0, 0); if (save.newSticker) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 14, '#ff5a5a', 4, '#ffffff'); } }
     else if (b.id === 'street') { ctx.save(); rr(-26, -10, 52, 36, 6); fs('#ffffff', 3.5); rr(-8, 4, 16, 22, 4); fs(shade(col, -0.25), 3); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-30 + i * 15, -22); ctx.lineTo(-15 + i * 15, -22); ctx.lineTo(-15 + i * 15, -10); ctx.arc(-22.5 + i * 15, -10, 7.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? '#ffffff' : '#ffd23d', 3); } ctx.restore(); }
-    else if (b.id === 'home') homeIcon(0, 0, col);
+    else if (b.id === 'home') homeIcon(0, 2, col, 1.12);
     else if (b.id === 'chefs') { const pr = PROF.list[PROF.cur]; drawCritter({ kind: pr.kind, col: pr.col, acc: 'none', mood: 'happy', blink: 0 }, 0, 4, 28); { circ(32, 32, 15, '#ffffff', 3.5, '#9a6a0a'); line(25, 32, 39, 32, 3.5, '#9a6a0a'); line(32, 25, 32, 39, 3.5, '#9a6a0a'); } }
     else if (b.id === 'shop') { shopIcon(0, 0, col);
       if (screenName==='plaza' ? districtAffordable(plaza.shop) : anyAffordable()) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 16, '#ff5a5a', 4, '#ffffff'); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); } }
