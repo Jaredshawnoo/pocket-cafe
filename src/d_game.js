@@ -205,12 +205,24 @@ function updateCustomers(dt) {
       if (c.moodT > 0) c.moodT -= dt; else c.mood = relaxed() || f > 0.55 ? 'idle' : f > 0.25 ? 'wow' : 'sad';
     } else if (c.state === 'eat') {
       if (c.t > 1.2) { if (c.free && (c.fed || 0) < 3) { c.state = 'wait'; c.t = 1; c.eatItem = null; c.mood = 'idle'; } else { c.state = 'leave'; c.t = 0; } }
-      else if (((c.t * 4) | 0) !== c.bite) { c.bite = (c.t * 4) | 0; if (c.bite < 4) { sfx.munch(c.bite); c.sq.kick(2); burst(c.x, c.y + c.r * 0.4, 4, { color: '#e4a052', speed: 120, g: 500, size: 6, life: 0.45 }); } }
+      else if (((c.t * 4) | 0) !== c.bite) { c.bite = (c.t * 4) | 0; if (c.bite < 4) { sfx.munch(c.bite); c.sq.kick(2); burst(c.x, c.y + c.r * 0.4, 4, { colors: crumbColors(c), speed: 120, g: 500, size: 6, life: 0.45 }); } }
     } else if (c.state === 'leave') {
       const k = Math.min(1, c.t / 0.9), out = c.x < 500 ? -180 : 1180; if (c.lx0 == null) c.lx0 = c.x;
       c.x = lerp(c.lx0, out, easeOut(k)); if (k >= 1) P.slots[i] = null;
     }
   }
+}
+// Crumbs take the colours of what's being eaten: frosting and cake, or the sauce and toppings.
+function crumbColors(c) {
+  const it = c.eatItem || (c.items || []).find(x => x.t === 'main' || x.t === 'cup') || {}, g = P.g;
+  if (it.t === 'cup' && FROST[it.frost]) return [FROST[it.frost].c, '#e4a052'];
+  if (it.t === 'main' && g) {
+    const all = [...(g.choices || []), ...(g.tops || [])], col = id => (all.find(a => a.id === id) || {}).c;
+    const cols = [col(it.choice), ...(it.tops || []).map(col)].filter(Boolean);
+    cols.push(g.district && g.menu[0].c ? g.menu[0].c : '#e4a052');
+    if (cols.length) return cols;
+  }
+  return ['#e4a052'];
 }
 function payCustomer(c) {
   if(P.practice) {
