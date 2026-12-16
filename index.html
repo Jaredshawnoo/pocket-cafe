@@ -11831,6 +11831,11 @@ function friendsData() {
   }
   return out;
 }
+// The shop where a friend tasted the most new dishes.
+function friendShop(f) {
+  const n = {}; for (const [shop] of f.photos) n[shop] = (n[shop] || 0) + 1;
+  return Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+}
 const friendsMet = d => KINDS.filter(k => d[k.kind]).length;
 // A critter facing the chef, drawn once and kept.
 function friendPic(who, size, mood = 'happy') {
@@ -11925,8 +11930,9 @@ screens.friends = {
     const hk = Math.max(0, 1 - (T - friendHop) / 0.9), jump = hk && !S().reduceMotion ? Math.abs(Math.sin((1 - hk) * Math.PI * 2)) * 18 * hk : 0;
     circ(270, 300, 112, '#ffe9f0', 0);
     blit(friendPic(f.who, 240, hk ? 'giggle' : 'happy'), 270, 300 - jump, 240, 264);
-    fittedLabel(friendName(q.kind), 270, 452, 260, 34, '#c2456e');
-    fittedLabel(f.n === 1 ? 'Tasted 1 new dish first!' : 'Tasted ' + f.n + ' new dishes first!', 270, 492, 300, 20, INK);
+    fittedLabel(friendName(q.kind), 270, 446, 260, 34, '#c2456e');
+    fittedLabel(f.n === 1 ? 'Tasted 1 new dish first!' : 'Tasted ' + f.n + ' new dishes first!', 270, 488, 300, 20, INK);
+    fittedLabel('Loves ' + SHOP_NAME(friendShop(f)) + '!', 270, 516, 300, 18, '#8a6a5a');
     const ph = f.photos.slice(-6);
     ph.forEach(([shop, photo], j) => {
       const { x, y } = friendPhotoSpot(j, ph.length);
@@ -11959,7 +11965,7 @@ screens.friends = {
       const p = friendSpot(i);
       if (!inBox(s, p.x, p.y, 160, 196)) continue;
       const f = d[KINDS[i].kind];
-      if (f) { bS('fr' + KINDS[i].kind).kick(5); friendBig = i; friendHop = -9; sfx.pop(1.2); Voice.say(friendName(KINDS[i].kind) + (f.n === 1 ? ' tasted 1 new dish!' : ' tasted ' + f.n + ' new dishes!')); }
+      if (f) { bS('fr' + KINDS[i].kind).kick(5); friendBig = i; friendHop = -9; sfx.pop(1.2); Voice.say(friendName(KINDS[i].kind) + (f.n === 1 ? ' tasted 1 new dish' : ' tasted ' + f.n + ' new dishes') + ', and loves ' + SHOP_NAME(friendShop(f)) + '!'); }
       else { bS('fr' + KINDS[i].kind).kick(-4); sfx.tap(i); Voice.say('Not met yet! Serve a new dish to meet more friends.'); }
       return true;
     }
