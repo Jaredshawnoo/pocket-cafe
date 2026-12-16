@@ -124,6 +124,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 - They live in `src/o_artdata.js` (WebP, base64). `src/q_art.js` draws them and falls back to the old canvas art if a picture can't load.
 - Café Town uses the same loader for `src/town_food.js` and `src/town_supplies.js`. Match new illustrations to the original Food Street examples in the [Town art guide](tools/art/illustrated-town.md). Keep toppings separate for dishes. Use `smallCuts` when a single bite fits better than the entire pile shown on the ticket.
 - To add a picture: generate a sheet on a plain background, cut it with `tools/art/cut.py`, rebuild the data with `tools/art/mkdata.py`, then use `pic()` / `picB()` in `q_art.js`.
+- **Order topping labels:** each topping under an order is a cream round label with one sticker piece on it (`orderParts` / `drawPart` in `d_game.js`). A new topping needs a single-piece picture (`pc_<top>`) that reads at 26px; a burger-style layer picture won't do (see `LABEL_PIC` and `tools/art/cut_slices.py`).
 
 ## 4. Layout (stage coordinates)
 - **Stage:** 1000×625 (`SW`, `SH`), scaled to fit (`SC`, `OX`, `OY`). Visible bounds are `VX0..VX1`, `VY0..VY1`.

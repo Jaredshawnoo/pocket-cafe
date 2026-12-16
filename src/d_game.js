@@ -178,7 +178,7 @@ function findCustomer(it, only) {
 }
 // The toppings of a dish as little round labels, one piece on each (like the labels on the pasta
 // sauce pots), in a row under the dish in its order bubble so small screens can see them.
-// Pieces are the same sticker pictures the dishes use; the drawn piece is the fallback.
+// Pieces are sticker pictures in the same style as the dishes; the drawn piece is the fallback.
 function orderParts(it) {
   const g = P.g;
   if (it.t === 'main' && g) {
@@ -186,8 +186,7 @@ function orderParts(it) {
     g.tops.forEach(t => {
       if (!it.tops?.includes(t.id)) return;
       if (g.district) { parts.push(r => districtPiece(t.art, 0, 0, r * 0.026)); return; }
-      const n = PIECE[t.id], plain = r => plainTopBit(t.id, 0, 0, r * (PART_S[t.id] || 0.7), true);
-      // the burger's tomato, pickle and onion pictures are side-on layers, so they keep their drawn slices
+      const n = LABEL_PIC[t.id] || PIECE[t.id], plain = r => plainTopBit(t.id, 0, 0, r * (PART_S[t.id] || 0.7), true);
       parts.push(n?.startsWith('pc_') ? r => partPic(n, r) || plain(r) : plain);
     });
     return parts;
@@ -206,6 +205,8 @@ function orderParts(it) {
   }
   return [];
 }
+// The burger's dish pictures for these are side-on layers, so their labels use single slices drawn for them.
+const LABEL_PIC = { btomato: 'pc_btomato', pickle: 'pc_pickle', onion: 'pc_onion' };
 // one sticker picture, centred and fitted inside a label of radius r (false if it isn't loaded)
 function partPic(n, r) {
   if (!artOK(n)) return false;
