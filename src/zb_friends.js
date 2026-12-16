@@ -84,7 +84,7 @@ function friendsCover(x, y) {
 }
 
 screens.friends = {
-  enter() { Snd.setMood('menu'); dropStills(); friendsMemo = friendsData(); friendBig = friendReturn; friendReturn = -1; if (friendBig < 0) later(0.4, () => Voice.say('Critter friends! Tap a friend to say hi.')); },
+  enter() { Snd.setMood('menu'); dropStills(); friendsMemo = friendsData(); friendBig = friendReturn; friendReturn = -1; if (friendBig < 0) later(0.4, () => { const b = typeof birthdayKind === 'function' && birthdayKind(); Voice.say('Critter friends! ' + (b ? 'It\'s ' + friendName(b) + '\'s birthday today!' : 'Tap a friend to say hi.')); }); },
   update() {},
   draw() {
     drawMapBg(false);
@@ -111,7 +111,7 @@ screens.friends = {
       }
       ctx.restore();
     });
-    fittedLabel(friendSing ? 'Tap a friend to hear it sing!' : 'Each critter who tastes a new dish first becomes your friend!', 500, 592, 760, 20, friendSing ? '#8a5ae0' : '#8a6a5a');
+    if (!friendSing) fittedLabel('Each critter who tastes a new dish first becomes your friend!', 500, 592, 760, 20, '#8a6a5a');
     if (friendBig >= 0) this.drawBig(d);
     drawParts();
   },
@@ -311,8 +311,8 @@ STICKERS.push({ id: 'best_buddy', name: 'Best buddies', how: 'Give a critter fri
 let friendSing = false, singNotes = [];
 const singBtn = { x: 862, y: 96, w: 150, h: 56 };
 const SING_ORDER = () => KINDS.map(q => q.kind).sort((a, b) => critterPitch(a) - critterPitch(b));
-function singNote(kind, x, y) {
-  const i = SING_ORDER().indexOf(kind), f = pnote(10 + i), vib = { vib: 5.5, vibAmt: f * 0.012 };
+function singNote(kind, x, y, hz) {
+  const i = SING_ORDER().indexOf(kind), f = hz || pnote(10 + i), vib = { vib: 5.5, vibAmt: f * 0.012 };
   tone(f, 0.42, { bus: 'character', type: 'triangle', vol: 0.16, attack: 0.02, ...vib });
   tone(f * 2, 0.3, { bus: 'character', type: 'square', lp: 1400 + i * 120, vol: 0.035, attack: 0.03, ...vib }); // a little "la"
   singNotes.push({ kind, x: x + rnd(-24, 24), y: y - 70, t: T, col: ['#ff6f93', '#8a5ae0', '#4fb3ff', '#4fcf7a', '#ffb02e'][i % 5], flip: Math.random() < 0.5 });
@@ -817,3 +817,57 @@ function hangerIcon(x, y, s) {
 }
 STICKERS.push({ id: 'dress_up', name: 'Dress-up', how: 'Try on a hat for a critter friend', bg: '#efe2ff', draw: r => {
   drawCritter({ kind: 'bunny', col: '#fff3f6', acc: 'sunhat', mood: 'happy', blink: 0 }, 0, r * 0.16, r * 0.38); } });
+
+// Song time: in Sing mode, Play a song lights up one friend at a time. Tap the glowing friend and it
+// sings the next note of Twinkle Twinkle Little Star. Other friends still sing their own note; nothing is wrong.
+let singSong = null;
+const TWINKLE = (() => { const C = 262, D = 294, E = 330, F = 349, G = 392, A = 440; return [C, C, G, G, A, A, G, F, F, E, E, D, D, C]; })();
+const songBtn = { x: 500, y: 598, w: 300, h: 46 };
+function songSinger(hz) {
+  const met = SING_ORDER().filter(k => friendsMemo && friendsMemo[k]), pitches = [...new Set(TWINKLE)].sort((a, b) => a - b);
+  return met.length ? met[pitches.indexOf(hz) % met.length] : null;
+}
+{
+  const S0 = screens.friends, draw = S0.draw, down = S0.down, enter = S0.enter;
+  S0.enter = function () { singSong = null; return enter.apply(this, arguments); };
+  S0.draw = function () {
+    draw.apply(this, arguments);
+    if (!friendSing || friendBig >= 0) { singSong = null; return; }
+    if (singSong) {
+      const k = songSinger(TWINKLE[singSong.i]), i = KINDS.findIndex(q => q.kind === k);
+      if (i >= 0 && !singSong.done) { const p = friendSpot(i), pulse = S().reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(T * 6);
+        ctx.save(); ctx.globalAlpha = 0.5 + pulse * 0.5; rr(p.x - 86, p.y - 104, 172, 208, 22); fs(null, 7, '#ffd23d'); ctx.restore();
+        starPath(p.x + 62, p.y - 84, 14, 5, 0.5); fs('#ffd23d', 2.5, '#9a6a0a'); }
+      for (let j = 0; j < TWINKLE.length; j++) circ(500 + (j - (TWINKLE.length - 1) / 2) * 20, 598, 6, j < singSong.i ? '#ffd23d' : '#efe2ff', 2, '#8a5ae0');
+    } else {
+      const k = bS('frSong').v; ctx.save(); ctx.translate(songBtn.x, songBtn.y); ctx.scale(k, k);
+      button(0, 0, songBtn.w, songBtn.h, '#ffb02e'); fittedLabel('Play a song!', 0, -1, 260, 22, '#ffffff'); ctx.restore();
+    }
+  };
+  S0.down = function (e) {
+    const s = e.s;
+    if (friendSing && friendBig < 0 && !singSong && inBox(s, songBtn.x, songBtn.y, songBtn.w + 10, songBtn.h + 10)) {
+      singSong = { i: 0 }; bS('frSong').kick(-5); sfx.pop(1.3); Voice.say('Tap the glowing friend!');
+      return true;
+    }
+    if (friendSing && friendBig < 0 && singSong && !singSong.done) {
+      const want = songSinger(TWINKLE[singSong.i]), i = KINDS.findIndex(q => q.kind === want), p = i >= 0 ? friendSpot(i) : null;
+      if (p && inBox(s, p.x, p.y, 160, 196)) {
+        bS('fr' + want).kick(6); singNote(want, p.x, p.y, TWINKLE[singSong.i]); singSong.i++;
+        if (singSong.i >= TWINKLE.length) {
+          singSong.done = true;
+          later(0.5, () => { sfx.fanfare(); popup(500, 330, 'Bravo!', '#ffd23d', 48); for (const x of [250, 500, 750]) burst(x, 200, 14, { shape: 'star', colors: CONFETTI, speed: 320, g: 380, size: 11, life: 1.3 });
+            Voice.say('Bravo! What a song!'); award('song_twinkle'); });
+          later(2.4, () => { singSong = null; });
+        }
+        return true;
+      }
+    }
+    return down.apply(this, arguments);
+  };
+}
+STICKERS.push({ id: 'song_twinkle', name: 'Little star', how: 'Play Twinkle Twinkle with your critter choir', bg: '#e4f4ff', draw: r => {
+  starPath(0, r * 0.06, r * 0.4, 5, 0.5); fs(glow(0, 0, r * 0.4, '#ffd23d'), 3, '#9a6a0a');
+  circ(-r * 0.12, r * 0.02, r * 0.045, INK, 0); circ(r * 0.12, r * 0.02, r * 0.045, INK, 0);
+  ctx.beginPath(); ctx.arc(0, r * 0.1, r * 0.08, 0.2, Math.PI - 0.2); ctx.lineWidth = Math.max(2, r * 0.04); ctx.strokeStyle = INK; ctx.stroke();
+  for (const [x, y] of [[-0.5, -0.36], [0.48, -0.4]]) { ctx.beginPath(); ctx.ellipse(r * x, r * y, r * 0.07, r * 0.05, -0.4, 0, TAU); fs('#8a5ae0', 2, INK); ctx.beginPath(); ctx.moveTo(r * (x + 0.06), r * (y - 0.02)); ctx.lineTo(r * (x + 0.06), r * (y - 0.24)); ctx.lineWidth = 2; ctx.stroke(); } } });

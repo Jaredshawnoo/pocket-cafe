@@ -246,6 +246,10 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   const r = await pg.evaluate(b => [friendSing, friendBig, (save.stats.sung || 0) - b], before);
   await pg.screenshot({ path: `${out}/choir.png` });
   if (r.join() !== 'true,-1,1') fail(`Sing! should make a tapped friend sing instead of opening its page: ${r}`);
+  await pg.mouse.click(500, 598); await pg.waitForTimeout(200);
+  for (let n = 0; n < 14; n++) { const q = await pg.evaluate(() => singSong && friendSpot(KINDS.findIndex(k => k.kind === songSinger(TWINKLE[singSong.i])))); if (!q) break; await pg.mouse.click(q.x, q.y); await pg.waitForTimeout(60); }
+  await pg.waitForTimeout(700);
+  if (!(await pg.evaluate(() => !!save.stickers.song_twinkle))) fail('following the glowing friends should play the whole song');
   await pg.mouse.click(862, 96); await pg.waitForTimeout(250);
 }
 // Dress-up: the hanger tries on outfits (a best buddy starts in its crown), and the friend visits wearing one.
