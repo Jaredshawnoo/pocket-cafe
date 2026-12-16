@@ -3,13 +3,17 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Own machines for Pancake Stack and Dumpling Den (not released yet)
+## v0.59 release
+
+Released Dec 16 (Jared: "Yes"). Pancake Stack's griddle, Dumpling Den's steamer and a harder Hard (below). What's new card `WN_VER` v0.59: New kitchen machines, Hard is harder (not in Kids mode). `CACHE` is `pocket-cafe-v0.59`.
+
+## Own machines for Pancake Stack and Dumpling Den (v0.59)
 
 - Pancake Stack has a blueberry griddle with a cast-iron plate and a batter ring per slot that glows while a stack cooks. It used to borrow Burger Bar's grill.
 - Dumpling Den has a bamboo-green steamer: a steel steam pot under each basket and bamboo poles along the base. It used to share Noodle bar's red-orange stove.
 - Skewer Grill keeps Burger Bar's grill, which suits skewers.
 
-## Hard keeps its edge (not released yet)
+## Hard keeps its edge (v0.59)
 
 - Checked Hard after the 3-thing order limit. Hard was still harder than Normal, but the limit took more work off Hard (-23%) than off Normal (-11%). By levels 15–20 Hard orders were no bigger than Normal ones, so Hard's pace fell from 1.65× Normal to 1.44×.
 - Hard only: one more customer per level (`more` 2 → 3), arrivals a bit sooner (`gap` 0.8 → 0.7) and a bit less patience (`pat` 0.78 → 0.74). Its pace is back to 1.65× Normal. Orders are worth 1.3× instead of 1.35×, so with the extra customer a Hard level pays about 7% more than before; Hard should pay more. Easy, Normal and Relaxed are unchanged.
