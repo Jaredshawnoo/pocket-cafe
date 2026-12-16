@@ -268,8 +268,24 @@ function smoothieGarnish(ids){
   // Fresh fruit rests on the smoothie under the dome, in a neat row as drawn.
   // Anything without a drawn piece (cherry, berry scoop, sprinkles) still sits on the rim.
   if(loadedOK('smf')){
+    // A berry scoop floats behind the fruit, sprinkles land on it (or on the drink), and a cherry crowns it all.
+    const scoop=ids.includes(8),cherry=ids.includes(11),spr=ids.includes(34),sy=smoothieRow-2,surface=smoothieRow+5;
+    // the scoop sits in the drink: hide its underside below the surface
+    if(scoop){
+      const cut=surface+3,drink=smoothieColor(ids.filter(n=>cupFruit[n]||n===8));
+      ctx.save();ctx.beginPath();ctx.rect(-50,cut-100,100,100);ctx.clip();dishPic('berry',0,sy,38);ctx.restore();
+      ell(0,cut,17,3.6,shade(drink,.12),1.5,shade(drink,-.18));ell(-5,cut-.6,5,1.1,'rgba(255,255,255,.55)',0);
+    }
     loadedTops('smf',ids.map(n=>cupFruit[n]).filter(Boolean),0,smoothieRow,90);
-    ids=ids.filter(n=>!cupFruit[n]);
+    if(spr){
+      if(scoop&&loadedOK('sdt'))loadedTops('sdt',['sprinkles'],0,sy+2.5,38);
+      else for(let j=0;j<14;j++){
+        const a=j*2.4,r=6+(j*7)%22,x=Math.cos(a)*r*1.2,y=surface+1+Math.sin(a)*r*.12;
+        ctx.save();ctx.translate(x,y);ctx.rotate(a*1.7);rr(-2.6,-1,5.2,2.2,1.1);fs(SPR_COLS[j%SPR_COLS.length],0);ctx.restore();
+      }
+    }
+    if(cherry)dishPic('cherry',scoop?1:-8,scoop?sy-16:surface-7,15);
+    ids=ids.filter(n=>!cupFruit[n]&&n!==8&&n!==11&&n!==34);
   }
   const fruit=[...new Set(ids)].slice(0,4);
   const seats=[[-44,-36,-.5],[44,-36,.5],[-30,-42,-.25],[30,-42,.25]];
