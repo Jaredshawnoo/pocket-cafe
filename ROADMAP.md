@@ -3,6 +3,14 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.48 release
+
+Café Town is gone. Jared (Dec 16) asked for every shop on one screen: Food Street is now one strip you swipe through, with the five campaign shops first and the eight town kitchens after them. There is no pager bar: the next shops peek in at the edge. The town hub and its extras (daily goals, festivals, mystery, survival, weekly cups, town visits, pets, outfits, storefronts, jukebox, designs, trophies, leagues, races and banquets) are no longer reachable; their code is still in `w_plaza.js`, `x_market.js` and `y_social.js` if any come back. Kids mode and Free Kitchen still show just the five shops.
+
+## v0.47 release
+
+The town dishes are redrawn so toppings sit in the food, every new dish is kept in a Dish album, and ten critter friends visit, make wishes and send postcards. Sundae Bay, Donut Dock and the Smoothie Bar have new fruit-free menus. Details are under the v0.47 entries below.
+
 ## v0.46 release
 
 Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, survival, weekly cups, town visits, cosmetic purchases, kitchen presets, prestige, leagues, four-chef races and cooperative banquets. All eight shops also have a full Kitchen mode. Their shelves use the bakery as the reference for filled bowls, trays and baskets.
@@ -239,7 +247,7 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Preview an item or a full set, enlarge the kitchen, confirm spending, or pin a savings goal. Level replays, Chef Challenge and Team Cook report progress toward the goal.
   - Existing shop colours and upgrades still work. Online guests see the equipped pieces. Deploy the relay update before the client so tie battles also show collections.
   - Run `node tools/test/boutique.mjs index.html` and `node tools/test/visits.mjs index.html` after building.
-- [x] **v0.47 (released Dec 16): town food art and the Dish album** (built overnight Dec 15–16 on `claude/stoic-johnson-ab6mit`, on top of v0.46. PR #5's Food Street rewrite is not in it and needs to become v0.48)
+- [x] **v0.47 (released Dec 16): town food art and the Dish album** (built overnight Dec 15–16 on `claude/stoic-johnson-ab6mit`, on top of v0.46. PR #5's Food Street rewrite followed as v0.48)
   - Town food art: toppings are drawn into each finished dish and cut into layers, so combined dishes look made, not pasted. Wok piles in neat sections with tofu cubes, smoothie fruit under the dome, waffle syrup pool, cooked dumplings tinted by their filling with garnishes on the crowns. Commands are in `tools/art/illustrated-town.md`
   - Dish album: every new mix a chef serves becomes a polaroid with a fun name ("Super Cheesy Tomato Pizza"). One album per shop, a shelf from the title screen, stars at 5/10/25/50 photos, five stickers
   - The newest (or favourite) photo hangs in the kitchen wall frame; a new photo flashes, clicks and flies there
@@ -290,7 +298,8 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - New ingredients are the bold sticker art recoloured in the game (`src/town_menu.js`, numbers from 100). Glazes are lifted from the painted glazed donuts so they fit any dough
   - Menus can have five choices and three toppings: the kitchen keeps the same eight bins after the base (five along the top, three below), so the bakery grid is unchanged
   - Old saves: album photos, critter friends, favourites, New! ribbons, wishes and postcards move to the nearest new dish (fruit and cherries dropped, a smoothie's fruit blended into milk, an iced donut keeps its icing as a glaze)
-  - What's new card for v0.47: Dish album, Critter friends, Critter choir, ice cream flavours, donut glazes, Smoothie Bar. `CACHE` is `pocket-cafe-v0.47`
+  - What's new card for v0.47: Dish album, Critter friends, Critter choir, ice cream flavours, donut glazes, Smoothie Bar
+- [x] **v0.48 (Dec 16): PR #5's swipeable Food Street merged on top of v0.47** (Jared's call in PR #5's thread; see the v0.48 release note at the top). What's new: One Food Street, Dish album, Critter friends, Critter choir, New flavours, Smoothie Bar. `CACHE` is `pocket-cafe-v0.48`. Going back from a town kitchen's album now returns through its levels page, because the bare plaza screen forwards to Food Street. `tools/test/town.mjs` drives the hidden hub (old street pages, daily goals, outfits, races) and no longer runs; `tools/test/street.mjs`, `district.mjs` and `album.mjs` cover what players can reach. PR #6 (an earlier bold redraw of the town pieces) was closed: the released pieces are as bold, clearer, and the shelves and recoloured ingredients are built on them
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)

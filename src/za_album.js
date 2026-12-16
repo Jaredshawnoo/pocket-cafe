@@ -768,7 +768,8 @@ function albumButton(x, y, shop) {
     if (plaza.quick) return;
     const shop = plaza.shop, id = districtId(shop), quick = plaza.quick;
     albumButton(860, 578, id);
-    townAction(860, 578, 206, 70, () => openAlbum(id, () => { go('plaza'); later(0.4, () => townPage('recipes', { shop, quick })); }));
+    // Return through the kitchen's levels page: the bare plaza screen now forwards to Food Street.
+    townAction(860, 578, 206, 70, () => openAlbum(id, () => { districtReturn = shop; go('plaza'); later(0.4, () => townPage('recipes', { shop, quick })); }));
   };
 }
 

@@ -158,18 +158,18 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.47', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.48', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
 const WN_ITEMS = [
+  ['One Food Street','Swipe through all 13 shops',(x,y)=>emblem(collections[8],x,y,23)],
   ['Dish album','A photo of every new dish',(x,y)=>wnDish('district2',{choice:'district2_14',tops:['district2_16','district2_19']},x,y+14,0.5)],
   ['Critter friends','Visits, wishes and mail',(x,y)=>drawCritter({ kind: 'bunny', col: '#fff3f6', acc: 'none', mood: 'happy', blink: 0 },x,y+6,19)],
   ['Critter choir','Sing songs together',(x,y)=>{ heartIcon(x - 8, y + 4, 13, true); starIcon(x + 12, y - 8, 11, true); }],
-  ['Ice cream flavours','Five scoops, sprinkles',(x,y)=>wnDish('district1',{choice:'district1_101',tops:['district1_34']},x,y+27,0.66)],
-  ['Donut glazes','Sugars and glazes',(x,y)=>wnDish('district5',{choice:'district5_105',tops:['district5_31','district5_106']},x,y+12,0.42)],
+  ['New flavours','Ice creams and donut glazes',(x,y)=>wnDish('district1',{choice:'district1_101',tops:['district1_34']},x,y+27,0.66)],
   ['Smoothie Bar','Pick a drink, add fruit',(x,y)=>wnDish('district3',{choice:'district3_18',tops:['district3_19','district3_20']},x,y+27,0.64)]
 ];
 function drawWhatsNew() {

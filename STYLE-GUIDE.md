@@ -152,8 +152,9 @@ Open each output folder's `review.html` and select the changed shop. Compare the
   - Level nodes from `nodePos(i)`: 4 rows of 5 in a snake, scaled by `NODE_K` 0.75. Expert nodes are purple with a star cap.
   - The background takes the shop's wall colours.
 - **Food Street:**
-  - Share `streetBackground`, `streetHeader` and `streetCard` across all three pages. Page 1 has five campaign shops spaced 192 units apart. Pages 2 and 3 each have four Café Town shops spaced 208 units apart. Keep the shop picture at 0.6.
-  - Place Go! at +136 and Challenge or Quick play at +216. Match each page target to `streetTabX`.
+  - One strip of cards, 192 units apart, that you swipe sideways: the five campaign shops, then the eight town kitchens (`streetIds()`). Kids mode and Free Kitchen show only the five. Keep the shop picture at 0.6.
+  - No pager bar (Jared, Dec 16): you only swipe, and the next page's cards peek in at the edge. A tap only counts when the finger lifts without sliding the strip. Each page holds as many whole cards as fit (5 on most screens, 6 on wide phones).
+  - Place Go! at +136 and Challenge or Quick play at +216.
   - Share the bakery map background, ribbon and nodes. Fit ten Café Town levels into two rows. Stars belong under the Kitchen nodes and check marks belong under Quick wins. Use the same menu cards in every shop.
   - Rank badge at y 170.
   - `townFree` turns it into the Free Kitchen picker.
@@ -250,7 +251,7 @@ Keep collection IDs and piece order stable for old saves. Append new designs and
 
 ## Café Town
 
-Use the shared town header, cards and fitted labels for activity pages. Enter shops directly from Food Street. Keep Paint, Decor and Upgrades below the Kitchen map and place the sample dish on the menu. Preserve previous access from `village.levels`. Read Kitchen stars from `levelsOf` and Quick wins from `village.quickWins`. Keep the ingredient key on the ticket so the plate rim stays clear. In Quick mode keep the six ingredient buttons in the same order during a dish. In Kitchen mode follow the bakery reference. Register hit areas while drawing each page and clear them before drawing a modal. Check the restaurant district on a phone and multiplayer results on a tablet. Food should clear both the heading and the button shadow. Show reactions above the result card with the in-game score bar hidden.
+Since v0.48 (Jared, Dec 16) the Café Town hub and its extras are hidden: only the eight town kitchens remain, entered from their Food Street cards. Their levels, recipes and upgrades still run on the `plaza` screen. Use the shared town header, cards and fitted labels there. Keep Paint, Decor and Upgrades below the Kitchen map and place the sample dish on the menu. Preserve previous access from `village.levels`. Read Kitchen stars from `levelsOf` and Quick wins from `village.quickWins`. Keep the ingredient key on the ticket so the plate rim stays clear. In Quick mode keep the six ingredient buttons in the same order during a dish. In Kitchen mode follow the bakery reference. Register hit areas while drawing each page and clear them before drawing a modal. Check the restaurant district on a phone and multiplayer results on a tablet. Food should clear both the heading and the button shadow. Show reactions above the result card with the in-game score bar hidden.
 
 ## 9. New shop playbook
 
@@ -329,7 +330,8 @@ New shops get the same feel as the old ones by reusing these, not by tuning thei
 - **Tap or drag both work** for every station, cooker and plate. Near misses on the cooker take the nearest ready portion.
 - **Taller dishes** (burgers, tacos) need their own layer heights and must shrink to fit plates and bubbles.
 - **The working plate glows gold**; anything added to a plate makes it the working plate.
-- **Never more than 5 shops on one row.** Food Street, the 2 Players cards, the online lobby, Makeovers pills, Shop studio and the recipe book all space 5 cards across the stage (`i - 2`, `i * 172`...). A 6th shop needs those screens laid out again first (two rows or a scroller), so plan it as its own step.
+- **Food Street scrolls** (v0.48): every shop sits on one strip you swipe through, in `streetIds()` order. A new shop only needs adding to that list.
+- **Never more than 5 shops on one row elsewhere.** The 2 Players cards, the online lobby, Makeovers pills, Shop studio and the recipe book all space 5 cards across the stage (`i - 2`, `i * 172`...). A 6th shop needs those screens laid out again first (two rows or a scroller), so plan it as its own step.
 
 ### 9.6 Check it before it ships
 1. Build (`python3 build.py && python3 build_site.py` in `src/`).
