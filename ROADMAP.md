@@ -5,7 +5,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 
 ## v0.55 release
 
-Released Dec 16 (Jared: "push it and i will deploy"). Easy, Normal and Hard leaderboards, decor sets that open with stars, 7 new sets and Solid Gold (below). What's new card `WN_VER` v0.55. `CACHE` is `pocket-cafe-v0.55`. The relay deploy (Jared) adds the new boards; until then the game shows the old ones.
+Released Dec 16 (Jared: "push it and i will deploy"). Easy, Normal and Hard leaderboards, decor sets that open with stars, 7 new sets and Solid Gold (below). What's new card `WN_VER` v0.55. `CACHE` is `pocket-cafe-v0.55`. Jared deployed the relay the same evening: the six difficulty boards answer, the old all-difficulty board kept its scores, old town requests are refused, and a live phone-vs-tablet Online Clash still works.
 
 ## Fair leaderboards and more decor (v0.55)
 
@@ -412,7 +412,6 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - "So close!" is readable, the New sticker toast clears the results title, the empty album banner clears the photos, and a new chef's leaderboard nickname is saved when picked
 - [ ] **Next ideas**
   - Sundae Bay and Donut Dock share almost the same pink machine; give one its own cooker
-  - Relay: the old town server code (`server/town.js`: friends, races, weekly cups) is removed on the branch (Dec 16), and the relay drops the unused `events`, `towns` and `pals` tables on start. Needs `fly deploy --ha=false` from `server/` to go live; the game doesn't depend on it
   - Players challenge each other (Jared, Dec 16, "eventually"). Online Clash already does invite-by-game-number battles and Team Cook through our relay, off until a parent switches it on. Ideas to grow it: same-device split-screen challenge (fully offline), a "beat my score" challenge code that two players type in at home (no server needed), and a per-shop clash so upgraded shops matter
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Emulated phone-to-tablet match passed through the live relay (Dec 16, `tools/test/live-clash.mjs`); a match on two real devices is still pending
   - App Store (see `APP-STORE.md`)
