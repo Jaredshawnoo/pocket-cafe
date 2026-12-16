@@ -11179,7 +11179,15 @@ let albumPop = null;
   };
 }
 // An order for a dish the chef has no photo of yet wears a little camera badge.
-const albumNewDish = (shop, it) => { const p = albumPhoto(shop, it.t === 'cup' ? { ...it, tiers: 3 } : it), list = save.album?.[shop]; if (!p) return false; const sig = albumSig(p); return !list || !list.some(q => albumSig(q) === sig); };
+// The set of photos in an album, rebuilt only when the album changes (it is checked every frame).
+const albumSets = new Map();
+function albumSigSet(shop) {
+  const list = save.album?.[shop] || [], key = list.length + ':' + (list.length ? albumSig(list[list.length - 1]) : '');
+  const hit = albumSets.get(shop);
+  if (hit && hit.key === key && hit.list === list) return hit.set;
+  const set = new Set(list.map(albumSig)); albumSets.set(shop, { key, list, set }); return set;
+}
+const albumNewDish = (shop, it) => { const p = albumPhoto(shop, it.t === 'cup' ? { ...it, tiers: 3 } : it); return !!p && !albumSigSet(shop).has(albumSig(p)); };
 function cameraBadge(x, y, s = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   circ(0, 0, 12, '#ff5a7a', 2.5, '#ffffff');
