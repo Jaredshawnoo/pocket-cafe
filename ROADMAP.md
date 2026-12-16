@@ -256,6 +256,8 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Album critters are drawn once and kept, so a full album page runs at 60 fps
   - Critter friends: a book on the album shelf with a card for each of the 10 critters. A critter becomes a friend by tasting a new dish first; its card counts those dishes, and its page shows them (tap one to open that album photo). Meeting all 10 gives the Best friends sticker
   - Tap a critter in a big photo, or on its friend page, and it giggles and hops
+  - Each critter giggles in its own voice (the chick squeaks, the bear chuckles), in kitchens too; friend pages say which shop each critter loves
+  - Album slideshow: a play button shows every photo big, one after another, with its name (read aloud in Kids mode) and a giggle from its critter, then "The end!". A tap stops it
   - Sundae and smoothie sprinkles scatter over the whole scoop instead of sitting in one clump
   - Save size: a chef with every album complete (1,164 photos) has a 165 KB save code, up from under 1 KB. Fine for now; compress the code if that ever matters
   - Test with `node tools/test/album.mjs $PWD/index.html <outdir>` after building
