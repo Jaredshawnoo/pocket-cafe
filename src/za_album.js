@@ -299,6 +299,14 @@ function openAlbum(shop, back) {
   albumPage = Math.max(0, Math.ceil(albumCount(shop) / ALBUM_PAGE) - 1);
   sfx.pop(1.1); go('album');
 }
+let albumSlide = 0, albumDrag = 0;
+const albumPages = () => Math.max(1, Math.ceil((save.album?.[albumShop] || []).length / ALBUM_PAGE));
+// The next page slides in from the side the finger came from.
+function turnAlbum(dir, from = 0) {
+  const pages = albumPages();
+  albumPage = (albumPage + dir + pages) % pages; sfx.paper();
+  albumSlide = from * 0.6 + dir * 260;
+}
 function leaveAlbum() {
   const b = albumBack || (() => go('menu'));
   b();
@@ -306,19 +314,21 @@ function leaveAlbum() {
 const albumSpot = i => ({ x: 500 + ((i % 4) - 1.5) * 200, y: 250 + ((i / 4) | 0) * 206, a: [-0.04, 0.03, -0.02, 0.05, 0.03, -0.05, 0.04, -0.03][i] });
 screens.album = {
   enter() { Snd.setMood('menu'); },
-  update() {},
+  update(dt) { albumSlide *= Math.exp(-12 * dt); if (Math.abs(albumSlide) < 0.5) albumSlide = 0; },
   draw() {
     drawMapBg(false);
     const list = save.album?.[albumShop] || [], pages = Math.max(1, Math.ceil(list.length / ALBUM_PAGE));
+    const slide = S().reduceMotion ? 0 : albumSlide + albumDrag * 0.6;
     albumPage = clamp(albumPage, 0, pages - 1);
     pill(272, 66, 456, 58, '#fff8ee');
     fittedLabel(SHOP_NAME(albumShop) + ' album', 500, 96, 420, 30, '#ff5a7a');
     pill(772, 62, 170, 76, '#fff8ee');
     fittedLabel(list.length === 1 ? '1 dish' : list.length + ' dishes', 857, 86, 140, 22, INK);
     ALBUM_STARS.forEach((m, j) => starIcon(815 + j * 28, 116, 11, list.length >= m));
+    ctx.save(); ctx.globalAlpha *= clamp(1 - Math.abs(slide) / 500, 0.3, 1);
     for (let i = 0; i < ALBUM_PAGE; i++) {
       const n = albumPage * ALBUM_PAGE + i, s = albumSpot(i);
-      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a);
+      ctx.save(); ctx.translate(s.x + slide, s.y); ctx.rotate(s.a);
       if (n < list.length) {
         polaroid(albumShop, list[n], 0, 0, 1);
         if (albumFav(albumShop) === list[n]) heartIcon(56, -80, 15, true);
@@ -334,13 +344,14 @@ screens.album = {
       }
       ctx.restore();
     }
+    ctx.restore();
     if (!list.length) {
       pill(240, 540, 520, 48, '#fff8ee');
       fittedLabel('Serve a dish to take its photo!', 500, 564, 490, 22, '#815244');
     } else if (pages > 1) {
-      button(310, 570, 116, 68, '#9763ae'); txt('<', 310, 568, 34, '#ffffff', 'center', 700);
-      button(690, 570, 116, 68, '#9763ae'); txt('>', 690, 568, 34, '#ffffff', 'center', 700);
-      txt((albumPage + 1) + ' / ' + pages, 500, 568, 24, INK, 'center', 700);
+      button(310, 586, 116, 56, '#9763ae'); txt('<', 310, 584, 34, '#ffffff', 'center', 700);
+      button(690, 586, 116, 56, '#9763ae'); txt('>', 690, 584, 34, '#ffffff', 'center', 700);
+      txt((albumPage + 1) + ' / ' + pages, 500, 586, 24, INK, 'center', 700);
     } else {
       const next = ALBUM_STARS.find(m => list.length < m);
       fittedLabel(next ? `Every new mix adds a photo. Next star at ${next} dishes!` : 'Every new mix adds a photo. All four stars!', 500, 586, 600, 21, '#815244', 600);
@@ -376,7 +387,19 @@ screens.album = {
     }
     drawParts();
   },
-  down({ s }) {
+  // A tap acts when the finger lifts, so a swipe can turn the page instead.
+  down(p) { p.data.album = true; albumDrag = 0; return true; },
+  move(p) {
+    if (!p.data.album || albumBig >= 0 || albumPages() < 2) return;
+    albumDrag = p.s.x - p.s0.x;
+  },
+  up(p) {
+    if (!p.data.album) return;
+    const dx = p.s.x - p.s0.x, dy = p.s.y - p.s0.y, pages = albumPages(); albumDrag = 0;
+    if (albumBig < 0 && pages > 1 && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.3) { turnAlbum(dx < 0 ? 1 : -1, dx); return; }
+    if (Math.hypot(dx, dy) < 28) this.tap(p.s0);
+  },
+  tap(s) {
     const list = save.album?.[albumShop] || [], pages = Math.max(1, Math.ceil(list.length / ALBUM_PAGE));
     if (albumBig >= 0) {
       const myst = albumBig >= list.length ? albumMysteries(albumShop)[albumBig - list.length] : null;
@@ -389,8 +412,8 @@ screens.album = {
       }
       albumBig = -1; sfx.pop(0.9); return true;
     }
-    if (pages > 1 && inBox(s, 310, 570, 130, 84)) { albumPage = (albumPage + pages - 1) % pages; sfx.pop(); return true; }
-    if (pages > 1 && inBox(s, 690, 570, 130, 84)) { albumPage = (albumPage + 1) % pages; sfx.pop(); return true; }
+    if (pages > 1 && inBox(s, 310, 584, 130, 80)) { turnAlbum(-1); return true; }
+    if (pages > 1 && inBox(s, 690, 584, 130, 80)) { turnAlbum(1); return true; }
     for (let i = 0; i < ALBUM_PAGE; i++) {
       const n = albumPage * ALBUM_PAGE + i, p = albumSpot(i);
       if ((n < list.length || albumMysteries(albumShop)[n - list.length]) && inBox(s, p.x, p.y, 160, 190)) { albumBig = n; sfx.pop(1.2); return true; }

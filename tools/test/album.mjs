@@ -81,6 +81,18 @@ await pg.waitForTimeout(900); await pg.screenshot({ path: `${out}/book.png` });
 await pg.evaluate(() => { const G = SHOPS.pizza; for (let i = 0; i < 12; i++) albumSnap('pizza', { t: 'main', choice: G.choices[i % 3].id, tops: G.tops.filter((t, j) => (i + 7) >> j & 1).map(t => t.id) }); openAlbum('pizza'); });
 await pg.waitForTimeout(800); await pg.screenshot({ path: `${out}/stars.png` });
 if (!(await pg.evaluate(() => save.stickers.album_10))) fail('10 photos in one album should give the Photo chef sticker');
+// Swiping turns the page; a short tap still opens a photo.
+{
+  const p0 = await pg.evaluate(() => albumPage), pages = await pg.evaluate(() => albumPages());
+  const drag = async (x0, x1) => { await pg.mouse.move(x0, 300); await pg.mouse.down(); for (let j = 1; j <= 6; j++) await pg.mouse.move(x0 + (x1 - x0) * j / 6, 304); await pg.mouse.up(); await pg.waitForTimeout(150); };
+  await drag(750, 350);
+  const p1 = await pg.evaluate(() => [albumPage, albumBig]);
+  if (pages < 2 || p1[0] !== (p0 + 1) % pages || p1[1] !== -1) fail(`swipe left should turn to the next page: ${p0} -> ${p1}`);
+  await pg.waitForTimeout(80); await pg.screenshot({ path: `${out}/swipe.png` });
+  await drag(350, 750);
+  if (await pg.evaluate(() => albumPage) !== p0) fail('swipe right should turn back');
+  await pg.waitForTimeout(500);
+}
 // The album shelf: a title button once there are photos, every cover opens its album, back returns to the shelf.
 await pg.evaluate(() => go('title')); await pg.waitForTimeout(900);
 const tb = await pg.evaluate(() => hudButtons().find(b => b.id === 'albums'));
