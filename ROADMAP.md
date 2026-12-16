@@ -3,7 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Buttons, levels and clean-up (not released yet)
+## v0.54 release
+
+Released Dec 16 (Jared: "Yes publish"). Everything in the section below: Food Street kitchens with 20 levels, buttons polish, taco filling labels, no sauce pot icons, and a What's new card with a Kids mode version (`WN_VER` v0.54). `CACHE` is `pocket-cafe-v0.54`. The relay clean-up still needs `fly deploy`.
+
+## Buttons, levels and clean-up (v0.54)
 
 Jared (Dec 16): "Let's do those and also let's fix up the buttons a little" (Back/Cancel buttons, menu buttons' look, in-game buttons), plus the next ideas list.
 
