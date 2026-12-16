@@ -104,6 +104,8 @@ let albumPop = null;
     if (albumSnap(P.shop, it)) {
       albumPop = { shop: P.shop, photo: albumPhoto(P.shop, it), t0: T, n: albumCount(P.shop) };
       sfx.shutter(); later(0.35, () => sfx.paper());
+      // Kids mode reads the silly new name out loud (the device's own voice, as for hints).
+      const said = albumTitle(albumPop.shop, albumPop.photo).join(' ') + '!'; later(0.6, () => Voice.say(said));
     }
   };
 }
