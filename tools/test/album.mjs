@@ -129,6 +129,17 @@ await pg.evaluate(() => { startAny('bakery', 3); go('play'); });
 await pg.waitForTimeout(1200);
 await pg.evaluate(() => { P.intro = false; stickerServed({ t: 'cup', frost: 'choc', tiers: 3, spr: true, cherry: true }); });
 await pg.waitForTimeout(2600); await pg.screenshot({ path: `${out}/wall-bakery.png` });
+// In the Free Kitchen, following the lightbulb hints cooks the mystery dish.
+for (const shop of ['pizza', 'district4']) {
+  await pg.evaluate(shop => { const m = albumMysteries(shop); cookMystery(shop, m[Math.min(m.length - 1, 20)]); }, shop);
+  await pg.waitForTimeout(1500);
+  let solved = false;
+  for (let i = 0; i < 40 && !solved; i++) {
+    const h = await pg.evaluate(() => { if (!albumGoal) return 'solved'; const s = suggest(); return s && { x: s.x, y: s.y }; });
+    if (h === 'solved') solved = true; else { if (h) await pg.mouse.click(h.x, h.y); await pg.waitForTimeout(h ? 450 : 700); }
+  }
+  if (!solved) fail(`${shop}: following the hints should cook the mystery dish`);
+}
 if (errs.length) fail(errs.join('\n'));
 console.log(process.exitCode ? 'Album test failed' : `Album passed: ${shops.length} shops, 6 photos each, kept after reload, practice skipped. Screens in ${out}/`);
 await b.close();

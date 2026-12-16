@@ -11141,9 +11141,8 @@ let albumPop = null;
 let albumGoal = null;
 const sayList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 function cookMystery(shop, photo) {
-  albumGoal = { shop, photo, sig: albumSig(photo) };
   sfx.pop(1.1); buzz();
-  later(0.15, () => { startFree(shop); go('play'); });
+  later(0.15, () => { startFree(shop); albumGoal = { shop, photo, sig: albumSig(photo) }; go('play'); });
   const said = 'Can you cook ' + sayList(albumNames(shop, photo)) + '?'; later(1.1, () => Voice.say(said));
 }
 function solveMystery() {
@@ -11154,6 +11153,31 @@ function solveMystery() {
     sfx.fanfare(); popup(500, 150, 'Mystery solved!', '#ffd23d', 40);
     burst(500, 160, 26, { colors: CONFETTI, speed: 380, g: 420, size: 10, life: 1.2 });
   });
+}
+// The lightbulb (and the idle hint) points the way to the mystery dish in shops with a menu.
+function goalSuggestG(n) {
+  const g = P.g, L = CLG(), ring = (o, r) => ({ x: o.x, y: o.y, r }), T3 = P.trays.map(p => (p && !p.arriving ? p : null));
+  if (!g || !waiting().length) return null;
+  const same = p => p.choice === n.choice && p.tops.length === n.tops.length && p.tops.every(t => n.tops.includes(t));
+  for (let i = 0; i < T3.length; i++) { const p = T3[i]; if (p && p.k === 'g' && gDone(p) && same(p)) return ring({ x: L.trays[i].x, y: L.trays[i].y - 30 }, 70); }
+  if (P.oven.some(o => o && o.st === 'done') && (freeTray() >= 0 || T3.some(p => p && p.k === 'g' && !p.choice))) return ring(L.oven, 112);
+  for (let i = 0; i < T3.length; i++) {
+    const p = T3[i]; if (!p || p.k !== 'g' || !fits(p, n) || (g.mode === 'whole' && p.cooked)) continue;
+    const ci = g.choices.findIndex(c => c.id === n.choice);
+    if (!p.choice) { if (ci >= 0 && (g.mode !== 'fill' || P.oven.some(o => !o))) return ring(L.choice[ci], 52); continue; }
+    const miss = n.tops.find(t => !p.tops.includes(t));
+    if (miss) { if (P.sel !== i) return ring(L.trays[i], 55); return ring(L.tops[g.tops.findIndex(t => t.id === miss)], 52); }
+    if (g.mode === 'whole' && !p.cooked && P.oven.some(o => !o)) return ring({ x: L.trays[i].x, y: L.trays[i].y - 30 }, 64);
+  }
+  if (freeTray() >= 0 && (g.mode !== 'base' || P.oven.some(o => !o))) return ring(L.base, 52);
+  return null;
+}
+{
+  const free = freeSuggestG;
+  freeSuggestG = function () {
+    const n = albumGoal && P && P.shop === albumGoal.shop && albumGoal.photo;
+    return (n && n.t === 'main' && goalSuggestG(n)) || free();
+  };
 }
 function drawAlbumGoal() {
   const g = albumGoal;
