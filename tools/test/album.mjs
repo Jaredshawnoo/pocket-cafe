@@ -221,6 +221,21 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   await pg.screenshot({ path: `${out}/friend-visit.png` });
   if (v.join() !== 'play,true,district2,penguin,true') fail(`a friend's visit should put the friend at the counter: ${v}`);
 }
+// Feeding the visiting friend earns one friendship heart a visit; five make a best buddy with a crown.
+{
+  const one = await pg.evaluate(() => { const c = P.slots[1], it = { t: 'main', choice: P.g.choices[0].id, tops: [] };
+    onFed(c, it, false); onFed(c, it, false); return friendHearts('penguin'); });
+  await pg.waitForTimeout(1500); await pg.screenshot({ path: `${out}/friend-heart.png` });
+  if (one !== 1) fail(`feeding a visiting friend should give exactly one heart a visit: ${one}`);
+  await pg.evaluate(() => { save.friendHearts.penguin = 4; friendVisit({ kind: 'penguin', col: '#4a5a7a' }, 'district2'); }); await pg.waitForTimeout(3500);
+  const five = await pg.evaluate(() => { const c = P.slots[1]; onFed(c, { t: 'main', choice: P.g.choices[0].id, tops: [] }, false); return [friendHearts('penguin')]; });
+  await pg.waitForTimeout(1500);
+  const vip = await pg.evaluate(() => !!P.slots[1].vip); five.push(await pg.evaluate(() => !!save.stickers.best_buddy)); await pg.screenshot({ path: `${out}/best-buddy.png` });
+  if (five.join() !== '5,true' || !vip) fail(`five hearts should make a best buddy with a crown and a sticker: ${five} ${vip}`);
+  await pg.evaluate(() => { go('friends'); }); await pg.waitForTimeout(1200);
+  await pg.evaluate(() => { friendBig = KINDS.findIndex(q => q.kind === 'penguin'); }); await pg.waitForTimeout(400);
+  await pg.screenshot({ path: `${out}/friend-hearts.png` });
+}
 // A save with big albums gets the short packed backup code, and it restores exactly.
 {
   const r = await pg.evaluate(() => { for (const s of ALBUM_SHOPS().slice(0, 6)) for (const m of albumMysteries(s).slice()) albumSnap(s, m);

@@ -29,7 +29,8 @@ function dropStills() { for (const k of [...spriteCache.keys()]) if (k.startsWit
 const friendsMet = d => KINDS.filter(k => d[k.kind]).length;
 // A critter facing the chef, drawn once and kept.
 function friendPic(who, size, mood = 'happy') {
-  return sprite('friend|' + who.kind + '|' + who.col + '|' + (who.acc || '') + '|' + size + '|' + mood, size, size * 1.1, (cx, cy) => {
+  if (typeof bestBuddy === 'function' && bestBuddy(who.kind)) who = { ...who, vip: true }; // best buddies wear a crown
+  return sprite('friend|' + who.kind + '|' + who.col + '|' + (who.acc || '') + '|' + (who.vip ? 'v' : '') + '|' + size + '|' + mood, size, size * 1.1, (cx, cy) => {
     const look = LOOK; LOOK = { x: cx, y: cy + size }; // looking out at the chef
     try { drawCritter({ ...who, arr: 2, blink: 0, mood }, cx, cy + size * 0.12, size * 0.33); } finally { LOOK = look; }
   });
@@ -101,6 +102,8 @@ screens.friends = {
         fittedLabel(friendName(q.kind), 0, 54, 140, 24, '#c2456e');
         const words = f.n === 1 ? '1 dish' : f.n + ' dishes'; ctx.font = `700 18px ${FONT}`; const tw = Math.min(110, ctx.measureText(words).width);
         heartIcon(-tw / 2 - 4, 80, 10, true); fittedLabel(words, 12, 80, 110, 18, INK);
+        const fh = friendHearts(q.kind);
+        if (fh) { heartIcon(56, -74, 17, true); txt(String(fh), 56, -73, 17, '#ffffff', 'center', 700, true, '#9a1a3a'); }
       } else {
         blit(friendShadow(q.kind, 120), 0, -26, 120, 132);
         txt('?', 0, -22, 40, '#ffffff', 'center', 700, true, '#b9a092');
@@ -123,6 +126,7 @@ screens.friends = {
     fittedLabel(friendName(q.kind), 270, 418, 260, 34, '#c2456e');
     fittedLabel(f.n === 1 ? 'Tasted 1 new dish first!' : 'Tasted ' + f.n + ' new dishes first!', 270, 458, 300, 20, INK);
     fittedLabel('Loves ' + SHOP_NAME(friendShop(f)) + '!', 270, 486, 300, 18, '#8a6a5a');
+    heartRow(270, 524, friendHearts(q.kind), 15, 36);
     const ph = f.photos.slice(-6);
     ph.forEach(([shop, photo], j) => {
       const { x, y } = friendPhotoSpot(j, ph.length);
@@ -159,7 +163,7 @@ screens.friends = {
       const p = friendSpot(i);
       if (!inBox(s, p.x, p.y, 160, 196)) continue;
       const f = d[KINDS[i].kind];
-      if (f) { bS('fr' + KINDS[i].kind).kick(5); friendBig = i; friendHop = -9; sfx.pop(1.2); Voice.say(friendName(KINDS[i].kind) + (f.n === 1 ? ' tasted 1 new dish' : ' tasted ' + f.n + ' new dishes') + ', and loves ' + SHOP_NAME(friendShop(f)) + '!'); }
+      if (f) { bS('fr' + KINDS[i].kind).kick(5); friendBig = i; friendHop = -9; sfx.pop(1.2); Voice.say(friendName(KINDS[i].kind) + (f.n === 1 ? ' tasted 1 new dish' : ' tasted ' + f.n + ' new dishes') + ', and loves ' + SHOP_NAME(friendShop(f)) + '!' + (bestBuddy(KINDS[i].kind) ? ' Best buddies!' : '')); }
       else { bS('fr' + KINDS[i].kind).kick(-4); sfx.tap(i); Voice.say('Not met yet! Serve a new dish to meet more friends.'); }
       return true;
     }
@@ -241,3 +245,62 @@ function friendVisit(who, shop) {
     if (c && c.friend && c.state !== 'leave') heartIcon(c.x + 54, c.y - 78 + (S().reduceMotion ? 0 : Math.sin(T * 3) * 3), 24, true);
   };
 }
+
+// Friendship hearts: cooking for a visiting friend earns one heart a visit, up to five.
+// Five hearts makes a best buddy, who wears a little gold crown from then on.
+const HEARTS_MAX = 5;
+const friendHearts = kind => Math.min(HEARTS_MAX, (save.friendHearts || {})[kind] || 0);
+const bestBuddy = kind => friendHearts(kind) >= HEARTS_MAX;
+// A row of friendship hearts, centred at x.
+function heartRow(x, y, n, s = 14, gap = 34) {
+  for (let i = 0; i < HEARTS_MAX; i++) {
+    const hx = x + (i - (HEARTS_MAX - 1) / 2) * gap;
+    if (i < n) heartIcon(hx, y, s, true); else { heartPath(hx, y, s); fs('#f6e4e8', 2.5, '#d59aaa'); } // empty hearts still show on cream
+  }
+}
+{
+  const fed = onFed;
+  onFed = function (c, it, fancy) {
+    fed.apply(this, arguments);
+    if (!c || !c.friend || !P || !P.friendDay || P.friendHeart || P.online) return;
+    P.friendHeart = true;
+    const kind = c.kind, before = friendHearts(kind);
+    if (before >= HEARTS_MAX) { later(1.1, () => popup(c.x, c.y - 150, 'Best buddies!', '#ffd23d', 32)); return; }
+    save.friendHearts = save.friendHearts || {}; save.friendHearts[kind] = before + 1; persist();
+    const n = before + 1, name = friendName(kind);
+    later(1.1, () => {
+      sfx.star(); buzz(12);
+      burst(c.x, c.y - 60, 22, { shape: 'heart', colors: ['#ff5a7a', '#ff9ab5', '#ffd23d'], speed: 320, g: -60, size: 16, life: 1.2 });
+      P.heartPop = { kind, n, t: T, x: c.x, y: c.y };
+      if (n >= HEARTS_MAX) { c.vip = true; award('best_buddy'); later(0.4, () => sfx.fanfare()); Voice.say(name + ' is your best buddy!'); }
+      else Voice.say(name + ' gave you a friendship heart!');
+    });
+  };
+}
+{
+  // The new heart pops up over the friend, then the row of hearts shows how close they are.
+  const draw = screens.play.draw;
+  screens.play.draw = function () {
+    draw.apply(this, arguments);
+    const h = P && P.heartPop; if (!h || P.result) return;
+    const a = (T - h.t) / 2.6; if (a > 1) { P.heartPop = null; return; }
+    const k = easeOutBack(Math.min(1, a * 4)), fade = a > 0.8 ? 1 - (a - 0.8) / 0.2 : 1;
+    ctx.save(); ctx.globalAlpha = fade; ctx.translate(h.x, h.y + 96); ctx.scale(k, k);
+    pill(-140, -30, 280, 92, '#fff8ee');
+    fittedLabel(h.n >= HEARTS_MAX ? 'Best buddies!' : 'Friendship heart!', 0, -6, 250, 24, '#c2456e');
+    heartRow(0, 34, h.n, 12, 30);
+    ctx.restore();
+  };
+}
+{
+  // Best buddies visit wearing their crown.
+  const spawn = spawnFreeCritter;
+  spawnFreeCritter = function (slot) {
+    spawn.apply(this, arguments);
+    const c = P.slots[slot];
+    if (c && c.friend && bestBuddy(c.kind)) c.vip = true;
+  };
+}
+STICKERS.push({ id: 'best_buddy', name: 'Best buddies', how: 'Give a critter friend 5 friendship hearts', bg: '#fff1a8', draw: r => {
+  drawCritter({ kind: 'chick', col: '#ffd84d', acc: 'none', mood: 'happy', blink: 0, vip: true }, 0, r * 0.14, r * 0.4);
+  heartIcon(-r * 0.5, -r * 0.4, r * 0.13, true); heartIcon(r * 0.5, -r * 0.36, r * 0.15, true); } });
