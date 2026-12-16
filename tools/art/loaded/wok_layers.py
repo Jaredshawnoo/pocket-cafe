@@ -52,7 +52,41 @@ def base_from(name):
   out[ys,xs]=out[ys,mx]; a=a.copy(); a[ys,xs]=a[ys,mx]
   seam=cv2.dilate(bad,np.ones((5,5),np.uint8))&~cv2.erode(bad,np.ones((5,5),np.uint8))
   out=np.where(seam[...,None]>0,cv2.GaussianBlur(out,(5,5),0),out)
+  if name=='noodles': out,a=rim_strands(out,a)
   return np.dstack([out,a])
+
+def rim_strands(out,a):
+  # Two noodle strands from the plain bowl cross the back rim on the left, one poking out above it,
+  # and the broccoli clean-up dented the edge. Redraw that stretch of edge along a smooth curve fitted
+  # to the loaded bowl's own clean edge, with its outline colours, then paint the strands out of the pink.
+  a=a.copy(); out=out.copy(); X0,X1=96,340
+  hl=cv2.cvtColor(L,cv2.COLOR_RGB2HSV)
+  green=cv2.dilate(((hl[...,0]>=35)&(hl[...,0]<=90)&(hl[...,1]>50)).astype(np.uint8),np.ones((9,9),np.uint8))>0
+  topL=np.array([float(np.argmax(aL[:,x]>128)) for x in range(W)])
+  xs=np.array([x for x in range(X0,X1) if not green[int(topL[x])+3,x]])
+  for _ in range(3):  # fit, drop the bumps, fit again
+    c=np.polyfit(xs,topL[xs],2); xs=xs[np.abs(np.polyval(c,xs)-topL[xs])<1.5]
+  t=np.polyval(c,np.arange(W))
+  # the outline's colour across its width, measured at each end so both seams match
+  prof=lambda cols:np.array([np.median([L[int(round(t[x]))+d,x] for x in cols],axis=0) for d in range(-2,16)])
+  pL=prof([x for x in xs if x<X0+30]); pR=prof([x for x in xs if x>X1-40])
+  o0,a0=out.copy(),a.copy()
+  yy=np.arange(H,dtype=float)
+  for x in range(X0,X1):
+    f=(x-X0)/(X1-X0); pr=pL*(1-f)+pR*f
+    d=yy-t[x]; inn=(d>-2)&(d<15)
+    out[inn,x]=np.array([np.interp(d[inn],np.arange(-2,16),pr[:,k]) for k in range(3)]).T.astype(np.uint8)
+    col=np.clip(d+0.5,0,1)*255; band=d<15
+    a[band,x]=col[band].astype(np.uint8)
+    w=min(1,(x-X0)/10,(X1-1-x)/10)  # feather into the untouched rim at both ends
+    out[:,x]=(out[:,x]*w+o0[:,x]*(1-w)).astype(np.uint8); a[:,x]=(a[:,x]*w+a0[:,x]*(1-w)).astype(np.uint8)
+  reg=np.zeros((H,W),bool); reg[:EL[1],X0:X1]=True; reg&=~ell_mask(out.shape,EL,6)
+  hv=cv2.cvtColor(out,cv2.COLOR_RGB2HSV)
+  below=(yy[:,None]>t[None,:]+16)
+  strand=reg&below&(hv[...,2]<165)
+  strand=cv2.dilate(strand.astype(np.uint8),np.ones((9,9),np.uint8))
+  out=cv2.inpaint(out,strand,6,cv2.INPAINT_TELEA)
+  return out,a
 
 for n in ('noodles','rice'):
   Image.fromarray(base_from(n)).save(O+'wok_base_'+n+'.png')
@@ -89,6 +123,18 @@ for n,poly in ZONES.items():
   cnts,_=cv2.findContours(f,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)
   big=[c for c in cnts if cv2.contourArea(c)>2500]
   f=np.zeros((H,W),np.uint8); cv2.drawContours(f,big,-1,255,-1)
+  if n!='onion':
+    # a stray onion strand under the carrots: no purple in any other pile
+    hp=cv2.cvtColor(L,cv2.COLOR_RGB2HSV)
+    purple=(hp[...,0]>=120)&(hp[...,0]<=170)&(hp[...,1]>50)
+    f[cv2.dilate(purple.astype(np.uint8),np.ones((5,5),np.uint8))>0]=0
+  hp=cv2.cvtColor(L,cv2.COLOR_RGB2HSV)
+  if n in ('mushroom','chicken','tofu','broccoli','chives'):  # pepper slivers caught at the edge of other piles
+    red=((hp[...,0]<=6)|(hp[...,0]>=172))&(hp[...,1]>150)&(hp[...,2]>120)
+    f[cv2.dilate(red.astype(np.uint8),np.ones((5,5),np.uint8))>0]=0
+  if n not in ('broccoli','chives'):  # green flecks
+    grn=(hp[...,0]>=35)&(hp[...,0]<=90)&(hp[...,1]>80)
+    f[cv2.dilate(grn.astype(np.uint8),np.ones((5,5),np.uint8))>0]=0
   f=cv2.GaussianBlur(f,(3,3),0)
   Image.fromarray(np.dstack([L,f])).save(O+'wok_'+n+'.png')
   # rice version: peel the noodle fringe off the pile's edge
