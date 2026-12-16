@@ -91,7 +91,7 @@ function drawDaily(){
   });
   fittedLabel('Daily goals change at midnight UTC',500,577,740,22);
 }
-const districtColours=['#e98385','#70b798','#f0aa51','#9888c5','#70a2ce','#459a9d'];
+const districtColours=['#e98385','#70b798','#f0aa51','#9888c5','#70a2ce','#459a9d','#89b874','#df7759'];
 const ownedTown=k=>!!village().owned?.[k];
 function equipTown(key,item,label,cost){
   const id=key.split(':')[0]+'-'+item;
@@ -105,7 +105,7 @@ function wearing(k){
 }
 function townSnapshot(){
   const arr=[];
-  for(let i=0;i<11;i++)arr.push(townOpen(i)?(i<5&&goldShop(SHOP_LIST[i])?2:1):0,...['sign','awn','door','window'].map(k=>wearing(k+':'+i)));
+  for(let i=0;i<13;i++)arr.push(townOpen(i)?(i<5&&goldShop(SHOP_LIST[i])?2:1):0,...['sign','awn','door','window'].map(k=>wearing(k+':'+i)));
   return [...arr,...['walk','tree','light','seat','water','pet'].map(wearing),
     village().weekPrize?1:0,(village().festival||0)&15];
 }
@@ -140,8 +140,10 @@ function facade(i,x,y,scale,data=townSnapshot()){
   if(!open){rr(-130,-103,260,202,16);fs('#67433188',0);lockIcon(0,0,1);}
   ctx.restore();
 }
+// The first four blocks keep their original addresses, including Town Hall.
+const blockX=(block,i)=>block===4?337+i*326:205+i*295;
 function townView(data,block){
-  const [path,tree,lamp,bench,water,pet]=data.slice(55).map(n=>collections[n-1]);
+  const [path,tree,lamp,bench,water,pet]=data.slice(65).map(n=>collections[n-1]);
   rr(32,104,936,361,30);fs(vgrad(104,420,'#a1daf2','#fff6d7'),4,'#a66b50');
   ctx.save();rr(34,106,932,357,28);ctx.clip();
   for(let x=0;x<1200;x+=165){
@@ -150,14 +152,14 @@ function townView(data,block){
   }
   ctx.fillStyle=path?.pale||'#edccb0';ctx.fillRect(30,339,940,130);
   for(let i=0;i<16;i++){line(38+i*64,349,4+i*64,470,2,'#ffffff88');if(path)emblem(path,63+i*64,435,11);}
-  for(let i=0;i<3;i++){
-    const shop=3*block+i;
-    if(shop<11)facade(shop,205+i*295,246,0.96,data);
+  for(let i=0;i<(block>=3?2:3);i++){
+    const shop=(block===4?11:3*block)+i;
+    facade(shop,blockX(block,i),246,0.96,data);
   }
   if(tree)for(const x of [69,930]){
     line(x,292,x,371,12,'#845134');circ(x,285,34,tree.a,3,tree.edge);emblem(tree,x,282,22);
   }
-  if(lamp)for(const x of [353,647]){line(x,303,x,382,7,lamp.edge);pieceArt(lamp,4,x,286,0.74);}
+  if(lamp)for(const x of block===4?[158,842]:[353,647]){line(x,303,x,382,7,lamp.edge);pieceArt(lamp,4,x,286,0.74);}
   if(bench)for(const x of [201,799]){
     for(const dx of [-44,44])line(x+dx,389,x+dx,419,6,bench.edge);
     pieceArt(bench,6,x,373,0.57);line(x-58,407,x+58,407,8,bench.b);
@@ -171,7 +173,7 @@ function townView(data,block){
   if(pet)drawPet(pet.id,286+(S().reduceMotion?0:33*Math.sin(T*0.8)),398,21);
   // Hang award pennants in the strip of sky above the shop signs.
   for(let i=0;i<5;i++){
-    if(i===2?!data[61]:!(data[62]&(1<<(i<2?i:i-1))))continue;
+    if(i===2?!data[71]:!(data[72]&(1<<(i<2?i:i-1))))continue;
     const x=500+(i-2)*55,c=collections[[8,4,23,16,14][i]];
     ctx.beginPath();ctx.moveTo(x-19,105);ctx.lineTo(x+19,105);ctx.lineTo(x+19,130);
     ctx.lineTo(x,141);ctx.lineTo(x-19,130);ctx.closePath();fs(i===2?'#ffcc44':c.pale,2,c.edge);
@@ -184,15 +186,18 @@ function townMap(){
   const d=plaza, visit=d.guest;
   townHead(visit?boardName(visit.alias):'My town',()=>townPage(visit?'friends':'home',{guest:null}));
   townView(visit?.style||townSnapshot(),d.block);
-  townArrows(516,500,434,d.block,4,i=>d.block=i,'Block '+(d.block+1)+' of 4');
+  townArrows(516,500,434,d.block,5,i=>d.block=i,'Block '+(d.block+1)+' of 5');
   if(visit)townBtn(826,517,228,visit.given?'Heart sent':'Send heart',()=>sendHeart(visit));
   else{
     townBtn(152,517,222,'Landscaping',()=>townPage('yard'));
     townBtn(842,517,220,'Storefronts',()=>townPage('front'));
-    for(let i=0;i<3;i++){
-      const shop=3*d.block+i;if(shop>=11){townAction(805,231,160,160,()=>townPage('cabinet'));continue;}
-      townAction(205+i*295,245,267,205,()=>{
-        if(shop>=5)townPage('stalls',{shop:shop-5});
+    for(let i=0;i<(d.block===4?2:3);i++){
+      const shop=(d.block===4?11:3*d.block)+i;if(d.block===3&&i===2){townAction(805,231,160,160,()=>townPage('cabinet'));continue;}
+      townAction(blockX(d.block,i),245,267,205,()=>{
+        if(shop>=5){
+          const index=Math.min(9,village().levels?.[shop-5]||0);
+          townPage(townOpen(shop)?'levels':'stalls',{shop:shop-5,index});
+        }
         else if(townOpen(shop)){curShop=SHOP_LIST[shop];townFree=false;go('map');}
         else townNote('Open this shop on Food Street');
       });
@@ -257,10 +262,10 @@ function wardrobeMarket(){
   const stockKey=fashion?key+'-'+n:key.split(':')[0]+'-'+n;
   const owned=!n||ownedTown(stockKey);
   townHead(({pet:'Adopt a pet',fashion:'Chef boutique',yard:'Landscaping',front:'Storefronts',music:'Jukebox'})[type]);
-  if(front||music)townArrows(135,500,672,d.shop,11,i=>d.shop=i,townName(d.shop));
+  if(front||music)townArrows(135,500,672,d.shop,13,i=>d.shop=i,townName(d.shop));
   else townArrows(135,500,672,slot,labels.length,i=>d.slot=i,labels[slot]);
   if(type==='yard'){
-    const data=townSnapshot();data[55+slot]=n;ctx.save();ctx.translate(87,89);ctx.scale(0.825,0.825);townView(data,d.block);ctx.restore();
+    const data=townSnapshot();data[65+slot]=n;ctx.save();ctx.translate(87,89);ctx.scale(0.825,0.825);townView(data,d.block);ctx.restore();
     townArrows(510,310,494,n,25,i=>d.index=i,name);
   }else{
     boardPanel(60,190,425,310);
@@ -289,7 +294,7 @@ function wardrobeMarket(){
 }
 function drawCabinet(){
   townHead('Trophy cabinet');
-  const v=village(),won=[...SHOP_LIST.map(id=>shopStars(id)===60),collectionSize()===240,(v.endless||0)>=20,!!v.weekPrize,!!v.boss,(v.levels||[]).filter(n=>n>=10).length===6];
+  const v=village(),won=[...SHOP_LIST.map(id=>shopStars(id)===60),collectionSize()===240,(v.endless||0)>=20,!!v.weekPrize,!!v.boss,(v.levels||[]).filter(n=>n>=10).length>=6];
   [...SHOP_LIST.map(SHOP_NAME),'Collector','Survivor','Weekly cup','Boss chef','Town master'].forEach((name,i)=>{
     const x=136+i%5*182,y=i<5?204:388;
     rr(x-84,y-95,168,170,17);fs(won[i]?'#ffefb0':'#fff5eb',3,'#ac7553');
@@ -325,7 +330,7 @@ function designShelf(){
   }
 }
 const townMenus=[
- [['stalls','New restaurants','6 kitchens',0],['daily','Daily goals','Three rewards',1],['festival','Festival','Rotating menu',3],
+ [['stalls','New restaurants','8 kitchens',0],['daily','Daily goals','Three rewards',1],['festival','Festival','Rotating menu',3],
   ['mystery','Mystery','Solve food clues',7],['endless','Survival','Three hearts',21],['weekly','Weekly cup','90 seconds',23],
   ['map','My town','Build and visit',8],['cabinet','Trophies','Go for gold',20],['friends','Friends','Town visits',11]],
  [['front','Storefronts','Signs and doors',12],['yard','Landscaping','Paths and parks',6],['fashion','Clothing','240 pieces',19],

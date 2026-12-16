@@ -44,6 +44,6 @@ Run locally: `npm install`, then `PORT=10555 ALLOWED_ORIGINS=http://localhost:80
 
 Deploy the relay before the client. Keep one instance because room state and one-use codes are held in memory. Four-seat races expire after ten minutes or end on disconnect. The relay checks ingredient order. It cannot establish whether a human tapped each button.
 
-Friend codes expire after ten minutes. A code creates a request. Both sides must approve before visiting or sending a heart. Town snapshots contain 63 numeric choices. Removing a leaderboard record deletes linked event scores, town, hearts and friendships.
+Friend codes expire after ten minutes. A code creates a request. Both sides must approve before visiting or sending a heart. Town snapshots contain 73 numeric choices (63 for older clients). Removing a leaderboard record deletes linked event scores, town, hearts and friendships.
 
 From the repository root run `node tools/test/town-records.cjs` for SQLite checks and `node tools/test/town.mjs index.html` with Playwright and relay dependencies installed for the browser checks.

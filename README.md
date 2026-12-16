@@ -10,9 +10,9 @@ A cozy cooking game for our family. Runs in the browser on iPhone, iPad and Andr
 
 Choose **Play > Food Street > Café Town** outside Kids mode. The original campaign still has 300 stars.
 
-- **Explore** has six quick-order kitchens with ten levels each. Start at Sushi Cove, then use coins to open Sundae Bay, Sunrise Diner, Smoothie Bar, Wok Express and Donut Dock. Tap ingredients in order, then finish the dish.
+- **Explore** has eight quick-order kitchens with ten levels each. Start at Sushi Cove, then use coins to open Sundae Bay, Sunrise Diner, Smoothie Bar, Wok Express, Donut Dock, Dumpling Den and Skewer Shack. Tap ingredients in order, then finish the dish.
 - Daily goals reset at midnight UTC. Try mystery orders, rotating festivals, three-heart survival or a 90-second weekly cup. Open the cup the following week to claim a top-three pennant.
-- **Create** lets each chef dress up, adopt pets, change music, landscape four blocks and decorate storefronts. Save three kitchen designs per original shop. Earn 60 stars in a shop to unlock its optional gold look.
+- **Create** lets each chef dress up, adopt pets, change music, landscape five blocks and decorate storefronts. Save three kitchen designs per original shop. Earn 60 stars in a shop to unlock its optional gold look.
 - **Together** offers four-chef races by private code, battle leagues and a two-chef banquet. Choose Banquet in the online host lobby. Serve 24 total with at least eight per chef.
 - For town visits, enable online play and scores in Parent area. Exchange a single-use code privately between grown-ups and approve the request. Opening Friends shares the latest layout. Remove a friend under Check requests.
 

@@ -161,7 +161,7 @@ try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
   ['Café Town','Find it on Food Street',(x,y)=>emblem(collections[8],x,y,23)],
-  ['Six restaurants','60 new shifts',(x,y)=>stallDish(5,[0,2,4],x,y,0.28)],
+  ['Eight restaurants','80 new shifts',(x,y)=>stallDish(5,[0,2,4],x,y,0.28)],
   ['Daily rewards','Three goals every day',(x,y)=>coinIcon(x,y,23)],
   ['Pets and outfits','Make your chef unique',(x,y)=>drawPet(1,x,y,25)],
   ['New game modes','Mystery and survival',(x,y)=>emblem(collections[21],x,y,23)],

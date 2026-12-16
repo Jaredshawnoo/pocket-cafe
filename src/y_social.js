@@ -86,9 +86,10 @@ function drawEvents(page){
 }
 async function visitTown(f){
   try{
-    const {style}=await townRequest('visit',{pal:f.id});
+    let {style}=await townRequest('visit',{pal:f.id,extended:true});
     if(screenName!=='plaza'||plaza.page!=='friends')return;
-    if(style?.length!==63||!style.every(n=>boardNumber(n,24)))return townNote('Ask your friend to open Friends and share a town.');
+    if(Array.isArray(style)&&style.length===63)style.splice(55,0,...Array(10).fill(0));
+    if(!Array.isArray(style)||style.length!==73||!style.every(n=>boardNumber(n,24)))return townNote('Ask your friend to open Friends and share a town.');
     townPage('map',{guest:{...f,style},block:0});
   }catch{townNote('Town unavailable. Try later.');}
 }
@@ -174,7 +175,7 @@ function drawRace(){
       fittedLabel(r.winner===r.seat?'You win!  +180 coins':'Chef '+(r.winner+1)+' wins!  +60 coins',500,395,804,34);
       townBtn(500,498,297,'Play again',closeRace);return;
     }
-    const order=r.scores[r.seat],shop=(order+r.seed)%6;
+    const order=r.scores[r.seat],shop=(order+r.seed)%stalls.length;
     fittedLabel('Tap the four ingredients in order',500,240,740,29);
     for(let j=0;j<4;j++){
       const x=284+j*144,i=(j*2+Math.floor(j/2)+r.seed+order)%6;

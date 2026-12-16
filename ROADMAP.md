@@ -5,7 +5,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 
 ## v0.46 local build
 
-Café Town adds 60 quick-order levels, daily goals, festivals, mystery orders, survival, weekly cups, town visits, cosmetic purchases, kitchen presets, prestige, leagues, four-chef races and cooperative banquets. Release the updated relay before the web client.
+Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, survival, weekly cups, town visits, cosmetic purchases, kitchen presets, prestige, leagues, four-chef races and cooperative banquets. Release the updated relay before the web client.
 
 ## Done
 - v0.12: Food Street (bakery, pizza, taco, pasta), 60 levels, more plates as levels go up, home-screen icon, offline play

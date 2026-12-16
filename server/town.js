@@ -71,10 +71,12 @@ function townRecords(db){
       if(!friends.some(p=>p.id===m.pal))return error;
       if(m.op==='heart')q('UPDATE pals SET liked=1 WHERE chef=? AND pal=?').run(id,m.pal);
       const style=q('SELECT style FROM towns WHERE chef=?').get(m.pal)?.style;
-      return {style:style?JSON.parse(style):null};
+      const layout=style?JSON.parse(style):null;
+      if(layout?.length===73&&!m.extended)layout.splice(55,10);
+      return {style:layout};
     }
     if(m.op==='friends'){
-      if(Array.isArray(m.style)&&m.style.length===63&&m.style.every(n=>valid(n,24)))
+      if(Array.isArray(m.style)&&[63,73].includes(m.style.length)&&m.style.every(n=>valid(n,24)))
         q('INSERT OR REPLACE INTO towns VALUES(?,?)').run(id,JSON.stringify(m.style));
       return {friends};
     }

@@ -45,19 +45,38 @@ try {
     await a.waitForFunction(i=>shiftTown.score===i,i+1);
   }
   assert(await a.evaluate("village().levels[0]===1 && shiftTown.ended && save.coins>5000"));
+  for(const shop of [6,7]){
+    await a.evaluate("townPage('stalls')");
+    await click(146+236*(shop%4),537);await click(630,388);
+    assert(await a.evaluate(i=>townOpen(i+5),shop));
+    await click(146+236*(shop%4),537);await click(192,358);
+    await a.waitForFunction(i=>plaza.page==='cook'&&shiftTown.shop===i,shop);
+    for(const n of await a.evaluate('shiftTown.recipe'))await click(112+155*n,532);
+    if(shop===6){
+      for(const x of [400,500,600])await click(x,411);
+      assert.equal(await a.evaluate('shiftTown.folds'),3);
+      await click(500,396);
+    }else{
+      await a.evaluate('S().reduceMotion=true');
+      await a.waitForTimeout(100);
+      await click(500,414);
+      assert.equal(await a.evaluate('shiftTown.bonus'),10);
+    }
+    await a.waitForFunction('shiftTown.score===1');
+  }
   await a.evaluate(()=>{
     const check=(ok,s)=>{if(!ok)throw Error(s);};
-    for(let i=0;i<6;i++)for(let lvl=0;lvl<10;lvl++){
+    for(let i=0;i<8;i++)for(let lvl=0;lvl<10;lvl++){
       beginTownCook('stalls',i,lvl);
       while(!shiftTown.ended){
         check(shiftTown.recipe.every(n=>n>=0&&n<=5),'ingredient');
         shiftTown.stack=shiftTown.recipe.slice();shiftTown.wait=0.01;updateTownCook(0.02);
       }
     }
-    check(loadSave().village.levels.every(n=>n===10),'progress');
+    check(loadSave().village.levels.length===8&&loadSave().village.levels.every(n=>n===10),'progress');
     beginTownCook('endless');for(let i=0;i<3;i++)townMistake();
     check(shiftTown.ended,'hearts');
-    beginTownCook('festival');shiftTown.score=5;shiftTown.wait=0.01;updateTownCook(0.02);
+    beginTownCook('festival');shiftTown.score=7;shiftTown.wait=0.01;updateTownCook(0.02);
     check(!!village().festival,'festival');
     beginTownCook('mystery');townMistake();check(!shiftTown.ended,'gentle clues');
     townPage('daily');
@@ -67,7 +86,7 @@ try {
   assert.equal(await a.evaluate('save.coins'),coins+60);
   await a.evaluate("townPage('fashion',{index:1})");await click(500,563);await click(630,388);
   assert(await a.evaluate("wearing('fashion:0')===1"));
-  console.log('Touch cooking, all 60 shift goals, survival, festival, purchases and daily claim passed');
+  console.log('Touch cooking, all 80 shift goals, survival, festival, purchases and daily claim passed');
   for(const [p,i] of [[a,0],[b,1]]){
     await p.evaluate(i=>{
       boardChef().alias=i;openParent();optBoard.checked=true;optPlay.checked=true;

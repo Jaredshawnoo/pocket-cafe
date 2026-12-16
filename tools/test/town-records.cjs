@@ -34,6 +34,10 @@ try {
   const style = Array(63).fill(2);
   ask(1,{op:'friends',style});
   assert.deepEqual(ask(2,visit).style,style);
+  const extended = [...style.slice(0,55),...Array(10).fill(4),...style.slice(55)];
+  ask(1,{op:'friends',style:extended});
+  assert.deepEqual(ask(2,visit).style,style);
+  assert.deepEqual(ask(2,{...visit,extended:true}).style,extended);
   assert(ask(3,visit).error);
   db.exec('DELETE FROM chefs WHERE id=1');
   assert(ask(2,visit).error);
