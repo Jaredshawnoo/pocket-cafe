@@ -8880,7 +8880,7 @@ const tops=['','#ce9282','#85bcb3','#ae9ecc','#87abc6','#daab6e'];
 function cleanRoom(raw) {
   const room=[5,5,5,63,3].map((max,i)=>boardNumber(raw?.[i],max)?raw[i]:0);
   if(Array.isArray(raw) && raw.length>5)
-    room.push(...pieces.map((_,i)=>boardNumber(raw[i+5],24)?raw[i+5]:0));
+    room.push(...pieces.map((_,i)=>boardNumber(raw[i+5],collections.length)?raw[i+5]:0));
   return room;
 }
 function shopRoom(id) {
@@ -8983,6 +8983,7 @@ screens.studio={
 
 /* Stable IDs: a collection's array position + 1 is its saved and network ID.
    Each row defines a name, two colours, a signature illustration and a price tier. */
+const SET_NEED=[0,0,3,6, 10,15,20,25, 30,40,50,60, 75,90,105,120, 140,160,180,200, 230,260,290,320, 350,390,430,470,510,550,600, 720];
 const collections=[
   ['Cherry Picnic','#e55869','#509b7a','cherries',1],
   ['Honeycomb','#e6a32b','#905238','bee',1],
@@ -9007,8 +9008,31 @@ const collections=[
   ['Ruby Palace','#bf4163','#e7ab47','gem',7],
   ['Midnight Sky','#44528f','#d39c52','moon',8],
   ['Shooting Stars','#7552a5','#4089b6','star',9],
-  ['Royal Garden','#266b69','#ca8b31','crown',10]
-].map(([name,a,b,icon,tier],i)=>({name,a,b,icon,tier,id:i+1,edge:shade(a,-0.45),pale:shade(a,0.74)}));
+  ['Royal Garden','#266b69','#ca8b31','crown',10],
+  // Added Dec 16 (Jared: "add more items"), each opening at more stars.
+  ['Sunflower Farm','#e1a024','#5f8f3e','sunflower',11],
+  ['Rainbow Bakery','#e2607d','#4f9fd8','rainbow',12],
+  ['Ocean Breeze','#3b86b3','#e9b850','anchor',13],
+  ['Strawberry Fields','#d94459','#4b955a','strawberry',14],
+  ['Pumpkin Patch','#dc7428','#6b8b39','pumpkin',15],
+  ['Candy Castle','#e374b0','#8a73d2','castle',16],
+  ['Northern Lights','#2f9c8d','#6a55b5','aurora',18],
+  // The last one, and the hardest: every other set finished and 720 of the 780 stars.
+  ['Solid Gold','#d9a414','#fff0a0','trophy',20]
+].map(([name,a,b,icon,tier],i)=>({name,a,b,icon,tier,id:i+1,need:SET_NEED[i],gold:icon==='trophy',edge:shade(a,-0.45),pale:shade(a,0.74)}));
+// Stars (all shops together, as in totalStars) that open each set. Kids mode has 300 stars in all, so its
+// numbers shrink to match. A set with a piece already bought stays open, so nothing a chef started is locked.
+STICKERS.push({id:'solid_gold',name:'Solid gold',how:'Collect every Solid Gold piece',bg:'#fff0a0',draw:r=>emblem(collections[collections.length-1],0,0,r*0.62)});
+const setStars=c=>isKids()?Math.ceil(c.need*300/780):c.need;
+const otherSetsDone=c=>collections.every(o=>o===c||setCount(o)===10);
+function setOpen(c){
+  if(setCount(c)>0)return true;
+  return totalStars()>=setStars(c)&&(!c.gold||otherSetsDone(c));
+}
+function setNeedText(c){
+  const left=setStars(c)-totalStars();
+  return left>0?'Earn '+left+' more \u2605':c.gold&&!otherSetsDone(c)?'Finish every other set':'';
+}
 const pieces=['Flags','Planters','Lights','Curtains','Lamps','Wallpaper','Booths','Tile trim','Counter','View','Clock'];
 const pieceCost=(set,slot)=>coinCost([60,90,110,135,150,180,210,230,260,300,0][slot]*set.tier);
 const hasPiece=(set,slot,stock=save.stock)=>!!((stock?.[set.id]|0)&(1<<slot));
@@ -9018,7 +9042,7 @@ const pieceAt=(slot,room=roomStyle())=>collections[room[5+slot]-1];
 function fittedPieces(id) {
   return pieces.map((_,i)=>{
     const n=save.fitted?.[id]?.[i];
-    return boardNumber(n,24) && n && hasPiece(collections[n-1],i)?n:0;
+    return boardNumber(n,collections.length) && n && hasPiece(collections[n-1],i)?n:0;
   });
 }
 // Draw small enamel badges, also used as prints, ornaments and clock faces.
@@ -9064,6 +9088,17 @@ function emblem(c,x,y,r) {
     case 'moon':ctx.beginPath();ctx.arc(0,0,14,-1.25,1.25,true);ctx.quadraticCurveTo(-14,0,4,-13);fs(gold,2,e);starPath(9,-2,6);fs(ivory,1,e);break;
     case 'star':starPath(0,0,16,5,0.58);fs(gold,2,e);face();break;
     case 'crown':poly([[-12,10],[-15,-9],[-6,-2],[0,-14],[6,-2],[15,-9],[12,10]],gold);line(-11,6,11,6,2,e);dot(0,0,3,a);break;
+    case 'sunflower':for(let i=0;i<10;i++){ctx.rotate(Math.PI/5);ell(0,-10,4,7,gold,1,e);}dot(0,0,7,'#8a5a2b');for(const [u,v] of [[-2,-2],[2,1],[-1,3]])circ(u,v,1.2,dark,0);break;
+    case 'rainbow':for(const [r,col] of [[15,a],[11,gold],[7,b]]){ctx.beginPath();ctx.arc(0,6,r,Math.PI,TAU);fs(null,4,col);}for(const j of [-1,1])dot(j*12,8,4,ivory);break;
+    case 'anchor':circ(0,-11,4,null,3,e);line(0,-7,0,12,4,e);line(-7,-3,7,-3,3,e);ctx.beginPath();ctx.arc(0,2,11,0.35,Math.PI-0.35);fs(null,4,e);for(const j of [-1,1])poly([[j*11,6],[j*14,1],[j*7,3]],a);break;
+    case 'strawberry':ctx.beginPath();ctx.moveTo(0,14);ctx.bezierCurveTo(-18,2,-12,-10,0,-7);ctx.bezierCurveTo(12,-10,18,2,0,14);fs(a,2,e);
+      for(const [u,v] of [[-5,-1],[4,-2],[0,5],[-3,8],[5,5]])ell(u,v,1,1.6,'#ffe9a0',0);for(const j of [-1,0,1])petal(j*5,-9,7,j*0.8-1.57,green);break;
+    case 'pumpkin':for(const j of [-7,7,0])ell(j,3,j?8:9,11,j?shade(a,-0.08):a,2,e);rr(-2,-14,4,7,2);fs(green,1,e);petal(6,-11,6,0.4,green);break;
+    case 'castle':rr(-12,-2,24,15,2);fs(b,2,e);for(const j of [-12,8]){rr(j,-10,5,23,1);fs(a,1.5,e);poly([[j-1,-10],[j+2.5,-16],[j+6,-10]],ivory);}rr(-3,4,6,9,3);fs(dark,0);starPath(0,-7,4,5);fs(gold,0);break;
+    case 'aurora':for(const [y,col] of [[-6,a],[0,b],[6,'#9be3c9']]){ctx.beginPath();ctx.moveTo(-15,y);ctx.bezierCurveTo(-6,y-9,5,y+7,15,y-3);fs(null,4,col);}starPath(9,-11,4,5);fs(ivory,0);starPath(-10,10,3,5);fs(ivory,0);break;
+    case 'trophy':ctx.beginPath();ctx.moveTo(-11,-12);ctx.lineTo(11,-12);ctx.quadraticCurveTo(11,5,0,6);ctx.quadraticCurveTo(-11,5,-11,-12);fs(glow(-4,-7,14,'#fff3a8'),2,'#8a5a0a');
+      for(const j of [-1,1]){ctx.beginPath();ctx.arc(j*12,-6,5,j<0?Math.PI*0.5:Math.PI*1.5,j<0?Math.PI*1.5:Math.PI*0.5);fs(null,2.5,'#8a5a0a');}
+      rr(-3,6,6,5,1);fs(gold,1.5,'#8a5a0a');rr(-8,11,16,5,2);fs(gold,1.5,'#8a5a0a');starPath(0,-4,4,5);fs('#fffbe6',0);break;
   }
   ctx.restore();
 }
@@ -9129,7 +9164,7 @@ function pieceArt(c,slot,x,y,k=1,variant=0) {
       band(-36,-23,72,46);line(-34,-13,34,-13,4,p);line(-34,16,34,16,3,b);emblem(c,0,1,12);break;
     case 9:
       ctx.save();rr(-108,-75,216,150,14);ctx.clip();
-      ctx.fillStyle=vgrad(-75,62,id>20?shade(a,-0.32):shade(a,0.42),p);ctx.fillRect(-108,-75,216,150);
+      ctx.fillStyle=vgrad(-75,62,(id>20&&id<25)||c.icon==='aurora'?shade(a,-0.32):shade(a,0.42),p);ctx.fillRect(-108,-75,216,150);
       circ(55,-38,20,'#fff0be',0);
       for(let i=0;i<9;i++){starPath(-96+i*23,-60+(i*37)%42,i%2?3:5,4);fs('#fff',0);}
       for(let j=0;j<2;j++){
@@ -9162,6 +9197,11 @@ function pieceArt(c,slot,x,y,k=1,variant=0) {
       for(let j=0;j<12;j++){ctx.rotate(Math.PI/6);circ(0,-20,1.8,b,0);}
       line(0,0,-10,-7,3,e);line(0,0,12,-11,3,e);circ(0,0,3,a,1,e);
       emblem(c,0,15,8);break;
+  }
+  // Solid Gold sparkles on every piece.
+  if(c.gold){
+    const w=[20,24,14,30,30,30,90,38,34,96,28][slot], cy=[12,-20,14,0,15,0,31,0,0,0,0][slot], r=Math.max(3,Math.min(6,w*0.18));
+    for(const [u,v,q] of [[-0.8,-0.75,1],[0.85,-0.2,0.8],[-0.25,0.8,0.7]]){starPath(u*w,cy+v*Math.min(w,40),r*q,4,0.35);fs('#fffbe0',1.2,'#c98a00');}
   }
   ctx.restore();
 }
@@ -9210,7 +9250,7 @@ function boutiqueCounter(c){
 const decorStore={};
 function pinnedPiece(){
   const w=save.decorGoal;
-  if(!w || !boardNumber(w.set,23) || !boardNumber(w.slot,9) || !(SHOP_LIST.includes(w.id)||SHOPS[w.id]?.district)) return;
+  if(!w || !boardNumber(w.set,collections.length-1) || !boardNumber(w.slot,9) || !(SHOP_LIST.includes(w.id)||SHOPS[w.id]?.district)) return;
   if(!hasPiece(collections[w.set],w.slot)) return w;
 }
 function goalNotice(){
@@ -9223,12 +9263,12 @@ function decorCommit(action){
   const {id,set,slot}=decorStore,c=collections[set],owned=hasPiece(c,slot);
   const cost=pieceCost(c,slot), fitted=fittedPieces(id), next={...save};
   if(action==='pin'){
-    if(owned || slot===10)return false;
+    if(owned || slot===10 || !setOpen(c))return false;
     const w=pinnedPiece();
     next.decorGoal=w?.set===set && w.slot===slot && w.id===id?null:{id,set,slot};
   }else{
     if(action==='buy'){
-      if(owned || slot===10 || !boardNumber(save.coins) || save.coins<cost)return false;
+      if(owned || slot===10 || !setOpen(c) || !boardNumber(save.coins) || save.coins<cost)return false;
       next.coins-=cost;
       const mask=((save.stock?.[c.id]||0)&1023)|(1<<slot);
       next.stock={...save.stock,[c.id]:mask===1023?2047:mask};
@@ -9248,7 +9288,7 @@ function decorCommit(action){
   if(action==='buy'){
     sfx.buy();buzz(20);
     burst(250,330,28,{shape:'star',colors:CONFETTI,speed:230,g:330,size:11});
-    if(setCount(c)===10){decorStore.slot=10;decorStore.current=false;sfx.fanfare();saveNotice(true,'Set complete! Gold clock unlocked.');}
+    if(setCount(c)===10){decorStore.slot=10;decorStore.current=false;sfx.fanfare();saveNotice(true,c.gold?'Solid Gold complete! You did it!':'Set complete! Gold clock unlocked.');if(c.gold)award('solid_gold');}
   }else sfx.pop();
   return true;
 }
@@ -9263,20 +9303,22 @@ function decorHeading(label){
 }
 function setBook(){
   const d=decorStore;
-  decorHeading('Collections   '+collectionSize()+' / 240');
+  decorHeading('Collections   '+collectionSize()+' / '+collections.length*10);
   collections.slice(d.page*12,d.page*12+12).forEach((c,i)=>{
-    const x=158+(i%4)*228,y=164+Math.floor(i/4)*143,n=setCount(c);
-    rr(x-106,y-63,212,126,21);fs('#fff9ed',3,c.edge);
-    circ(x,y-25,28,c.pale,2,c.a);emblem(c,x,y-25,21);
-    fittedLabel(c.name,x,y+19,190,22);
+    const x=158+(i%4)*228,y=164+Math.floor(i/4)*143,n=setCount(c),open=setOpen(c);
+    rr(x-106,y-63,212,126,21);fs(c.gold?vgrad(y-63,y+63,'#fff8cf','#ffe27a'):open?'#fff9ed':'#efe4da',c.gold?4:3,c.gold?'#b07a00':open?c.edge:'#c9b2a2');
+    ctx.save();if(!open)ctx.globalAlpha=0.5;circ(x,y-25,28,c.pale,2,c.a);emblem(c,x,y-25,21);ctx.restore();
+    fittedLabel(c.name,x,y+19,190,22,open?INK:'#8a7060');
+    if(!open){lockIcon(x-74,y+44,0.5);fittedLabel(setNeedText(c),x+10,y+44,150,17,'#8a5a3a');return;}
     rr(x-82,y+38,100,12,6);fs('#efdecb',0);
     if(n){rr(x-82,y+38,n*10,12,6);fs('#259769',0);}
     fittedLabel(n+'/10',x+56,y+44,68,17,'#755037');
     if(n===10)selectionMark(x+82,y-40);
   });
-  cafeButton(310,563,255,'Sets 1 to 12',d.page===0?'#24866c':'#99715a',57);
-  cafeButton(690,563,255,'Sets 13 to 24',d.page===1?'#24866c':'#99715a',57);
+  bookPages().forEach((label,i)=>cafeButton(bookPageX(i),563,236,label,d.page===i?'#24866c':'#99715a',57));
 }
+const bookPages=()=>Array.from({length:Math.ceil(collections.length/12)},(_,i)=>'Sets '+(i*12+1)+' to '+Math.min(collections.length,i*12+12));
+const bookPageX=i=>500+(i-(bookPages().length-1)/2)*262;
 function decorConfirm(c){
   const d=decorStore, cost=pieceCost(c,d.slot), w=pinnedPiece(), ready=save.coins>=cost;
   const pinned=w?.set===d.set && w.slot===d.slot && w.id===d.id;
@@ -9325,15 +9367,15 @@ screens.boutique={
     circ(424,271,18,'#fffdf3',2,'#794830');
     circ(421,268,7,null,2.5,INK);line(426,273,433,280,3,INK);
     fittedLabel(d.full?c.name+' collection':c.name+' '+pieces[slot],248,449,401,25);
-    const price=pieceCost(c,slot), label=owned?equipped?'Remove':'Use free':slot===10?'Collect all 10':save.coins>=price?'Buy for '+price:'Pin goal  /  '+(price-save.coins)+' left';
+    const price=pieceCost(c,slot), open=setOpen(c), label=owned?equipped?'Remove':'Use free':slot===10?'Collect all 10':!open?setNeedText(c):save.coins>=price?'Buy for '+price:'Pin goal  /  '+(price-save.coins)+' left';
     const goal=pinnedPiece(), pinned=goal?.set===set && goal.slot===slot && goal.id===id;
-    cafeButton(248,509,331,d.full?n===10?'Use full set':'Choose a piece':pinned && price>save.coins?'Pinned  /  '+(price-save.coins)+' left':label,(!owned && slot!==10 && !d.full)?'#bf6727':'#258362',58);
-    fittedLabel(d.full?'Includes the bonus clock':owned?'Yours in every shop':slot===10?'Bonus for finishing this set':'Buy once for every shop',248,562,398,19,'#825641');
+    cafeButton(248,509,331,d.full?n===10?'Use full set':open?'Choose a piece':setNeedText(c):pinned && price>save.coins?'Pinned  /  '+(price-save.coins)+' left':label,!open&&!owned?'#98705d':(!owned && slot!==10 && !d.full)?'#bf6727':'#258362',58);
+    fittedLabel(!open&&!owned?(c.gold?'Every other set and '+setStars(c)+' \u2605 to open':'Opens at '+setStars(c)+' \u2605  /  you have '+totalStars()):d.full?'Includes the bonus clock':owned?'Yours in every shop':slot===10?'Bonus for finishing this set':'Buy once for every shop',248,562,398,19,'#825641');
     boardPanel(482,186,485,405);
     cafeButton(532,231,66,'<','#9760ad',54);
     cafeButton(918,231,66,'>','#9760ad',54);
     fittedLabel(c.name,725,220,290,28,c.edge);
-    fittedLabel('Set '+(set+1)+' of 24    /    '+n+' owned',725,249,283,18,'#78513d');
+    fittedLabel('Set '+(set+1)+' of '+collections.length+'    /    '+n+' owned',725,249,283,18,'#78513d');
     for(let i=0;i<10;i++){
       const x=544+(i%5)*90,y=i<5?323:435, got=hasPiece(c,i);
       rr(x-41,y-51,82,103,14);fs(slot===i&&!d.full?c.pale:'#fff1dc',slot===i&&!d.full?3.5:1.5,slot===i&&!d.full?c.edge:'#e0b792');
@@ -9369,15 +9411,15 @@ screens.boutique={
     if(d.book){
       for(let i=0;i<12;i++)if(inBox(s,158+(i%4)*228,164+Math.floor(i/4)*143,216,132))
         selectDecor({set:d.page*12+i,book:false,full:true,slot:0});
-      if(inBox(s,310,563,270,70))d.page=0;
-      if(inBox(s,690,563,270,70))d.page=1;
+      bookPages().forEach((_,i)=>{if(inBox(s,bookPageX(i),563,250,70))d.page=i;});
       return true;
     }
     if(inBox(s,248,331,402,170)){d.zoom=true;return true;}
     if(!SHOPS[id]?.district)for(let i=0;i<5;i++)if(inBox(s,156+i*172,131,164,62))selectDecor({id:SHOP_LIST[i],full:d.full});
     for(let i=0;i<10;i++)if(inBox(s,544+(i%5)*90,i<5?323:435,87,108))selectDecor({slot:i});
-    if(inBox(s,532,231,76,65))selectDecor({set:(set+23)%24,full:d.full});
-    if(inBox(s,918,231,76,65))selectDecor({set:(set+1)%24,full:d.full});
+    const N=collections.length;
+    if(inBox(s,532,231,76,65))selectDecor({set:(set+N-1)%N,full:d.full});
+    if(inBox(s,918,231,76,65))selectDecor({set:(set+1)%N,full:d.full});
     if(inBox(s,581,539,166,72))selectDecor({book:true,page:Math.floor(set/12)});
     if(inBox(s,751,539,166,72))selectDecor({full:!d.full});
     if(inBox(s,898,538,90,90))selectDecor({slot:10});
@@ -9385,6 +9427,7 @@ screens.boutique={
       if(d.full){if(setCount(c)===10)decorCommit('set');else selectDecor({});}
       else if(hasPiece(c,slot))decorCommit('toggle');
       else if(slot===10)selectDecor({full:true});
+      else if(!setOpen(c)){sfx.no();buzz(8);}
       else d.confirm=true;
     }
     return true;

@@ -47,7 +47,7 @@ try {
   await run("Storage.prototype.setItem=original;decorStore.lock=0;document.getElementById('saveStatus').textContent=''");
   await tap(581,539);
   await shot('book');
-  await tap(690,563);
+  await tap(500,563);
   await shot('book2');
   await tap(842,450);
   assert(await run("decorStore.set===23 && decorStore.full"));
@@ -62,7 +62,14 @@ try {
   await tap(248,509);
   await shot('confirm');
   await tap(361,466);
+  // (the Solid gold sticker pays its usual 10 coins)
+  // Sets open with stars: a new chef can't buy Rose Tea (6 stars) or Solid Gold
+  assert(await run("Object.assign(decorStore,{set:3,slot:0});!setOpen(collections[3]) && !decorCommit('buy') && !decorCommit('pin') && setOpen(collections[1])"));
   const cost=await p.evaluate(()=>{
+    for(const id of [...SHOP_LIST,...TOWN_IDS])for(let i=0;i<LEVEL_N;i++)levelsOf(id)[i]=3;
+    if(totalStars()!==780)throw Error('stars '+totalStars());
+    const gold=collections[collections.length-1];
+    if(setOpen(gold))throw Error('gold opened early');
     const price=collections.reduce((sum,c)=>sum+pieces.reduce((n,_,i)=>n+pieceCost(c,i),0),0);
     save.coins=price-coinCost(60);
     for(const [set,c] of collections.entries()){
@@ -72,15 +79,16 @@ try {
         if(hasPiece(c,10)!==(slot===9))throw Error('bonus clock');
       }
       if(!decorCommit('set'))throw Error('set');
+      if(c!==gold && collections.slice(0,-1).every(o=>setCount(o)===10)!==setOpen(gold))throw Error('gold gate');
       roomPreview('pizza',shopRoom('pizza'),0,0,400);
     }
     parts.length=0;
     return price;
   });
-  assert(await run("collectionSize()===240 && save.coins===0 && loadSave().coins===0 && shopRoom('pizza').slice(5).every(n=>n===24)"));
-  console.log('240 purchases, 24 clock unlocks, pin, duplicate, reuse, remove and quota rollback passed. Total',cost);
+  assert(await run("collectionSize()===320 && save.coins===10 && loadSave().coins===10 && shopRoom('pizza').slice(5).every(n=>n===32) && save.stickers.solid_gold"));
+  console.log('320 purchases, 32 clock unlocks, star locks, Solid Gold last, pin, duplicate, reuse, remove and quota rollback passed. Total',cost);
   await p.reload();
-  assert(await run("collectionSize()===240 && shopRoom('pizza').length===16 && !!hasPiece(collections[23],10)"));
+  assert(await run("collectionSize()===320 && shopRoom('pizza').length===16 && !!hasPiece(collections[23],10)"));
   await run("screenName='boutique';mkShop='pizza';screens.boutique.enter();selectDecor({set:23,slot:10,full:true})");
   await p.setViewportSize({width:1024,height:768});
   await shot('owned');
@@ -88,12 +96,12 @@ try {
   await shot('kitchen');
   await run("save.fitted.bakery=Array(11).fill(1);startAny('bakery',12);P.intro=false;");
   await shot('bakery');
-  assert(await run("addChef('bear','#ffffff') && collectionSize()===0 && shopRoom('pizza').length===5 && switchChef(0) && collectionSize()===240"));
+  assert(await run("addChef('bear','#ffffff') && collectionSize()===0 && shopRoom('pizza').length===5 && switchChef(0) && collectionSize()===320"));
   await run("screenName='studio';mkShop='pizza';screens.studio.enter();trans=null");
   await tap(655,258);
   await tap(670,562);
   await p.waitForFunction("screenName==='shop' && !trans");
-  assert(await run("shopRoom('pizza')[10]===0 && shopRoom('pizza')[13]===24 && collectionSize()===240"));
+  assert(await run("shopRoom('pizza')[10]===0 && shopRoom('pizza')[13]===32 && collectionSize()===320"));
   assert.deepEqual(errors,[]);
   console.log('Reload and chef isolation passed');
 } finally {await browser.close();}

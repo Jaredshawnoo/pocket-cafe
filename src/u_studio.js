@@ -6,7 +6,7 @@ const tops=['','#ce9282','#85bcb3','#ae9ecc','#87abc6','#daab6e'];
 function cleanRoom(raw) {
   const room=[5,5,5,63,3].map((max,i)=>boardNumber(raw?.[i],max)?raw[i]:0);
   if(Array.isArray(raw) && raw.length>5)
-    room.push(...pieces.map((_,i)=>boardNumber(raw[i+5],24)?raw[i+5]:0));
+    room.push(...pieces.map((_,i)=>boardNumber(raw[i+5],collections.length)?raw[i+5]:0));
   return room;
 }
 function shopRoom(id) {
