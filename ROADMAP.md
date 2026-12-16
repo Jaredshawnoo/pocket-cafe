@@ -3,7 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Not released yet
+## v0.57 release
+
+Released Dec 16 (Jared: "Yes"). The order size rule (below). What's new card `WN_VER` v0.57: one item, Easier to read orders, shown in Kids mode too because the rule covers the first five shops. `CACHE` is `pocket-cafe-v0.57`.
+
+## Order size rule (v0.57)
 
 - Order size rule (Jared, Dec 16: "keep a rule too on how many items can be from a customer as they get really small to see when more orders come in"). Before this, a customer could order 4 things, such as four loaded tacos, and the bubble shrank to fit, down to about a third of its size. On Hard, a third of all orders were drawn below 80%. Now a customer asks for at most 3 things, and the whole order has to fit its bubble at 80% size or more on the narrowest screen. An extra item that doesn't fit is left off. Critics keep their full dish first, and twins drop toppings until both copies fit. Regulars, golden guests, the daily challenge and Kitchen Clash's Big orders twist follow the same rule. Average order size on Hard went from 2.1 to 1.7 things, and on Normal from 1.9 to 1.65. Hard still serves more than Easy, with more customers, less patience and more toppings. Level goals follow the queue, so they adjust by themselves. Written into `STYLE-GUIDE.md` 9.4. Test: `tools/test/order-size.mjs` (5,520 orders, smallest bubble 80%).
 
