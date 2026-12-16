@@ -7,6 +7,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 
 - Level map stars follow the difficulty (Jared, Dec 16: "start the new fixes"). On Easy, Normal and Hard the map and the kitchen levels page show the stars won on that setting (`save.ms`; old Hard wins count one star on Hard), so each setting is its own run to 3 stars. Stars won on another setting show faint. Relaxed shows the best from any setting. Which levels are open, and the node colours, still use the best stars, so nothing locks again. Test: `tools/test/difficulty.mjs`.
 - Sundae Bay has its own freezer. It used to share Donut Dock's pink machine. Now it is an ice-blue freezer with an arched, frosted glass cabinet over each cone, frost along the cabinet floor, a snowflake on top and icicles under the lip. Donut Dock keeps the pink fryer. Checked with `tools/test/kitchen-style.mjs` at all four sizes, with one, two and three slots, empty and full.
+- Smoothie Bar orders say which base they need (Jared, Dec 16: "it's really hard to tell what each smoothie needs and some things are really small to see on phones"). The order bubble now starts with a label for the milk, yogurt or orange juice. Each label has its own tint (blue, pink, orange), and the bottles are drawn tall enough to read. Order labels in every Food Street kitchen are about 20% bigger (39 instead of 33 game units), with bigger pieces inside. Checked on a 568 × 320 phone in all eight kitchens. Test: `tools/test/district.mjs`.
 
 ## v0.55 release
 

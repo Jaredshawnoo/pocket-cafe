@@ -186,9 +186,16 @@ function orderParts(it) {
     // Taco fillings are hard to tell apart in the small taco picture, so the filling gets a label too (first).
     const fill = !g.district && CHOICE_PIC[it.choice];
     if (fill) parts.push(r => partPic(fill, r) || drawFillPile(it.choice, 0, 0, r / 40, false));
+    // A blended smoothie hides its milk, yogurt or orange juice, so the base gets a label too (first).
+    const base = g.district && g.index === 3 && g.choices.find(c => c.id === it.choice);
+    if (base) parts.push(r => {
+      // Each base has its own tint behind it, and the bottles are drawn tall enough to read.
+      circ(0, 0, r, { 18: '#dcefff', 110: '#fbe6f0', 111: '#ffe0b0' }[base.art] || '#fff8f0', 0);
+      districtPiece(base.art, 0, base.art === 110 ? 2 : 0, r * (base.art === 110 ? 0.034 : 0.038));
+    });
     g.tops.forEach(t => {
       if (!it.tops?.includes(t.id)) return;
-      if (g.district) { parts.push(r => districtPiece(t.art, 0, 0, r * 0.026)); return; }
+      if (g.district) { parts.push(r => districtPiece(t.art, 0, 0, r * 0.031)); return; }
       const n = LABEL_PIC[t.id] || PIECE[t.id], plain = r => plainTopBit(t.id, 0, 0, r * (PART_S[t.id] || 0.7), true);
       parts.push(n?.startsWith('pc_') ? r => partPic(n, r) || plain(r) : plain);
     });
@@ -221,6 +228,8 @@ function partPic(n, r) {
 const PART_S = { cheese: 0.6, pepperoni: 0.72, mushroom: 0.66, pmushroom: 0.66, olive: 0.82, pepper: 0.72, lettuce: 0.72, tcheese: 0.85, salsa: 0.85, guac: 0.68, corn: 1.05,
   meatball: 0.7, basil: 0.78, peas: 0.95, parmesan: 0.9, bcheese: 0.72, btomato: 0.78, pickle: 0.92, onion: 0.92 };
 const PART = 33; // one ingredient label, in game units
+// Food Street labels are a little bigger: their small pieces are hard to tell apart on phones.
+const partSize = () => P.g?.district ? 39 : PART;
 // One ingredient label: a cream sticker with a soft shadow and a warm double rim, one piece on it.
 function drawPart(q, x, y, r) {
   shadowOn(3, 1.5, 0.22); circ(x, y, r, '#fff8f0', 0); shadowOff();
@@ -230,14 +239,14 @@ function drawPart(q, x, y, r) {
 // Food Street dishes get a wider slot so they can be drawn bigger (easier to see which filling and toppings)
 function bubbleLayout(c) {
   // Give each seat its own column. Serving animations use these same icon centers.
-  const widths = c.items.map(it => Math.max(it.t === 'main' ? 84 : it.t === 'cup' ? 72 : 58, orderParts(it).length * PART + 6));
+  const widths = c.items.map(it => Math.max(it.t === 'main' ? 84 : it.t === 'cup' ? 72 : 58, orderParts(it).length * partSize() + 6));
   const total = widths.reduce((a, b) => a + b, 0);
   const gap = 200 * KXf();
   const w = Math.min(total + 28, gap - 14);
   const scale = Math.min(1, (w - 20) / Math.max(1, total));
   const bx = c.x, by = P.online ? 138 : 118;
   // The bubble's top stays put; a row of ingredient symbols makes it taller at the bottom.
-  const parts = c.items.some(it => orderParts(it).length), h = parts ? 84 + 34 * Math.max(0.75, scale) : 84, top = by - 42;
+  const parts = c.items.some(it => orderParts(it).length), h = parts ? 84 + (partSize() + 1) * Math.max(0.75, scale) : 84, top = by - 42;
   return { bx, by, w, h, top, cy: top + h / 2, partY: top + 84 + (h - 84) / 2 - 4, scale, icon(i) {
     let x = bx - total * scale / 2;
     for (let j = 0; j < i; j++) x += widths[j] * scale;

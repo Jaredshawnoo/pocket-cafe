@@ -964,7 +964,7 @@ function drawBubble(c) {
     // the ingredient symbols under the dish, matching the containers on the counter
     const parts = orderParts(it);
     if (parts.length) {
-      const step = Math.min(PART * b.scale, (p.width - 4) / parts.length), r = step / 2 - 0.5;
+      const step = Math.min(partSize() * b.scale, (p.width - 4) / parts.length), r = step / 2 - 0.5;
       ctx.save(); ctx.globalAlpha = it.done ? 0.35 : 1;
       parts.forEach((q, j) => {
         const u = p.x + (j - (parts.length - 1) / 2) * step;
