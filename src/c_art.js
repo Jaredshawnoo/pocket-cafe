@@ -538,7 +538,7 @@ function drawWallBg(stall) {
   // the window shows the time of day: morning (levels 1-5), afternoon, sunset, then a starry night for the Expert row
   const tod = stall!=null?1:typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : 1;
   bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod, () => {
-    cafeWall(stall!=null?['pizza','burger','taco','pasta'][stall%4]:gp ? P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
+    cafeWall(stall!=null?['pizza','burger','taco','pasta'][stall%4]:gp ? P.g.pattern || P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
     if(wall) boutiqueWall(wall);
     const trim = curtain?.a || fabrics[room[1]] || (gp ? gp.awn[0] : cl.awn[0]);
     shadowOn(9, 5, 0.2); rr(382,50,236,170,23); fs('#ad7051',3,'#945438'); shadowOff();

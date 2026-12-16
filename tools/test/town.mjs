@@ -38,7 +38,7 @@ try {
   await a.waitForFunction("screenName==='plaza'&&!trans");
   async function click(x,y){await a.waitForFunction("plaza.actions.length && T>=(plaza.lock||0)");await tap(a,x,y);}
   await a.waitForFunction(()=>Array.from({length:76},(_,i)=>artOK('market'+i)).every(Boolean));
-  await click(195,246);await click(192,291);await click(192,358);
+  await click(195,246);await click(192,291);await click(830,155);await click(192,358);
   await a.waitForFunction("plaza.page==='cook'");
   async function hud(id){
     const pt=await a.evaluate(id=>{const b=hudButtons().find(b=>b.id===id);return [b.x+b.w/2,b.y+b.h/2];},id);

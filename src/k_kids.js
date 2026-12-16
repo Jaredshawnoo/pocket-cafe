@@ -35,8 +35,9 @@ function hintWords(id) {
   const g = P.g, n = s => s.toLowerCase();
   if (id.startsWith('ing')) return { flour: 'Add the flour!', egg: 'Add an egg!', sugar: 'Add the sugar!', milk: 'Add the milk!', chips: 'Add chocolate chips!' }[id.slice(3)] || null;
   if (id === 'bowl') return P.bowl && P.bowl.serv > 0 ? 'Tap the bowl to fill a cup!' : 'Tap the bowl to mix it up!';
-  if (id === 'oven') { const o = P.oven || []; if (o.some(q => q && q.st === 'done')) return 'Ding! Tap to take it out.'; return g && g.cooker === 'pot' ? 'Tap the pot!' : g && g.cooker === 'grill' ? 'Tap the grill!' : 'Tap the oven!'; }
+  if (id === 'oven') { const o = P.oven || []; if (o.some(q => q && q.st === 'done')) return 'Ding! Tap to take it out.'; if(g?.district)return 'Tap the '+g.station+'!'; return g && g.cooker === 'pot' ? 'Tap the pot!' : g && g.cooker === 'grill' ? 'Tap the grill!' : 'Tap the oven!'; }
   if (id.startsWith('tray')) { const q = P.trays[+id.slice(4)]; if (!g && q && typeof readyToBake === 'function' && readyToBake(q)) return 'Put it in the oven!';
+    if(g?.district && q?.choice && !q.cooked)return 'Tap the plate to '+stalls[g.index].verb.toLowerCase()+'!';
     if (g && q && FREE()) {
       if (P.sel !== +id.slice(4)) return 'Tap this plate to select it!';
       if (g.mode === 'whole' && !q.cooked) return 'Put it in the oven!';

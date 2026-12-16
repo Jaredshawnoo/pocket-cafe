@@ -41,7 +41,7 @@ function drawGrillOrder(p,x,y){
 }
 const donutChip=new Path2D('M-5 1 Q-4 -1 0 -6 Q5 -2 5 2 Q0 6 -5 2Z');
 // Dish origins share the same baseline, on counters and in menu previews.
-function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
+function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false){
   if(!artOK('market'+(shop*6),'market63','market'+(64+shop))||
     !order.every(i=>artOK('market'+(shop*6+i)))||
     !dishPieces[shop].every(n=>artOK('market'+n))){
@@ -49,7 +49,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
   }
   ctx.save();ctx.translate(x,y);ctx.scale(k,k);
   const [first,...rest]=order;
-  const plate=()=>marketPic(63,0,25,198,87);
+  const plate=()=>!onPlate&&marketPic(63,0,25,198,87);
   const item=(n,x,y,w,h)=>marketPic(shop*6+n,x,y,w,h);
   if(shop===0){
     plate();
@@ -63,7 +63,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
     }
   }else if(shop===1){
     marketPic(49,0,20,66,96);
-    if(k>0.9)coneStand(0,67,1);
+    if(!onPlate&&k>0.9)coneStand(0,67,1);
     let top=-24;
     for(const n of rest){
       if(n<4){
@@ -101,7 +101,10 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
   }else if(shop===4){
     marketPic(first?53:54,0,-1,165,136);
     const spots=[[-38,-24],[0,-42],[37,-24],[1,-9]];
-    rest.forEach((n,j)=>item(n,...spots[j],50,40));
+    rest.forEach((n,j)=>{
+      if(rest.length<=4)item(n,...spots[j],50,40);
+      else item(n,(j%3-1)*38,-40+Math.floor(j/3)*28,39,31);
+    });
   }else if(shop===5){
     plate();ell(0,25,72,26,'#723e292d',0);marketPic([55,61,60,62][order[1]||0],0,-6,145,111);
     for(const n of order.slice(2)){
@@ -122,9 +125,13 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
     // Each pinch seals one wrapper. The open ones still show the chosen filling.
     [[0,-38],[-36,-9],[36,-9]].forEach(([u,v],j)=>{
       ell(u,v+5,35,12,'#723e2944',0);
-      if(j<folds){marketPic(57,u,v-8,76,45);return;}
+      if(j<folds){
+        marketPic(57,u,v-8,76,45);
+        if(onPlate)rest.slice(1).forEach((n,l)=>item(n,u+(l-(rest.length-2)/2)*Math.min(18,60/(rest.length-1)),v-17,19,13));
+        return;
+      }
       marketPic(58,u,v,71,38);
-      rest.forEach((n,l)=>item(n,u+(l-(rest.length-1)/2)*12,v-5+(l%2)*5,23,19));
+      rest.forEach((n,l)=>item(n,u+(l-(rest.length-1)/2)*Math.min(12,56/rest.length),v-5+(l%2)*5,23,19));
     });
     // Cover the bottom of the wrappers with the near edge of the steamer.
     ctx.save();ctx.beginPath();ctx.moveTo(-85,-23);
@@ -137,7 +144,9 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
     for(const row of [-14,14]){
       ell(0,row+6,Math.max(12,rest.length*16),12,'#73422833',0);
       line(-81,row,81,row,6,'#814423');line(-81,row-1,81,row-1,3,'#ffce78');
-      rest.forEach((n,j)=>item(n,(rest.length-1)*16-j*32,row,38,32));
+      const pieces=onPlate&&rest.length&&rest.length<5?[rest[0],...rest.slice(1),rest[0]]:rest;
+      const gap=Math.min(32,148/pieces.length);
+      pieces.forEach((n,j)=>item(n,((pieces.length-1)/2-j)*gap,row,gap+6,32));
     }
     ctx.restore();
   }

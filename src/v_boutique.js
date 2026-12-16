@@ -227,7 +227,7 @@ function boutiqueCounter(c){
 const decorStore={};
 function pinnedPiece(){
   const w=save.decorGoal;
-  if(!w || !boardNumber(w.set,23) || !boardNumber(w.slot,9) || !SHOP_LIST.includes(w.id)) return;
+  if(!w || !boardNumber(w.set,23) || !boardNumber(w.slot,9) || !(SHOP_LIST.includes(w.id)||SHOPS[w.id]?.district)) return;
   if(!hasPiece(collections[w.set],w.slot)) return w;
 }
 function goalNotice(){
@@ -302,7 +302,7 @@ function decorConfirm(c){
   fittedLabel(c.name+' '+pieces[d.slot],500,134,519,32);
   circ(500,218,59,c.pale,3,c.a);ctx.save();ctx.translate(500,218);ctx.scale(1.48,1.48);
   decorThumb(c,d.slot,0,0);ctx.restore();
-  fittedLabel(ready?'Buy once and use in all five shops':(cost-save.coins)+' more coins needed',500,310,527,24,'#85513d');
+  fittedLabel(ready?'Buy once and use in every shop':(cost-save.coins)+' more coins needed',500,310,527,24,'#85513d');
   fittedLabel(ready?'Put it in '+SHOP_NAME(d.id)+' now':'Pin this goal to see progress after shifts',500,348,516,21);
   if(ready)fittedLabel(save.coins+' coins  -  '+cost+'  =  '+(save.coins-cost)+' left',500,388,514,23,'#207355');
   else fittedLabel('Replay levels or try Chef Challenge',500,388,514,21,'#207355');
@@ -316,14 +316,15 @@ function selectDecor(changes){
 screens.boutique={
   enter(){
     const w=pinnedPiece();
-    Object.assign(decorStore,{id:mkShop,set:0,slot:0,page:0,book:false,zoom:false,full:false,current:false,confirm:false,lock:0},w);
+    Object.assign(decorStore,{id:mkShop,set:0,slot:0,page:0,book:false,zoom:false,full:false,current:false,confirm:false,lock:0},w && (w.id===mkShop || (!SHOPS[mkShop]?.district && !SHOPS[w.id]?.district)) ? w : {});
   },
   draw(){
     drawMapBg(false);
     const d=decorStore,{id,slot,set}=d,c=collections[set],n=setCount(c);
     if(d.book)return setBook();
     decorHeading('Decor collections');
-    SHOP_LIST.forEach((shop,i)=>cafeButton(156+i*172,131,159,SHOP_NAME(shop),shop===id?'#238773':'#98705d',54));
+    if(SHOPS[id]?.district) fittedLabel(SHOP_NAME(id),500,131,650,29);
+    else SHOP_LIST.forEach((shop,i)=>cafeButton(156+i*172,131,159,SHOP_NAME(shop),shop===id?'#238773':'#98705d',54));
     const room=shopRoom(id),used=fittedPieces(id),equipped=room[5+slot]===c.id,owned=hasPiece(c,slot);
     if(d.full) room.splice(5,11,...pieces.map(()=>c.id));
     else if(!d.current)room[5+slot]=c.id;
@@ -336,7 +337,7 @@ screens.boutique={
     const price=pieceCost(c,slot), label=owned?equipped?'Remove':'Use free':slot===10?'Collect all 10':save.coins>=price?'Buy for '+price:'Pin goal  /  '+(price-save.coins)+' left';
     const goal=pinnedPiece(), pinned=goal?.set===set && goal.slot===slot && goal.id===id;
     cafeButton(248,509,331,d.full?n===10?'Use full set':'Choose a piece':pinned && price>save.coins?'Pinned  /  '+(price-save.coins)+' left':label,(!owned && slot!==10 && !d.full)?'#bf6727':'#258362',58);
-    fittedLabel(d.full?'Includes the bonus clock':owned?'Yours in every shop':slot===10?'Bonus for finishing this set':'Buy once for all five shops',248,562,398,19,'#825641');
+    fittedLabel(d.full?'Includes the bonus clock':owned?'Yours in every shop':slot===10?'Bonus for finishing this set':'Buy once for every shop',248,562,398,19,'#825641');
     boardPanel(482,186,485,405);
     cafeButton(532,231,66,'<','#9760ad',54);
     cafeButton(918,231,66,'>','#9760ad',54);
@@ -374,7 +375,7 @@ screens.boutique={
       if(inBox(s,631,466,250,70))decorCommit(save.coins>=pieceCost(c,slot)?'buy':'pin');
       return true;
     }
-    if(inBox(s,119,55,165,72)){if(d.book)d.book=false;else go('shop');return true;}
+    if(inBox(s,119,55,165,72)){if(d.book)d.book=false;else if(SHOPS[id]?.district)backDistrict(SHOPS[id].index);else go('shop');return true;}
     if(d.book){
       for(let i=0;i<12;i++)if(inBox(s,158+(i%4)*228,164+Math.floor(i/4)*143,216,132))
         selectDecor({set:d.page*12+i,book:false,full:true,slot:0});
@@ -383,7 +384,7 @@ screens.boutique={
       return true;
     }
     if(inBox(s,248,331,402,170)){d.zoom=true;return true;}
-    for(let i=0;i<5;i++)if(inBox(s,156+i*172,131,164,62))selectDecor({id:SHOP_LIST[i],full:d.full});
+    if(!SHOPS[id]?.district)for(let i=0;i<5;i++)if(inBox(s,156+i*172,131,164,62))selectDecor({id:SHOP_LIST[i],full:d.full});
     for(let i=0;i<10;i++)if(inBox(s,544+(i%5)*90,i<5?323:435,87,108))selectDecor({slot:i});
     if(inBox(s,532,231,76,65))selectDecor({set:(set+23)%24,full:d.full});
     if(inBox(s,918,231,76,65))selectDecor({set:(set+1)%24,full:d.full});

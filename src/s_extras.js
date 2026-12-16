@@ -135,7 +135,7 @@ function practiceStep() {
 function practiceHud() {
   const sg=practiceStep();
   let text=sg && hintWords(sg.id);
-  if(sg?.id?.startsWith('tray') && P.g?.mode==='whole' && !P.trays[+sg.id[4]]?.cooked) text='Tap the pizza to bake it';
+  if(sg?.id?.startsWith('tray') && P.g?.mode==='whole' && !P.trays[+sg.id[4]]?.cooked) text=P.g.district?'Tap the plate to '+stalls[P.g.index].verb.toLowerCase():'Tap the pizza to bake it';
   if(sg?.id==='bowl' && P.bowl.serv) text='Tap the bowl to portion it';
   if(sg?.id==='juicer' && P.juicer.orange && P.juicer.fill<1) text='Press to squeeze the fruit';
   pill(225,9,550,56,'#fff9ef','#b17a5e');
@@ -202,17 +202,17 @@ const regulars=[
 ];
 function welcomeGuest(c) {
   if(P.battle||P.practice||P.team||P.chal||c.twin||c.critic) return;
-  const shop=P.shop||'bakery';
+  const shop=P.shop||'bakery', guestIndex=P.g?.district ? P.g.index%regulars.length : SHOP_LIST.indexOf(shop);
   // A familiar face orders the same house speciality, made from starter ingredients.
   if(c.arr===0 && P.lvl>=1) {
-    const [name,kind,acc,thanks]=regulars[SHOP_LIST.indexOf(shop)];
+    const [name,kind,acc,thanks]=regulars[guestIndex];
     Object.assign(c,{name,kind,acc,thanks,col:KINDS.find(k=>k.kind===kind).cols[0]});
     const favourite=recipes(shop)[0].item;
     if(P.g) favourite.tops=favourite.tops.filter(has);
     else favourite.spr=has('spr');
     c.items[0]=favourite;
     c.regular=true;
-  } else if(P.lvl>=4 && (P.lvl+SHOP_LIST.indexOf(shop))%2===0 && c.arr===3 && c.items.length<4 && has('juice') && !c.vip) {
+  } else if(P.lvl>=4 && (P.lvl+guestIndex)%2===0 && c.arr===3 && c.items.length<4 && has('juice') && !c.vip) {
     c.golden=true; c.patMax*=1.3;
     c.items.push({t:'juice'});
   }

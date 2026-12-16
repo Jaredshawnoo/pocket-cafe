@@ -249,7 +249,7 @@ function couture(x,y,r,slot=-1,choice=0){
 const vinyl=['Original','Garden swing','Seaside','Moonlit jazz','Parade','Tea waltz'];
 function townTrack(){
   if(screenName==='plaza'&&plaza.page==='music')return plaza.index;
-  const i=screenName==='play'?SHOP_LIST.indexOf(P?.shop||'bakery'):screenName==='plaza'&&plaza.page==='cook'?5+shiftTown.shop:-1;
+  const i=screenName==='play'?(P?.g?.district?5+P.g.index:SHOP_LIST.indexOf(P?.shop||'bakery')):screenName==='plaza'&&plaza.page==='cook'?5+shiftTown.shop:-1;
   return i<0?0:wearing('disc:'+i);
 }
 function wardrobeMarket(){
@@ -351,7 +351,7 @@ function townHome(){
   });
 }
 screens.plaza={
-  enter(){townPage('home',{tab:0,guest:null,block:0});Snd.setMood('menu');},
+  enter(){if(districtReturn!=null){townPage('levels',{shop:districtReturn,quick:false});districtReturn=null;}else townPage('home',{tab:0,guest:null,block:0,quick:false});Snd.setMood('menu');},
   update(dt){if(plaza.page==='cook'&&!document.hidden)updateTownCook(dt);},
   draw(){
     plaza.actions=[];

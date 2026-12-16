@@ -1,0 +1,99 @@
+// node tools/test/district.mjs index.html
+import { chromium } from 'playwright';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+import assert from 'node:assert/strict';
+
+const browser=await chromium.launch();
+try {
+  const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>window.requestAnimationFrame=()=>0);
+  await page.goto(pathToFileURL(resolve(process.argv[2])).href);
+  await page.waitForFunction("artOK('market75')",null,{polling:50});
+  const count=await page.evaluate(()=>{
+    function check(ok,msg){if(!ok)throw Error((P?.shop||'town')+' '+P?.lvl+' '+msg);}
+    function advance(n){
+      for(let i=0;i<n;i++){T+=.05;updateFx(.05);updateTrans(.05);screen().update?.(.05);}
+    }
+    function click(x,y){
+      screen().draw();
+      screens.plaza.down({s:{x,y}});
+      advance(14);
+    }
+    screenName='plaza';trans=null;save.mode='relaxed';save.coins=2000;
+    townPage('levels',{shop:6});
+    click(629,155);click(780,251);click(780,251);
+    check(save.coins===1850 && upLv('ovenSlot','district6')===1 && !upLv('ovenSlot','district7'),'upgrade');
+    click(114,52);click(192,358);
+    check(screenName==='play'&&P.oven.length===3,'kitchen entry');
+    let count=0;
+    for(let s=0;s<8;s++)for(let i=0;i<10;i++){
+      timers.length=0;trans=null;screenName='play';
+      startAny(districtId(s),i);
+      if(!i||i===9)screen().draw();
+      P.intro=false;
+      for(let guard=0;guard<150&&!P.result;guard++){
+        advance(10);
+        const c=waiting()[0];
+        if(!c)continue;
+        const it=c.items.find(a=>!a.done);
+        if(!it)continue;
+        if(it.t==='main'){
+          tapBaseG();const tray=P.sel;
+          tapChoiceG(P.g.choices.findIndex(a=>a.id===it.choice));
+          for(const top of it.tops)tapTopG(P.g.tops.findIndex(a=>a.id===top));
+          tapTrayG(tray);advance(95);
+          check(P.oven[0]?.st==='done','cook');
+          if(!P.served&&i===9)screen().draw();
+          tapOven(0);advance(8);
+          tapTrayG(P.trays.findIndex(a=>a?.cooked));
+        }else if(it.t==='juice'){
+          for(let j=0;j<PRESSES()+2;j++)tapJuicer();
+        }else{
+          const side=P.cs.findIndex(a=>a.id===it.t);
+          if(P.cs[side].st==='empty'){tapSide(side);advance(130);}
+          tapSide(side);
+        }
+        advance(10);
+      }
+      check(P.served===P.sp.n && P.result?.stars===3,'served '+P.served+'/'+P.sp.n+' '+JSON.stringify(waiting()[0]?.items));
+      check(resultButtons().some(b=>b.id==='next')===(i<9),'next');
+      count+=P.served;
+    }
+    check(SHOP_LIST.length===5 && SHOP_LIST.every(shop=>!shopStars(shop)),'campaign stats');
+    const saved=loadSave();
+    check(stalls.every((s,i)=>saved.village.levels[i]===10&&Object.values(saved.lv[districtId(i)]).reduce((a,b)=>a+b,0)===30),'reload');
+    function tap({x,y}){
+      const s=toScreen(x,y);
+      for(const name of ['pointerdown','pointerup'])
+        cv.dispatchEvent(new PointerEvent(name,{pointerId:1,clientX:s.x,clientY:s.y}));
+      advance(7);
+    }
+    for(const left of [false,true])for(let i=0;i<8;i++){
+      timers.length=0;trans=null;screenName='play';save.mode='normal';S().leftHand=left;
+      startAny(districtId(i),0);advance(8);
+      tap({x:500,y:466});advance(36);
+      const it=waiting()[0].items[0],L=CLG();
+      tap(L.base);tap(L.choice[0]);
+      if(it.tops.length)tap(L.tops[0]);
+      tap(L.trays[0]);
+      advance(88);
+      check(P.oven[0]?.st==='done','touch cooking');
+      tap(cookerSlot(L,0,P.oven.length));
+      tap(L.trays[0]);advance(25);
+      check(P.served===1,'touch serving');
+      startAny(districtId(i),9);
+      const g=P.g;
+      for(const choice of g.choices){
+        const dish={choice:choice.id,tops:g.tops.map(a=>a.id)};
+        g.draw(dish,300,430,.7);
+        districtTicket(g,dish,{x:300,y:130});
+      }
+    }
+    return count;
+  });
+  assert.deepEqual(errors,[]);
+  console.log('All 80 kitchens passed in Relaxed mode, '+count+' customers served. Timed touch orders passed in both hand modes.');
+} finally { await browser.close(); }

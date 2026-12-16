@@ -782,7 +782,8 @@ function drawBubble(c) {
     if (it.t === 'main') {
       const burger = P.g.id === 'burger';
       const base = burger ? 29 : P.g.id === 'pizza' ? 9 : 20;
-      P.g.draw({ k: 'g', ...it, cooked: true }, p.x, p.y + base, burger ? 0.6 : 0.68);
+      if (P.g.district) districtTicket(P.g,it,p);
+      else P.g.draw({ k: 'g', ...it, cooked: true }, p.x, p.y + base, burger ? 0.6 : 0.68);
     } else if (it.t === 'cup') drawCupcake({ ...it, state: 'baked' }, p.x, p.y + 11, 0.48); else if (it.t === 'juice') drawGlass(p.x, p.y + 2, 1, 0.62); else if (SIDES[it.t]) drawSide(it.t, p.x, p.y + 2, 0.66); else drawCookie(p.x, p.y + 2, 0.6);
     ctx.restore();
     if (it.done) {
@@ -831,7 +832,7 @@ function drawIntro() {
   if (recipe === 'g') { txt(`Welcome to ${P.g.name}!`, 500, 210, 28, INK, 'center', 700); drawRecipeStripG(P.g, 500, 266); }
   else if (P.g && ni) {
     const cx = 400, id = ni.split(':')[1]; starPath(cx, 284, 66, 10, 0.75, T); fs('#fff1a8', 0);
-    if (id === 'drink') drawGlass(cx, 284, 1, 1.2); else if (SIDES[id]) drawSide(id, cx, 290, 1.6); else { const isCh = P.g.choices.some(c => c.id === id); P.g.draw({ k: 'g', choice: isCh ? id : P.g.choices[0].id, tops: isCh ? [] : [id], cooked: true }, cx, 320, 1.15); }
+    if (id === 'drink') drawGlass(cx, 284, 1, 1.2); else if (SIDES[id]) drawSide(id, cx, 290, 1.6); else if(P.g.district) districtPiece(P.g.menu.find(m=>m.id===id).art,cx,284,1.72); else { const isCh = P.g.choices.some(c => c.id === id); P.g.draw({ k: 'g', choice: isCh ? id : P.g.choices[0].id, tops: isCh ? [] : [id], cooked: true }, cx, 320, 1.15); }
     txt('New!', 580, 252, 36, '#ff5a7a', 'center', 700); txt(newInfo(ni), 580, 294, 26, INK, 'center', 600);
   }
   else if (recipe) {
@@ -882,7 +883,7 @@ function scheduleFinish(delay) {
 }
 function finishLevel() {
   if (P.practice) { P.result = {t:0,practice:true}; return; }
-  noteShift(P.served,P.coins,!P.lost);
+  noteShift(P.served,P.coins,!P.lost,!!P.g?.district);
   recordShift();
   if (P.team) return finishTeam();
   if (P.chal) return finishChallenge();
@@ -890,6 +891,11 @@ function finishLevel() {
   let stars = 3; if (rush) stars = P.goals.filter(g => P.coins >= g).length;
   if (!rush && P.served === 0) stars = 0;
   const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0; lv[P.lvl] = Math.max(prev, stars);
+  if (P.g?.district && stars) {
+    const levels = [...(village().levels || [])];
+    levels[P.g.index] = Math.max(levels[P.g.index] || 0, P.lvl + 1);
+    save.village = { ...village(), levels };
+  }
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
   stickersAfterLevel(stars);
   save.coins += P.coins; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();
@@ -897,7 +903,7 @@ function finishLevel() {
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up
   const nextShop = SHOP_LIST.find((id, i) => !save.open[id] && (i === 0 || save.open[SHOP_LIST[i - 1]]));
-  const unlock = stars > 0 && !prev && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!' : stars > 0 && !prev && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' : nextShop && save.coins >= SHOP_COST[nextShop] ? `You can open ${SHOP_NAME(nextShop)}!` : null;
+  const unlock = P.g?.district ? (stars && !prev && P.lvl===9 ? P.g.name+' complete!' : null) : stars > 0 && !prev && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!' : stars > 0 && !prev && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' : nextShop && save.coins >= SHOP_COST[nextShop] ? `You can open ${SHOP_NAME(nextShop)}!` : null;
   P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock };
   stickersExpert();
   if (stars > 0) { sfx.fanfare(); burst(500, 100, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); } else sfx.aww();
@@ -906,8 +912,8 @@ function finishLevel() {
 function resultButtons() {
   const a = [{ id: 'map', c: '#c3a2f2' }, { id: 'retry', c: '#ffc23d' }];
   if (P.chal || P.team) { a.forEach((b, i) => { b.x = 500 + (i - 0.5) * 140; b.y = 476; }); return a; }
-  if (P.lvl < LEVEL_N - 1 && unlocked(P.lvl + 1, P.shop || 'bakery')) a.push({ id: 'next', c: '#4fcf7a' });
-  if (anyAffordable()) a.splice(1, 0, { id: 'shop', c: '#ff9ab5' });
+  if (P.lvl < (P.g?.district ? 9 : LEVEL_N - 1) && unlocked(P.lvl + 1, P.shop || 'bakery')) a.push({ id: 'next', c: '#4fcf7a' });
+  if (!P.g?.district && anyAffordable()) a.splice(1, 0, { id: 'shop', c: '#ff9ab5' });
   a.forEach((b, i) => { b.x = 500 + (i - (a.length - 1) / 2) * 140; b.y = 484; });
   return a;
 }
@@ -949,7 +955,7 @@ function resultDown(p) {
     const result = P.result;
     result.chosen = true;
     later(0.15, () => { if (P?.result !== result || trans) return;
-      if (b.id === 'map') { go(P.team ? (isKids() ? 'title' : 'duo') : P.chal ? 'town' : 'map'); } else if (b.id === 'retry' && P.team) { startTeam(P.team.shop, P.team.size); } else if (b.id === 'retry' && P.chal) { startChallenge(P.chal.shop); } else if (b.id === 'shop') { shopTab = [2, 0, 1].find(k => UPS.some(u => u.tab === k && canBuy(u))) ?? 0; go('shop'); } else if (b.id === 'retry') { startAny(P.shop || 'bakery', P.lvl); Snd.setMood(relaxed() ? 'calm' : 'rush'); } else { startAny(P.shop || 'bakery', P.lvl + 1); } });
+      if (b.id === 'map') { if(P.g?.district)return backDistrict(P.g.index); go(P.team ? (isKids() ? 'title' : 'duo') : P.chal ? 'town' : 'map'); } else if (b.id === 'retry' && P.team) { startTeam(P.team.shop, P.team.size); } else if (b.id === 'retry' && P.chal) { startChallenge(P.chal.shop); } else if (b.id === 'shop') { shopTab = [2, 0, 1].find(k => UPS.some(u => u.tab === k && canBuy(u))) ?? 0; go('shop'); } else if (b.id === 'retry') { startAny(P.shop || 'bakery', P.lvl); Snd.setMood(relaxed() ? 'calm' : 'rush'); } else { startAny(P.shop || 'bakery', P.lvl + 1); } });
     return true;
   }
   return true;
@@ -989,7 +995,7 @@ function pauseDown(p) {
   const hit = x => inBox(p.s, x, 380, 116, 104);
   if (P.online) return true;
   if (P.team && hit(380)) { leaveTeam(); return true; }
-  if (hit(380)) { sfx.pop(); P.paused = false; go(P.chal ? 'town' : 'map'); }
+  if (hit(380)) { sfx.pop(); P.paused = false; if(P.g?.district)return backDistrict(P.g.index); go(P.chal ? 'town' : 'map'); }
   else if (hit(500)) { sfx.pop(); if (P.team) startTeam(P.team.shop, P.team.size); else if (P.free) startFree(P.shop || 'bakery'); else if (P.chal) startChallenge(P.chal.shop); else startAny(P.shop || 'bakery', P.lvl); }
   else if (hit(620)) { sfx.pop(); P.paused = false; lastInteract = T; }
   return true;

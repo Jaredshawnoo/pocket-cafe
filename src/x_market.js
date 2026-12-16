@@ -415,16 +415,8 @@ function marketDraw(){
       },open?'#22836c':'#bd6c33',49);
     });return;
   }
-  if(page==='levels'){
-    townHead(stalls[d.shop].name,()=>townPage('stalls'));
-    stallDish(d.shop,stalls[d.shop].sample,500,204,1.13);
-    const level=village().levels?.[d.shop]||0;
-    for(let i=0;i<10;i++){
-      const x=192+i%5*154,y=i<5?358:461;
-      townBtn(x,y,125,i<=level?String(i+1):'Locked',()=>{if(i<=level)beginTownCook('stalls',d.shop,i);},i<level?'#269578':i===level?'#c36f30':'#947667',70);
-    }
-    fittedLabel('Finish all ten levels in any six restaurants for Town Master',500,559,822,23);return;
-  }
+  if(page==='levels')return districtLevels();
+  if(page==='equipment')return districtUpgrades();
   if(page==='weekly'||page==='endless')return drawEvents(page);
   const fest=page==='festival',seed=festivalIndex();
   townHead(fest?festivalNames[seed]:'Mystery orders');

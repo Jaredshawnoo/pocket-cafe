@@ -157,7 +157,7 @@ const SHOP_NAME = id => (id === 'bakery' ? 'Pocket Café' : SHOPS[id].name);
 const levelsOf = id => (id === 'bakery' ? save.levels : (save.lv[id] = save.lv[id] || {}));
 const shopStars = id => Object.values(levelsOf(id)).reduce((a, b) => a + (b || 0), 0);
 // new things unlock one per level: [first choice + first topping], drink, topping 2, choice 2, topping 3, choice 3, topping 4, topping 5, side (level 9), dessert (level 12)
-function unlockList(g) { return [[g.choices[0].id, g.tops[0].id], ['drink'], [g.tops[1].id], [g.choices[1].id], [g.tops[2].id], [g.choices[2].id], g.tops[3] ? [g.tops[3].id] : [], g.tops[4] ? [g.tops[4].id] : [], [SIDE_OF[g.id][0]], [], [], [SIDE_OF[g.id][1]]]; }
+function unlockList(g) { return [[g.choices[0].id, g.tops[0].id], ['drink'], [g.tops[1].id], [g.choices[1].id], [g.tops[2].id], [g.choices[2].id], g.tops[3] ? [g.tops[3].id] : [], g.tops[4] ? [g.tops[4].id] : [], [SIDE_OF[g.id][0]], g.district ? [SIDE_OF[g.id][1]] : [], [], [SIDE_OF[g.id][1]]]; }
 function levelSpecG(shop, i) {
   const g = SHOPS[shop], ul = unlockList(g), have = [].concat(...ul.slice(0, Math.min(ul.length, i + 1)));
   const fresh = i < ul.length ? ul[i][ul[i].length - 1] : null;
@@ -173,7 +173,7 @@ function newInfo(ni) {
   const it = g.choices.find(c => c.id === id) || g.tops.find(t => t.id === id); return it ? it.name : id;
 }
 function genCustomersG(sp) {
-  const g = SHOPS[sp.shop], r = mulberry32(9100 + sp.i * 613 + sp.shop.length * 77), pk = a => a[(r() * a.length) | 0];
+  const g = SHOPS[sp.shop], r = mulberry32(9100 + sp.i * 613 + sp.shop.length * 77 + (g.index || 0) * 353), pk = a => a[(r() * a.length) | 0];
   const ch = g.choices.filter(c => sp.have.includes(c.id)).map(c => c.id), tp = g.tops.filter(t => sp.have.includes(t.id)).map(t => t.id), list = [];
   for (let k = 0; k < sp.n; k++) {
     const kd = pk(KINDS), nItems = Math.max(1, 1 + ((r() * sp.maxItems) | 0) - (r() < 0.3 && sp.maxItems > 1 ? 1 : 0)), items = [];
@@ -199,7 +199,7 @@ function genCustomersG(sp) {
 }
 function startLevelG(shop, i) {
   const sp = levelSpecG(shop, i), q = genCustomersG(sp), u = save.up;
-  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * (relaxed() ? 1 : D().coin);
+  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + (it.t === 'main' ? SHOPS[shop].price + 2 * it.tops.length : itemPrice(it)), 0), 0) * 1.45 * (relaxed() ? 1 : D().coin);
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { shop, g: SHOPS[shop], lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
     oven: Array(2 + upLv('ovenSlot', shop)).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
@@ -219,6 +219,7 @@ function CLG() {
     oranges: { x: lx(COL(6)), y: r1 + 14 }, juicer: { x: lx(COL(6)), y: r1 + 14 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 }, sides: [{ x: lx(72), y: 288 }, { x: lx(178), y: 288 }] };
 }
 function cookerSlot(L, i, n) {
+  if (P.g.district) return districtSlot(L, i, n);
   const oven = P.g.cooker === 'oven', grill = P.g.cooker === 'grill';
   const width = oven ? (n === 3 ? 42 : 56) : grill ? (n === 3 ? 52 : 68) : (n === 3 ? 60 : 78);
   const k = oven ? (n === 3 ? 0.36 : 0.46) : grill ? (n === 3 ? 0.47 : 0.55) : (n === 3 ? 0.85 : 1);
@@ -253,7 +254,7 @@ function tapChoiceG(ci) {
   if (i < 0) { wiggle('gch' + ci); return; }
   const p = P.trays[i], pl = L.trays[i]; p.choice = ch.id; P.sel = i;
   stS('gch' + ci).kick(-5); stS('tray' + i).kick(3); sfx.squish(); buzz(8);
-  P.flyers.push({ kind: 'pourline', x0: L.choice[ci].x, y0: L.choice[ci].y + 20, x1: pl.x, y1: pl.y - 16, col: ch.c, t: 0, dur: 0.22 });
+  P.flyers.push({ ...(g.district ? { kind:'item', draw:(x,y)=>districtPiece(ch.art,x,y,.6) } : {kind:'pourline'}), x0: L.choice[ci].x, y0: L.choice[ci].y + 20, x1: pl.x, y1: pl.y - 16, col: ch.c, t: 0, dur: 0.22 });
   burst(pl.x, pl.y - 16, 8, { color: ch.c, speed: 160, g: 400, size: 8, life: 0.4 });
 }
 function tapTopG(ti) {
@@ -279,7 +280,7 @@ function tapTopG(ti) {
     });
     return;
   }
-  P.flyers.push({ kind: 'item', topped:p, draw: (x, y) => topBit(tp.id, x, y, 7, false), x0: L.tops[ti].x, y0: L.tops[ti].y - 10, x1: pl.x, y1: pl.y - 14, t: 0, dur: 0.25 });
+  P.flyers.push({ kind: 'item', topped:p, topping:tp.id, draw: (x, y) => g.district ? districtPiece(tp.art,x,y,.5) : topBit(tp.id, x, y, 7, false), x0: L.tops[ti].x, y0: L.tops[ti].y - 10, x1: pl.x, y1: pl.y - 14, t: 0, dur: 0.25 });
 }
 function tapTrayG(i) {
   const g = P.g, p = P.trays[i], L = CLG(), pl = L.trays[i];
@@ -465,11 +466,7 @@ function cookingDetails(sp, pot, time) {
   }
   ctx.restore();
 }
-function drawStationsG(L, dim) {
-  const g = P.g, n = P.oven.length;
-  if (upLv('drinkSlot')) { ctx.save(); ctx.translate(L.shelf.x, L.shelf.y); ctx.scale(L.KS * stS('shelf').v, L.KS * stS('shelf').v); drawShelf(0, 0, !!P.shelf && !(P.drag && P.drag.src === 'shelf')); ctx.restore(); }
-  blit(trashSprite(), L.trash.x, L.trash.y, 100, 120, 0.8 * L.KS * stS('trash').v);
-  // the cooker and what's in it
+function drawStreetCooker(L,g,n) {
   blit(cookerSprite(g), L.oven.x, L.oven.y, 220, 250, OVEN_K * (P.oven.some(Boolean) || g.cooker === 'pot' ? 1 : 1 + (stS('oven').v - 1) * 0.5));
   if (g.cooker === 'oven' && P.oven.some(o => o && o.st === 'bake')) ovenLight(L.oven, true);
   P.oven.forEach((o, i) => {
@@ -492,6 +489,13 @@ function drawStationsG(L, dim) {
     if (o.st === 'bake' && g.cooker !== 'oven') cookingDetails(sp, g.cooker === 'pot', o.t + i * 0.2);
     drawCookTimer(o, sp.x, sp.y - (g.cooker === 'oven' ? 50 : 40));
   });
+}
+function drawStationsG(L, dim) {
+  const g = P.g, n = P.oven.length;
+  if (upLv('drinkSlot')) { ctx.save(); ctx.translate(L.shelf.x, L.shelf.y); ctx.scale(L.KS * stS('shelf').v, L.KS * stS('shelf').v); drawShelf(0, 0, !!P.shelf && !(P.drag && P.drag.src === 'shelf')); ctx.restore(); }
+  blit(trashSprite(), L.trash.x, L.trash.y, 100, 120, 0.8 * L.KS * stS('trash').v);
+  if(g.district) drawDistrictCooker(L);
+  else drawStreetCooker(L,g,n);
   counterItem(L.base, L.KS, stS('gbase').v, 0.94, 32, 45, () => drawGIcon('base', 0, 0, 1));
   g.choices.forEach((ch, i) => {
     const q = L.choice[i], on = has(ch.id);
@@ -512,7 +516,9 @@ function drawStationsG(L, dim) {
     if (p && !p.arriving && !dragging) {
       // Count taps immediately for serving. Only show landed toppings on the plate.
       let dish = p;
-      if (g.id === 'taco' && P.flyers.some(f => f.taco === p)) {
+      if (g.district) {
+        dish = {...p,tops:p.tops.filter(id=>!P.flyers.some(f=>f.topped===p && f.topping===id))};
+      } else if (g.id === 'taco' && P.flyers.some(f => f.taco === p)) {
         dish = { ...p, tops: p.tops.filter(id => !P.flyers.some(f => f.taco === p && f.topping === id)) };
       }
       g.draw(dish, pl.x, pl.y + TRAY_BASE, plateScale(L) * k);
@@ -541,13 +547,14 @@ function drawRecipeStripG(g, cx, y) {
     const x = x0 + i * gap; if (i > 0) txt('›', x - gap / 2, y, 30, '#c9a896', 'center', 700);
     circ(x, y, 30, '#ffffff', 3, '#e8d4c6');
     if (st === 'base') drawGIcon('base', x, y + 2, 0.6);
+    else if (g.district && (st === 'choice' || st === 'top')) districtPiece((st==='choice'?g.choices:g.tops)[0].art,x,y,.82);
     else if (st === 'choice') { ctx.beginPath(); ctx.ellipse(x, y, 18, 11, 0, 0, TAU); fs(g.choices[0].c, 2.5, shade(g.choices[0].c, -0.4)); }
     else if (st === 'top') topBit(g.tops[0].id, x, y, 9, true);
     else if (st === 'cook') blit(cookerSprite(g), x, y + 4, 220, 250, 0.22);
     else { heartPath(x, y + 2, 15); fs(glow(x, y, 15, '#ff5a7a'), 2.5, '#9a1a3a'); }
     txt(String(i + 1), x + 22, y + 24, 16, '#ffffff', 'center', 700, true, '#c97a5a');
   });
-  txt(g.mode === 'whole' ? 'Dough, sauce, toppings, bake, serve!' : g.mode === 'fill' ? 'Tortilla, grill the filling, toppings, serve!' : 'Boil the pasta, add sauce and toppings, serve!', cx, y + 54, 20, '#8a5a4a', 'center', 600);
+  txt(g.district ? g.baseName+', filling, toppings, '+stalls[g.index].verb.toLowerCase()+', serve!' : g.mode === 'whole' ? 'Dough, sauce, toppings, bake, serve!' : g.mode === 'fill' ? 'Tortilla, grill the filling, toppings, serve!' : 'Boil the pasta, add sauce and toppings, serve!', cx, y + 54, 20, '#8a5a4a', 'center', 600);
 }
 // a little storefront for each shop (Food Street and stickers)
 function drawShopFront(id, t = tierOf(id)) {

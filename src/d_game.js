@@ -55,8 +55,8 @@ let P = null;
 // and a shop that never bought its own starts from the old shared level, so no save loses anything.
 const SHOP_UPS = ['ovenSpeed', 'ovenSlot', 'drinkSpeed', 'drinkSlot'];
 const upKey = (key, shop) => (SHOP_UPS.includes(key) && typeof SHOPS !== 'undefined' && SHOPS[shop] ? shop + '_' + key : key);
-function upLv(key, shop = P && P.shop) { const v = save.up[upKey(key, shop)]; return v === undefined ? save.up[key] || 0 : v; }
-const PRESSES = () => [3, 2, 2, 1][upLv('drinkSpeed')] || 1;
+function upLv(key, shop = P && P.shop) { const v = save.up[upKey(key, shop)]; return v === undefined ? (SHOPS[shop]?.district && SHOP_UPS.includes(key) ? 0 : save.up[key] || 0) : v; }
+const PRESSES = () => (P.g?.district ? [3,2,1] : [3,2,2,1])[upLv('drinkSpeed')] || 1;
 const whisks = () => 3 - save.up.mixer, bowlServ = () => 3 + save.up.bigBowl, frostStep = () => 1 + save.up.piping;
 const ING = ['flour', 'egg', 'sugar', 'milk', 'chips'];
 function startLevel(i) {
@@ -441,11 +441,11 @@ function tapOven(slot = -1) {
 }
 function updateCooking(dt) {
   const L = CL(), n = P.oven.length;
-  if (P.oven.some(o => o && o.st === 'bake')) { P.ambT = (P.ambT || 0) - dt; if (P.ambT <= 0) { const ck = P.g ? P.g.cooker : 'oven'; P.ambT = ck === 'pot' ? rnd(0.18, 0.4) : ck === 'grill' ? rnd(0.3, 0.5) : rnd(0.25, 0.7); (ck === 'grill' ? sfx.sizzle : ck === 'pot' ? sfx.bubble : sfx.crackle)(); } }
+  if (!P.g?.cold && P.oven.some(o => o && o.st === 'bake')) { P.ambT = (P.ambT || 0) - dt; if (P.ambT <= 0) { const ck = P.g?.index===6 ? 'pot' : P.g ? P.g.cooker : 'oven'; P.ambT = ck === 'pot' ? rnd(0.18, 0.4) : ck === 'grill' ? rnd(0.3, 0.5) : rnd(0.25, 0.7); (ck === 'grill' ? sfx.sizzle : ck === 'pot' ? sfx.bubble : sfx.crackle)(); } }
   P.oven.forEach((o, i) => {
     if (!o || o.st === 'fly') return; o.t += dt;
     if (o.st === 'bake' && o.t >= P.bakeTime) { o.st = 'done'; o.t = 0; sfx.ding(); const sp = ovenSlotPos(L, i, n); burst(sp.x, sp.y - 34, 8, { shape: 'star', color: '#fff3a8', speed: 160, g: 100, size: 9, life: 0.6 }); }
-    else if (o.st === 'done' && !relaxed() && o.t >= BURN()) { o.st = 'burnt'; o.t = 0; sfx.burn(); }
+    else if (o.st === 'done' && !relaxed() && !P.g?.cold && o.t >= BURN()) { o.st = 'burnt'; o.t = 0; sfx.burn(); }
     if (o.st === 'burnt' && !S().reduceMotion && Math.random() < dt * 4) { const sp = ovenSlotPos(L, i, n); burst(sp.x, sp.y - 44, 1, { shape: 'smoke', color: '#6a6a6a', speed: 30, g: -80, size: 18, life: 1.2, angle: -Math.PI / 2, spread: 0.6 }); }
   });
   if (P.bowl.spin > 0) P.bowl.spin = Math.max(0, P.bowl.spin - dt * 2.5);

@@ -314,6 +314,7 @@ function tintSprite(n, col) { // a paler "raw" copy of a picture
 /* ---------- containers on the counter ---------- */
 { const tbsA = topBinSprite;
   topBinSprite = function (g, ti) {
+    if(g.district)return districtBin(g.tops[ti].art);
     const id = g.tops[ti].id, n = id === 'lettuce' ? (g.id === 'burger' ? 'bin_lettuce_b' : 'bin_lettuce_t') : 'bin_' + id;
     if (!artOK(n)) return tbsA(g, ti);
     return sprite('gtopA|' + g.id + '|' + ti, 120, 120, (cx, cy) => { shadowOn(8, 5, 0.2); picFit(n, cx, cy + 50, 112, 104); shadowOff(); });
@@ -321,6 +322,7 @@ function tintSprite(n, col) { // a paler "raw" copy of a picture
 }
 { const cbsA = choiceBinSprite;
   choiceBinSprite = function (g, ci) {
+    if(g.district)return districtBin(g.choices[ci].art);
     const ch = g.choices[ci], fill = g.mode === 'fill';
     const n = fill ? 'raw_' + ch.id : 'pot_' + (ch.id === 'tomato' ? 'tomato' : ch.id === 'pesto' ? 'pesto' : 'white');
     if (!artOK(n)) return cbsA(g, ci);
@@ -436,6 +438,10 @@ SHOPS.pizza.draw = drawPizza; SHOPS.taco.draw = drawTaco; SHOPS.pasta.draw = dra
 const BASE_PIC = { pizza: 'dough_board', burger: 'bun_basket', taco: 'taco_rack', pasta: 'pasta_box' };
 { const giA = drawGIcon;
   drawGIcon = function (kind, x, y, k) {
+    if(kind==='base' && P?.g?.district){
+      ctx.save();ctx.translate(x,y);ctx.scale(k*.86,k*.86);
+      marketBin(P.g.index,P.g.base%6,0,0,false);ctx.restore();return;
+    }
     const n = kind === 'base' && P && P.g && BASE_PIC[P.g.id];
     if (!n || !artOK(n)) return giA(kind, x, y, k);
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k); picFit(n, 0, 34, n === 'taco_rack' ? 108 : 96, n === 'pasta_box' ? 96 : 80); ctx.restore();
@@ -515,6 +521,7 @@ function finishCooker(type, cx, cy) {
 }
 { const ckA = cookerSprite;
   cookerSprite = function (g) {
+    if(g.district)return sprite('station|'+g.id,220,250,(x,y)=>marketFit(64+g.index,x,y+68,204,144));
     if (g.cooker === 'grill' && artOK('ap_grill')) return sprite('cookerA|grill', 220, 250, (cx, cy) => { shadowOn(14, 8, 0.25); const a = ART.ap_grill, w = 204, h = w * a.h / a.w; ctx.drawImage(a.im, cx - w / 2, cy - 76, w, h); shadowOff(); finishCooker('grill',cx,cy); });
     if (g.cooker === 'pot' && artOK('ap_stove')) return sprite('cookerA|pot', 220, 250, (cx, cy) => { // the stove body only: the game draws its own pots on top
       const a = ART.ap_stove, sy = Math.ceil(a.h * 0.35);

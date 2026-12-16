@@ -32,7 +32,7 @@ function roomDecor() {
 }
 let studio, roomDrafts, previewRoom=false;
 function editRoom(shop) {
-  const id=SHOP_LIST.includes(shop)?shop:'bakery';
+  const id=(SHOPS[shop]?.district||SHOP_LIST.includes(shop))?shop:'bakery';
   studio={id,room:roomDrafts[id] ||= shopRoom(id)};
 }
 function roomPreview(id,room,x,y,width) {
@@ -59,12 +59,13 @@ screens.studio={
     pill(300,24,400,60,'#fff8ee');
     fittedLabel('Shop studio',500,54,355,36,'#bd5550');
     const {id,room}=studio;
-    SHOP_LIST.forEach((shop,i)=>cafeButton(156+i*172,131,159,SHOP_NAME(shop),shop===id?'#238773':'#98705d',55));
+    if(SHOPS[id]?.district) fittedLabel('Choose colours for your kitchen',500,131,650,26);
+    else SHOP_LIST.forEach((shop,i)=>cafeButton(156+i*172,131,159,SHOP_NAME(shop),shop===id?'#238773':'#98705d',55));
     boardPanel(52,189,472,308);
     fittedLabel(SHOP_NAME(id),288,224,414,27);
     roomPreview(id,room,70,253,436);
     const styled=room.length>5;
-    fittedLabel(styled?'Swatches replace pieces. You keep them.':'Your guests see this look when you host',288,467,425,20,'#89563e');
+    fittedLabel(styled?'Swatches replace pieces. You keep them.':SHOPS[id]?.district?'Preview of your kitchen':'Your guests see this look when you host',288,467,425,20,'#89563e');
     boardPanel(548,189,400,308);
     [wallPaint,fabrics,tops].forEach((colors,row)=>{
       const y=245+row*97;
@@ -83,7 +84,7 @@ screens.studio={
   },
   down({s}){
     const {id,room}=studio;
-    if(inBox(s,164,562,220,71)) go('shop');
+    if(inBox(s,164,562,220,71)) SHOPS[id]?.district?backDistrict(SHOPS[id].index):go('shop');
     else if(inBox(s,836,562,220,71)){
       const next={...save,rooms:{...save.rooms},fitted:{...save.fitted}};
       for(const [shop,draft] of Object.entries(roomDrafts)){
@@ -92,9 +93,9 @@ screens.studio={
       }
       if(!writeVerified(SAVE_KEY,next)){saveNotice(false);return true;}
       save=next;saveNotice(true);
-      bgCache.clear();go('shop');
+      bgCache.clear();SHOPS[id]?.district?backDistrict(SHOPS[id].index):go('shop');
     } else if(inBox(s,500,562,320,71)) [0,1,2].forEach(row=>studioSwatch(room,row,0));
-    else if(inBox(s,500,131,854,66)){
+    else if(!SHOPS[id]?.district&&inBox(s,500,131,854,66)){
       const shop=SHOP_LIST[Math.round((s.x-156)/172)];
       if(shop && shop!==id) editRoom(shop);
     } else {
