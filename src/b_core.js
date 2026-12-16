@@ -88,7 +88,10 @@ function season() {
 const xmas = () => season() === 'xmas';
 // Kids mode: a per-chef switch (parent area) for the littlest chefs: a simple title, the Free Kitchen, Team Cook, spoken hints
 const isKids = () => !!(PROF.list[PROF.cur] || {}).kids;
-const relaxed = () => (typeof P !== 'undefined' && (P?.practice || P?.coop)) || (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
+// A run from a friend's Beat-a-score code plays on the code's setting, without changing the chef's own.
+let BEAT = null;
+const playMode = () => (BEAT ? BEAT.mode : save.mode);
+const relaxed = () => (typeof P !== 'undefined' && (P?.practice || P?.coop)) || (playMode() === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
 // Difficulty: Relaxed (no timers) for little kids, then Easy / Normal / Hard (1-3 chili peppers) for grown-ups who want a challenge.
 // pat = patience, gap = time between customers, items = order size change, more = extra customers, burn = seconds before food burns,
 // coin = price of each order (goals scale with it too), tops = extra chance of each topping, maxTops = most toppings on one dish,
@@ -102,7 +105,7 @@ const DIFFS = {
 // a level can pay by about 4% on Easy, 16% on Normal and Relaxed and 27% on Hard; these put them back.
 const RELAXED_COIN = 1.2;
 const coinK = () => (relaxed() ? RELAXED_COIN : D().coin);
-const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[save.mode] || DIFFS.normal); // battles are always Normal, so it's fair
+const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[playMode()] || DIFFS.normal); // battles are always Normal, so it's fair
 // The end-of-level coin bonus for the chef's setting (none in Relaxed, practice, Team Cook or battles).
 const diffBonus = () => (relaxed() || (typeof BATTLE !== 'undefined' && BATTLE.on) ? 0 : D().bonus || 0);
 const BURN = () => D().burn * ((typeof P !== 'undefined' && P && P.burnK) || 1) * [1, 1.4, 1.8][perk('warmer')]; // Warming lamp: food burns slower

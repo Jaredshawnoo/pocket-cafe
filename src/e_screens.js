@@ -1012,7 +1012,7 @@ function drawIntro() {
   drawCard(560, 420);
   if (P.chal) { drawChalIntro(); ctx.save(); ctx.translate(500, 466); const gk0 = stS('go').v * (1 + Math.sin(T * 4) * 0.03); ctx.scale(gk0, gk0); button(0, 0, 230, 96, '#4fcf7a'); txt('Go!', 0, -4, 46, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore(); ctx.restore(); return; }
   txt(`Level ${P.lvl + 1}`, 500, 158, 46, P.lvl >= MAIN_N ? '#a070e0' : '#ff5a7a', 'center', 700, true, P.lvl >= MAIN_N ? '#3a1a6a' : '#8a3a2e');
-  if (diffBonus() && !P.chal) diffBadge(300, 157, save.mode);
+  if (diffBonus() && !P.chal && !P.beat) diffBadge(300, 157, save.mode);
   if (P.lvl >= MAIN_N) { rr(640, 138, 120, 36, 18); fs('#c3a2f2', 3, '#4a2a8a'); txt('Expert', 700, 157, 20, '#ffffff', 'center', 700, true, '#4a2a8a'); }
   const ni = P.sp.newItem && !save.seenNew[P.sp.newItem] ? P.sp.newItem : null;
   const recipe = P.g ? (P.lvl === 0 ? 'g' : null) : P.lvl === 0 ? 'cup' : ni === 'cookie' ? 'cookie' : ni === 'juice' ? 'juice' : null;
@@ -1035,7 +1035,9 @@ function drawIntro() {
     for (let i = 0; i < Math.min(5, P.sp.n); i++) { const kd = KINDS[i % KINDS.length]; drawCritter({ kind: kd.kind, col: kd.cols[0], acc: 'none', mood: 'happy', blink: 0 }, 500 - (Math.min(5, P.sp.n) - 1) * 30 + i * 60, 296, 24); }
   }
   const gy = recipe ? 11 : 0;
-  if (!relaxed()) P.goals.forEach((g, i) => { const x = 370 + i * 130; for (let s = 0; s <= i; s++) starIcon(x - i * 12 + s * 24, 360 + gy, 12, true); coinIcon(x - 29, 388 + gy, 12); fittedLabel(String(g), x + 12, 389 + gy, 50, 22); });
+  // A friend's code run has one goal: more coins than the friend.
+  if (P.beat) { ctx.font = `700 28px ${FONT}`; const label = `Beat ${P.beat.target} coins on ${beatModeName(P.beat.mode)}`, tw = ctx.measureText(label).width, x0 = 500 - (40 + tw) / 2; coinIcon(x0 + 16, 376 + gy, 16); txt(label, x0 + 40, 378 + gy, 28, INK, 'left', 700); }
+  else if (!relaxed()) P.goals.forEach((g, i) => { const x = 370 + i * 130; for (let s = 0; s <= i; s++) starIcon(x - i * 12 + s * 24, 360 + gy, 12, true); coinIcon(x - 29, 388 + gy, 12); fittedLabel(String(g), x + 12, 389 + gy, 50, 22); });
   ctx.save(); ctx.translate(500, 466); const gk = stS('go').v * (1 + Math.sin(T * 4) * 0.03); ctx.scale(gk, gk); button(0, 0, 230, 96, '#4fcf7a'); txt('Go!', 0, -4, 46, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore();
   ctx.restore();
 }
@@ -1070,6 +1072,7 @@ function scheduleFinish(delay) {
 }
 function finishLevel() {
   if (P.practice) { P.result = {t:0,practice:true}; return; }
+  if (P.beat) return finishBeat();
   recordShift();
   if (P.team) return finishTeam();
   if (P.chal) return finishChallenge();
@@ -1099,7 +1102,7 @@ function finishLevel() {
 }
 function resultButtons() {
   const a = [{ id: 'map', c: '#c3a2f2' }, { id: 'retry', c: '#ffc23d' }];
-  if (P.chal || P.team) { a.forEach((b, i) => { b.x = 500 + (i - 0.5) * 140; b.y = 476; }); return a; }
+  if (P.chal || P.team || P.beat) { a.forEach((b, i) => { b.x = 500 + (i - 0.5) * 140; b.y = 476; }); return a; }
   if (P.lvl < LEVEL_N - 1 && unlocked(P.lvl + 1, P.shop || 'bakery')) a.push({ id: 'next', c: '#4fcf7a' });
   if (P.g?.district ? !plaza.quick && districtAffordable(P.g.index) : anyAffordable()) a.splice(1, 0, { id: 'shop', c: '#ff9ab5' });
   a.forEach((b, i) => { b.x = 500 + (i - (a.length - 1) / 2) * 140; b.y = 484; });
@@ -1110,9 +1113,10 @@ function drawResult() {
   if (P.result.details) { dim();drawShiftReport();return; }
   const r = P.result; dim(); const k = easeOutBack(Math.min(1, r.t * 3));
   ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
-  if(P.report?.best) cafeButton(500,579,266,'Shift report','#9c6db8',58);
+  if (r.code) { ctx.restore(); return drawBeatCode(r); }
+  resultPills().forEach(([x, w, label, col]) => cafeButton(x, 579, w, label, col, 58));
   drawCard(600, 466);
-  if (r.chal || r.team) { if (r.team) drawTeamResult(); else drawChalResult(); resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, 112, 92, b.c); cardIcon(b.id, 0, 0, b.c, b.id === 'map' ? (r.team ? 'Done' : 'Map') : 'Again'); ctx.restore(); }); ctx.restore(); return; }
+  if (r.chal || r.team || r.beat) { if (r.team) drawTeamResult(); else if (r.beat) drawBeatResult(); else drawChalResult(); resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, 112, 92, b.c); cardIcon(b.id, 0, 0, b.c, b.id === 'map' ? (r.team || r.beat ? 'Done' : 'Map') : 'Again'); ctx.restore(); }); ctx.restore(); return; }
   txt(r.stars > 0 ? (r.stars === 3 ? 'Perfect day!' : 'Day complete!') : 'So close!', 500, 134, 42, r.stars > 0 ? '#ff5a7a' : '#ff9a3a', 'center', 700, true, '#8a3a2e');
   for (let i = 0; i < 3; i++) {
     const on = i < r.stars && r.t > 0.45 + i * 0.35, sk = on ? easeOutBack(Math.min(1, (r.t - 0.45 - i * 0.35) * 4)) : 1;
@@ -1144,13 +1148,14 @@ function resultDown(p) {
     if(inBox(p.s,500,503,288,84)) P.result.details=false;
     return true;
   }
-  if(P.report?.best && inBox(p.s,500,579,280,72)) {P.result.details=true; sfx.paper(); return true;}
+  if (P.result.code) return beatCodeDown(p.s);
+  for (const [x, w, , , id] of resultPills()) if (inBox(p.s, x, 579, w + 14, 72)) { if (id === 'report') { P.result.details = true; sfx.paper(); } else beatOpenCode(); return true; }
   for (const b of resultButtons()) if (inBox(p.s, b.x, b.y, 124, 104)) {
     stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).kick(-5); sfx.pop(1.1); buzz();
     const result = P.result;
     result.chosen = true;
     later(0.15, () => { if (P?.result !== result || trans) return;
-      if (b.id === 'map') { if(P.g?.district && !P.chal)return backDistrict(P.g.index); go(P.team ? (isKids() ? 'title' : 'duo') : P.chal ? 'town' : 'map'); } else if (b.id === 'retry' && P.team) { startTeam(P.team.shop, P.team.size); } else if (b.id === 'retry' && P.chal) { startChallenge(P.chal.shop); } else if (b.id === 'shop') { if (P.g?.district) return openTownUps(P.g.index, true); shopTab = [2, 0, 3, 1].find(k => UPS.some(u => !u.town && u.tab === k && canBuy(u))) ?? 0; go('shop'); } else if (b.id === 'retry') { startAny(P.shop || 'bakery', P.lvl); Snd.setMood(relaxed() ? 'calm' : 'rush'); } else { startAny(P.shop || 'bakery', P.lvl + 1); } });
+      if (b.id === 'map') { if (P.beat) return go('duo'); if(P.g?.district && !P.chal)return backDistrict(P.g.index); go(P.team ? (isKids() ? 'title' : 'duo') : P.chal ? 'town' : 'map'); } else if (b.id === 'retry' && P.team) { startTeam(P.team.shop, P.team.size); } else if (b.id === 'retry' && P.chal) { startChallenge(P.chal.shop); } else if (b.id === 'shop') { if (P.g?.district) return openTownUps(P.g.index, true); shopTab = [2, 0, 3, 1].find(k => UPS.some(u => !u.town && u.tab === k && canBuy(u))) ?? 0; go('shop'); } else if (b.id === 'retry') { startAny(P.shop || 'bakery', P.lvl); Snd.setMood(relaxed() ? 'calm' : 'rush'); } else { startAny(P.shop || 'bakery', P.lvl + 1); } });
     return true;
   }
   return true;

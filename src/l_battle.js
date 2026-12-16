@@ -80,7 +80,8 @@ screens.duo = {
         txt(t, 0, 87, 34, INK, 'center', 700); fittedLabel(sub, 0, 126, 314, 21, ok ? '#77432d' : '#a34218', 600);
         ctx.restore();
       });
-      txt(cards.length > 2 ? 'Share this screen, or battle a friend online' : 'Two players share this screen', 500, 556, 20, '#8a5a4a', 'center', 600);
+      // A friend's Beat-a-score code is typed in here (zf_beat.js).
+      cafeButton(500, 566, 330, 'Beat a friend\'s score', '#e0794c', 62);
       drawParts(); return;
     }
     // pick a shop
@@ -129,6 +130,7 @@ screens.duo = {
         else duoPick = 'team';
         return true;
       }
+      if (inBox(s, 500, 566, 344, 76)) { sfx.pop(1.1); later(0.15, () => { beatPad.entry = []; beatPad.err = ''; beatPad.found = null; go('beat'); }); return true; }
       return false;
     }
     for (const { id, x } of duoCards()) if (inBox(s, x, 262, 160, 216)) { bS('ds' + id).kick(-5); sfx.pop(1.1); duoShop = id; return true; }

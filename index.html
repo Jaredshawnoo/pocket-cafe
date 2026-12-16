@@ -275,7 +275,10 @@ function season() {
 const xmas = () => season() === 'xmas';
 // Kids mode: a per-chef switch (parent area) for the littlest chefs: a simple title, the Free Kitchen, Team Cook, spoken hints
 const isKids = () => !!(PROF.list[PROF.cur] || {}).kids;
-const relaxed = () => (typeof P !== 'undefined' && (P?.practice || P?.coop)) || (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
+// A run from a friend's Beat-a-score code plays on the code's setting, without changing the chef's own.
+let BEAT = null;
+const playMode = () => (BEAT ? BEAT.mode : save.mode);
+const relaxed = () => (typeof P !== 'undefined' && (P?.practice || P?.coop)) || (playMode() === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
 // Difficulty: Relaxed (no timers) for little kids, then Easy / Normal / Hard (1-3 chili peppers) for grown-ups who want a challenge.
 // pat = patience, gap = time between customers, items = order size change, more = extra customers, burn = seconds before food burns,
 // coin = price of each order (goals scale with it too), tops = extra chance of each topping, maxTops = most toppings on one dish,
@@ -289,7 +292,7 @@ const DIFFS = {
 // a level can pay by about 4% on Easy, 16% on Normal and Relaxed and 27% on Hard; these put them back.
 const RELAXED_COIN = 1.2;
 const coinK = () => (relaxed() ? RELAXED_COIN : D().coin);
-const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[save.mode] || DIFFS.normal); // battles are always Normal, so it's fair
+const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[playMode()] || DIFFS.normal); // battles are always Normal, so it's fair
 // The end-of-level coin bonus for the chef's setting (none in Relaxed, practice, Team Cook or battles).
 const diffBonus = () => (relaxed() || (typeof BATTLE !== 'undefined' && BATTLE.on) ? 0 : D().bonus || 0);
 const BURN = () => D().burn * ((typeof P !== 'undefined' && P && P.burnK) || 1) * [1, 1.4, 1.8][perk('warmer')]; // Warming lamp: food burns slower
@@ -2784,7 +2787,7 @@ function startLevelG(shop, i) {
     goals: [r5(potential * 0.4), r5(potential * 0.6), r5(potential * 0.78)], idle: 0, stS: {}, bakeTime: [4.0, 3.2, 2.5, 1.9][upLv('ovenSpeed', shop)] * (shop === 'taco' ? 0.8 : 1), introT: 0 };
   hint = null; parts.length = 0; popups.length = 0; bgCache.clear();
 }
-function startAny(shop, i) { if (shop === 'bakery') { P = null; bgCache.clear(); startLevel(i); P.shop = 'bakery'; } else startLevelG(shop, i); }
+function startAny(shop, i) { if (shop === 'bakery') { P = null; bgCache.clear(); startLevel(i); P.shop = 'bakery'; } else startLevelG(shop, i); if (BEAT) P.beat = BEAT; }
 
 /* ---------- layout: base, 3 choices, up to 5 toppings, fruit, juicer, trays; cooker on the left ---------- */
 // Eight bins after the base: five along the top row, three below. Choices take the first ones and
@@ -6082,7 +6085,7 @@ function drawIntro() {
   drawCard(560, 420);
   if (P.chal) { drawChalIntro(); ctx.save(); ctx.translate(500, 466); const gk0 = stS('go').v * (1 + Math.sin(T * 4) * 0.03); ctx.scale(gk0, gk0); button(0, 0, 230, 96, '#4fcf7a'); txt('Go!', 0, -4, 46, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore(); ctx.restore(); return; }
   txt(`Level ${P.lvl + 1}`, 500, 158, 46, P.lvl >= MAIN_N ? '#a070e0' : '#ff5a7a', 'center', 700, true, P.lvl >= MAIN_N ? '#3a1a6a' : '#8a3a2e');
-  if (diffBonus() && !P.chal) diffBadge(300, 157, save.mode);
+  if (diffBonus() && !P.chal && !P.beat) diffBadge(300, 157, save.mode);
   if (P.lvl >= MAIN_N) { rr(640, 138, 120, 36, 18); fs('#c3a2f2', 3, '#4a2a8a'); txt('Expert', 700, 157, 20, '#ffffff', 'center', 700, true, '#4a2a8a'); }
   const ni = P.sp.newItem && !save.seenNew[P.sp.newItem] ? P.sp.newItem : null;
   const recipe = P.g ? (P.lvl === 0 ? 'g' : null) : P.lvl === 0 ? 'cup' : ni === 'cookie' ? 'cookie' : ni === 'juice' ? 'juice' : null;
@@ -6105,7 +6108,9 @@ function drawIntro() {
     for (let i = 0; i < Math.min(5, P.sp.n); i++) { const kd = KINDS[i % KINDS.length]; drawCritter({ kind: kd.kind, col: kd.cols[0], acc: 'none', mood: 'happy', blink: 0 }, 500 - (Math.min(5, P.sp.n) - 1) * 30 + i * 60, 296, 24); }
   }
   const gy = recipe ? 11 : 0;
-  if (!relaxed()) P.goals.forEach((g, i) => { const x = 370 + i * 130; for (let s = 0; s <= i; s++) starIcon(x - i * 12 + s * 24, 360 + gy, 12, true); coinIcon(x - 29, 388 + gy, 12); fittedLabel(String(g), x + 12, 389 + gy, 50, 22); });
+  // A friend's code run has one goal: more coins than the friend.
+  if (P.beat) { ctx.font = `700 28px ${FONT}`; const label = `Beat ${P.beat.target} coins on ${beatModeName(P.beat.mode)}`, tw = ctx.measureText(label).width, x0 = 500 - (40 + tw) / 2; coinIcon(x0 + 16, 376 + gy, 16); txt(label, x0 + 40, 378 + gy, 28, INK, 'left', 700); }
+  else if (!relaxed()) P.goals.forEach((g, i) => { const x = 370 + i * 130; for (let s = 0; s <= i; s++) starIcon(x - i * 12 + s * 24, 360 + gy, 12, true); coinIcon(x - 29, 388 + gy, 12); fittedLabel(String(g), x + 12, 389 + gy, 50, 22); });
   ctx.save(); ctx.translate(500, 466); const gk = stS('go').v * (1 + Math.sin(T * 4) * 0.03); ctx.scale(gk, gk); button(0, 0, 230, 96, '#4fcf7a'); txt('Go!', 0, -4, 46, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore();
   ctx.restore();
 }
@@ -6140,6 +6145,7 @@ function scheduleFinish(delay) {
 }
 function finishLevel() {
   if (P.practice) { P.result = {t:0,practice:true}; return; }
+  if (P.beat) return finishBeat();
   recordShift();
   if (P.team) return finishTeam();
   if (P.chal) return finishChallenge();
@@ -6169,7 +6175,7 @@ function finishLevel() {
 }
 function resultButtons() {
   const a = [{ id: 'map', c: '#c3a2f2' }, { id: 'retry', c: '#ffc23d' }];
-  if (P.chal || P.team) { a.forEach((b, i) => { b.x = 500 + (i - 0.5) * 140; b.y = 476; }); return a; }
+  if (P.chal || P.team || P.beat) { a.forEach((b, i) => { b.x = 500 + (i - 0.5) * 140; b.y = 476; }); return a; }
   if (P.lvl < LEVEL_N - 1 && unlocked(P.lvl + 1, P.shop || 'bakery')) a.push({ id: 'next', c: '#4fcf7a' });
   if (P.g?.district ? !plaza.quick && districtAffordable(P.g.index) : anyAffordable()) a.splice(1, 0, { id: 'shop', c: '#ff9ab5' });
   a.forEach((b, i) => { b.x = 500 + (i - (a.length - 1) / 2) * 140; b.y = 484; });
@@ -6180,9 +6186,10 @@ function drawResult() {
   if (P.result.details) { dim();drawShiftReport();return; }
   const r = P.result; dim(); const k = easeOutBack(Math.min(1, r.t * 3));
   ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
-  if(P.report?.best) cafeButton(500,579,266,'Shift report','#9c6db8',58);
+  if (r.code) { ctx.restore(); return drawBeatCode(r); }
+  resultPills().forEach(([x, w, label, col]) => cafeButton(x, 579, w, label, col, 58));
   drawCard(600, 466);
-  if (r.chal || r.team) { if (r.team) drawTeamResult(); else drawChalResult(); resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, 112, 92, b.c); cardIcon(b.id, 0, 0, b.c, b.id === 'map' ? (r.team ? 'Done' : 'Map') : 'Again'); ctx.restore(); }); ctx.restore(); return; }
+  if (r.chal || r.team || r.beat) { if (r.team) drawTeamResult(); else if (r.beat) drawBeatResult(); else drawChalResult(); resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, 112, 92, b.c); cardIcon(b.id, 0, 0, b.c, b.id === 'map' ? (r.team || r.beat ? 'Done' : 'Map') : 'Again'); ctx.restore(); }); ctx.restore(); return; }
   txt(r.stars > 0 ? (r.stars === 3 ? 'Perfect day!' : 'Day complete!') : 'So close!', 500, 134, 42, r.stars > 0 ? '#ff5a7a' : '#ff9a3a', 'center', 700, true, '#8a3a2e');
   for (let i = 0; i < 3; i++) {
     const on = i < r.stars && r.t > 0.45 + i * 0.35, sk = on ? easeOutBack(Math.min(1, (r.t - 0.45 - i * 0.35) * 4)) : 1;
@@ -6214,13 +6221,14 @@ function resultDown(p) {
     if(inBox(p.s,500,503,288,84)) P.result.details=false;
     return true;
   }
-  if(P.report?.best && inBox(p.s,500,579,280,72)) {P.result.details=true; sfx.paper(); return true;}
+  if (P.result.code) return beatCodeDown(p.s);
+  for (const [x, w, , , id] of resultPills()) if (inBox(p.s, x, 579, w + 14, 72)) { if (id === 'report') { P.result.details = true; sfx.paper(); } else beatOpenCode(); return true; }
   for (const b of resultButtons()) if (inBox(p.s, b.x, b.y, 124, 104)) {
     stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).kick(-5); sfx.pop(1.1); buzz();
     const result = P.result;
     result.chosen = true;
     later(0.15, () => { if (P?.result !== result || trans) return;
-      if (b.id === 'map') { if(P.g?.district && !P.chal)return backDistrict(P.g.index); go(P.team ? (isKids() ? 'title' : 'duo') : P.chal ? 'town' : 'map'); } else if (b.id === 'retry' && P.team) { startTeam(P.team.shop, P.team.size); } else if (b.id === 'retry' && P.chal) { startChallenge(P.chal.shop); } else if (b.id === 'shop') { if (P.g?.district) return openTownUps(P.g.index, true); shopTab = [2, 0, 3, 1].find(k => UPS.some(u => !u.town && u.tab === k && canBuy(u))) ?? 0; go('shop'); } else if (b.id === 'retry') { startAny(P.shop || 'bakery', P.lvl); Snd.setMood(relaxed() ? 'calm' : 'rush'); } else { startAny(P.shop || 'bakery', P.lvl + 1); } });
+      if (b.id === 'map') { if (P.beat) return go('duo'); if(P.g?.district && !P.chal)return backDistrict(P.g.index); go(P.team ? (isKids() ? 'title' : 'duo') : P.chal ? 'town' : 'map'); } else if (b.id === 'retry' && P.team) { startTeam(P.team.shop, P.team.size); } else if (b.id === 'retry' && P.chal) { startChallenge(P.chal.shop); } else if (b.id === 'shop') { if (P.g?.district) return openTownUps(P.g.index, true); shopTab = [2, 0, 3, 1].find(k => UPS.some(u => !u.town && u.tab === k && canBuy(u))) ?? 0; go('shop'); } else if (b.id === 'retry') { startAny(P.shop || 'bakery', P.lvl); Snd.setMood(relaxed() ? 'calm' : 'rush'); } else { startAny(P.shop || 'bakery', P.lvl + 1); } });
     return true;
   }
   return true;
@@ -7311,7 +7319,8 @@ screens.duo = {
         txt(t, 0, 87, 34, INK, 'center', 700); fittedLabel(sub, 0, 126, 314, 21, ok ? '#77432d' : '#a34218', 600);
         ctx.restore();
       });
-      txt(cards.length > 2 ? 'Share this screen, or battle a friend online' : 'Two players share this screen', 500, 556, 20, '#8a5a4a', 'center', 600);
+      // A friend's Beat-a-score code is typed in here (zf_beat.js).
+      cafeButton(500, 566, 330, 'Beat a friend\'s score', '#e0794c', 62);
       drawParts(); return;
     }
     // pick a shop
@@ -7360,6 +7369,7 @@ screens.duo = {
         else duoPick = 'team';
         return true;
       }
+      if (inBox(s, 500, 566, 344, 76)) { sfx.pop(1.1); later(0.15, () => { beatPad.entry = []; beatPad.err = ''; beatPad.found = null; go('beat'); }); return true; }
       return false;
     }
     for (const { id, x } of duoCards()) if (inBox(s, x, 262, 160, 216)) { bS('ds' + id).kick(-5); sfx.pop(1.1); duoShop = id; return true; }
@@ -13395,6 +13405,148 @@ function drawTownRecords() {
   });
   txt('Stars · Hard wins · Quick play · Challenge best', 500, 606, 16, '#a07a6a', 'center', 600);
 }
+
+/* =====================================================================
+   BEAT A SCORE (Jared, Dec 16 2026): "beat my score" codes that work fully offline.
+   After a timed level, a chef can show a code of 7 food pictures. A friend types it in at
+   2 Players > Beat a friend's score and plays the same level on the same setting, trying to earn
+   more coins. The code holds only the shop, level, setting and score (to the nearest 10 below):
+   no names, no internet, nothing sent anywhere. A friend's try changes no stars, progress or coins.
+   ===================================================================== */
+// Fixed order, so codes keep working when shops are added: new shops go on the end.
+const BEAT_SHOPS = ['bakery', 'pizza', 'taco', 'pasta', 'burger', 'district0', 'district1', 'district2', 'district3', 'district4', 'district5', 'district6', 'district7'];
+const BEAT_LEN = 7, BEAT_M = 1 << 21, BEAT_MUL = 1103515;
+// The multiplier is odd, so it has an inverse: it just stirs the digits so neighbouring scores look different.
+const BEAT_INV = (() => { let inv = BEAT_MUL; for (let i = 0; i < 6; i++) inv = (inv * ((2 - (BEAT_MUL * inv) % BEAT_M + BEAT_M) % BEAT_M)) % BEAT_M; return inv; })();
+const beatCheck = (L, s) => (L * 7 + s * 3 + 1) % 5;
+// A level and score as 7 numbers from 0 to 7 (CODE_FOODS pictures). One wrong food is caught 4 times in 5.
+function beatEncode(shop, lvl, mode, coins) {
+  const L = (BEAT_SHOPS.indexOf(shop) * 20 + lvl) * 3 + BOARD_MODES.indexOf(mode), s = clamp(Math.floor(coins / 10), 0, 511);
+  let x = (((L * 512 + s) * 5 + beatCheck(L, s)) * BEAT_MUL) % BEAT_M;
+  const out = []; for (let i = 0; i < BEAT_LEN; i++) { out.unshift(x % 8); x = Math.floor(x / 8); }
+  return out;
+}
+function beatDecode(code) {
+  if (code.length !== BEAT_LEN || code.some(d => !(d >= 0 && d < 8))) return null;
+  const x = code.reduce((a, d) => a * 8 + d, 0), v = (x * BEAT_INV) % BEAT_M, rest = Math.floor(v / 5), s = rest % 512, L = Math.floor(rest / 512);
+  if (L >= BEAT_SHOPS.length * 60 || v % 5 !== beatCheck(L, s)) return null;
+  const shop = BEAT_SHOPS[Math.floor(L / 60)], lvl = Math.floor(L / 3) % 20, mode = BOARD_MODES[L % 3];
+  if (!SHOPS[shop] && shop !== 'bakery') return null;
+  return { shop, lvl, mode, target: s * 10 };
+}
+// Offered after an ordinary timed level, not in Kids mode or Relaxed (no timer, so everyone gets full marks).
+const beatOffer = () => !!P && !P.beat && !P.practice && !P.chal && !P.team && !P.free && !P.online && !(typeof BATTLE !== 'undefined' && BATTLE.on)
+  && !isKids() && BOARD_MODES.includes(save.mode) && P.lvl < 20 && BEAT_SHOPS.includes(P.shop || 'bakery') && P.coins >= 10;
+// The pill buttons under the results card: [x, width, label, colour, id].
+function resultPills() {
+  if (P.result?.chal || P.result?.team || P.result?.beat) return [];
+  const list = [];
+  if (P.report?.best) list.push(['Shift report', '#9c6db8', 'report']);
+  if (beatOffer()) list.push(['Challenge a friend', '#e0794c', 'code']);
+  return list.map(([label, col, id], i) => [list.length === 2 ? 360 + i * 280 : 500, list.length === 2 ? 254 : 300, label, col, id]);
+}
+function beatOpenCode() {
+  sfx.paper();
+  P.result.code = { foods: beatEncode(P.shop || 'bakery', P.lvl, save.mode, P.coins), shop: P.shop || 'bakery', lvl: P.lvl, mode: save.mode, target: Math.floor(P.coins / 10) * 10, t: T };
+}
+const beatModeName = m => MODE_NAMES[BOARD_MODES.indexOf(m)] || 'Normal';
+function drawBeatCode(r) {
+  const c = r.code;
+  drawCard(640, 466);
+  txt('Challenge a friend', 500, 140, 40, '#ff5a7a', 'center', 700, true, '#8a3a2e');
+  fittedLabel(`${SHOP_NAME(c.shop)} · Level ${c.lvl + 1} · ${beatModeName(c.mode)}`, 500, 186, 560, 22, '#8a5a4a');
+  c.foods.forEach((f, i) => foodTile(f, 500 + (i - 3) * 82, 270, 76, false));
+  { ctx.font = `700 28px ${FONT}`; const label = `Beat my ${c.target} coins!`, tw = ctx.measureText(label).width, x0 = 500 - (40 + tw) / 2; coinIcon(x0 + 16, 352, 16); txt(label, x0 + 40, 354, 28, INK, 'left', 700); }
+  fittedLabel('Your friend taps 2 Players, then Beat a friend\'s score, and types these 7 foods', 500, 396, 580, 19, '#8a5a4a', 600);
+  button(500, 468, 180, 70, '#4fcf7a'); txt('OK', 500, 464, 30, '#ffffff', 'center', 700, true, '#1f7a3e');
+}
+function beatCodeDown(s) {
+  if (T - P.result.code.t < 0.3) return true;
+  if (inBox(s, 500, 468, 196, 86)) { sfx.pop(1.1); P.result.code = null; }
+  return true;
+}
+// The end of a friend's code run: no stars, progress or coins, just whether the score was beaten.
+function finishBeat() {
+  const won = P.coins > P.beat.target;
+  P.result = { t: 0, beat: true, won, stars: 0, snd: [false, false, false] };
+  if (won) { sfx.fanfare(); burst(500, 100, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); award('beat_friend'); } else sfx.aww();
+}
+function drawBeatResult() {
+  const r = P.result, b = P.beat;
+  txt(r.won ? 'You beat it!' : 'So close!', 500, 150, 46, r.won ? '#ff5a7a' : '#ff9a3a', 'center', 700, true, '#8a3a2e');
+  fittedLabel(`${SHOP_NAME(b.shop)} · Level ${b.lvl + 1} · ${beatModeName(b.mode)}`, 500, 196, 520, 21, '#8a5a4a');
+  [[380, 'You', P.coins, '#3f8fd8'], [620, 'Friend', b.target, '#ff7a3a']].forEach(([x, who, n, col]) => {
+    txt(who, x, 246, 24, col, 'center', 700);
+    ctx.font = `700 40px ${FONT}`; const tw = ctx.measureText(String(n)).width, x0 = x - (44 + tw) / 2;
+    coinIcon(x0 + 18, 300, 18); txt(String(n), x0 + 44, 302, 40, INK, 'left', 700);
+  });
+  txt(r.won ? 'Show your friend!' : 'Have another go?', 500, 370, 22, '#8a5a4a', 'center', 700);
+}
+STICKERS.push({ id: 'beat_friend', name: 'Friendly rival', how: 'Beat a friend\'s score code', bg: '#ffe2cc', draw: r => trophyIcon(0, 4, r * 0.022) });
+// The friend's target, beside the coins at the top of the kitchen.
+function drawBeatTarget() {
+  const x = 790, y = 36;
+  rr(x - 78, y - 22, 156, 44, 22); fs('#fff8ee', 3, '#e0794c');
+  ctx.font = `700 20px ${FONT}`; const label = `Beat ${P.beat.target}`, tw = ctx.measureText(label).width, x0 = x - (30 + tw) / 2;
+  coinIcon(x0 + 12, y, 12); txt(label, x0 + 30, y + 1, 20, INK, 'left', 700);
+}
+{
+  const draw = screens.play.draw;
+  screens.play.draw = function () { draw.apply(this, arguments); if (P?.beat && !P.result && !P.paused) drawBeatTarget(); };
+  // Leaving the kitchen ends the code run, so the chef's own setting is back for everything else.
+  const go0 = go;
+  go = function (name, ...rest) { if (name !== 'play') BEAT = null; return go0(name, ...rest); };
+  const hud = hudButtons;
+  hudButtons = function () {
+    if (screenName !== 'beat') return hud();
+    const B = hudB(), m = 14;
+    return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => { if (beatPad.found) beatPad.found = null; else go('duo'); } }];
+  };
+}
+/* ---------- typing in a friend's code ---------- */
+const beatPad = { entry: [], err: '', found: null };
+const beatSlotX = i => 500 + (i - 3) * 96;
+function startBeat(found) {
+  BEAT = { ...found };
+  startAny(found.shop, found.lvl);
+  go('play');
+}
+screens.beat = {
+  enter() { Snd.setMood('menu'); },
+  update(dt) { ['bDel', 'bGo', ...CODE_FOODS.map((_, i) => 'bk' + i)].forEach(id => bS(id).update(dt)); },
+  draw() {
+    drawMapBg(false); const o = beatPad;
+    pill(300, 52, 400, 58, '#fff8ee'); txt('Beat a score', 500, 82, 32, '#e0794c', 'center', 700);
+    if (o.found) {
+      const f = o.found;
+      ctx.save(); shadowOn(12, 5, 0.22); rr(250, 130, 500, 370, 30); fs('#fff8f0', 5, '#c98b6a'); shadowOff(); stitch(259, 139, 482, 352, 24); ctx.restore();
+      blit(shopMini(f.shop), 500, 236, 300, 230, 0.5);
+      fittedLabel(SHOP_NAME(f.shop), 500, 336, 440, 30, '#875437');
+      txt(`Level ${f.lvl + 1} · ${beatModeName(f.mode)}`, 500, 376, 22, '#8a5a4a', 'center', 700);
+      { ctx.font = `700 30px ${FONT}`; const label = `Beat ${f.target} coins`, tw = ctx.measureText(label).width, x0 = 500 - (42 + tw) / 2; coinIcon(x0 + 17, 434, 17); txt(label, x0 + 42, 436, 30, INK, 'left', 700); }
+      const k = bS('bGo').v; ctx.save(); ctx.translate(500, 562); ctx.scale(k, k); button(0, 0, 220, 70, '#4fcf7a'); txt('Play!', 0, -3, 30, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore();
+      drawParts(); return;
+    }
+    for (let i = 0; i < BEAT_LEN; i++) { const x = beatSlotX(i); if (o.entry[i] != null) foodTile(o.entry[i], x, 196, 84, false); else { rr(x - 42, 154, 84, 84, 18); fs('rgba(255,255,255,.6)', 4, '#c98b6a'); txt(String(i + 1), x, 196, 28, '#c9a896', 'center', 700); } }
+    { const k = bS('bDel').v; ctx.save(); ctx.translate(500, 572); ctx.scale(k, k); button(0, 0, 150, 66, '#ffb3c6'); ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-6, -16); ctx.lineTo(24, -16); ctx.lineTo(24, 16); ctx.lineTo(-6, 16); ctx.closePath(); fs('#ffffff', 3.5, '#9a3a5a'); line(2, -7, 15, 7, 4, '#9a3a5a'); line(15, -7, 2, 7, 4, '#9a3a5a'); ctx.restore(); }
+    for (let i = 0; i < 8; i++) { const k = bS('bk' + i).v; ctx.save(); ctx.translate(keyX(i), keyY(i)); ctx.scale(k, k); foodTile(i, 0, 0, 116, false); ctx.restore(); }
+    fittedLabel(o.err || 'Type in the 7 foods from your friend\'s code', 500, 128, 760, 19, o.err ? '#c0501a' : '#8a5a4a', 700);
+    drawParts();
+  },
+  down(p) {
+    const s = p.s, o = beatPad;
+    if (o.found) { if (inBox(s, 500, 562, 236, 84)) { pressBtn('bGo'); const f = o.found; later(0.15, () => startBeat(f)); return true; } return false; }
+    for (let i = 0; i < 8; i++) if (inBox(s, keyX(i), keyY(i), 128, 120)) {
+      bS('bk' + i).kick(-5); sfx.tap(i);
+      if (o.entry.length < BEAT_LEN) o.entry.push(i);
+      o.err = '';
+      if (o.entry.length === BEAT_LEN) { const f = beatDecode(o.entry); if (f) { o.found = f; sfx.pop(1.3); } else { o.err = 'That code doesn\'t work. Check the foods and try again.'; sfx.no(); } }
+      return true;
+    }
+    if (inBox(s, 500, 572, 164, 80)) { pressBtn('bDel'); o.entry.pop(); o.err = ''; return true; }
+    return false;
+  }
+};
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
