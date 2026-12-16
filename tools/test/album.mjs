@@ -36,9 +36,9 @@ const kept = await pg.evaluate(() => albumCount('district4'));
 if (kept !== 6) fail(`album not kept after reload (${kept})`);
 for (const s of shops) {
   await pg.evaluate(s => { openAlbum(s); }, s); await pg.waitForTimeout(800);
-  await pg.mouse.click(300, 262); await pg.waitForTimeout(150);
+  await pg.mouse.click(200, 262); await pg.waitForTimeout(300);
   if (s === 'district2' || s === 'pizza') await pg.screenshot({ path: `${out}/${s}-big.png` });
-  await pg.mouse.click(300, 262); await pg.waitForTimeout(100);
+  await pg.mouse.click(200, 262); await pg.waitForTimeout(100);
   if (s === 'district2' || s === 'pizza' || s === 'bakery') await pg.screenshot({ path: `${out}/${s}.png` });
 }
 // The new-photo card over a kitchen.

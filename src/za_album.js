@@ -33,7 +33,10 @@ function albumSnap(shop, it) {
 function wallLatest(shop) {
   if (screenName !== 'play' || !P || !shop || P.shop !== shop && !(shop === 'bakery' && !P.g)) return null;
   const a = save.album && save.album[shop];
-  return Array.isArray(a) && a.length ? a[a.length - 1] : null;
+  if (!Array.isArray(a) || !a.length) return null;
+  // While a new photo is still flying over, the frame keeps the one before it.
+  const flying = albumPop && albumPop.shop === shop && T - albumPop.t0 < 2.15 && albumSig(albumPop.photo) === albumSig(a[a.length - 1]);
+  return flying ? a[a.length - 2] || null : a[a.length - 1];
 }
 const wallPhotoKey = shop => { const p = wallLatest(shop); return p ? '|ph' + albumSig(p) : ''; };
 const wallPhoto = shop => { const p = wallLatest(shop); return p ? albumPicture(shop, p) : null; };
@@ -69,8 +72,8 @@ function drawAlbumPop() {
   ctx.restore();
   if (t < 1.7) {
     ctx.save(); ctx.globalAlpha *= clamp(t / 0.3, 0, 1) * clamp((1.7 - t) / 0.3, 0, 1);
-    pill(360, 300, 280, 44, '#fff8ee', '#e0a9bb');
-    fittedLabel('New album photo!', 500, 322, 250, 24, '#c2456e');
+    pill(290, 300, 420, 44, '#fff8ee', '#e0a9bb');
+    fittedLabel('New: ' + albumTitle(albumPop.shop, albumPop.photo).join(' ') + '!', 500, 322, 390, 22, '#c2456e');
     ctx.restore();
   }
 }
@@ -133,6 +136,29 @@ function albumDish(shop, photo, x, y) {
     else g.draw({ k: 'g', cooked: true, ...photo }, x, y + 30, 1);
   } finally { P = sv; }
 }
+// Every dish gets a fun two-line name: how loaded it is, then the main flavour.
+// "Super Cheesy" / "Pesto Pizza", "Classic" / "Mango Smoothie", "Ultimate" / "Cocoa Donut".
+const DISH_NOUN = { pizza: 'Pizza', taco: 'Taco', pasta: 'Pasta', burger: 'Burger', district0: 'Sushi', district1: 'Sundae', district2: 'Pancakes',
+  district3: 'Smoothie', district4: 'Noodles', district5: 'Donut', district6: 'Dumplings', district7: 'Skewer' };
+const TOP_WORD = { Cheese: 'Cheesy', Parmesan: 'Cheesy', Pepperoni: 'Pepperoni', Mushrooms: 'Mushroom', Mushroom: 'Mushroom', Olives: 'Olive',
+  'Green peppers': 'Peppy', 'Pepper strips': 'Peppy', 'Pepper chunks': 'Peppy', Lettuce: 'Crunchy', Salsa: 'Salsa', Guacamole: 'Guac',
+  'Sweet corn': 'Sunny', Meatballs: 'Meatball', Basil: 'Basil', Peas: 'Pea', Tomato: 'Juicy', Pickles: 'Pickle', Onion: 'Oniony',
+  Sesame: 'Sesame', Chives: 'Chive', Carrot: 'Carrot', Broccoli: 'Broccoli', Tofu: 'Tofu', Cherry: 'Cherry', Fudge: 'Fudgy',
+  Sprinkles: 'Sparkly', Chips: 'Choc-chip', Blueberry: 'Blueberry', Syrup: 'Syrupy', Strawberry: 'Strawberry', Banana: 'Banana',
+  Kiwi: 'Kiwi', 'Berry scoop': 'Creamy' };
+function albumTitle(shop, photo) {
+  if (shop === 'bakery') {
+    const f = { straw: 'Strawberry', choc: 'Chocolate', vanilla: 'Vanilla' }[photo.frost] || 'Frosted';
+    const extra = [photo.spr && 'Sparkly', photo.cherry && 'Cherry'].filter(Boolean);
+    return [extra.length ? extra.join(' ') : 'Classic', f + ' Cupcake'];
+  }
+  const g = SHOPS[shop], order = (g.tops || []).map(t => t.id);
+  const tops = [...(photo.tops || [])].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const words = [...new Set(tops.map(id => { const t = g.tops.find(t => t.id === id); return t ? TOP_WORD[t.name] || t.name.split(' ')[0] : ''; }).filter(Boolean))];
+  const n = tops.length, lead = n === 0 ? 'Classic' : n <= 2 ? words.join(' ') : n >= 5 ? 'Ultimate' : (n === 3 ? 'Super ' : 'Mega ') + words[0];
+  const c = (g.choices || []).find(c => c.id === photo.choice);
+  return [lead, (c ? c.name.split(' ')[0] + ' ' : '') + (DISH_NOUN[shop] || g.name || 'Dish')];
+}
 // The names of what went in, for the big view.
 function albumNames(shop, photo) {
   if (shop === 'bakery') {
@@ -174,7 +200,8 @@ screens.album = {
       ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a);
       if (n < list.length) {
         polaroid(albumShop, list[n], 0, 0, 1);
-        txt('No. ' + (n + 1), 0, 72, 18, '#9a7262', 'center', 700);
+        const [a, b] = albumTitle(albumShop, list[n]);
+        fittedLabel(a, 0, 62, 140, 17, '#c2456e', 700); fittedLabel(b, 0, 80, 140, 16, '#9a7262', 700);
       } else {
         rr(-78, -92, 156, 184, 10); ctx.setLineDash([10, 8]); fs('rgba(255,255,255,.35)', 3, '#d9b8a8'); ctx.setLineDash([]);
         txt('?', 0, -10, 56, '#e2c6b8', 'center', 700);
@@ -194,10 +221,11 @@ screens.album = {
     if (albumBig >= 0 && albumBig < list.length) {
       ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
       ctx.save(); ctx.translate(340, 322); ctx.rotate(-0.03); polaroid(albumShop, list[albumBig], 0, 0, 1.9); ctx.restore();
-      const names = albumNames(albumShop, list[albumBig]), h = 70 + names.length * 38, top = 322 - h / 2;
+      const names = albumNames(albumShop, list[albumBig]), [a, b] = albumTitle(albumShop, list[albumBig]), h = 112 + names.length * 38, top = 322 - h / 2;
       shadowOn(10, 5, 0.2); rr(612, top, 300, h, 26); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
-      txt('No. ' + (albumBig + 1), 762, top + 34, 26, '#ff5a7a', 'center', 700);
-      names.forEach((nm, j) => fittedLabel(nm, 762, top + 74 + j * 38, 270, 23, INK));
+      fittedLabel(a, 762, top + 34, 270, 26, '#ff5a7a'); fittedLabel(b, 762, top + 66, 270, 24, '#c2456e');
+      line(652, top + 90, 872, top + 90, 2, 'rgba(201,139,106,.4)');
+      names.forEach((nm, j) => fittedLabel(nm, 762, top + 118 + j * 38, 270, 22, INK));
     }
     drawParts();
   },
