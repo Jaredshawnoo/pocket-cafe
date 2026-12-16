@@ -256,7 +256,7 @@ function wardrobeMarket(){
   const labels=front?['Sign','Awning','Door','Window']:fashion?tailorSlots:pet?['Companion']:music?['Track']:['Sidewalk','Trees','Streetlights','Seating','Fountain'];
   const keys=front?['sign','awn','door','window']:fashion?[...labels].map((_,i)=>'fashion:'+i):pet?['pet']:music?['disc']:['walk','tree','light','seat','water'];
   const slot=d.slot||0, n=d.index, c=collections[n-1], key=keys[slot]+(front||music?':'+d.shop:'');
-  const price=(fashion?55:pet?155:music?120:100)*(c?.tier||1)+(music?60*n:0);
+  const price=coinCost((fashion?55:pet?155:music?120:100)*(c?.tier||1)+(music?60*n:0));
   const name=music?vinyl[n]:!n?'Original':pet?c.name+' '+townPetNames[(n-1)%8]:c.name;
   const stockKey=fashion?key+'-'+n:key.split(':')[0]+'-'+n;
   const owned=!n||ownedTown(stockKey);

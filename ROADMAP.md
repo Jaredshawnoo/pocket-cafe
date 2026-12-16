@@ -316,6 +316,10 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - The eight Food Street kitchens now use the same upgrade screen as the first five shops: the same picture cards, the same Kitchen, Guests, Decor and Makeovers tabs, the same prices, their own machine on the cooker cards, and the makeover preview. The old text-list page is gone. `townUps` in `e_screens.js` says which kitchen the screen is showing; Back goes to the kitchen's levels page, and the studio and decor buttons come back to it
   - Town drinks now have three levels like the first five shops (old saves at the old top level move to the new top level, flag `up3`). Town results show the upgrade-shop button when something is affordable, like the first five
   - Tests: `node tools/test/perks.mjs index.html` and `node tools/test/town-ups.mjs index.html`
+- [x] **Prices up 30%** (Jared, Dec 16: "a little more challenging")
+  - Every upgrade, makeover, decor-collection piece and town wardrobe item costs 30% more, rounded to 5 (Turbo oven 80/180/340, Comfy music 260/520, Grand Burger Bar 1820, decor pieces from 80). One setting, `PRICE_K` in `b_core.js`: base prices stay in the code and go through `coinCost`/`coinCosts`, so it's easy to tune
+  - Unchanged: opening a shop or a town kitchen, what dishes pay, and anything already bought
+  - With the difficulty bonus, Normal earns about 25% more per level, so Normal players save up a little slower than before; Easy and Relaxed save up noticeably slower; Hard about the same
 - [ ] **Next ideas**
   - Players challenge each other (Jared, Dec 16, "eventually"). Online Clash already does invite-by-game-number battles and Team Cook through our relay, off until a parent switches it on. Ideas to grow it: same-device split-screen challenge (fully offline), a "beat my score" challenge code that two players type in at home (no server needed), and a per-shop clash so upgraded shops matter
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending

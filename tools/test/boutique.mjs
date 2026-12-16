@@ -35,15 +35,15 @@ try {
   assert(await run("!collectionSize() && save.coins===5000"));
   await tap(248,509);
   await tap(631,466);
-  assert(await run("!pinnedPiece() && collectionSize()===1 && loadSave().coins===4940 && shopRoom('bakery')[5]===1"));
-  assert(await run("!decorCommit('buy') && save.coins===4940"));
+  assert(await run("!pinnedPiece() && collectionSize()===1 && loadSave().coins===5000-coinCost(60) && shopRoom('bakery')[5]===1"));
+  assert(await run("!decorCommit('buy') && save.coins===5000-coinCost(60)"));
   await p.waitForTimeout(460);
   await tap(328,131);
   await tap(248,509);
-  assert(await run("shopRoom('pizza')[5]===1 && save.coins===4940"));
+  assert(await run("shopRoom('pizza')[5]===1 && save.coins===5000-coinCost(60)"));
   assert(await run("decorCommit('toggle') && !shopRoom('pizza')[5] && shopRoom('bakery')[5]===1"));
   await run("Object.assign(decorStore,{slot:1,lock:0});window.original=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}");
-  assert(await run("!decorCommit('buy') && collectionSize()===1 && save.coins===4940"));
+  assert(await run("!decorCommit('buy') && collectionSize()===1 && save.coins===5000-coinCost(60)"));
   await run("Storage.prototype.setItem=original;decorStore.lock=0;document.getElementById('saveStatus').textContent=''");
   await tap(581,539);
   await shot('book');
@@ -64,7 +64,7 @@ try {
   await tap(361,466);
   const cost=await p.evaluate(()=>{
     const price=collections.reduce((sum,c)=>sum+pieces.reduce((n,_,i)=>n+pieceCost(c,i),0),0);
-    save.coins=price-60;
+    save.coins=price-coinCost(60);
     for(const [set,c] of collections.entries()){
       for(let slot=0;slot<10;slot++){
         Object.assign(decorStore,{set,slot});

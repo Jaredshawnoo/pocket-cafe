@@ -318,7 +318,7 @@ The shop's levels, unlocks, customers, hints, Free Kitchen, Chef Challenge, Team
 New shops get the same feel as the old ones by reusing these, not by tuning their own:
 - Unlocks: `unlockList()` (choice 1 + topping 1, drink, then one new thing per level, side at 9, dessert at 12). On a new item's level, every other customer orders it.
 - Level curve: `NCUST`, `patienceOf`, `gapOf`, `itemsOf`; difficulty only through `DIFFS`.
-- Upgrades: cooker speed `[60, 140, 260]`, bigger cooker `[150]`, drink speed `[50, 120, 240]`, drink shelf `[120]`. Makeovers step up by about 50 coins from the shop before.
+- Upgrades (base prices, written as `coinCosts(...)` so they go up by `PRICE_K`, 1.3): cooker speed `[60, 140, 260]`, bigger cooker `[150]`, drink speed `[50, 120, 240]`, drink shelf `[120]`. Makeovers step up by about 50 coins from the shop before. Every shop also gets its own Warming lamp, Guests tab (music, tip jar, snack bowl, order bell, lucky cat) and Decor tab from `OWN_UP_LIST`.
 - Dish price 9–11 coins; sides and desserts 6.
 - Layout: same kitchen map as section 4 (cooker far left, row 1 base + 3 choices + 2 toppings + juicer, row 2 plates + 3 toppings). Don't move stations for one shop.
 

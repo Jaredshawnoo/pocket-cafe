@@ -144,32 +144,32 @@ function drawMapBg(path) { if (path) screens.map._bg(); else bgLayer('shopbg', (
 /* ---------- upgrade shop (coins are earned only by playing) ---------- */
 // Upgrades each shop buys for itself: music and the tip jar in the kitchen, decor to make it prettier.
 const OWN_UP_LIST = [
-  { id: 'warmer', tab: 0, name: 'Warming lamp', info: 'Burns slower', max: 2, cost: [90, 200] },
-  { id: 'patience', tab: 3, name: 'Comfy music', info: 'Calmer guests', max: 2, cost: [200, 400] }, { id: 'tips', tab: 3, name: 'Tip jar', info: 'Bigger tips', max: 2, cost: [180, 360] },
-  { id: 'snack', tab: 3, name: 'Snack bowl', info: 'Guests wait longer', max: 1, cost: [160] },
-  { id: 'bell', tab: 3, name: 'Order bell', info: 'Longer combos', max: 2, cost: [100, 220] },
-  { id: 'lucky', tab: 3, name: 'Lucky cat', info: 'Double pay, sometimes', max: 2, cost: [250, 450] },
-  { id: 'bunting', tab: 1, name: 'Party flags', max: 1, cost: [60] }, { id: 'plants', tab: 1, name: 'Window plants', max: 1, cost: [90] },
-  { id: 'lights', tab: 1, name: 'Fairy lights', max: 1, cost: [130] }, { id: 'wallpaper', tab: 1, name: 'Mint walls', max: 1, cost: [160] },
-  { id: 'booth', tab: 1, name: 'Cozy booths', info: 'Tufted seats', max: 1, cost: [130] },
-  { id: 'inlay', tab: 1, name: 'Tile trim', info: 'Hand-set tiles', max: 1, cost: [85] }];
+  { id: 'warmer', tab: 0, name: 'Warming lamp', info: 'Burns slower', max: 2, cost: coinCosts(90, 200) },
+  { id: 'patience', tab: 3, name: 'Comfy music', info: 'Calmer guests', max: 2, cost: coinCosts(200, 400) }, { id: 'tips', tab: 3, name: 'Tip jar', info: 'Bigger tips', max: 2, cost: coinCosts(180, 360) },
+  { id: 'snack', tab: 3, name: 'Snack bowl', info: 'Guests wait longer', max: 1, cost: coinCosts(160) },
+  { id: 'bell', tab: 3, name: 'Order bell', info: 'Longer combos', max: 2, cost: coinCosts(100, 220) },
+  { id: 'lucky', tab: 3, name: 'Lucky cat', info: 'Double pay, sometimes', max: 2, cost: coinCosts(250, 450) },
+  { id: 'bunting', tab: 1, name: 'Party flags', max: 1, cost: coinCosts(60) }, { id: 'plants', tab: 1, name: 'Window plants', max: 1, cost: coinCosts(90) },
+  { id: 'lights', tab: 1, name: 'Fairy lights', max: 1, cost: coinCosts(130) }, { id: 'wallpaper', tab: 1, name: 'Mint walls', max: 1, cost: coinCosts(160) },
+  { id: 'booth', tab: 1, name: 'Cozy booths', info: 'Tufted seats', max: 1, cost: coinCosts(130) },
+  { id: 'inlay', tab: 1, name: 'Tile trim', info: 'Hand-set tiles', max: 1, cost: coinCosts(85) }];
 const UPS = [
   // kitchen: make the café faster
-  { id: 'ovenSpeed', tab: 0, shop: 'bakery', name: 'Turbo oven', max: 3, cost: [60, 140, 260] }, { id: 'ovenSlot', tab: 0, shop: 'bakery', name: 'Bigger oven', max: 1, cost: [150] },
-  { id: 'mixer', tab: 0, shop: 'bakery', name: 'Stand mixer', max: 2, cost: [70, 180] },
-  { id: 'bigBowl', tab: 0, shop: 'bakery', name: 'Big bowl', max: 2, cost: [80, 200] }, { id: 'piping', tab: 0, shop: 'bakery', name: 'Piping bag', max: 2, cost: [90, 220] },
-  { id: 'drinkSpeed', tab: 0, shop: 'bakery', name: 'Fast juicer', max: 3, cost: [50, 120, 240] }, { id: 'drinkSlot', tab: 0, shop: 'bakery', name: 'Juice shelf', max: 1, cost: [120] },
+  { id: 'ovenSpeed', tab: 0, shop: 'bakery', name: 'Turbo oven', max: 3, cost: coinCosts(60, 140, 260) }, { id: 'ovenSlot', tab: 0, shop: 'bakery', name: 'Bigger oven', max: 1, cost: coinCosts(150) },
+  { id: 'mixer', tab: 0, shop: 'bakery', name: 'Stand mixer', max: 2, cost: coinCosts(70, 180) },
+  { id: 'bigBowl', tab: 0, shop: 'bakery', name: 'Big bowl', max: 2, cost: coinCosts(80, 200) }, { id: 'piping', tab: 0, shop: 'bakery', name: 'Piping bag', max: 2, cost: coinCosts(90, 220) },
+  { id: 'drinkSpeed', tab: 0, shop: 'bakery', name: 'Fast juicer', max: 3, cost: coinCosts(50, 120, 240) }, { id: 'drinkSlot', tab: 0, shop: 'bakery', name: 'Juice shelf', max: 1, cost: coinCosts(120) },
   // each other shop has its own cooker and drink upgrades (see upLv in d_game)
   ...[['pizza', 'Turbo pizza oven', 'Bigger pizza oven', 'Bakes faster', 'Fast lemonade', 'Lemonade shelf'], ['taco', 'Hot grill', 'Bigger grill', 'Cooks faster', 'Fast limeade', 'Limeade shelf'],
     ['pasta', 'Hot stove', 'Bigger stove', 'Cooks faster', 'Fast grape soda', 'Soda shelf'], ['burger', 'Hot grill', 'Bigger grill', 'Cooks faster', 'Fast shakes', 'Shake shelf']]
-    .flatMap(([s, sp, sl, si, ds, dl]) => [{ id: s + '_ovenSpeed', base: 'ovenSpeed', tab: 0, shop: s, name: sp, info: si, max: 3, cost: [60, 140, 260] }, { id: s + '_ovenSlot', base: 'ovenSlot', tab: 0, shop: s, name: sl, max: 1, cost: [150] },
-      { id: s + '_drinkSpeed', base: 'drinkSpeed', tab: 0, shop: s, name: ds, max: 3, cost: [50, 120, 240] }, { id: s + '_drinkSlot', base: 'drinkSlot', tab: 0, shop: s, name: dl, info: 'Keeps a drink ready', max: 1, cost: [120] }]),
+    .flatMap(([s, sp, sl, si, ds, dl]) => [{ id: s + '_ovenSpeed', base: 'ovenSpeed', tab: 0, shop: s, name: sp, info: si, max: 3, cost: coinCosts(60, 140, 260) }, { id: s + '_ovenSlot', base: 'ovenSlot', tab: 0, shop: s, name: sl, max: 1, cost: coinCosts(150) },
+      { id: s + '_drinkSpeed', base: 'drinkSpeed', tab: 0, shop: s, name: ds, max: 3, cost: coinCosts(50, 120, 240) }, { id: s + '_drinkSlot', base: 'drinkSlot', tab: 0, shop: s, name: dl, info: 'Keeps a drink ready', max: 1, cost: coinCosts(120) }]),
   // every shop buys its own music, tip jar and decor (the bakery keeps the plain keys)
   ...SHOP_LIST.flatMap(s => OWN_UP_LIST.map(o => ({ ...o, id: s === 'bakery' ? o.id : s + '_' + o.id, ...(s === 'bakery' ? {} : { base: o.id }), shop: s }))),
   // café makeover: a prettier shop that brings more customers
-  { id: 'cafe', tab: 2, name: 'Café makeover', max: 3, cost: [200, 450, 900] },
-  { id: 'mk_pizza', tab: 2, max: 3, cost: [300, 600, 1100] }, { id: 'mk_taco', tab: 2, max: 3, cost: [350, 700, 1200] },
-  { id: 'mk_pasta', tab: 2, max: 3, cost: [400, 800, 1300] }, { id: 'mk_burger', tab: 2, max: 3, cost: [450, 900, 1400] }];
+  { id: 'cafe', tab: 2, name: 'Café makeover', max: 3, cost: coinCosts(200, 450, 900) },
+  { id: 'mk_pizza', tab: 2, max: 3, cost: coinCosts(300, 600, 1100) }, { id: 'mk_taco', tab: 2, max: 3, cost: coinCosts(350, 700, 1200) },
+  { id: 'mk_pasta', tab: 2, max: 3, cost: coinCosts(400, 800, 1300) }, { id: 'mk_burger', tab: 2, max: 3, cost: coinCosts(450, 900, 1400) }];
 UPS.forEach(u => { if (u.id.startsWith('mk_')) u.shop = u.id.slice(3); if (u.id === 'cafe') u.shop = 'bakery'; });
 const upNow = u => (u.base ? upLv(u.base, u.shop) : save.up[u.id] || 0);
 let makeoverReceipt = null;

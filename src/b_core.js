@@ -100,6 +100,11 @@ const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIF
 // The end-of-level coin bonus for the chef's setting (none in Relaxed, practice, Team Cook or battles).
 const diffBonus = () => (relaxed() || (typeof BATTLE !== 'undefined' && BATTLE.on) ? 0 : D().bonus || 0);
 const BURN = () => D().burn * ((typeof P !== 'undefined' && P && P.burnK) || 1) * [1, 1.4, 1.8][perk('warmer')]; // Warming lamp: food burns slower
+// Prices: every upgrade, makeover and decor piece is its base price × PRICE_K, rounded to 5.
+// Raise or lower PRICE_K to make saving up harder or easier (1.3 since Dec 16, 2026).
+const PRICE_K = 1.3;
+const coinCost = n => Math.round(n * PRICE_K / 5) * 5;
+const coinCosts = (...a) => a.map(coinCost);
 // Free Kitchen: the toddler sandbox (no customers to please, no timers, no coins)
 const FREE = () => typeof P !== 'undefined' && !!P && !!P.free;
 

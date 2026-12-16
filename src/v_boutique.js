@@ -27,7 +27,7 @@ const collections=[
   ['Royal Garden','#266b69','#ca8b31','crown',10]
 ].map(([name,a,b,icon,tier],i)=>({name,a,b,icon,tier,id:i+1,edge:shade(a,-0.45),pale:shade(a,0.74)}));
 const pieces=['Flags','Planters','Lights','Curtains','Lamps','Wallpaper','Booths','Tile trim','Counter','View','Clock'];
-const pieceCost=(set,slot)=>[60,90,110,135,150,180,210,230,260,300,0][slot]*set.tier;
+const pieceCost=(set,slot)=>coinCost([60,90,110,135,150,180,210,230,260,300,0][slot]*set.tier);
 const hasPiece=(set,slot,stock=save.stock)=>!!((stock?.[set.id]|0)&(1<<slot));
 const setCount=set=>pieces.slice(0,10).filter((_,i)=>hasPiece(set,i)).length;
 const collectionSize=()=>collections.reduce((n,c)=>n+setCount(c),0);

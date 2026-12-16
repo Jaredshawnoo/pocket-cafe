@@ -161,12 +161,12 @@ function districtMenu(){
 stalls.forEach((_,i)=>{
   const d=districtId(i),g=SHOPS[d],st=g.station;
   UPS.push(
-    {id:d+'_ovenSpeed',base:'ovenSpeed',tab:0,shop:d,town:1,name:'Speedy '+st,info:'Cooks faster',max:3,cost:[60,140,260]},
-    {id:d+'_ovenSlot',base:'ovenSlot',tab:0,shop:d,town:1,name:'Bigger '+st,info:'3 at once',max:1,cost:[150]},
-    {id:d+'_drinkSpeed',base:'drinkSpeed',tab:0,shop:d,town:1,name:'Fast drinks',info:'Fewer presses',max:3,cost:[50,120,240]},
-    {id:d+'_drinkSlot',base:'drinkSlot',tab:0,shop:d,town:1,name:'Drink shelf',info:'Keeps a drink ready',max:1,cost:[120]},
+    {id:d+'_ovenSpeed',base:'ovenSpeed',tab:0,shop:d,town:1,name:'Speedy '+st,info:'Cooks faster',max:3,cost:coinCosts(60,140,260)},
+    {id:d+'_ovenSlot',base:'ovenSlot',tab:0,shop:d,town:1,name:'Bigger '+st,info:'3 at once',max:1,cost:coinCosts(150)},
+    {id:d+'_drinkSpeed',base:'drinkSpeed',tab:0,shop:d,town:1,name:'Fast drinks',info:'Fewer presses',max:3,cost:coinCosts(50,120,240)},
+    {id:d+'_drinkSlot',base:'drinkSlot',tab:0,shop:d,town:1,name:'Drink shelf',info:'Keeps a drink ready',max:1,cost:coinCosts(120)},
     ...OWN_UP_LIST.filter(o=>!(g.cold&&o.id==='warmer')).map(o=>({...o,id:d+'_'+o.id,base:o.id,shop:d,town:1})),
-    {id:'mk_'+d,tab:2,shop:d,town:1,max:3,cost:[300,600,1100]});
+    {id:'mk_'+d,tab:2,shop:d,town:1,max:3,cost:coinCosts(300,600,1100)});
 });
 function districtAffordable(shop){
   const d=districtId(shop);

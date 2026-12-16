@@ -30,7 +30,7 @@ try {
     shopTab=0;click(730,572);advance(20);
     check(screenName==='shop'&&mkShop==='district6'&&shopTab===0,'upgrade screen '+[screenName,mkShop,shopTab,plaza.page,!!trans]);
     {const i=tabUps().findIndex(u=>u.base==='ovenSlot'),c=shopPos(i);screen().draw();screens.shop.down({s:c});advance(14);}
-    check(save.coins<=1860 && save.coins>=1850 && upLv('ovenSlot','district6')===1 && !upLv('ovenSlot','district7'),'upgrade');
+    check(save.coins<=2010-coinCost(150) && save.coins>=2000-coinCost(150) && upLv('ovenSlot','district6')===1 && !upLv('ovenSlot','district7'),'upgrade');
     hudButtons().find(b=>b.id==='back').tap();advance(40);
     check(screenName==='plaza'&&plaza.page==='levels'&&plaza.shop===6,'back to levels');
     save.village={...village(),levels:[2,0,0,0,0,0,0,10]};
