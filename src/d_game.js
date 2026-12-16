@@ -186,12 +186,13 @@ function orderParts(it) {
     // Taco fillings are hard to tell apart in the small taco picture, so the filling gets a label too (first).
     const fill = !g.district && CHOICE_PIC[it.choice];
     if (fill) parts.push(r => partPic(fill, r) || drawFillPile(it.choice, 0, 0, r / 40, false));
-    // A blended smoothie hides its milk, yogurt or orange juice, so the base gets a label too (first).
-    const base = g.district && g.index === 3 && g.choices.find(c => c.id === it.choice);
+    // A blended smoothie hides its milk, yogurt or orange juice, and a dumpling wrapper hides its
+    // filling, so these get a label too (first).
+    const base = g.district && (g.index === 3 || g.index === 6) && g.choices.find(c => c.id === it.choice);
     if (base) parts.push(r => {
-      // Each base has its own tint behind it, and the bottles are drawn tall enough to read.
-      circ(0, 0, r, { 18: '#dcefff', 110: '#fbe6f0', 111: '#ffe0b0' }[base.art] || '#fff8f0', 0);
-      districtPiece(base.art, 0, base.art === 110 ? 2 : 0, r * (base.art === 110 ? 0.034 : 0.038));
+      // Each one has its own tint behind it, and the bottles are drawn tall enough to read.
+      circ(0, 0, r, { 18: '#dcefff', 110: '#fbe6f0', 111: '#ffe0b0', 37: '#e6f6d2', 38: '#ffe2d6', 41: '#f3e8da' }[base.art] || '#fff8f0', 0);
+      districtPiece(base.art, 0, base.art === 110 ? 2 : 0, r * (base.art === 110 ? 0.034 : g.index === 6 ? 0.031 : 0.038));
     });
     g.tops.forEach(t => {
       if (!it.tops?.includes(t.id)) return;

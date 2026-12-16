@@ -158,7 +158,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.55', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.56', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -169,10 +169,10 @@ const wnBack = (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 0.5);
 // [title, line, picture, shown in Kids mode]. Kids mode only has the first five shops, so news about
 // Food Street, Online Clash or the leaderboard is left off its card; with nothing left, it skips the card.
 const WN_ITEMS = [
-  ['Fair leaderboards', 'Easy, Normal and Hard boards', (x, y) => trophyIcon(x, y + 2, 0.78), false],
-  ['7 new decor sets', 'Sunflowers, rainbows and more', (x, y) => emblem(collections[collections.length - 7], x, y, 22), true],
-  ['Sets open with stars', 'Earn stars to open new sets', (x, y) => starIcon(x, y, 20, true), true],
-  ['Solid Gold', 'The hardest set of all', (x, y) => emblem(collections[collections.length - 1], x, y, 22), true]
+  ['Stars for each setting', 'Easy, Normal and Hard maps', (x, y) => starIcon(x, y, 20, true), false],
+  ['Sundae Bay freezer', 'Its own ice-blue machine', (x, y) => { ctx.save(); ctx.translate(x, y + 5); ctx.scale(0.3, 0.3); districtMachine(SHOPS.district1, 2, [null, null]); ctx.restore(); }, false],
+  ['Clearer smoothies', 'Milk, yogurt or juice shown', (x, y) => districtPiece(111, x, y, 0.85), false],
+  ['Dumpling fillings', 'See what goes inside', (x, y) => districtPiece(38, x, y, 0.8), false]
 ];
 const wnList = () => WN_ITEMS.filter(it => !isKids() || it[3]);
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);

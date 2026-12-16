@@ -238,7 +238,8 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
 }
 // Critter choir: Sing! turns friend cards into notes instead of opening them.
 {
-  await pg.evaluate(() => { friendBig = -1; }); await pg.waitForTimeout(200);
+  // After 7 pm the choir sings a longer bedtime lullaby instead, so check the daytime finale at noon.
+  await pg.evaluate(() => { friendBig = -1; Date.prototype.getHours = () => 12; }); await pg.waitForTimeout(200);
   await pg.mouse.click(862, 96); await pg.waitForTimeout(250);
   const p = await pg.evaluate(() => friendSpot(KINDS.findIndex(q => q.kind === 'penguin')));
   const before = await pg.evaluate(() => save.stats.sung || 0);
