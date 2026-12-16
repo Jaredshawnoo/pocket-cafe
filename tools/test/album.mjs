@@ -168,6 +168,15 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   if (!done[0] || !done[1] || done[2]) fail(`a full bakery album should be complete: ${JSON.stringify(done)}`);
   await pg.evaluate(() => go('albums')); await pg.waitForTimeout(1000); await pg.screenshot({ path: `${out}/shelf-complete.png` });
 }
+// Tapping the critter in a big photo makes it giggle; the photo stays open.
+{
+  await pg.evaluate(() => { startAny('district4', 2); screenName = 'play'; P.intro = false; P.lastFed = { kind: 'cat', col: '#f4a6b8', acc: null };
+    stickerServed({ t: 'main', choice: SHOPS.district4.choices[0].id, tops: SHOPS.district4.tops.slice(0, 3).map(t => t.id) }); go('album'); openAlbum('district4'); });
+  await pg.waitForTimeout(1000);
+  const hop = await pg.evaluate(() => { const list = save.album.district4; albumBig = list.findIndex(ph => albumWho('district4', ph)); screens.album.tap({ x: 432, y: 370 }); return [albumBig, albumHop.photo === list[albumBig]]; });
+  await pg.waitForTimeout(200); await pg.screenshot({ path: `${out}/critter-giggle.png` });
+  if (hop[0] < 0 || !hop[1]) fail(`tapping the critter in a big photo should make it giggle and keep the photo open: ${hop}`);
+}
 if (errs.length) fail(errs.join('\n'));
 console.log(process.exitCode ? 'Album test failed' : `Album passed: ${shops.length} shops, 6 photos each, kept after reload, practice skipped. Screens in ${out}/`);
 await b.close();

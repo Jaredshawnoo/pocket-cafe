@@ -50,12 +50,15 @@ function setAlbumWho(shop, photo, c) {
   m[albumKey(photo)] = c.acc ? [c.kind, c.col, c.acc] : [c.kind, c.col]; persist();
 }
 // Drawn once and kept: a whole page of live critters costs as much as a busy kitchen.
-function critterPic(who) {
-  return sprite('albWho|' + who.kind + '|' + who.col + '|' + (who.acc || ''), 72, 84, (cx, cy) => {
+function critterPic(who, mood = 'happy') {
+  return sprite('albWho|' + who.kind + '|' + who.col + '|' + (who.acc || '') + '|' + mood, 72, 84, (cx, cy) => {
     const look = LOOK; LOOK = { x: cx - 200, y: cy - 60 }; // looking over at the dish
-    try { drawCritter({ ...who, arr: 3, blink: 0, mood: 'happy' }, cx, cy + 14, 19); } finally { LOOK = look; }
+    try { drawCritter({ ...who, arr: 3, blink: 0, mood }, cx, cy + 14, 19); } finally { LOOK = look; }
   });
 }
+// Tap the critter in a big photo and it giggles and hops.
+let albumHop = { photo: null, t: -9 };
+const albumHopK = photo => (albumHop.photo === photo ? Math.max(0, 1 - (T - albumHop.t) / 0.9) : 0);
 const albumWho = (shop, photo) => { const w = save.albumWho?.[shop]?.[albumKey(photo)]; return Array.isArray(w) ? { kind: w[0], col: w[1], acc: w[2] || null } : null; };
 // The chef's favourite photo in each album, kept by what is in it.
 function albumFav(shop) {
@@ -348,8 +351,9 @@ function polaroid(shop, photo, x, y, k = 1, fresh = false, mystery = false) {
   }
   const who = !mystery && albumWho(shop, photo);
   if (who) {
-    const bob = S().reduceMotion ? 0 : Math.sin(T * 2.2 + who.kind.length) * 1.2;
-    ctx.save(); ctx.translate(48, 41); ctx.rotate(-0.18); blit(critterPic(who), 0, -14 + bob, 72, 84); ctx.restore();
+    const bob = S().reduceMotion ? 0 : Math.sin(T * 2.2 + who.kind.length) * 1.2, hk = albumHopK(photo);
+    const jump = hk && !S().reduceMotion ? Math.abs(Math.sin((1 - hk) * Math.PI * 2)) * 12 * hk : 0;
+    ctx.save(); ctx.translate(48, 41); ctx.rotate(-0.18); blit(critterPic(who, hk ? 'giggle' : 'happy'), 0, -14 + bob - jump, 72, 84); ctx.restore();
   }
   ctx.restore();
   if (mystery) { ctx.globalAlpha *= 2; txt('?', 0, -14, 52, '#ffffff', 'center', 700, true, '#b48a78'); }
@@ -629,6 +633,16 @@ screens.album = {
       if (albumBig < list.length && list[albumBig] && inBox(s, 762, by, 260, 84)) {
         const on = setAlbumFav(albumShop, list[albumBig]); bS('albFav').kick(on ? 7 : -4);
         if (on) { sfx.star(); burst(s.x, s.y, 12, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6', '#ffffff'], speed: 260, g: 300, size: 11, life: 0.7 }); } else sfx.pop(0.9);
+        return true;
+      }
+      // the critter in the photo
+      const ph = albumBig < list.length && list[albumBig], who = ph && albumWho(albumShop, ph);
+      if (who && Math.hypot(s.x - 432, s.y - 370) < 62) {
+        if (T - albumHop.t > 0.5) {
+          albumHop = { photo: ph, t: T }; sfx.giggle(1 + Math.random() * 0.2);
+          burst(432, 330, 6, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6'], speed: 160, g: -60, size: 10, life: 0.8 });
+          Voice.say(pick(['Yum yum!', 'Hee hee!', 'So tasty!', 'Thank you, chef!']));
+        }
         return true;
       }
       albumBig = -1; sfx.pop(0.9); return true;
