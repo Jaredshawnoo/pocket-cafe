@@ -11145,7 +11145,8 @@ function albumKey(photo) {
 }
 function setAlbumWho(shop, photo, c) {
   save.albumWho = save.albumWho || {}; const m = save.albumWho[shop] = save.albumWho[shop] || {};
-  m[albumKey(photo)] = c.acc ? [c.kind, c.col, c.acc] : [c.kind, c.col]; persist();
+  const acc = c.acc0 !== undefined ? c.acc0 : c.acc; // a nightcap, party hat or try-on outfit is only for that visit
+  m[albumKey(photo)] = acc ? [c.kind, c.col, acc] : [c.kind, c.col]; persist();
 }
 // Drawn once and kept: a whole page of live critters costs as much as a busy kitchen.
 function critterPic(who, mood = 'happy') {
@@ -12122,6 +12123,8 @@ function friendVisit(who, shop) {
 // Friendship hearts: cooking for a visiting friend earns one heart a visit, up to five.
 // Five hearts makes a best buddy, who wears a little gold crown from then on.
 const HEARTS_MAX = 5;
+// A delayed celebration only lands in the same Free Kitchen it was earned in (not after Again or a new level).
+const sameGame = g => !!g && P === g && P.free && screenName === 'play' && !P.result;
 const friendHearts = kind => Math.min(HEARTS_MAX, (save.friendHearts || {})[kind] || 0);
 const bestBuddy = kind => friendHearts(kind) >= HEARTS_MAX;
 // A row of friendship hearts, centred at x.
@@ -12138,10 +12141,12 @@ function heartRow(x, y, n, s = 14, gap = 34) {
     if (!c || !c.friend || !P || !P.friendDay || P.friendHeart || P.online) return;
     P.friendHeart = true;
     const kind = c.kind, before = friendHearts(kind);
-    if (before >= HEARTS_MAX) { later(1.1, () => popup(c.x, c.y - 150, 'Best buddies!', '#ffd23d', 32)); return; }
+    const g = P;
+    if (before >= HEARTS_MAX) { later(1.1, () => { if (sameGame(g)) popup(c.x, c.y - 150, 'Best buddies!', '#ffd23d', 32); }); return; }
     save.friendHearts = save.friendHearts || {}; save.friendHearts[kind] = before + 1; persist();
     const n = before + 1, name = friendName(kind);
     later(1.1, () => {
+      if (!sameGame(g)) return;
       sfx.star(); buzz(12);
       burst(c.x, c.y - 60, 22, { shape: 'heart', colors: ['#ff5a7a', '#ff9ab5', '#ffd23d'], speed: 320, g: -60, size: 16, life: 1.2 });
       P.heartPop = { kind, n, t: T, x: c.x, y: c.y };
@@ -12156,7 +12161,7 @@ function heartRow(x, y, n, s = 14, gap = 34) {
   const draw = screens.play.draw;
   screens.play.draw = function () {
     draw.apply(this, arguments);
-    const h = P && P.heartPop; if (!h || P.result) return;
+    const h = P && P.heartPop; if (!h || P.result || P.paused) return;
     const a = (T - h.t) / 2.6; if (a > 1) { P.heartPop = null; return; }
     const k = easeOutBack(Math.min(1, a * 4)), fade = a > 0.8 ? 1 - (a - 0.8) / 0.2 : 1;
     ctx.save(); ctx.globalAlpha = fade; ctx.translate(h.x, h.y + 96); ctx.scale(k, k);
@@ -12190,7 +12195,7 @@ function singNote(kind, x, y, hz) {
   tone(f * 2, 0.3, { bus: 'character', type: 'square', lp: 1400 + i * 120, vol: 0.035, attack: 0.03, ...vib }); // a little "la"
   singNotes.push({ kind, x: x + rnd(-24, 24), y: y - 70, t: T, col: ['#ff6f93', '#8a5ae0', '#4fb3ff', '#4fcf7a', '#ffb02e'][i % 5], flip: Math.random() < 0.5 });
   if (singNotes.length > 24) singNotes.shift();
-  save.stats.sung = (save.stats.sung || 0) + 1; if (save.stats.sung >= 30) award('critter_choir');
+  save.stats.sung = (save.stats.sung || 0) + 1; if (save.stats.sung >= 30) award('critter_choir'); else if (save.stats.sung % 5 === 0) persist();
 }
 function drawSingNote(n) {
   const a = (T - n.t) / 1.4; if (a > 1) return;
@@ -12259,7 +12264,7 @@ const nightKitchen = () => { const hr = new Date().getHours(); return (hr >= 19 
   spawnFreeCritter = function (slot) {
     spawn.apply(this, arguments);
     const c = P.slots[slot];
-    if (c && !c.friend && !c.vip && nightKitchen() && Math.random() < 0.45) { c.acc = 'nightcap'; c.sleepy = true; }
+    if (c && !c.friend && !c.vip && nightKitchen() && Math.random() < 0.45) { c.acc0 = c.acc; c.acc = 'nightcap'; c.sleepy = true; }
   };
   const upd = screens.play.update;
   screens.play.update = function () {
@@ -12292,7 +12297,7 @@ function friendWishPick(who, shop) {
   const photo = pick(mine)[1];
   return { shop, photo, sig: albumSig(photo), who, game: P };
 }
-const wishOn = () => P && P.friendWish && P.friendWish.game === P && screenName === 'play' && !P.result;
+const wishOn = () => P && P.friendWish && P.friendWish.game === P && screenName === 'play' && !P.result && !(typeof nextShown === 'function' && nextShown());
 {
   const visit = friendVisit;
   friendVisit = function (who, shop) {
@@ -12310,11 +12315,13 @@ const wishOn = () => P && P.friendWish && P.friendWish.game === P && screenName 
     save.wishes = (save.wishes | 0) + 1; if (save.wishes >= 3) award('wish_maker');
     save.wished = save.wished || {}; const ws = save.wished[c.kind] = save.wished[c.kind] || []; if (!ws.includes(w.sig)) { ws.push(w.sig); if (ws.length > 40) ws.shift(); } // a gold star on its friend page
     persist();
+    const g = P;
     later(0.5, () => {
+      if (!sameGame(g)) return;
       sfx.fanfare(); popup(500, 196, 'Wish come true!', '#ffd23d', 40);
       burst(c.x, c.y - 40, 30, { shape: 'star', colors: ['#ffd23d', '#ff9ab5', '#c3a2f2', '#7fd6c2'], speed: 380, g: 300, size: 13, life: 1.3 });
     });
-    later(0.7, () => Voice.say('Wish come true! ' + friendName(c.kind) + ' loves it!'));
+    later(0.7, () => { if (sameGame(g)) Voice.say('Wish come true! ' + friendName(c.kind) + ' loves it!'); });
   };
   const sug = freeSuggestG;
   freeSuggestG = function () {
@@ -12329,7 +12336,7 @@ const wishOn = () => P && P.friendWish && P.friendWish.game === P && screenName 
   const draw = screens.play.draw;
   screens.play.draw = function () {
     draw.apply(this, arguments);
-    if (!wishOn() || albumGoal) return;
+    if (!wishOn() || albumGoal || P.paused) return;
     const w = P.friendWish, a = clamp((T - (w.t0 || (w.t0 = T))) / 0.35, 0, 1), bob = S().reduceMotion ? 0 : Math.sin(T * 2.2) * 2;
     ctx.save(); ctx.globalAlpha *= a; ctx.translate(0, bob);
     shadowOn(8, 4, 0.2); rr(322, 72, 356, 66, 20); fs('#fff8ee', 3.5, '#e0a9bb'); shadowOff();
@@ -12343,7 +12350,7 @@ const wishOn = () => P && P.friendWish && P.friendWish.game === P && screenName 
   };
   const down = screens.play.down;
   screens.play.down = function (p) {
-    if (wishOn() && !albumGoal && inBox(p.s, 500, 105, 356, 70)) {
+    if (wishOn() && !albumGoal && !P.paused && inBox(p.s, 500, 105, 356, 70)) {
       const w = P.friendWish; sfx.pop(1.2); Voice.say(friendName(w.who.kind) + ' wishes for ' + albumTitle(w.shop, w.photo).join(' ') + '!');
       return true;
     }
@@ -12375,14 +12382,14 @@ function drawPresent(x, y, s, open) {
     fed.apply(this, arguments);
     if (!c || !c.friend || !P || !P.friendDay || P.presentGiven || P.online || !bestBuddy(c.kind)) return;
     P.presentGiven = true;
-    const who = c.kind;
-    later(4.3, () => { if (!P || screenName !== 'play' || P.result) return; // after the wish and heart have been said
-      P.present = { x: c.x + 96, y: c.y + 36, t0: T, kind: who }; sfx.plop(); Voice.say(friendName(who) + ' left you a present! Tap it!'); });
+    const who = c.kind, g = P, spot = CL().spots[c.slot] || { x: c.x, y: c.y }, px = spot.x + 96, py = spot.y + 36; // where the friend stands, even if it has walked off by then
+    later(4.3, () => { if (!sameGame(g)) return; // after the wish and heart have been said
+      P.present = { x: px, y: py, t0: T, kind: who }; sfx.plop(); Voice.say(friendName(who) + ' left you a present! Tap it!'); });
   };
   const draw = screens.play.draw;
   screens.play.draw = function () {
     draw.apply(this, arguments);
-    const p = P && P.present; if (!p || screenName !== 'play' || P.result) return;
+    const p = P && P.present; if (!p || screenName !== 'play' || P.result || P.paused) return;
     const age = T - p.t0, mo = S().reduceMotion;
     if (p.open) {
       const a = Math.min(1, (T - p.open) / 0.4), fade = clamp(1 - (T - p.open - 1.2) / 0.5, 0, 1);
@@ -12397,7 +12404,7 @@ function drawPresent(x, y, s, open) {
   const down = screens.play.down;
   screens.play.down = function (e) {
     const p = P && P.present;
-    if (p && !p.open && Math.hypot(e.s.x - p.x, e.s.y - (p.y - 6)) < 52) {
+    if (p && !p.open && !P.paused && !P.result && Math.hypot(e.s.x - p.x, e.s.y - (p.y - 6)) < 52) {
       p.open = T; save.coins += PRESENT_COINS; persist(); sfx.pop(1.3); later(0.15, () => sfx.coin(2)); buzz(12);
       burst(p.x, p.y - 30, 26, { shape: 'confetti', colors: CONFETTI, speed: 360, g: 380, size: 10, life: 1.2 });
       popup(p.x, p.y - 70, '+' + PRESENT_COINS + ' coins!', '#ffd23d', 30);
@@ -12415,9 +12422,9 @@ const FREE_MILESTONES = [10, 25, 50, 100];
   onFed = function (c) {
     fed.apply(this, arguments);
     if (!P || !P.free || P.online || !FREE_MILESTONES.includes(P.fedTotal)) return;
-    const n = P.fedTotal;
+    const n = P.fedTotal, g = P;
     later(1.3, () => {
-      if (!P || screenName !== 'play' || P.result) return;
+      if (!sameGame(g)) return;
       sfx.fanfare(); buzz(15);
       for (const q of P.slots) if (q && q.state !== 'leave') { q.sq.kick(7); q.mood = 'giggle'; q.moodT = 1.6; q.hop = 0; }
       for (const x of [200, 500, 800]) burst(x, 140, 16, { shape: 'confetti', colors: CONFETTI, speed: 340, g: 420, size: 10, life: 1.4 });
@@ -12544,23 +12551,23 @@ function happyBirthdayTune() {
   spawnFreeCritter = function (slot) {
     spawn.apply(this, arguments);
     const c = P.slots[slot];
-    if (c && c.friend && P.birthday && !c.vip && !c.dressed) c.acc = 'partyhat';
+    if (c && c.friend && P.birthday && !c.vip && !c.dressed) { if (c.acc0 === undefined) c.acc0 = c.acc; c.acc = 'partyhat'; }
   };
   const visit = friendVisit;
   friendVisit = function (who, shop) {
     const bday = isBirthday(who.kind);
     visit.apply(this, arguments);
     if (!bday) return;
-    later(0.18, () => { if (P && P.friendDay === who) { P.birthday = true; const c = P.slots[1]; if (c && c.friend && !c.vip && !c.dressed) c.acc = 'partyhat'; } });
+    later(0.18, () => { if (P && P.friendDay === who) { P.birthday = true; const c = P.slots[1]; if (c && c.friend && !c.vip && !c.dressed) { if (c.acc0 === undefined) c.acc0 = c.acc; c.acc = 'partyhat'; } } });
     later(1.6, () => { if (P && P.birthday) { popup(500, 210, "It's " + friendName(who.kind) + "'s birthday!", '#ff6f93', 30); } });
   };
   const fed = onFed;
   onFed = function (c) {
     fed.apply(this, arguments);
     if (!c || !c.friend || !P || !P.birthday || P.sang) return;
-    P.sang = true;
+    P.sang = true; const g = P;
     later(1.0, () => {
-      if (!P || screenName !== 'play' || P.result) return;
+      if (!sameGame(g)) return;
       const len = happyBirthdayTune();
       for (let k = 0; k < 5; k++) later(k * len / 5, () => burst(rnd(250, 750), 120, 12, { shape: k % 2 ? 'confetti' : 'star', colors: CONFETTI, speed: 300, g: 380, size: 10, life: 1.3 }));
       popup(500, 236, 'Happy birthday, ' + friendName(c.kind) + '!', '#ff6f93', 34);
@@ -12605,7 +12612,8 @@ function drawCrave(id, x, y) {
     if (c) c.crave = null;
     fed.apply(this, arguments);
     if (!hit) return;
-    later(0.5, () => { popup(c.x, c.y - 150, pick(['Just what I wanted!', 'My favourite!', 'Yes, please!']), '#ff6f93', 26); sfx.combo(2);
+    const g = P;
+    later(0.5, () => { if (!sameGame(g)) return; popup(c.x, c.y - 150, pick(['Just what I wanted!', 'My favourite!', 'Yes, please!']), '#ff6f93', 26); sfx.combo(2);
       burst(c.x, c.y - 70, 12, { shape: 'heart', colors: ['#ff5a7a', '#ffd23d'], speed: 240, g: -40, size: 13, life: 0.9 }); });
     save.stats.crave = (save.stats.crave || 0) + 1; if (save.stats.crave >= 10) award('crave_10');
   };
@@ -12666,6 +12674,7 @@ function hangerIcon(x, y, s) {
     spawn.apply(this, arguments);
     const c = P.slots[slot]; if (!c || !c.friend) return;
     const w = friendWear(c.kind); if (w == null) return;
+    if (c.acc0 === undefined) c.acc0 = c.acc; // an outfit is for the visit, not the friend's photo record
     c.dressed = true; c.vip = w === 'crown' && bestBuddy(c.kind); c.acc = w === 'crown' ? 'none' : w;
   };
   const big = screens.friends.drawBig;
@@ -12755,13 +12764,13 @@ STICKERS.push({ id: 'song_twinkle', name: 'Little star', how: 'Play Twinkle Twin
   const fed = onFed;
   onFed = function (c) {
     fed.apply(this, arguments);
-    if (!P || !P.free || P.online || P.friendDay || P.surprise || albumGoal || P.fedTotal < 3) return;
+    if (!P || !P.free || P.online || P.friendDay || P.surprise || albumGoal || (albumNext && albumNext.game === P) || P.fedTotal < 3) return;
     P.surprise = 'checked';
     const d = friendsData(), kinds = Object.keys(d); if (!kinds.length) return;
     const bday = birthdayKind(), pickKind = bday && d[bday] && save.bdayDone !== dayNum() ? bday : Math.random() < 0.45 ? pick(kinds) : null;
     if (!pickKind) return;
     const who = d[pickKind].who; P.friendDay = who; P.surprise = 'coming';
-    if (pickKind === bday) P.birthday = true;
+    if (pickKind === bday && save.bdayDone !== dayNum()) P.birthday = true;
     const mine = d[pickKind].photos.filter(([s]) => s === P.shop);
     if (mine.length) P.surpriseWish = friendWishPick(who, P.shop); // shown once the friend is at the counter
   };
@@ -12772,7 +12781,8 @@ STICKERS.push({ id: 'song_twinkle', name: 'Little star', how: 'Play Twinkle Twin
     if (c && c.friend && P.surprise === 'coming') {
       P.surprise = 'here'; const name = friendName(c.kind);
       if (P.surpriseWish) { P.friendWish = P.surpriseWish; P.surpriseWish = null; }
-      later(1.0, () => { if (!P || screenName !== 'play' || P.result) return; sfx.bell(); popup(c.x, c.y + 64, name + ' dropped by!', '#ffd23d', 30);
+      const g = P;
+      later(1.0, () => { if (!sameGame(g)) return; sfx.bell(); popup(c.x, c.y + 64, name + ' dropped by!', '#ffd23d', 30);
         Voice.say(P.birthday ? name + ' dropped by! It\'s ' + name + '\'s birthday!' : name + ' dropped by to say hi!'); });
     }
   };

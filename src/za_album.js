@@ -47,7 +47,8 @@ function albumKey(photo) {
 }
 function setAlbumWho(shop, photo, c) {
   save.albumWho = save.albumWho || {}; const m = save.albumWho[shop] = save.albumWho[shop] || {};
-  m[albumKey(photo)] = c.acc ? [c.kind, c.col, c.acc] : [c.kind, c.col]; persist();
+  const acc = c.acc0 !== undefined ? c.acc0 : c.acc; // a nightcap, party hat or try-on outfit is only for that visit
+  m[albumKey(photo)] = acc ? [c.kind, c.col, acc] : [c.kind, c.col]; persist();
 }
 // Drawn once and kept: a whole page of live critters costs as much as a busy kitchen.
 function critterPic(who, mood = 'happy') {
