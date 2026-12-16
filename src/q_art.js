@@ -328,7 +328,6 @@ function tintSprite(n, col) { // a paler "raw" copy of a picture
     if (!artOK(n)) return cbsA(g, ci);
     return sprite('gchA|' + g.id + '|' + ci, 120, 120, (cx, cy) => {
       shadowOn(8, 5, 0.2); picFit(n, cx, cy + 48, 113, fill ? 99 : 104); shadowOff();
-      if (!fill) sauceLabel(ch.id, cx - 30, cy + 30);
     });
   };
 }

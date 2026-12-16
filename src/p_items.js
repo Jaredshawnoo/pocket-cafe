@@ -152,21 +152,12 @@ const RAW = {
   chicken: () => { for (let i = 0; i < 8; i++) { ctx.save(); ctx.translate(-26 + (i % 4) * 17 + jit(i, 1) * 4, 4 - (i / 4 | 0) * 11); ctx.rotate(jit(i, 2) * 0.9); rr(-12, -4.5, 24, 9, 4.5); fs(glow(-2, -2, 12, '#f4d0a8'), 2, '#9a6a3a'); line(-6, -3, -3, 3, 1.4, '#d8a070'); line(3, -3, 6, 3, 1.4, '#d8a070'); ctx.restore(); } },
   beans: () => { for (let i = 0; i < 14; i++) { ctx.save(); ctx.translate(-28 + (i % 5) * 14 + jit(i, 1) * 4, 4 - (i / 5 | 0) * 9 + jit(i, 2) * 2); ctx.rotate(jit(i, 3) * 2); ctx.beginPath(); ctx.ellipse(0, 0, 8, 5, 0, 0, TAU); fs(glow(-2, -2, 8, '#9a3a30'), 1.8, '#4a1210'); ctx.beginPath(); ctx.arc(0, 6, 4, Math.PI * 1.2, Math.PI * 1.8); ctx.lineWidth = 1.4; ctx.strokeStyle = '#4a1210'; ctx.stroke(); ell(-3, -2, 2.4, 1.2, 'rgba(255,255,255,.5)', 0); ctx.restore(); } }
 };
-// a little round label on each sauce pot, so sauces differ by picture as well as colour
-function sauceLabel(id, x, y) {
-  circ(x, y, 13, '#ffffff', 2.5, '#6f8fa8');
-  if (id === 'tomato') { circ(x, y + 1.5, 7.5, glow(x - 2, y - 1, 8, '#ff4a3a'), 1.8, '#9a1a10'); [-0.6, 0, 0.6].forEach(a => { ctx.save(); ctx.translate(x, y - 5); ctx.rotate(a); ell(0, -2, 1.6, 3, '#4fae3a', 0); ctx.restore(); }); }
-  else if (id === 'pesto') IT.basil(x, y, 8, 0.5);
-  else { // white / cream sauce: a garlic bulb
-    ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.quadraticCurveTo(x + 9, y - 2, x + 6, y + 6); ctx.quadraticCurveTo(x, y + 9, x - 6, y + 6); ctx.quadraticCurveTo(x - 9, y - 2, x, y - 9); fs('#fffaf0', 1.8, '#a89a80'); line(x, y - 6, x, y + 6, 1.2, '#c8bca0'); line(x - 3.5, y - 3, x - 3.5, y + 5, 1, '#d8ccb0'); line(x + 3.5, y - 3, x + 3.5, y + 5, 1, '#d8ccb0'); }
-}
 { const cb0 = choiceBinSprite;
   choiceBinSprite = function (g, ci) {
     const ch = g.choices[ci];
     if (g.mode === 'fill' && RAW[ch.id]) return sprite('gch2|' + g.id + '|' + ci, 120, 120, (cx, cy) => {
       ctx.save(); ctx.translate(cx, cy + 8); shadowOn(8, 5, 0.22); CT.pan(() => {}); shadowOff(); RAW[ch.id](); ctx.restore(); });
-    const base = cb0(g, ci);
-    return sprite('gch2|' + g.id + '|' + ci, 110, 120, (cx, cy) => { ctx.drawImage(base, cx - base.width / RS / 2, cy - base.height / RS / 2, base.width / RS, base.height / RS); sauceLabel(ch.id, cx, cy + 20); });
+    return cb0(g, ci);
   };
 }
 

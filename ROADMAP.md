@@ -3,6 +3,13 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Buttons, levels and clean-up (not released yet)
+
+Jared (Dec 16): "Let's do those and also let's fix up the buttons a little" (Back/Cancel buttons, menu buttons' look, in-game buttons), plus the next ideas list.
+
+- Sauce pots: the little round picture labels on the pizza and pasta sauce pots are gone (Jared: "can we take those out?"). The order bubbles' topping labels do that job now, and the sauces still differ by colour and texture. `sauceLabel` removed.
+- Relay: the old town server code is removed (see Next ideas for the deploy).
+
 ## v0.53 release
 
 Released Dec 16 (Jared: "Yes"). Topping labels under each order (below). New What's new card (`WN_VER` v0.53). `CACHE` is `pocket-cafe-v0.53`.
