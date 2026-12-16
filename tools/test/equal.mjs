@@ -17,12 +17,16 @@ try {
     wnShow = false; save.mode = 'relaxed'; save.coins = 1000;
     // stickers: one to open each bought kitchen, one to finish each kitchen's 10 levels
     out.count = STICKERS.filter(s => /^(open|champ)_district/.test(s.id)).length;
-    levelsOf('district0')[0] = levelsOf('district0')[1] = 3; openTownShop(1, { x: 500, y: 300 }); levelsOf('district1')[0] = levelsOf('district1')[1] = 3; openTownShop(2, { x: 500, y: 300 }); out.open = [!!save.stickers.open_district2, !save.stickers.open_district0];
+    // kitchens open in line after Burger Bar, each with 9 stars in the shop before it
+    save.coins = 20000; SHOP_LIST.forEach(id => save.open[id] = true);
+    const stars = id => { for (let k = 0; k < 3; k++) levelsOf(id)[k] = 3; };
+    stars('burger'); openTownShop(0, { x: 500, y: 300 }); stars('district0'); openTownShop(1, { x: 500, y: 300 }); stars('district1'); openTownShop(2, { x: 500, y: 300 });
+    out.open = [!!save.stickers.open_district0, !!save.stickers.open_district2, !save.stickers.open_district3];
     for (let k = 0; k < 9; k++) levelsOf('district2')[k] = 2;
     startAny('district2', 9); go('play'); step(); P.intro = false; P.served = 3; P.coins = 60; finishLevel();
     out.champ = !!save.stickers.champ_district2;
     // chef ranks count every shop's stars
-    const before = totalStars(); levelsOf('district4')[0] = 3; out.ranks = totalStars() - before;
+    const before = totalStars(); levelsOf('district4')[5] = 3; out.ranks = totalStars() - before;
     // Chef records has a page for the kitchens
     go('book'); step(); stkPage = stkPages() - 1; screen().draw(); out.records = recordsPage();
     // Free Kitchen shows every shop; Kids mode keeps the first five
@@ -58,8 +62,8 @@ try {
     duoShop = 'district3'; go('online'); step(); out.online = duoShop;
     return out;
   });
-  assert.equal(r.count, 15);
-  assert.deepEqual(r.open, [true, true]);
+  assert.equal(r.count, 16);
+  assert.deepEqual(r.open, [true, true, true]);
   assert.equal(r.champ, true);
   assert.equal(r.ranks, 3);
   assert.equal(r.records, true);

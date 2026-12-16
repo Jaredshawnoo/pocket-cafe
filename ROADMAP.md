@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Kitchens continue Food Street's line (not released yet)
+
+Jared (Dec 16): Sushi Cove started as if it were the first shop, and the kitchens should fit in with the first five. All 13 shops now open in one line: Pocket Café, Pizza Place, Taco Town, Pasta Palace, Burger Bar, then Sushi Cove through Skewer Shack. Each needs 9 stars in the shop before it plus coins. Kitchen prices continue the first five's steps: 1600, 2000, 2400, 2800, 3200, 3600, 4000, 4400 (`KITCHEN_COST` in `e_screens.js`; they were 0 to 1750). Sushi Cove gets an opening sticker like the rest. Old saves that played Sushi Cove while it was free, or bought any kitchen, keep it open (`moveKitchens`, save flag `up5`). Test: `node tools/test/gates.mjs index.html`
+
 ## Old Café Town code removed (not released yet)
 
 Jared (Dec 16): remove the hidden town hub code. `w_plaza.js`, `x_market.js` and `y_social.js` are gone, and so are `tools/test/town.mjs` and the parent area's "Town friends" codes (they only showed the hidden town). What the game still uses moved to `src/w_town.js`: the screen that hosts each kitchen's levels, recipes and Quick play, the kitchen menus and dish art, the online reactions, and the chef outfits, pets and shop music older saves bought in the hub. Save fields are untouched, so nothing a player owns is lost. Quick play is the only town shift mode left. Old PR #1 (v0.34 layout pass) closed. About 540 fewer lines of game code.
@@ -26,7 +30,7 @@ Jared asked for the eight Food Street kitchens to match the first five shops (De
 - Chef Challenge: each kitchen card on Food Street has the Challenge button (after level 5), in place of Quick play, which stays on the kitchen's levels page. A kitchen's best counts toward the leaderboard's challenge score
 - Team Cook and Kitchen Clash: the shop picker pages through the kitchens after the first five, and each kitchen has an arena twist. Online hosts still pick from the first five (see Next ideas)
 - Test: `node tools/test/equal.mjs index.html`
-- Stars to open shops (Jared, Dec 16, "Yes"): coins are no longer enough on their own. The next of the first five shops needs 9 stars in the shop before it, and the kitchens open in order, each needing 6 stars in the kitchen before it. The locked card says how many more stars and where ("Earn 4 more ★ in Pocket Café"), and the results card says when a shop can be opened. Anything already open stays open. Numbers are `OPEN_STARS` and `KITCHEN_STARS` in `e_screens.js`. Test: `node tools/test/gates.mjs index.html`
+- Stars to open shops (Jared, Dec 16, "Yes"): coins are no longer enough on their own. The next of the first five shops needs 9 stars in the shop before it, and the kitchens open in order, each needing 6 stars in the kitchen before it (changed after v0.51: see "Kitchens continue Food Street's line"). The locked card says how many more stars and where ("Earn 4 more ★ in Pocket Café"), and the results card says when a shop can be opened. Anything already open stays open. Numbers are `OPEN_STARS` and `KITCHEN_STARS` in `e_screens.js`. Test: `node tools/test/gates.mjs index.html`
 
 ## v0.50 release
 

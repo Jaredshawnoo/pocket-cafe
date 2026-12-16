@@ -11,7 +11,7 @@ const stkTownDish = (d, tops = 2) => r => {
   finally { P = saved; }
 };
 STICKERS.push(
-  ...TOWN_IDS.slice(1).map(d => ({ id: 'open_' + d, name: SHOPS[d].name, how: 'Open ' + SHOPS[d].name, bg: shade(stalls[SHOPS[d].index].col, 0.72),
+  ...TOWN_IDS.map(d => ({ id: 'open_' + d, name: SHOPS[d].name, how: 'Open ' + SHOPS[d].name, bg: shade(stalls[SHOPS[d].index].col, 0.72),
     draw: r => blit(shopMini(d), 0, 4, 300, 230, r / 150) })),
   ...TOWN_IDS.map(d => ({ id: 'champ_' + d, name: SHOPS[d].name.split(' ')[0] + ' champion', how: 'Finish all 10 ' + SHOPS[d].name + ' levels', bg: shade(stalls[SHOPS[d].index].col, 0.8),
     draw: stkTownDish(d, 3) }))
@@ -19,7 +19,7 @@ STICKERS.push(
 // Sushi Cove is open from the start (like the bakery), so it has no opening sticker.
 function townStickers() {
   TOWN_IDS.forEach((d, i) => {
-    if (i > 0 && townOpen(5 + i)) award('open_' + d);
+    if (townOpen(5 + i)) award('open_' + d);
     if (districtCleared(i)) award('champ_' + d);
   });
 }

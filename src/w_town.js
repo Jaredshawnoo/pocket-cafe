@@ -4,7 +4,7 @@
 const plaza={page:'home',index:0,shop:0,block:0,actions:[],notice:'',until:0};
 const village=()=>save.village||{};
 const townDay=()=>Math.floor(Date.now()/86400000);
-const townOpen=i=>i<5?!!save.open[SHOP_LIST[i]]:i===5||!!village().buildings?.[i];
+const townOpen=i=>i<5?!!save.open[SHOP_LIST[i]]:!!village().buildings?.[i];
 function villageWrite(v,delta=0){
   const next={...save,village:v,coins:save.coins+delta};
   if(!Number.isSafeInteger(next.coins)||next.coins<0)return false;

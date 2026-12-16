@@ -234,6 +234,25 @@ function moveUpgrades(s){
   if(!had&&OWN_UPS.some(k=>save.up[k]))persist();
 }
 
+// Sushi Cove used to be open from the start. Now it opens after Burger Bar like the rest; old saves
+// that played it, or bought any kitchen, keep it open.
+function moveKitchens(s){
+  if(!s||s.up5)return s;
+  s.up5=1;
+  const v=s.village&&typeof s.village==='object'?s.village:{};
+  const lv=s.lv?.district0||{}, played=Object.values(lv).some(Boolean)||!!v.quickWins?.[0]||!!v.levels?.[0]||!!s.stats?.dish?.district0||(s.album?.district0||[]).length>0;
+  const bought=[6,7,8,9,10,11,12].some(i=>v.buildings?.[i]);
+  if(played||bought)s.village={...v,buildings:{...v.buildings,5:true}};
+  return s;
+}
+{
+  const ns=normalizeSave;
+  normalizeSave=function(s){return moveKitchens(ns(s));};
+  const had=!!save.up5;
+  moveKitchens(save);
+  if(!had)persist();
+}
+
 function districtPiece(n,x,y,k){
   townIngredient(Math.floor(n/6),n%6,x,y,k);
 }

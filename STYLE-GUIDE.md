@@ -275,7 +275,7 @@ Fill this in and show Jared before any art or code. Every line has a slot in the
 | Music | one `STY` entry: an instrument and a tempo no other shop uses | bright square with claps |
 | Arena twist | one line for Kitchen Clash | Big orders |
 | 4 makeover names | small → grand | Burger Shack → Grand Burger Bar |
-| Price | next step up in `SHOP_COST` (250, 500, 800, 1200 so far), plus 9 stars in the shop before it (`OPEN_STARS`; kitchens need 6, `KITCHEN_STARS`, and open in order) | 1,200 coins |
+| Price | next step up in `SHOP_COST` (250, 500, 800, 1200 so far), plus 9 stars in the shop before it (`OPEN_STARS`). The Food Street kitchens continue the same line after Burger Bar (`KITCHEN_COST`: 1600 up to 4400) | 1,200 coins |
 
 Keep it kid-safe and kind: real food, no brands, nothing spicy-scary, and check the name isn't another game's or a real chain's.
 

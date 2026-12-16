@@ -1,6 +1,6 @@
 // node tools/test/gates.mjs index.html
-// Opening a shop takes coins and stars: 9 stars in the shop before it for the first five shops,
-// 6 stars in the kitchen before it for the Food Street kitchens. Whatever is open stays open.
+// All 13 shops open in one line: the first five, then the eight kitchens after Burger Bar.
+// Each needs coins and 9 stars in the shop before it. Whatever is open stays open.
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
@@ -23,10 +23,16 @@ try {
     tapCard('pizza'); out.pizzaOpen = !!save.open.pizza && save.coins <= 5000 - SHOP_COST.pizza + 50;
     // Taco needs stars in pizza
     out.taco = starGate('taco'); 
-    // Kitchens go in order: Sundae Bay needs 6 stars in Sushi Cove, Sunrise Diner needs Sundae Bay open
-    out.k1 = starGate('district1').need; out.k2 = starGate('district2').prevOpen;
-    const c0 = save.coins; openTownShop(2, { x: 500, y: 300 }); out.k2Locked = !townOpen(7) && save.coins === c0;
-    levelsOf('district0')[0] = levelsOf('district0')[1] = 3; openTownShop(1, { x: 500, y: 300 }); out.k1Open = townOpen(6);
+    // Sushi Cove comes after Burger Bar, then each kitchen after the one before it
+    out.sushiStart = townOpen(5); out.sushi = starGate('district0');
+    const c0 = save.coins; openTownShop(1, { x: 500, y: 300 }); out.k1Locked = !townOpen(6) && save.coins === c0;
+    ['taco', 'pasta', 'burger'].forEach(id => save.open[id] = true); for (let i = 0; i < 3; i++) levelsOf('burger')[i] = 3;
+    save.coins = 9000; openTownShop(0, { x: 500, y: 300 }); out.sushiOpen = townOpen(5) && save.coins <= 9000 - 1600 + 50;
+    out.k1 = starGate('district1').need;
+    for (let i = 0; i < 3; i++) levelsOf('district0')[i] = 3; openTownShop(1, { x: 500, y: 300 }); out.k1Open = townOpen(6);
+    // an old save that played Sushi Cove while it was free keeps it open; one that never did, doesn't
+    out.migrate = [moveKitchens({ lv: { district0: { 0: 2 } }, village: {} }).village.buildings?.[5], moveKitchens({ village: {} }).village?.buildings?.[5]];
+    save.open.taco = save.open.pasta = save.open.burger = false;
     // the results card says when the next shop can open
     startAny('pizza', 0); go('play'); step(); P.intro = false; P.served = 5; P.coins = 999; P.lost = 0;
     for (let i = 1; i < 3; i++) levelsOf('pizza')[i] = 3; finishLevel(); out.unlock = P.result.unlock;
@@ -40,12 +46,15 @@ try {
   assert.equal(r.pizzaNeed2, 0);
   assert.equal(r.pizzaOpen, true);
   assert.deepEqual(r.taco, { prev: 'pizza', prevOpen: true, need: 9 });
-  assert.equal(r.k1, 6);
-  assert.equal(r.k2, false);
-  assert.equal(r.k2Locked, true);
+  assert.equal(r.sushiStart, false);
+  assert.deepEqual(r.sushi, { prev: 'burger', prevOpen: false, need: 9 });
+  assert.equal(r.k1Locked, true);
+  assert.equal(r.sushiOpen, true);
+  assert.equal(r.k1, 9);
   assert.equal(r.k1Open, true);
+  assert.deepEqual(r.migrate, [true, undefined]);
   assert.match(r.unlock || '', /You can open Taco/);
   assert.equal(r.kept, true);
   assert.deepEqual(errors, []);
-  console.log('Shop gates: 9 stars to open the next shop, 6 for the next kitchen, kitchens in order, open stays open');
+  console.log('Shop gates: all 13 shops open in one line, 9 stars each, kitchens after Burger Bar, old saves keep Sushi Cove');
 } finally { await browser.close(); }

@@ -442,16 +442,18 @@ function streetHeader() {
   drawRankBadge(170);
 }
 // Town kitchens open with coins straight from their card, like the Food Street shops.
-// Opening a shop takes coins and stars: the shop before it needs a few stars first (the first five
-// shops in order, then the Food Street kitchens in order). Whatever is already open stays open.
-const OPEN_STARS = 9, KITCHEN_STARS = 6;
+// All 13 shops open in one line down Food Street: the first five, then the eight kitchens after
+// Burger Bar. Each takes coins and 9 stars in the shop before it. Whatever is already open stays open.
+const OPEN_STARS = 9;
+const KITCHEN_COST = [1600, 2000, 2400, 2800, 3200, 3600, 4000, 4400];
+const streetOrder = () => SHOP_LIST.concat(TOWN_IDS);
 function starGate(id) {
-  const d = SHOPS[id]?.district, n = d ? SHOPS[id].index : SHOP_LIST.indexOf(id);
+  const n = streetOrder().indexOf(id);
   if (n <= 0) return { prev: null, prevOpen: true, need: 0 };
-  const prev = d ? districtId(n - 1) : SHOP_LIST[n - 1], prevOpen = d ? townOpen(n + 4) : !!save.open[prev];
-  return { prev, prevOpen, need: Math.max(0, (d ? KITCHEN_STARS : OPEN_STARS) - shopStars(prev)) };
+  const prev = streetOrder()[n - 1];
+  return { prev, prevOpen: isOpen(prev), need: Math.max(0, OPEN_STARS - shopStars(prev)) };
 }
-const shopCost = id => SHOPS[id]?.district ? 250 * SHOPS[id].index : SHOP_COST[id];
+const shopCost = id => SHOPS[id]?.district ? KITCHEN_COST[SHOPS[id].index] : SHOP_COST[id];
 const isOpen = id => SHOPS[id]?.district ? townOpen(SHOPS[id].index + 5) : !!save.open[id];
 // the next shop and next kitchen the player can buy right now
 const openableNow = () => SHOP_LIST.concat(isKids() ? [] : TOWN_IDS).filter(id => { const g = starGate(id); return !isOpen(id) && g.prevOpen && !g.need && save.coins >= shopCost(id); });
@@ -462,7 +464,7 @@ function lockedCard(id, gate) {
   fittedLabel((gate.prevOpen ? 'in ' : '') + SHOP_NAME(gate.prev), 0, 135, 148, 22);
 }
 function openTownShop(n, q) {
-  const cost = 250 * n, gate = starGate(districtId(n));
+  const cost = shopCost(districtId(n)), gate = starGate(districtId(n));
   if (!gate.prevOpen || gate.need) { sfx.no(); popup(q.x, q.y - 120, gate.prevOpen ? `Earn ${gate.need} more stars in ${SHOP_NAME(gate.prev)}` : `Open ${SHOP_NAME(gate.prev)} first`, '#ffffff', 22); return; }
   if (save.coins < cost) { sfx.no(); popup(q.x, q.y - 120, `Need ${cost - save.coins} more coins`, '#ffffff', 22); return; }
   if (!villageWrite({ ...village(), buildings: { ...village().buildings, [n + 5]: true } }, -cost)) { sfx.no(); return; }
@@ -497,7 +499,7 @@ function drawStreetCard(id, i) {
       const st = shopStars(id); starIcon(-24, 88, 12, st > 0); txt(st + '/' + districtCount * 3, 12, 89, 20, INK, 'center', 700);
       button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
       chalButton(id);
-    } else if (starGate(id).prevOpen && !starGate(id).need || n === 0) { const cost = 250 * n, can = save.coins >= cost; txt('Open for', 0, 88, 18, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(cost), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
+    } else if (starGate(id).prevOpen && !starGate(id).need) { const cost = shopCost(id), can = save.coins >= cost; txt('Open for', 0, 88, 18, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(cost), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
     else lockedCard(id, starGate(id));
     ctx.restore(); return;
   }

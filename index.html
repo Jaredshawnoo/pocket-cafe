@@ -239,7 +239,7 @@ function defaultSave() {
            mode: 'relaxed', coins: 0, levels: {}, up: { ovenSpeed: 0, ovenSlot: 0, drinkSpeed: 0, drinkSlot: 0, patience: 0, tips: 0, mixer: 0, bigBowl: 0, piping: 0, bunting: 0, lights: 0, wallpaper: 0, plants: 0, cafe: 0, mk_pizza: 0, mk_taco: 0, mk_pasta: 0, mk_burger: 0 }, seenNew: {}, stickers: {}, newSticker: false, stats: { served: 0, fl: {} }, lv: { pizza: {}, taco: {}, pasta: {} }, open: { bakery: true }, hard: {}, chal: {} };
 }
 // A brand-new or reset chef has nothing to convert: mark every one-time save fix as done.
-const freshSave = () => ({ ...defaultSave(), menu2: 1, up2: 1, up3: 1, up4: 1 });
+const freshSave = () => ({ ...defaultSave(), menu2: 1, up2: 1, up3: 1, up4: 1, up5: 1 });
 function normalizeSave(s) {
   const d = defaultSave();
   return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, burger: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) };
@@ -5430,16 +5430,18 @@ function streetHeader() {
   drawRankBadge(170);
 }
 // Town kitchens open with coins straight from their card, like the Food Street shops.
-// Opening a shop takes coins and stars: the shop before it needs a few stars first (the first five
-// shops in order, then the Food Street kitchens in order). Whatever is already open stays open.
-const OPEN_STARS = 9, KITCHEN_STARS = 6;
+// All 13 shops open in one line down Food Street: the first five, then the eight kitchens after
+// Burger Bar. Each takes coins and 9 stars in the shop before it. Whatever is already open stays open.
+const OPEN_STARS = 9;
+const KITCHEN_COST = [1600, 2000, 2400, 2800, 3200, 3600, 4000, 4400];
+const streetOrder = () => SHOP_LIST.concat(TOWN_IDS);
 function starGate(id) {
-  const d = SHOPS[id]?.district, n = d ? SHOPS[id].index : SHOP_LIST.indexOf(id);
+  const n = streetOrder().indexOf(id);
   if (n <= 0) return { prev: null, prevOpen: true, need: 0 };
-  const prev = d ? districtId(n - 1) : SHOP_LIST[n - 1], prevOpen = d ? townOpen(n + 4) : !!save.open[prev];
-  return { prev, prevOpen, need: Math.max(0, (d ? KITCHEN_STARS : OPEN_STARS) - shopStars(prev)) };
+  const prev = streetOrder()[n - 1];
+  return { prev, prevOpen: isOpen(prev), need: Math.max(0, OPEN_STARS - shopStars(prev)) };
 }
-const shopCost = id => SHOPS[id]?.district ? 250 * SHOPS[id].index : SHOP_COST[id];
+const shopCost = id => SHOPS[id]?.district ? KITCHEN_COST[SHOPS[id].index] : SHOP_COST[id];
 const isOpen = id => SHOPS[id]?.district ? townOpen(SHOPS[id].index + 5) : !!save.open[id];
 // the next shop and next kitchen the player can buy right now
 const openableNow = () => SHOP_LIST.concat(isKids() ? [] : TOWN_IDS).filter(id => { const g = starGate(id); return !isOpen(id) && g.prevOpen && !g.need && save.coins >= shopCost(id); });
@@ -5450,7 +5452,7 @@ function lockedCard(id, gate) {
   fittedLabel((gate.prevOpen ? 'in ' : '') + SHOP_NAME(gate.prev), 0, 135, 148, 22);
 }
 function openTownShop(n, q) {
-  const cost = 250 * n, gate = starGate(districtId(n));
+  const cost = shopCost(districtId(n)), gate = starGate(districtId(n));
   if (!gate.prevOpen || gate.need) { sfx.no(); popup(q.x, q.y - 120, gate.prevOpen ? `Earn ${gate.need} more stars in ${SHOP_NAME(gate.prev)}` : `Open ${SHOP_NAME(gate.prev)} first`, '#ffffff', 22); return; }
   if (save.coins < cost) { sfx.no(); popup(q.x, q.y - 120, `Need ${cost - save.coins} more coins`, '#ffffff', 22); return; }
   if (!villageWrite({ ...village(), buildings: { ...village().buildings, [n + 5]: true } }, -cost)) { sfx.no(); return; }
@@ -5485,7 +5487,7 @@ function drawStreetCard(id, i) {
       const st = shopStars(id); starIcon(-24, 88, 12, st > 0); txt(st + '/' + districtCount * 3, 12, 89, 20, INK, 'center', 700);
       button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
       chalButton(id);
-    } else if (starGate(id).prevOpen && !starGate(id).need || n === 0) { const cost = 250 * n, can = save.coins >= cost; txt('Open for', 0, 88, 18, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(cost), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
+    } else if (starGate(id).prevOpen && !starGate(id).need) { const cost = shopCost(id), can = save.coins >= cost; txt('Open for', 0, 88, 18, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(cost), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
     else lockedCard(id, starGate(id));
     ctx.restore(); return;
   }
@@ -9311,7 +9313,7 @@ screens.boutique={
 const plaza={page:'home',index:0,shop:0,block:0,actions:[],notice:'',until:0};
 const village=()=>save.village||{};
 const townDay=()=>Math.floor(Date.now()/86400000);
-const townOpen=i=>i<5?!!save.open[SHOP_LIST[i]]:i===5||!!village().buildings?.[i];
+const townOpen=i=>i<5?!!save.open[SHOP_LIST[i]]:!!village().buildings?.[i];
 function villageWrite(v,delta=0){
   const next={...save,village:v,coins:save.coins+delta};
   if(!Number.isSafeInteger(next.coins)||next.coins<0)return false;
@@ -10860,6 +10862,25 @@ function moveUpgrades(s){
   const had=!!save.up2;
   moveUpgrades(save);
   if(!had&&OWN_UPS.some(k=>save.up[k]))persist();
+}
+
+// Sushi Cove used to be open from the start. Now it opens after Burger Bar like the rest; old saves
+// that played it, or bought any kitchen, keep it open.
+function moveKitchens(s){
+  if(!s||s.up5)return s;
+  s.up5=1;
+  const v=s.village&&typeof s.village==='object'?s.village:{};
+  const lv=s.lv?.district0||{}, played=Object.values(lv).some(Boolean)||!!v.quickWins?.[0]||!!v.levels?.[0]||!!s.stats?.dish?.district0||(s.album?.district0||[]).length>0;
+  const bought=[6,7,8,9,10,11,12].some(i=>v.buildings?.[i]);
+  if(played||bought)s.village={...v,buildings:{...v.buildings,5:true}};
+  return s;
+}
+{
+  const ns=normalizeSave;
+  normalizeSave=function(s){return moveKitchens(ns(s));};
+  const had=!!save.up5;
+  moveKitchens(save);
+  if(!had)persist();
 }
 
 function districtPiece(n,x,y,k){
@@ -13111,7 +13132,7 @@ const stkTownDish = (d, tops = 2) => r => {
   finally { P = saved; }
 };
 STICKERS.push(
-  ...TOWN_IDS.slice(1).map(d => ({ id: 'open_' + d, name: SHOPS[d].name, how: 'Open ' + SHOPS[d].name, bg: shade(stalls[SHOPS[d].index].col, 0.72),
+  ...TOWN_IDS.map(d => ({ id: 'open_' + d, name: SHOPS[d].name, how: 'Open ' + SHOPS[d].name, bg: shade(stalls[SHOPS[d].index].col, 0.72),
     draw: r => blit(shopMini(d), 0, 4, 300, 230, r / 150) })),
   ...TOWN_IDS.map(d => ({ id: 'champ_' + d, name: SHOPS[d].name.split(' ')[0] + ' champion', how: 'Finish all 10 ' + SHOPS[d].name + ' levels', bg: shade(stalls[SHOPS[d].index].col, 0.8),
     draw: stkTownDish(d, 3) }))
@@ -13119,7 +13140,7 @@ STICKERS.push(
 // Sushi Cove is open from the start (like the bakery), so it has no opening sticker.
 function townStickers() {
   TOWN_IDS.forEach((d, i) => {
-    if (i > 0 && townOpen(5 + i)) award('open_' + d);
+    if (townOpen(5 + i)) award('open_' + d);
     if (districtCleared(i)) award('champ_' + d);
   });
 }
