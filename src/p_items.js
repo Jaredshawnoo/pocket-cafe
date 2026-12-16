@@ -136,6 +136,8 @@ topBinSprite = function (g, ti) {
     }
   };
 }
+// the simple drawn pieces, kept before the sticker art takes over: order bubbles use them as labels
+const plainTopBit = topBit;
 
 /* ---------- v0.28: the cooked choices (patties, fillings, sauces) are easier to tell apart ---------- */
 const RAW = {

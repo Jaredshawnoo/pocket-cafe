@@ -1923,48 +1923,49 @@ function findCustomer(it, only) {
   if (!P.practice && relaxed() && ((it.t === 'cup' && it.frost) || it.t === 'main')) for (const c of list) { if (c.state !== 'wait') continue; const j = c.items.findIndex(x => !x.done && !x.pending && x.t === 'cup'); if (j >= 0) return { c, j, close: true }; }
   return null;
 }
-// The toppings of a dish, as the counter's own containers: a row of these sits under the dish in its
-// order bubble, so small screens can still see which toppings go on (the dish itself shows its base).
+// The toppings of a dish as little round labels, one simple piece on each (like the labels on the
+// pasta sauce pots), in a row under the dish in its order bubble so small screens can see them.
 function orderParts(it) {
   const g = P.g;
   if (it.t === 'main' && g) {
     const parts = [];
-    g.tops.forEach((t, j) => { if (it.tops?.includes(t.id)) parts.push({ spr: () => topBinSprite(g, j), w: 110, h: 110 }); });
+    g.tops.forEach(t => {
+      if (!it.tops?.includes(t.id)) return;
+      if (g.district) parts.push(r => districtPiece(t.art, 0, 0, r * 0.029));
+      else if (t.id === 'parmesan') parts.push(parmesanWedge); // its shreds are too pale to read on a white label
+      else parts.push(r => plainTopBit(t.id, 0, 0, r * (PART_S[t.id] || 0.7), true));
+    });
     return parts;
   }
   if (it.t === 'cup' && FROST[it.frost]) {
     const parts = [];
-    if (it.spr) parts.push({ spr: sprinkleJarSprite, w: 110, h: 120 });
-    if (it.cherry) parts.push({ spr: cherryBowlSprite, w: 120, h: 100 });
+    if (it.spr) parts.push(r => { // three sprinkles
+      [[-0.34, -0.22, 0.7], [0.32, -0.28, -0.5], [0, 0.34, 0.15]].forEach(([u, v, a], i) => {
+        ctx.save(); ctx.translate(u * r, v * r); ctx.rotate(a); rr(-r * 0.36, -r * 0.14, r * 0.72, r * 0.28, r * 0.14); fs(SPR_COLS[i * 2 % 6], 1, 'rgba(83,34,24,.45)'); ctx.restore();
+      });
+    });
+    if (it.cherry) parts.push(r => { // one cherry
+      const k = r / 22; ctx.save(); ctx.scale(k, k);
+      ctx.beginPath(); ctx.moveTo(2, -8); ctx.quadraticCurveTo(4, -22, 14, -24); ctx.strokeStyle = '#436029'; ctx.lineWidth = 3.5; ctx.stroke();
+      circ(0, 4, 11, glow(-4, 0, 15, '#f33251'), 2.5, '#8d1c36'); gloss(-4, -1, 4, 3, 0.9); ctx.restore();
+    });
     return parts;
   }
   return [];
 }
-const PART = 33; // one ingredient symbol, in game units
-// Where the picture really sits inside a container sprite (its solid pixels, as fractions of the
-// sprite), measured once, so every symbol can be centred on its own food whatever art it uses.
-const partBoxes = new WeakMap();
-function partBox(c) {
-  let b = partBoxes.get(c); if (b) return b;
-  b = { x: 0, y: 0, w: 1, h: 1 };
-  try {
-    const W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data;
-    let x0 = W, y0 = H, x1 = -1, y1 = -1;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 120) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    if (x1 >= 0) b = { x: x0 / W, y: y0 / H, w: (x1 - x0 + 1) / W, h: (y1 - y0 + 1) / H };
-  } catch (e) { /* unreadable art: use the whole sprite */ }
-  partBoxes.set(c, b); return b;
+function parmesanWedge(r) {
+  ctx.beginPath(); ctx.moveTo(-r * 0.62, r * 0.38); ctx.lineTo(r * 0.62, r * 0.38); ctx.lineTo(r * 0.5, -r * 0.5); ctx.closePath();
+  fs(glow(0, 0, r, '#ffe9a0'), 1.6, '#b8902a');
+  [[-0.15, 0.1, 0.1], [0.25, -0.12, 0.08], [0.32, 0.2, 0.07]].forEach(([u, v, z]) => circ(u * r, v * r, z * r, '#e8c460', 0));
 }
-// Draw one ingredient symbol: the container, zoomed so it fills a little round window of radius r.
+// how big each first-shop piece is drawn in its label (as a share of the label's radius)
+const PART_S = { cheese: 0.6, pepperoni: 0.72, mushroom: 0.66, pmushroom: 0.66, olive: 0.82, pepper: 0.72, lettuce: 0.72, tcheese: 0.85, salsa: 0.85, guac: 0.68, corn: 1.05,
+  meatball: 0.7, basil: 0.78, peas: 0.95, bcheese: 0.72, btomato: 0.78, pickle: 0.92, onion: 0.92 };
+const PART = 33; // one ingredient label, in game units
+// Draw one ingredient label: a white round label with a soft rim and one simple piece on it.
 function drawPart(q, x, y, r) {
-  const c = q.spr(), b = partBox(c), bw = b.w * q.w, bh = b.h * q.h;
-  const k = (2 * r * 1.3) / Math.max(bw, bh);
-  // aim a little above the middle: the food is at the top of a bowl or jar
-  const ox = (b.x + b.w / 2 - 0.5) * q.w, oy = (b.y + b.h * 0.42 - 0.5) * q.h;
-  circ(x, y, r, '#fffaf1', 0);
-  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r - 0.6, 0, Math.PI * 2); ctx.clip();
-  blit(c, x - ox * k, y - oy * k, q.w, q.h, k); ctx.restore();
-  circ(x, y, r, null, 1.6, '#d9b393');
+  circ(x, y, r, '#ffffff', 1.6, '#d9b393');
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r - 1, 0, TAU); ctx.clip(); ctx.translate(x, y); q(r); ctx.restore();
 }
 // Food Street dishes get a wider slot so they can be drawn bigger (easier to see which filling and toppings)
 function bubbleLayout(c) {
@@ -3445,6 +3446,8 @@ topBinSprite = function (g, ti) {
     }
   };
 }
+// the simple drawn pieces, kept before the sticker art takes over: order bubbles use them as labels
+const plainTopBit = topBit;
 
 /* ---------- v0.28: the cooked choices (patties, fillings, sauces) are easier to tell apart ---------- */
 const RAW = {

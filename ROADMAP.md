@@ -3,9 +3,9 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Ingredient symbols under each order (not released yet)
+## Topping labels under each order (not released yet)
 
-Jared: on small screens it's hard to see which toppings an order wants without tapping it. Each order bubble now has a row of little round symbols under the dish, one per topping, drawn from the same containers that sit on the counter (bakery cupcakes show sprinkles and cherry). Jared: only the toppings need help, so the filling, sauce and frosting are left to the dish picture. The bubble grows taller at the bottom only when a symbol row is needed. `orderParts(it)` in `d_game.js` lists the toppings. `drawPart` zooms each container into its circle, centred on the sprite's solid pixels (`partBox`, measured once per sprite), so photo art and drawn art both line up. Served items fade their symbols with the dish. Checked on phone (844x390) and iPad (1180x820) in Burger Bar, a kitchen and the bakery.
+Jared: on small screens it's hard to see which toppings an order wants without tapping it. Each order bubble now has a row of little round labels under the dish, one per topping. They copy the labels on the pasta sauce pots, which Jared liked: a white circle with one simple piece on it (a pickle slice, a basil leaf, one broccoli floret). Only toppings get a label (Jared: the dish picture already shows the filling, sauce or frosting); bakery cupcakes show sprinkles and a cherry. The first four shops use the plain drawn pieces (`plainTopBit`, kept in `p_items.js` before the sticker art replaces `topBit`); parmesan gets its own cheese wedge because its shreds are too pale on white. Kitchens use `districtPiece`. `orderParts(it)` and `drawPart` are in `d_game.js`, with sizes in `PART_S`. The bubble grows taller at the bottom only when a label row is needed, and served items fade their labels with the dish. Checked on phone (844x390) and iPad (1180x820).
 
 ## v0.52 release
 
