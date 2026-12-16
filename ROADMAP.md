@@ -266,6 +266,7 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - The build now stops if two files declare the same top-level function (a slideshow helper briefly replaced the game's own play icon, which broke the Next button on the end-of-day card; fixed)
   - Four more stickers fill the last sticker page: New friends (meet 5 critters), Tickle time, Movie night (watch a slideshow to the end) and Detective chef (solve 5 mysteries)
   - The Free Kitchen window follows the real clock: morning, afternoon, sunset, and stars with a moon in the evening (levels keep their own morning-to-night order)
+  - Birthday friend: each day one friend has a birthday (a party hat and a Birthday! ribbon on its card). Cooking for it plays Happy Birthday with confetti and gives the Birthday party sticker. No streaks: the next day is simply another friend's turn
   - Presents: a best buddy leaves a wrapped present on the counter after eating; tap it and it pops open with confetti and 15 coins
   - Free Kitchen milestones: at 10, 25, 50 and 100 happy critters the whole counter cheers (25 in one visit gives the Happy counter sticker)
   - The kitchen window is a toy: tap it and a bird flutters past (a robin in December), or a shooting star at night. Tap the dish photo on the wall to hear its name

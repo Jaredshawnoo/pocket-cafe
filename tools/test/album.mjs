@@ -272,6 +272,13 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   await pg.mouse.click(470, 95); await pg.waitForTimeout(200);
   if (!(await pg.evaluate(() => !!winFx))) fail('tapping the kitchen window should send something past it');
 }
+// Today's birthday friend wears a party hat on its visit, and feeding it plays Happy Birthday.
+{
+  await pg.evaluate(() => { const d = friendsData(), k = birthdayKind(); friendVisit(d[k].who, friendShop(d[k])); }); await pg.waitForTimeout(3500);
+  const v = await pg.evaluate(() => [P.birthday, P.slots[1].vip ? 'partyhat' : P.slots[1].acc]);
+  await pg.evaluate(() => onFed(P.slots[1], { t: 'cookie' }, false)); await pg.waitForTimeout(1400);
+  if (v.join() !== 'true,partyhat' || !(await pg.evaluate(() => !!save.stickers.birthday))) fail(`the birthday friend should visit in a party hat and get a song: ${v}`);
+}
 // A save with big albums gets the short packed backup code, and it restores exactly.
 {
   const r = await pg.evaluate(() => { for (const s of ALBUM_SHOPS().slice(0, 6)) for (const m of albumMysteries(s).slice()) albumSnap(s, m);
