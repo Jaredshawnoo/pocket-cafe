@@ -260,7 +260,7 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
 // A best buddy leaves a present that opens with coins; Free Kitchen milestones cheer; the window and wall photo answer taps.
 {
   await pg.evaluate(() => { const d = friendsData(), k = Object.keys(d).find(k => d[k].photos.length); save.friendHearts[k] = 5; friendVisit(d[k].who, friendShop(d[k])); }); await pg.waitForTimeout(3500);
-  await pg.evaluate(() => { stickerToasts.length = 0; onFed(P.slots[1], { t: 'cookie' }, false); }); await pg.waitForTimeout(2800);
+  await pg.evaluate(() => { stickerToasts.length = 0; onFed(P.slots[1], { t: 'cookie' }, false); }); await pg.waitForTimeout(4800);
   const pr = await pg.evaluate(() => P.present && [P.present.x, P.present.y, save.coins]);
   if (!pr) fail('a best buddy should leave a present');
   else { await pg.mouse.click(pr[0], pr[1] - 6); await pg.waitForTimeout(300);

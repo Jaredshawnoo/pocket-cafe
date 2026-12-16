@@ -501,7 +501,7 @@ function drawPresent(x, y, s, open) {
     if (!c || !c.friend || !P || !P.friendDay || P.presentGiven || P.online || !bestBuddy(c.kind)) return;
     P.presentGiven = true;
     const who = c.kind;
-    later(2.4, () => { if (!P || screenName !== 'play' || P.result) return;
+    later(4.3, () => { if (!P || screenName !== 'play' || P.result) return; // after the wish and heart have been said
       P.present = { x: c.x + 96, y: c.y + 36, t0: T, kind: who }; sfx.plop(); Voice.say(friendName(who) + ' left you a present! Tap it!'); });
   };
   const draw = screens.play.draw;
@@ -589,7 +589,7 @@ function drawWinFx() {
   const down = screens.play.down;
   screens.play.down = function (p) {
     const busy = (typeof albumGoal !== 'undefined' && albumGoal) || wishOn() || (typeof nextShown === 'function' && nextShown());
-    if (P && !P.result && !P.paused && !P.battle && !busy && !winFx && inBox(p.s, 500, 112, 200, 92)) {
+    if (P && !P.result && !P.paused && !P.battle && !busy && !winFx && !S().reduceMotion && inBox(p.s, 500, 112, 200, 92)) {
       const night = windowTod() === 3, xm = season() === 'xmas';
       winFx = night ? { kind: 'star', t0: T, dur: 0.9, dir: 1 } : { kind: 'bird', t0: T, dur: 1.7, dir: Math.random() < 0.5 ? 1 : -1, body: xm ? '#8a6a5a' : '#6fb4ff', belly: xm ? '#ff6a4a' : '#ffffff' };
       if (night) { [0, 2, 4, 7].forEach((k, j) => tone(pnote(17 + k), 0.4, { type: 'sine', vol: 0.07, delay: 0.1 + j * 0.08 })); }
