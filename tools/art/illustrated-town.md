@@ -1,8 +1,8 @@
 # Illustrated Town food
 
-The built-in imagegen tool produced four transparent sheets using the existing Pocket Cafe game artwork as the style reference. The reference showed the donut, cone, sundae, cocoa, mushroom basket, meatball pan, cherries, egg basket, cookie, taco, bun basket and pasta bowl from `src/o_artdata.js`.
+The built-in imagegen tool produced the first four transparent sheets using the existing Pocket Cafe game artwork as the style reference. The reference showed the donut, cone, sundae, cocoa, mushroom basket, meatball pan, cherries, egg basket, cookie, taco, bun basket and pasta bowl from `src/o_artdata.js`.
 
-The game uses 69 individual WebP sprites embedded in `src/town_food.js`. The game loads them through `src/q_art.js` with the Food Street art. `src/town_art.js` supplies the canvas fallback and the appliances. Use `src/town_kitchen.js` for ingredient placement and Quick mode, and `src/z_district.js` for Kitchen mode.
+The game uses 76 WebP sprites for dishes and ingredients in `src/town_food.js` and 40 complete shelf illustrations in `src/town_supplies.js`. The game loads them through `src/q_art.js` with the Food Street art. `src/town_art.js` supplies the canvas fallback and the appliances. Use `src/town_kitchen.js` for ingredient placement and Quick mode, and `src/z_district.js` for Kitchen mode.
 
 ## Sprite index
 
@@ -12,10 +12,10 @@ Rows are listed from top to bottom. Each number is the suffix of a `town` key. A
 | --- | --- | --- | --- | --- |
 | Bases | 48 49 50 51 52 | 53 54 55 56 57 | 58 34 60 61 62 | 7 8 9 76 11 |
 | Sweet and sushi | 0 1 2 3 4 5 | 12 13 14 15 16 17 | 19 20 21 22 23 10 | 31 32 33 35 - - |
-| Savoury | 25 26 27 28 29 36 | 37 38 39 41 43 44 | 45 46 47 42 77 78 | 72 73 74 75 79 63 |
-| Prepared cuts | 19 20 21 22 | 23 26 27 29 | 28 37 38 39 | 41 80 81 82 |
+| Savoury | 25 26 27 28 29 36 | 37 38 39 41 43 44 | 45 46 47 42 77 78 | - - - - - 63 |
+| Prepared cuts | 19 20 21 22 | 23 26 27 29 | 28 37 38 39 | 41 - 81 - |
 
-The last sheet replaces 13 of the original pictures. Use 80, 81 and 82 for sliced onions, pitted cherries and diced chicken inside dishes. Keep 45, 11 and 43 for larger pieces on skewers and sundaes. The same recipe IDs drive both sizes.
+The prepared cuts replace 13 of the original pictures. The additional sheet below supplies individual bites. A shelf, ticket and cooked dish share the recipe ID. For example, 26 shows a full bowl on the shelf, a few carrot sticks on the ticket and a single baton (86) in a stir-fry.
 
 ## Generation prompts
 
@@ -73,4 +73,51 @@ Row 2: (1) three ripe navy blueberries. (2) small stack of five short bright ora
 Row 3: (1) three white tofu cubes with lightly golden fried faces. (2) tiny fluffy mound of shredded light green and white cabbage ribbons. (3) three bite size chunks of chopped cooked shrimp striped coral pink and white. (4) small pile of chopped green scallion rings with pale green hollow centers.
 Row 4: (1) three sliced brown mushrooms with ivory flesh. (2) three thin purple onion crescent slivers. (3) small heap of three glossy pitted dark red cherry halves without stems. (4) three small chunks of golden brown grilled chicken breast, with gentle toasted sear marks.
 Every icon isolated on transparency. No large whole fruits or vegetables. All 16 cells must contain only their specified food.
+```
+
+
+## Shelf and serving art
+
+The last three sheets use two references, a contact sheet of original Food Street ingredients from `src/o_artdata.js` and `docs/bakery-reference.png`. The first two sheets contain complete supplies. The final sheet replaces bowls 53 and 54 and supplies single pieces. Use the built-in imagegen tool with transparency enabled.
+
+| File and key prefix | Row 1 | Row 2 | Row 3 | Row 4 |
+| --- | --- | --- | --- | --- |
+| town_supplies.js supply | 0 1 2 3 4 | 5 6 7 8 9 | 10 12 13 14 15 | 16 17 19 20 21 |
+| town_supplies.js supply | 22 23 26 27 28 | 29 30 31 32 33 | 36 37 38 39 42 | 43 44 45 46 47 |
+| town_food.js town | 53 54 83 84 | 85 86 87 88 | 89 90 91 92 | 93 94 95 96 |
+
+### Shared prompt for the two shelf sheets
+
+```text
+Create a TRANSPARENT landscape 5-column by 4-row game sprite sheet with exactly 20 separate icons. The first uploaded picture is the original Pocket Cafe ingredient artwork. Match it precisely. The second shows the actual bakery. Draw ONLY isolated new ingredients as specified below. No scenery, no text, no tiles, no borders or grid, no ground shadows. A regular invisible grid, equal sized cells, center each sprite in its own cell with ample transparent space on ALL sides, no touching. Keep all 5 columns in each row. This is for a mobile cooking game seen at 55 pixels. Copy the first image's gently elevated FRONT view, simple smooth warm dark chocolate contours with lighter thin inner marks, flat soft pastel shading on lower right, creamy white gloss dabs top left. Softly rounded, very clean, no photorealism, no heavy textures, no tiny detail or noise.
+Each icon is ONE complete unified illustration of a FULL container WITH the food inside it. Like the eggs, cherries and cut vegetables in the first picture. Fill each opening completely from side to side and rear to front. Each mound should nest snugly down inside with a continuous curved front rim clearly drawn IN FRONT of the food hiding its lower part, a slight contact shadow inside the vessel. Food overlaps naturally like real pieces, never identical repeated stamps. Several large simple readable pieces, no overhang, no spills. White ceramic bowls have a cool blue underside like the pasta bowl in the reference. Glass bowls have a visible pale blue rim like the cherries. The trays are little silver rounded rectangular pans with a visible raised front lip EXACTLY like the original chicken trays in the bottom row. All objects have solid bottoms sitting level. Absolutely follow this list left to right:
+```
+
+### Sushi, ice cream, breakfast and fruit
+
+```text
+Row 1: (1) white bowl of fluffy cooked white rice with just a few rice marks, (2) short thick neat stack of rectangular dark green nori sheets on a small wooden cutting board, (3) four salmon sashimi slices with pale stripes leaning on one another fanned on wooden cutting board, (4) five pale green avocado slices with dark green edges fanned in a white bowl, (5) glass bowl filled with pink curled cooked shrimp.
+Row 2: (1) clear squat glass jar with yellow lid full of fine golden toasted sesame seeds like the bakery sprinkle jar, (2) three nested empty waffle cones all upright in one little mint green round ceramic holder, (3) shallow silver tray full of three big round vanilla ice cream scoops, (4) identical silver tray full of three big round pink strawberry ice cream scoops, (5) identical silver tray full of three big round pale green mint ice cream scoops with a few chunky chocolate chips.
+Row 3: (1) plump shiny chocolate sauce squeeze bottle with pointed red cap, (2) short golden fluffy pancake stack on small wooden board without syrup, (3) short stack of round golden grid waffles on a wooden board, (4) two sunny fried eggs on a small blue-rimmed white plate both yolks visible, (5) four wavy crispy bacon strips lying flat and overlapping on a small wooden board.
+Row 4: (1) two chunky yellow butter pats on a pale blue butter dish, (2) round glass pitcher of maple syrup, (3) glass bowl filled with red sliced strawberry halves, no leaves, (4) glass bowl full of diced yellow mango cubes, (5) glass bowl filled with green kiwi quarter wedges with just a few black seeds.
+```
+
+### Fruit, wok, donut, dumpling and skewer supplies
+
+```text
+Row 1: (1) glass bowl full of creamy yellow banana coins with tiny star centers, (2) squat clear glass blueberry jar with lavender lid packed with round navy blueberries, (3) white bowl full of bright orange short carrot matchsticks, (4) round woven basket filled with three or four green broccoli florets with short stems, (5) little silver tray packed with six white tofu cubes with light toasted golden faces.
+Row 2: (1) white bowl filled with bright red bell pepper strips, (2) short stack of two plain golden ring donuts on a small wooden cutting board, holes visible and no icing, (3) white bowl brimful of glossy smooth chocolate icing with a low swirl, (4) identical white bowl brimful of glossy smooth pink strawberry icing with a low swirl, (5) identical white bowl brimful of glossy yellow lemon icing with a low swirl.
+Row 3: (1) short stack of thin round ivory dumpling wrapper discs lying flat on a little bamboo board, (2) woven basket filled with shredded pale green cabbage ribbons, (3) shallow silver tray full of small pieces of chopped coral and white shrimp, (4) white bowl overflowing with chopped green chive rings, (5) small mint ceramic utensil crock filled with slender bamboo skewers, blunt ends visible at top.
+Row 4: (1) shallow silver tray filled with chunky grilled chicken cubes with brown grill marks, (2) white bowl full of shiny plump red pepper squares for skewers, (3) white bowl full of purple onion wedges, (4) small wooden board with four chunky juicy golden pineapple wedges arranged like dominoes, (5) shallow silver tray packed with thick zucchini rounds with dark green peel, overlapping like a row of coins.
+```
+
+### Serving bowls and individual bites
+
+```text
+Make a square TRANSPARENT 4 by 4 atlas of 16 isolated new Pocket Cafe game sprites. Match the uploaded original ingredient artwork, especially the original pasta bowl. Second image shows the actual bakery game scale for style only. Cute simple rounded shapes, strong smooth chocolate outlines, minimal broad shading from upper left, small white dab of gloss. Slight elevated front view. No photorealism, no tiny texture, no decorations, no faces or text, no ground shadows, no background. Exactly four columns and four rows, equally sized square cells. Center each sprite, generous transparent margins on all sides, invisible grid.
+Row 1: (1) the pasta bowl from the reference redesigned as a glossy warm coral red ceramic bowl with thin dark brown rim, brimful of plain pale golden noodles, several curled individual overlapping strands, visible front rim going ACROSS IN FRONT of noodles and hiding the bottom. No vegetables. (2) Identical coral bowl filled with a gentle low mound of fluffy white rice. (3) ONE small bite sized green broccoli floret with short stem. (4) ONE bite sized toasted cream golden tofu cube.
+Row 2: (1) ONE slightly curved glossy narrow red bell pepper strip. (2) ONE slim orange carrot baton. (3) ONE brown mushroom slice. (4) ONE curved sliver of purple onion.
+Row 3: (1) ONE cube of golden grilled chicken, two sear lines. (2) ONE little cube of orange salmon sashimi with two pale white stripes. (3) ONE small light green avocado cube with dark green edge. (4) ONE small coral striped curled pink shrimp.
+Row 4: (1) ONE ripe strawberry half with cut center no leaves, (2) ONE kiwi quarter wedge, (3) ONE golden banana coin, (4) ONE navy blueberry.
+Each piece of food is a single individual chunk, with absolutely no plates or containers other than the two red bowls, no stray marks or unrelated objects.
 ```

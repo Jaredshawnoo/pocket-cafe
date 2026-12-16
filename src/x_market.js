@@ -314,18 +314,19 @@ function drawTownCook(){
     townIngredient(p.shop,n,x,120,1.05);
     if(j<index)selectionMark(x+19,141);
   });
-  const scale=p.shop===1?1.02:1.12;
+  const scale=p.shop===1?1.02:1.12,plateX=680;
   const cooking=p.wait>0&&p.progress<0.68;
   const baseWidth=index&&!cooking?[95,38,95,44,55,95,68,95][p.shop]:95;
-  ell(661,328,baseWidth,9,'#6a37282b',0);
+  ell(plateX,328,baseWidth,9,'#6a37282b',0);
   if(index&&!cooking){
-    stallDish(p.shop,p.stack,661,332-69*scale,scale,p.folds,false,false,p.shop!==3||p.wait>0);
+    stallDish(p.shop,p.stack,plateX,332-69*scale,scale,p.folds,false,false,p.shop!==3||p.wait>0);
     if(p.wait&&[2,4,6,7].includes(p.shop)&&!S().reduceMotion)for(let i=0;i<3;i++){
       const h=193-30*((T*1.8+i/3)%1);
-      ctx.beginPath();ctx.moveTo(625+i*36,h);ctx.bezierCurveTo(600+i*36,h-15,645+i*36,h-24,620+i*36,h-40);fs(null,5,'#ffffffcc');
+      const x=plateX+(i-1)*36;
+      ctx.beginPath();ctx.moveTo(x,h);ctx.bezierCurveTo(x-25,h-15,x+20,h-24,x-5,h-40);fs(null,5,'#ffffffcc');
     }
-  }else if(artOK('market63'))marketPic(63,661,288,216,88);
-  else ell(661,299,104,33,'#fffbf2',3,'#729bad');
+  }else if(artOK('market63'))marketPic(63,plateX,288,216,88);
+  else ell(plateX,299,104,33,'#fffbf2',3,'#729bad');
   // Put the appliance on the working side of the counter.
   const appliance=64+p.shop;
   if(artOK('market'+appliance)){
@@ -342,7 +343,8 @@ function drawTownCook(){
         ctx.restore();
       }else if(p.shop===4){
         ctx.save();ctx.translate(116,432+lift);
-        marketPic(24+p.recipe[0],0,0,125,52);
+        clipPan(0,0,69,25);
+        marketPic(24+p.recipe[0],0,0,134,59);
         ctx.translate(0,16);ctx.scale(.91,.72);
         stirFry(p.stack.slice(1).map(n=>24+n),false);
         ctx.restore();

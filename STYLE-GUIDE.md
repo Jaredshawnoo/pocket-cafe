@@ -26,7 +26,7 @@ Use the original Pocket Café bakery below as the visual standard for Food Stree
 
 1. Start with `CL()` or `CLG()`. Use the positions in section 4. Keep the seven upper columns, three lower supply positions, customer spots, plate centres and drink press aligned with the bakery. The bakery's mixing bowl sits four stage units lower than an ordinary ingredient. Side appliances have their own locations.
 2. In `counterItem()`, measure `foot` from the drawing origin to the **visible bottom** of the container. At rest that edge meets `p.y + 41 * L.KS`. Ignore transparent padding and the drop shadow. A tap should squash the container against the shelf without lifting it.
-3. Fit artwork to each vessel's inner width and depth. Both Town modes use `drawMarketSupply()` in `town_kitchen.js`. Paint the bottom at `marketFoot`. The cached sprite places that edge at `supplyFoot`. Use `marketVessels` to keep the near edge visible even when full. Reuse `bakerySupplies` for shared ingredients. If an ingredient looks undersized, change the pile or vessel before changing the grid.
+3. Fit artwork to each vessel's inner width and depth. Both Town modes use `drawMarketSupply()` in `town_kitchen.js`. Paint the bottom at `marketFoot`. The cached sprite places that edge at `supplyFoot`. Draw a full shelf container as one illustration with the front rim hiding the lower part of the food. Glass should show a tinted view below the rim. Let slices overlap on the board and keep the tray's front lip visible. Reuse `bakerySupplies` for shared ingredients. If an ingredient looks undersized, change the pile or vessel before changing the grid.
 4. Keep the base of a plated dish at `pl.y + TRAY_BASE`. Grow toppings upward. Test the widest order on five plates with neighbouring dishes occupied. Leave a visible plate rim, selection ring and gap between portions.
 5. Use `ovenSlotPos()` for cooking, drops and pickup. Fit the food to the opening, rack or grate. A blender holds the drink, a wok holds the ingredients and a grill supports the skewers. Check both two and three occupied slots. Keep timers clear of food and customer indicators.
 
@@ -122,7 +122,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 ### Food pictures (v0.30)
 - Food, containers, sides, drinks and cupcakes are pictures made in Figma in the same kawaii sticker style: thick warm dark-brown outlines, soft gradients, a white gloss at the top left, no faces, no text.
 - They live in `src/o_artdata.js` (WebP, base64). `src/q_art.js` draws them and falls back to the old canvas art if a picture can't load.
-- Café Town uses the same loader for `src/town_food.js`. Match new illustrations to the original Food Street examples in the [Town art guide](tools/art/illustrated-town.md). Keep toppings separate so orders, dishes and the ingredients on the shelf stay consistent.
+- Café Town uses the same loader for `src/town_food.js` and `src/town_supplies.js`. Match new illustrations to the original Food Street examples in the [Town art guide](tools/art/illustrated-town.md). Keep toppings separate for dishes. Use `smallCuts` when a single bite fits better than the entire pile shown on the ticket.
 - To add a picture: generate a sheet on a plain background, cut it with `tools/art/cut.py`, rebuild the data with `tools/art/mkdata.py`, then use `pic()` / `picB()` in `q_art.js`.
 
 ## 4. Layout (stage coordinates)

@@ -102,7 +102,7 @@ function districtIngredients(g,o){
 }
 function districtDish(g,o,x,base,k){
   const i=g.index,ids=districtIngredients(g,o),scale=k*[.76,.61,.70,.63,.65,.74,.59,.71][i];
-  const foot=[42,68,46,68,67,48,68,49][i];
+  const foot=[42,68,46,68,67,48,68,34][i];
   ctx.save();
   ctx.translate(x,base);ctx.scale(scale,scale);
   if(o.burnt)ctx.filter='brightness(38%) saturate(50%)';
@@ -111,17 +111,17 @@ function districtDish(g,o,x,base,k){
   const extra=[];
   for(const n of ids){
     if(Math.floor(n/6)===i)order.push(n%6);
-    else if(i===3||i===4||i===6||i===7)order.push(n-6*i);
+    else if(i===0||i===3||i===4||i===6||i===7)order.push(n-6*i);
     else extra.push(n);
   }
   if(i===1)coneStand(0,-7,1);
   stallDish(i,order,0,-foot,1,o.cooked?3:0,false,true,o.cooked);
   // Keep garnishes clear of the open centre of the donut.
-  if(i===0||i===5){
-    const spots=i===0?[[-40,1],[34,1],[0,-31],[-25,-5]]:[[-41,-32],[39,-32],[0,-49]];
+  if(i===5){
+    const spots=[[-41,-32],[39,-32],[0,-49]];
     extra.forEach((n,j)=>{
       const [u,v]=spots[j];
-      districtPiece(n,u,v-foot,i===0 ? .42 : .69);
+      districtPiece(n,u,v-foot,.69);
     });
   }else if(i===1){
     const gap=Math.min(28,66/Math.max(1,extra.length));
@@ -154,7 +154,7 @@ function districtLabels(g,it,x,y,k){
 // Share the same positions for drawing, dropping, swapping and picking up food.
 function districtSlot(L,i,n){
   const id=P.g.index,width=(n===3?52:73)*L.KS;
-  const foot=[9,-9,-33,-9,-10,-8,-6,-36][id];
+  const foot=[9,-9,-33,-9,-10,-8,-6,-40][id];
   const fit=[125,136,124,124,124,133,124,137][id];
   return {x:L.oven.x+(i-(n-1)/2)*width,y:L.oven.y+foot*L.KS,width,k:width/fit};
 }
@@ -228,7 +228,8 @@ function drawDistrictCooker(L){
       // Only the noodles and toppings go into the wok. The bowl stays off the heat.
       ctx.save();ctx.translate(sp.x,sp.y);ctx.scale(s,s);
       if(o.st==='burnt')ctx.filter='brightness(38%)';
-      marketPic(25,0,-26,54,22);
+      clipPan(0,-23,29,8);
+      marketPic(25,0,-26,57,25);
       ctx.translate(0,-20);ctx.scale(.39,.32);
       stirFry(districtIngredients(g,o.item),false);
       ctx.restore();

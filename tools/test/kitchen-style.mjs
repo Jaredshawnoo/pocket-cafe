@@ -19,8 +19,9 @@ try {
   await page.waitForFunction(()=>Object.keys(ART).every(n=>artOK(n)),null,{polling:50});
   await page.evaluate(()=>document.fonts.ready);
   const missing=await page.evaluate(()=>{
-    const required=[...Array.from({length:63},(_,i)=>i).filter(i=>i!==59),63,72,73,74,75,76,77,78,79,80,81,82];
-    return required.filter(n=>!townPicture(n));
+    const required=[...Array.from({length:63},(_,i)=>i).filter(i=>i!==59),63,76,77,78,...Object.values(smallCuts)];
+    const supplies=Array.from({length:stalls.length*6},(_,i)=>supplyPicture(i));
+    return [...required.filter(n=>!townPicture(n)),...supplies.filter(key=>!artOK(key))];
   });
   assert.deepEqual(missing,[],'Missing Town artwork');
   const [berry,mango,mixed,reversed]=await page.evaluate(()=>
@@ -31,7 +32,7 @@ try {
   // Free Kitchen lets the player add all five extras, including ingredients
   // borrowed from another shop. Exercise the open and finished dishes.
   await page.evaluate(()=>{
-    for(const i of [3,4,6]){
+    for(const i of [0,1,2,3,4,5,6,7]){
       const g=SHOPS[districtId(i)];
       for(const choice of g.choices)for(let count=0;count<=g.tops.length;count++){
         const tops=g.tops.slice(0,count).map(t=>t.id);
