@@ -50,6 +50,15 @@ for (const s of shops) {
   await pg.mouse.click(200, 262); await pg.waitForTimeout(100);
   if (s === 'district2' || s === 'pizza' || s === 'bakery') await pg.screenshot({ path: `${out}/${s}.png` });
 }
+// Mystery dishes fill the empty slots with dishes not made yet, and open a hint card.
+const myst = await pg.evaluate(() => { const m = albumMysteries('district5'), have = new Set(save.album.district5.map(albumSig)); return { n: m.length, clash: m.some(p => have.has(albumSig(p))) }; });
+if (myst.n !== 3 * 32 - 6 || myst.clash) fail(`mystery dishes wrong: ${JSON.stringify(myst)}`);
+await pg.evaluate(() => openAlbum('district5')); await pg.waitForTimeout(1000);
+await pg.screenshot({ path: `${out}/mystery.png` });
+{ const p = await pg.evaluate(() => albumSpot(7)); await pg.mouse.click(p.x, p.y); await pg.waitForTimeout(300); }
+if (await pg.evaluate(() => albumBig) !== 7) fail('tapping a mystery dish should open its hint card');
+await pg.screenshot({ path: `${out}/mystery-big.png` });
+await pg.mouse.click(500, 300); await pg.waitForTimeout(200);
 // The sticker book page with the album stickers, and a fuller album's stars.
 await pg.evaluate(() => { const i = STICKERS.findIndex(s => s.id === 'album_first'); stkPage = (i / 30) | 0; go('book'); });
 await pg.waitForTimeout(900); await pg.screenshot({ path: `${out}/book.png` });

@@ -11126,20 +11126,23 @@ function drawAlbumPop() {
 }
 
 // One photo: a white card with tape, the dish on the shop's own colour.
-function polaroid(shop, photo, x, y, k = 1, fresh = false) {
+function polaroid(shop, photo, x, y, k = 1, fresh = false, mystery = false) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  shadowOn(10, 5, 0.22); rr(-78, -92, 156, 184, 10); fs('#fffefb', 3, '#d9c3b5'); shadowOff();
+  if (mystery) { rr(-78, -92, 156, 184, 10); ctx.setLineDash([10, 8]); fs('rgba(255,255,255,.55)', 3, '#d9b8a8'); ctx.setLineDash([]); }
+  else { shadowOn(10, 5, 0.22); rr(-78, -92, 156, 184, 10); fs('#fffefb', 3, '#d9c3b5'); shadowOff(); }
   const wall = shop === 'bakery' ? '#ffd9c6' : SHOPS[shop].pal.wall[0];
   rr(-66, -80, 132, 128, 6); fs(vgrad(-80, 48, shade(wall, 0.35), wall), 0);
   ctx.save(); rr(-66, -80, 132, 128, 6); ctx.clip();
   ell(0, 36, 50, 9, 'rgba(90,50,30,.14)', 0);
-  const pic = albumPicture(shop, photo);
+  const pic = mystery ? albumShadow(shop, photo) : albumPicture(shop, photo);
+  if (mystery) ctx.globalAlpha *= 0.5;
   if (pic) {
     // Every dish fills the photo the same way, whatever its own size.
     const f = Math.min(116 / pic.w, 100 / pic.h, 1.3), w = pic.w * f, h = pic.h * f;
     ctx.drawImage(pic.c, -w / 2, 40 - h, w, h);
   }
   ctx.restore();
+  if (mystery) { ctx.globalAlpha *= 2; txt('?', 0, -14, 52, '#ffffff', 'center', 700, true, '#b48a78'); }
   rr(-66, -80, 132, 128, 6); fs(null, 2, 'rgba(120,80,60,.25)');
   // tape across the top edge
   ctx.save(); ctx.rotate(-0.05); rr(-26, -101, 52, 20, 3); fs('rgba(255,236,170,.82)', 0); ctx.restore();
@@ -11168,6 +11171,37 @@ function albumPicture(shop, photo) {
   if (albumPics.size > 120) albumPics.delete(albumPics.keys().next().value);
   albumPics.set(key, pic);
   return pic;
+}
+// A dish not made yet shows only as a soft silhouette.
+function albumShadow(shop, photo) {
+  const key = 'sh' + shop + albumSig(photo);
+  if (albumPics.has(key)) return albumPics.get(key);
+  const pic = albumPicture(shop, photo);
+  if (!pic) return null;
+  const c = document.createElement('canvas'); c.width = pic.c.width; c.height = pic.c.height;
+  const g = c.getContext('2d'); g.drawImage(pic.c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#b08a7a'; g.fillRect(0, 0, c.width, c.height);
+  const out = { c, w: pic.w, h: pic.h };
+  if (albumPics.size > 120) albumPics.delete(albumPics.keys().next().value);
+  albumPics.set(key, out);
+  return out;
+}
+// Dishes still to discover, simplest first, in a fixed shuffled order so the slots don't jump about.
+const mystCache = new Map();
+function albumMysteries(shop) {
+  const list = save.album?.[shop] || [], key = shop + ':' + list.length + ':' + (list.length ? albumSig(list[list.length - 1]) : '');
+  if (mystCache.has(key)) return mystCache.get(key);
+  const have = new Set(list.map(albumSig)), all = [];
+  if (shop === 'bakery') { for (const frost of ['straw', 'choc', 'vanilla']) for (const spr of [false, true]) for (const cherry of [false, true]) all.push({ t: 'cup', frost, tiers: 3, spr, cherry }); }
+  else {
+    const g = SHOPS[shop], tops = (g.tops || []).map(t => t.id);
+    for (const c of g.choices || []) for (let m = 0; m < 1 << tops.length; m++) all.push({ t: 'main', choice: c.id, tops: tops.filter((_, j) => m >> j & 1).sort() });
+  }
+  const hash = str => { let h = 7; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 1000003; return h; };
+  const size = p => p.t === 'cup' ? +p.spr + +p.cherry : p.tops.length;
+  const out = all.filter(p => !have.has(albumSig(p))).sort((a, b) => size(a) - size(b) || hash(albumSig(a)) - hash(albumSig(b)));
+  if (mystCache.size > 40) mystCache.clear();
+  mystCache.set(key, out);
+  return out;
 }
 // Draw the dish around x,y at about its menu size.
 function albumDish(shop, photo, x, y) {
@@ -11248,8 +11282,12 @@ screens.album = {
         const [a, b] = albumTitle(albumShop, list[n]);
         fittedLabel(a, 0, 62, 140, 17, '#c2456e', 700); fittedLabel(b, 0, 80, 140, 16, '#9a7262', 700);
       } else {
-        rr(-78, -92, 156, 184, 10); ctx.setLineDash([10, 8]); fs('rgba(255,255,255,.35)', 3, '#d9b8a8'); ctx.setLineDash([]);
-        txt('?', 0, -10, 56, '#e2c6b8', 'center', 700);
+        const m = albumMysteries(albumShop)[n - list.length];
+        if (m) { polaroid(albumShop, m, 0, 0, 1, false, true); fittedLabel('Mystery dish', 0, 70, 140, 17, '#a07868', 700); }
+        else {
+          rr(-78, -92, 156, 184, 10); ctx.setLineDash([10, 8]); fs('rgba(255,255,255,.35)', 3, '#d9b8a8'); ctx.setLineDash([]);
+          txt('?', 0, -10, 56, '#e2c6b8', 'center', 700);
+        }
       }
       ctx.restore();
     }
@@ -11263,6 +11301,16 @@ screens.album = {
     } else {
       const next = ALBUM_STARS.find(m => list.length < m);
       fittedLabel(next ? `Every new mix adds a photo. Next star at ${next} dishes!` : 'Every new mix adds a photo. All four stars!', 500, 586, 600, 21, '#815244', 600);
+    }
+    const myst = albumBig >= list.length ? albumMysteries(albumShop)[albumBig - list.length] : null;
+    if (myst) {
+      ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
+      ctx.save(); ctx.translate(340, 322); ctx.rotate(-0.03); rr(-78 * 1.9, -92 * 1.9, 156 * 1.9, 184 * 1.9, 18); fs('#fff8ee', 0); polaroid(albumShop, myst, 0, 0, 1.9, false, true); ctx.restore();
+      const names = albumNames(albumShop, myst), h = 112 + names.length * 38, top = 322 - h / 2;
+      shadowOn(10, 5, 0.2); rr(612, top, 300, h, 26); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
+      fittedLabel('Mystery dish!', 762, top + 34, 270, 26, '#ff5a7a'); fittedLabel('Can you cook it?', 762, top + 66, 270, 22, '#c2456e');
+      line(652, top + 90, 872, top + 90, 2, 'rgba(201,139,106,.4)');
+      names.forEach((nm, j) => fittedLabel(nm, 762, top + 118 + j * 38, 270, 22, INK));
     }
     if (albumBig >= 0 && albumBig < list.length) {
       ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
@@ -11284,8 +11332,8 @@ screens.album = {
   down({ s }) {
     const list = save.album?.[albumShop] || [], pages = Math.max(1, Math.ceil(list.length / ALBUM_PAGE));
     if (albumBig >= 0) {
-      const names = albumNames(albumShop, list[albumBig]), h = 112 + names.length * 38, by = 322 - h / 2 + h + 46;
-      if (albumBig < list.length && inBox(s, 762, by, 260, 84)) {
+      const names = list[albumBig] ? albumNames(albumShop, list[albumBig]) : [], h = 112 + names.length * 38, by = 322 - h / 2 + h + 46;
+      if (albumBig < list.length && list[albumBig] && inBox(s, 762, by, 260, 84)) {
         const on = setAlbumFav(albumShop, list[albumBig]); bS('albFav').kick(on ? 7 : -4);
         if (on) { sfx.star(); burst(s.x, s.y, 12, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6', '#ffffff'], speed: 260, g: 300, size: 11, life: 0.7 }); } else sfx.pop(0.9);
         return true;
@@ -11296,7 +11344,7 @@ screens.album = {
     if (pages > 1 && inBox(s, 690, 570, 130, 84)) { albumPage = (albumPage + 1) % pages; sfx.pop(); return true; }
     for (let i = 0; i < ALBUM_PAGE; i++) {
       const n = albumPage * ALBUM_PAGE + i, p = albumSpot(i);
-      if (n < list.length && inBox(s, p.x, p.y, 160, 190)) { albumBig = n; sfx.pop(1.2); return true; }
+      if ((n < list.length || albumMysteries(albumShop)[n - list.length]) && inBox(s, p.x, p.y, 160, 190)) { albumBig = n; sfx.pop(1.2); return true; }
     }
     return false;
   },
