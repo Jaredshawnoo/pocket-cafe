@@ -67,9 +67,14 @@ await pg.screenshot({ path: `${out}/mystery-big.png` });
   if (at[0] !== 'play' || !at[1] || at[2] !== 'district5' || at[3] !== goal) fail(`Cook it! should open the district5 Free Kitchen with the goal: ${JSON.stringify(at)}`);
   await pg.screenshot({ path: `${out}/mystery-goal.png` });
   await pg.evaluate(() => stickerServed({ t: 'main', ...albumGoal.photo }));
-  await pg.waitForTimeout(3000); await pg.screenshot({ path: `${out}/mystery-solved.png` });
+  await pg.waitForTimeout(3000); await pg.screenshot({ path: `${out}/mystery-solved.png` }); await pg.waitForTimeout(1000); await pg.screenshot({ path: `${out}/mystery-next.png` });
   const done = await pg.evaluate(() => [albumGoal, !!save.stickers.album_mystery, screenName]);
   if (done[0] || !done[1]) fail(`making the mystery dish should solve it: ${JSON.stringify(done)}`);
+  // Another mystery? pins a new dish in the same kitchen.
+  await pg.mouse.click(500, 104); await pg.waitForTimeout(300);
+  const again = await pg.evaluate(() => albumGoal && [albumGoal.shop, albumGoal.game === P]);
+  if (!again || again[0] !== 'district5' || !again[1]) fail(`Another mystery? should pin a new dish: ${JSON.stringify(again)}`);
+  await pg.screenshot({ path: `${out}/mystery-again.png` });
   // The bakery Free Kitchen takes photos too.
   const bk = await pg.evaluate(() => { startFree('bakery'); const n = albumCount('bakery'); stickerServed({ t: 'cup', frost: 'vanilla', tiers: 2, spr: true, cherry: false }); return [P.shop, albumCount('bakery') - n]; });
   if (bk[0] !== 'bakery' || bk[1] !== 1) fail(`the bakery Free Kitchen should add photos: ${JSON.stringify(bk)}`);

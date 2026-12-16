@@ -192,11 +192,14 @@ const sayList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' a
 function cookMystery(shop, photo) {
   if (!photo) return;
   sfx.pop(1.1); buzz();
-  later(0.15, () => { startFree(shop); albumGoal = { shop, photo, sig: albumSig(photo) }; go('play'); });
+  later(0.15, () => { startFree(shop); albumGoal = { shop, photo, sig: albumSig(photo), game: P }; albumNext = null; go('play'); });
   const said = 'Can you cook ' + sayList(albumNames(shop, photo)) + '?'; later(1.1, () => Voice.say(said));
 }
+let albumNext = null;
 function solveMystery() {
+  const shop = albumGoal.shop;
   albumGoal = null; award('album_mystery');
+  albumNext = albumMysteries(shop).length ? { shop, t0: T, game: P } : null;
   if (!albumComplete(P.shop)) albumCheer('Mystery solved!', 26); // otherwise the album cheer says it all
 }
 // After the photo has flown to the wall.
@@ -259,10 +262,21 @@ function goalSuggestCup(n) {
     return (n && n.t === 'main' && goalSuggestG(n)) || free();
   };
 }
+// After a mystery is solved, a button offers another one from the same shop.
+const nextShown = () => albumNext && !albumGoal && screenName === 'play' && P && P === albumNext.game && T - albumNext.t0 > 3.6;
 function drawAlbumGoal() {
+  if (nextShown()) {
+    const k = bS('albNext').v, a = clamp((T - albumNext.t0 - 3.6) / 0.3, 0, 1);
+    ctx.save(); ctx.globalAlpha *= a; ctx.translate(500, 104); ctx.scale(k, k);
+    shadowOn(8, 4, 0.2); rr(-150, -28, 300, 56, 28); fs('#fff8ee', 3.5, '#e0a9bb'); shadowOff();
+    ctx.save(); ctx.translate(-112, 0); ctx.rotate(0.22); rr(-15, -15, 30, 30, 7); fs('#ffffff', 2.5, '#c2456e');
+    for (const [u, v] of [[-7, -7], [7, -7], [0, 0], [-7, 7], [7, 7]]) circ(u, v, 2.8, '#ff5a7a', 0); ctx.restore();
+    fittedLabel('Another mystery?', 22, 0, 220, 22, '#c2456e');
+    ctx.restore();
+  }
   const g = albumGoal;
   if (!g || screenName !== 'play') return;
-  if (!P || !P.free || P.shop !== g.shop) { albumGoal = null; return; }
+  if (!P || P !== g.game) { albumGoal = null; return; }
   const names = albumNames(g.shop, g.photo), bob = S().reduceMotion ? 0 : Math.sin(T * 2.2) * 2;
   ctx.save(); ctx.translate(0, bob);
   shadowOn(8, 4, 0.2); rr(322, 72, 356, 66, 20); fs('#fff8ee', 3.5, '#e0a9bb'); shadowOff();
@@ -274,6 +288,22 @@ function drawAlbumGoal() {
     icons.forEach((d, j) => { ctx.save(); ctx.translate(524 + (j - (icons.length - 1) / 2) * step, 118); ctx.scale(0.8, 0.8); d(0, 0); ctx.restore(); });
   } else fittedLabel(names.join(' + '), 524, 119, 280, 18, INK, 700);
   ctx.restore();
+}
+{
+  const down = screens.play.down;
+  screens.play.down = function (p) {
+    // Tap the mystery card to hear it again; tap Another mystery? for a new one.
+    if (albumGoal && P && P === albumGoal.game && inBox(p.s, 500, 105, 356, 70)) {
+      sfx.pop(1.2); Voice.say('Can you cook ' + sayList(albumNames(albumGoal.shop, albumGoal.photo)) + '?'); return true;
+    }
+    if (nextShown() && inBox(p.s, 500, 104, 300, 60)) {
+      const m = albumMysteries(albumNext.shop), photo = m[(Math.random() * m.length) | 0];
+      bS('albNext').kick(-6); sfx.pop(1.3);
+      if (photo) { albumGoal = { shop: albumNext.shop, photo, sig: albumSig(photo), game: P }; Voice.say('Can you cook ' + sayList(albumNames(albumGoal.shop, photo)) + '?'); }
+      albumNext = null; return true;
+    }
+    return down.call(this, p);
+  };
 }
 function drawAlbumPop() {
   if (!albumPop) return;
