@@ -149,6 +149,10 @@ for (const shop of ['pizza', 'district4', 'bakery']) {
   const nd = await pg.evaluate(() => [albumNewDish('bakery', { t: 'cup', frost: 'choc', spr: true, cherry: true }), albumNewDish('district2', save.album.district2[0])]);
   if (nd[0] || nd[1]) fail(`photographed dishes should not wear the new-dish badge: ${nd}`);
 }
+// The dice picks a surprise mystery dish and opens its Free Kitchen.
+await pg.evaluate(() => openAlbum('district6')); await pg.waitForTimeout(1000);
+await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
+{ const d = await pg.evaluate(() => [screenName, P.free, P.shop, albumGoal && albumGoal.shop]); if (d.join() !== 'play,true,district6,district6') fail(`the surprise dice should open a mystery to cook: ${d}`); }
 // Making every cupcake completes the bakery album: a sticker, a gold ribbon and a cheer.
 {
   const done = await pg.evaluate(() => {
