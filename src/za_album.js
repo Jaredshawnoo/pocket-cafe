@@ -19,6 +19,8 @@ function albumPhoto(shop, it) {
 }
 const albumSig = p => JSON.stringify(albumNorm(p));
 // The Free Kitchen notes each swirl's flavour. One flavour all the way up is the same cupcake as a plain one.
+// Each flavour on a cupcake, in the order it was swirled on.
+const cupFlavours = p => [...new Set(Array.isArray(p.tf) && p.tf.length ? p.tf.filter(Boolean) : [p.frost])].filter(Boolean);
 function albumNorm(p) {
   if (!p || p.t !== 'cup' || !Array.isArray(p.tf) || !p.tf.every(f => f === p.frost)) return p;
   const { tf, ...q } = p; return q;
@@ -330,9 +332,10 @@ const TOP_WORD = { Cheese: 'Cheesy', Parmesan: 'Cheesy', Pepperoni: 'Pepperoni',
   Kiwi: 'Kiwi', 'Berry scoop': 'Creamy' };
 function albumTitle(shop, photo) {
   if (shop === 'bakery') {
-    const f = { straw: 'Strawberry', choc: 'Chocolate', vanilla: 'Vanilla' }[photo.frost] || 'Frosted';
+    const mix = cupFlavours(photo), short = { straw: 'Berry', choc: 'Choco', vanilla: 'Vanilla' };
+    const f = mix.length === 3 ? 'Rainbow' : mix.length === 2 ? mix.map(m => short[m]).join('-') : { straw: 'Strawberry', choc: 'Chocolate', vanilla: 'Vanilla' }[photo.frost] || 'Frosted';
     const extra = [photo.spr && 'Sparkly', photo.cherry && 'Cherry'].filter(Boolean);
-    return [extra.length ? extra.join(' ') : 'Classic', f + ' Cupcake'];
+    return [extra.length ? extra.join(' ') : mix.length > 1 ? 'Swirly' : 'Classic', f + ' Cupcake'];
   }
   const g = SHOPS[shop], order = (g.tops || []).map(t => t.id);
   const tops = [...(photo.tops || [])].sort((a, b) => order.indexOf(a) - order.indexOf(b));
@@ -344,8 +347,8 @@ function albumTitle(shop, photo) {
 // The names of what went in, for the big view.
 function albumNames(shop, photo) {
   if (shop === 'bakery') {
-    const f = { straw: 'Strawberry', choc: 'Chocolate', vanilla: 'Vanilla' };
-    const names = [(f[photo.frost] || 'Frosted') + ' cupcake'];
+    const f = { straw: 'Strawberry', choc: 'Chocolate', vanilla: 'Vanilla' }, mix = cupFlavours(photo);
+    const names = mix.length > 1 ? mix.map(m => f[m] + ' swirl') : [(f[photo.frost] || 'Frosted') + ' cupcake'];
     if (photo.spr) names.push('Sprinkles'); if (photo.cherry) names.push('Cherry');
     return names;
   }
@@ -356,7 +359,7 @@ function albumNames(shop, photo) {
 
 // A small picture of each ingredient beside its name, as on the shelf, for chefs who can't read yet.
 function albumIcons(shop, photo) {
-  if (shop === 'bakery') return [(x, y) => blit(dispenserSprite(photo.frost), x, y, 120, 130, 0.3),
+  if (shop === 'bakery') return [...cupFlavours(photo).map(f => (x, y) => blit(dispenserSprite(f), x, y, 120, 130, 0.3)),
     ...(photo.spr ? [(x, y) => blit(sprinkleJarSprite(), x, y, 110, 120, 0.3)] : []), ...(photo.cherry ? [(x, y) => blit(cherryBowlSprite(), x, y + 2, 120, 100, 0.34)] : [])];
   const g = SHOPS[shop], ci = g.choices.findIndex(c => c.id === photo.choice);
   if (g.district) {
