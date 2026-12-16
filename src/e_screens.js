@@ -239,6 +239,7 @@ screens.shop = {
     });
     if (shopTab !== 1 && !save.open[mkShop]) mkShop = 'bakery';
     if (shopTab !== 1) drawMkPills();
+    else cafeButton(500,563,362,'Shop studio','#268778',57);
     if (shopTab === 2) { this.drawCafeTab(); drawParts(); return; }
     tabUps().forEach((u, i) => {
       const p = shopPos(i), lv = upNow(u), maxed = lv >= u.max, cost = maxed ? 0 : u.cost[lv], can = !maxed && save.coins >= cost, k = bS('u' + u.id).v;
@@ -301,6 +302,7 @@ screens.shop = {
     for (let d = 0; d < u.max; d++) starIcon(500 - (u.max - 1) * 26 + d * 52, 590, 14, d < lv);
   },
   down(p) {
+    if (shopTab===1 && inBox(p.s,500,563,372,66)) {go('studio');return true;}
     for (const t of SHOP_TABS) if (inBox(p.s, t[1], headerY, 156, 80)) { pressBtn('tab' + t[0]); shopTab = t[0]; return true; }
     if (shopTab !== 1) { const pi = mkPillAt(p.s); if (pi) { if (save.open[pi]) { mkShop = pi; bS('pill' + pi).kick(-5); sfx.pop(); } else { bS('pill' + pi).kick(-4); sfx.no(); } return true; } }
     if (shopTab === 2) {
@@ -1110,7 +1112,7 @@ function clearReset() {
 function openParent() {
   document.getElementById('optOnline').checked = !!S().online;
   optKids.checked = isKids();
-  optBoard.checked = !!boardProfile(); boardOptions();
+  optBoard.checked = !!boardProfile(); optTie.checked=!!boardChef().ties; boardOptions();
   document.getElementById('optVoice').value = S().voice || 'kids';
   document.getElementById('kidsWho').textContent = chefLabel();
   const s = S(); document.getElementById('musVol').value = s.music; document.getElementById('sfxVol').value = s.sfx;

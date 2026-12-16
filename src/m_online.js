@@ -120,10 +120,13 @@ function retryConnect() {
   setTimeout(() => { if (ONLINE.st === 'waking' && !ONLINE.ws) tryConnect(); }, 3000);
 }
 function onlineLost() {
+  if(screenName==='rival' && !liveMatch()) return onlineFail('No match this time. Try again later.');
   if (P && P.online && BATTLE.on && BATTLE.state !== 'end') { endOnline(-2, 'left'); return; }
   if (screenName === 'online' && ONLINE.st !== 'error' && ONLINE.st !== 'menu') onlineFail(ONLINE.st === 'hosting' ? 'That code timed out. Make a new one!' : ONLINE.st === 'lobby' ? 'Your friend left. Make a new code to play again!' : 'Lost the connection.');
 }
 function onlineMsg(m) {
+  if (m.t==='searching') { ONLINE.st='searching'; return; }
+  if (m.t==='unavailable') return onlineFail('The tie changed. Check your rank again.');
   if (m.t === 'expired') return lostMatch();
   if (m.t === 'resumed' || m.t === 'back') {
     clearTimeout(link.watchdog);
@@ -139,11 +142,26 @@ function onlineMsg(m) {
   if (m.t === 'room' && Array.isArray(m.code) && m.code.length === 4) { ONLINE.code = m.code.map(n => num(n, 0, 7) | 0); ONLINE.st = 'hosting'; sfx.bell(); return; }
   if (m.t === 'nope') { onlineClose(); ONLINE.st = 'join'; ONLINE.err = 'No one has that code. Check the foods!'; sfx.no(); return; }
   if (m.t === 'busy') { onlineFail('The battle server is busy. Try again in a minute.'); return; }
-  if (m.t === 'joined') { ONLINE.token = m.token; ONLINE.other = safeLook(m.look); ONLINE.st = 'lobby'; ONLINE.err = ''; sfx.fanfare(); return; }
+  if (m.t === 'joined') { ONLINE.token = m.token; ONLINE.other = safeLook(m.look); ONLINE.st = 'lobby'; ONLINE.err = ''; sfx.fanfare();
+    ONLINE.ranked=m.ranked===true;
+    ONLINE.visit=null; ONLINE.teamReady=false;
+    if(!ONLINE.ranked) {
+      if(ONLINE.host) showHostShop();
+      else onlineSend({t:'msg',d:{k:'teamReady'}});
+    }
+    if (ONLINE.ranked) {
+      ONLINE.host=m.host!==false;
+      if(ONLINE.host) startOnlineBattle('bakery');
+    }
+    return; }
   if (m.t === 'left') { if (liveMatch() && m.reason === 'connection') return lostMatch(); onlineLost(); onlineClose(); return; }
   if (m.t !== 'msg' || !m.d || typeof m.d.k !== 'string') return;
   const d = m.d, B = BATTLE, h = ONLINE.half;
-  if (d.k === 'start' && !liveMatch() && !ONLINE.host && SHOP_LIST.includes(d.shop)) { startOnlineBattle(d.shop); return; }
+  if (!ONLINE.ranked && d.k==='teamReady' && ONLINE.host) { ONLINE.teamReady=true;return; }
+  if (!ONLINE.ranked && d.k==='visit' && !ONLINE.host && SHOP_LIST.includes(d.shop)) {
+    ONLINE.visit={shop:d.shop,room:cleanRoom(d.room)};return;
+  }
+  if (d.k === 'start' && !liveMatch() && !ONLINE.host && SHOP_LIST.includes(d.shop)) { startOnlineBattle(d.shop,d.coop===true,d.room); return; }
   if (d.k === 'lobby' && !ONLINE.host) { if (screenName === 'play' && P && P.online && BATTLE.state === 'end') onlineToLobby(false); return; }
   if (!(P && P.online && h)) return;
   if (d.k === 'hold' && liveMatch()) {
@@ -153,25 +171,38 @@ function onlineMsg(m) {
     return;
   }
   if (d.k === 'st') { const r = ONLINE.remote; r.hp = num(d.hp, 0, BATTLE_HP); r.served = num(d.served, 0, 999) | 0; r.rush = num(d.rush, 0, 1); r.best = num(d.best, 0, 999) | 0; r.sent = num(d.sent, 0, 999) | 0; return; }
-  if (d.k === 'rush' && ATTACKS[d.a] && B.state !== 'end' && B.state !== 'count') { if (h.shield) { h.shield = false; banner(h, 'Blocked!', '#7fd6c2'); sfx.boing(0.8); onlineSend({ t: 'msg', d: { k: 'blocked' } }); } else startAttack(h, d.a); return; }
+  if (P.coop && d.k==='end' && !ONLINE.host && B.state!=='end' && d.why==='team') {
+    ONLINE.remote.served=num(d.served,0,999)|0;
+    endOnline(-1,'team'); return;
+  }
+  if (P.coop) return;
+  if (d.k === 'rush' && typeof d.a==='string' && Object.hasOwn(ATTACKS,d.a) && B.state !== 'end' && B.state !== 'count') { if (h.shield) { h.shield = false; banner(h, 'Blocked!', '#7fd6c2'); sfx.boing(0.8); onlineSend({ t: 'msg', d: { k: 'blocked' } }); } else startAttack(h, d.a); return; }
   if (d.k === 'blocked') { banner(h, 'Your rush was blocked!', '#7fd6c2'); return; }
   if (d.k === 'sudden' && !ONLINE.host && B.state === 'play') { goSudden(); return; }
   if (d.k === 'end' && !ONLINE.host && B.state !== 'end') { onlineSend({t:'msg',d:{k:'confirm',w:d.w}}); const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1; endOnline(w, ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts'); }
+}
+function showHostShop() {
+  onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:shopRoom(duoShop)}});
 }
 function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', recovery: true, profile: boardProfile(), look: myLook() })); }
 function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); onlineConnect(() => onlineSend({ t: 'join', code, recovery: true, profile: boardProfile(), look: myLook() })); }
 
 /* ---------- the online battle (runs in the normal kitchen screen, with P.online set) ---------- */
-function startOnlineBattle(shop) {
+const COOP_GOAL=12;
+function startOnlineBattle(shop,coop=false,room) {
   clearRecovery(); link.nextPing = 0; leaveMatch = null;
   Object.assign(BATTLE, { on: true, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', shop, lastBeep: 4 });
-  chalBoot = true; try { startAny(shop, BATTLE_LVL); } finally { chalBoot = false; }
+  P=null;
+  chalBoot = true; teamBoot=coop;
+  try { startAny(shop, BATTLE_LVL); } finally { chalBoot = false; teamBoot=false; }
   P.chal = { shop, best: 0, chunk: 0, pat0: P.sp.patience, lives: BATTLE_HP }; P.battle = { side: 0 }; P.online = true; P.intro = false;
+  P.room=ONLINE.host?shopRoom(shop):cleanRoom(room);
+  P.coop=coop;
   applyArena(shop);
-  ONLINE.half = { id: 0, label: 'Get ready!', chef: myLook(), P, hp: BATTLE_HP, seenLost: 0, seenServed: 0, combo: 0, best: 0, rush: 0, sent: 0, attack: null, shield: false, freeze: 0, flip: false,
+  ONLINE.half = { id: 0, label: coop?'Serve 12 together!':ONLINE.host?'Your shop!':'Visiting the host!', chef: myLook(), P, hp: BATTLE_HP, seenLost: 0, seenServed: 0, combo: 0, best: 0, rush: 0, sent: 0, attack: null, shield: false, freeze: 0, flip: false,
     power: null, powerT: rnd(14, 22), banner: null, hurt: 0, rk: new Spring(1) };
   ONLINE.remote = { hp: BATTLE_HP, served: 0, rush: 0, best: 0, sent: 0 }; ONLINE.sendT = 0;
-  if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'start', shop } });
+  if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'start', shop, coop, room:P.room } });
   if (document.hidden) holdLocal(true);
   if (screenName !== 'play') { trans = null; go('play'); }
 }
@@ -180,13 +211,18 @@ function endOnline(w, why) {
   const B = BATTLE, h = ONLINE.half; if (B.state === 'end') return;
   cancelGestures(); leaveMatch = null; clearRecovery();
   B.state = 'end'; B.winner = w; B.reason = why; B.endT = 0; if (h && h.attack) endAttack(h);
-  if (ONLINE.host && w !== -2) onlineSend({ t: 'msg', d: { k: 'end', w: w === -1 ? 'tie' : w === 0 ? 'host' : 'guest', why } });
-  if (w !== -2) { const st = save.stats; st.battles = (st.battles || 0) + 1; persist(); award('battle_play'); award('online_play'); seasonSticker(); sfx.fanfare(); burst(500, 120, 50, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); }
+  if (ONLINE.host && w !== -2) onlineSend({ t: 'msg', d: { k: 'end', served:h.seenServed, w: w === -1 ? 'tie' : w === 0 ? 'host' : 'guest', why } });
+  if (P.coop && why==='team') {
+    save.stats.team=(save.stats.team||0)+1; save.coins+=P.coins; persist();
+    award('team_cook');seasonSticker();sfx.fanfare();
+    burst(500,120,50,{shape:'confetti',colors:CONFETTI,speed:460,g:520,size:15,life:2});
+  } else if (w !== -2) { const st = save.stats; st.battles = (st.battles || 0) + 1; persist(); award('battle_play'); award('online_play'); seasonSticker(); sfx.fanfare(); burst(500, 120, 50, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); }
   else sfx.aww();
 }
 function onlineQuit() {
   leaveMatch = null; onlineClose(); BATTLE.on = false; ONLINE.half = null; ONLINE.st = 'menu';
-  go('duo');
+  if(ONLINE.ranked) {ONLINE.ranked=false; ranks.returnTab=ranks.tab;go('board');}
+  else go('duo');
 }
 { const u0 = screens.play.update, d0 = screens.play.draw, dn0 = screens.play.down, mv0 = screens.play.move, up0 = screens.play.up;
   screens.play.update = function (dt) {
@@ -196,13 +232,21 @@ function onlineQuit() {
     updateLink();
     if (held() || B.state === 'end') return;
     if (B.state === 'count') { B.count -= dt; const n = Math.ceil(B.count - 1); if (n < B.lastBeep && n > 0 && n <= 3) { B.lastBeep = n; sfx.tap(n); } if (B.count > 1) return; B.state = 'play'; sfx.bell(); banner(h, 'Cook!', '#4fcf7a'); }
-    B.t += dt; u0.call(this, dt); halfLogic(h, dt);
+    B.t += dt; u0.call(this, dt);
+    if (P.coop) {
+      if(h.banner && (h.banner.t+=dt)>1.6) h.banner=null;
+      if (P.served!==h.seenServed) {h.seenServed=P.served;ONLINE.sendT=0;}
+    } else halfLogic(h, dt);
     ONLINE.sendT -= dt; ONLINE.pingT -= dt;
     if (ONLINE.sendT <= 0 || h.hp !== h.lastHp) { ONLINE.sendT = 0.35; h.lastHp = h.hp; onlineSend({ t: 'msg', d: { k: 'st', hp: h.hp, served: h.seenServed, rush: +h.rush.toFixed(2), best: h.best, sent: h.sent } }); }
     if (!ONLINE.ws) { endOnline(-2, 'left'); return; }
     if (!ONLINE.host) return;
     // the host is the referee
     const r = ONLINE.remote;
+    if (P.coop) {
+      if(h.seenServed+r.served>=COOP_GOAL) endOnline(-1,'team');
+      return;
+    }
     if (h.hp <= 0 || r.hp <= 0) { endOnline(h.hp <= 0 && r.hp <= 0 ? (h.seenServed === r.served ? -1 : h.seenServed > r.served ? 0 : 1) : h.hp <= 0 ? 1 : 0, 'hearts'); return; }
     if (B.state === 'play' && B.t >= BATTLE_TIME) { if (h.hp !== r.hp) { endOnline(h.hp > r.hp ? 0 : 1, 'time'); return; } goSudden(); }
     if (B.state === 'sudden' && B.t >= BATTLE_TIME + SUDDEN_TIME) endOnline(h.seenServed === r.served ? -1 : h.seenServed > r.served ? 0 : 1, 'served');
@@ -222,7 +266,7 @@ function onlineQuit() {
       return true;
     }
     if (B.state === 'count') return true;
-    if (inBox(s, 440, 50, 124, 74)) { if (h.rush >= 1) { h.rk.kick(-8); h.rush = 0; h.sent++; sfx.whoosh(); banner(h, 'Rush sent!', '#3f8fd8'); onlineSend({ t: 'msg', d: { k: 'rush', a: pick(Object.keys(ATTACKS)) } }); } else { h.rk.kick(3); sfx.no(); } return true; }
+    if (!P.coop && inBox(s, 440, 50, 124, 74)) { if (h.rush >= 1) { h.rk.kick(-8); h.rush = 0; h.sent++; sfx.whoosh(); banner(h, 'Rush sent!', '#3f8fd8'); onlineSend({ t: 'msg', d: { k: 'rush', a: pick(Object.keys(ATTACKS)) } }); } else { h.rk.kick(3); sfx.no(); } return true; }
     if (h.power && dist(s.x, s.y, h.power.x, h.power.y) < 64) { takePower(h); return true; }
     if (attackTap(h, s)) return true;
     if (inBox(s, 500, 50, 640, 84)) return true;
@@ -236,6 +280,16 @@ function drawOnlineBar() {
   const B = BATTLE, h = ONLINE.half, r = ONLINE.remote, other = ONLINE.other || { kind: 'bear', col: '#c98a5a' }, sudden = B.state === 'sudden';
   shadowOn(10, 4, 0.25); rr(180, 10, 640, 80, 40); fs(sudden ? '#3a0a10' : 'rgba(255,248,240,.97)', 4, sudden ? '#ff3a3a' : '#c98b6a'); shadowOff();
   circ(222, 50, 30, '#ffffff', 4, '#3f8fd8'); drawCritter({ ...h.chef, acc: 'none', mood: h.hurt > 0 ? 'sad' : 'happy', blink: 0 }, 222, 53, 20);
+  if(P.coop) {
+    const total=Math.min(COOP_GOAL,h.seenServed+r.served);
+    fittedLabel('You '+h.seenServed,314,50,110,23,'#2876ae');
+    fittedLabel('Team Cook   '+total+' / '+COOP_GOAL,500,34,248,24,'#217857');
+    for(let i=0;i<COOP_GOAL;i++)heartIcon(390+i*20,64,9,i<total);
+    fittedLabel('Pal '+r.served,686,50,110,23,'#bf5a32');
+    circ(778,50,30,'#fff',4,'#ff7a3a');
+    drawCritter({...other,acc:'none',mood:'happy',blink:0,arr:2},778,53,20);
+    return;
+  }
   for (let i = 0; i < BATTLE_HP; i++) heartIcon(266 + (i % 3) * 26, i < 3 ? 36 : 64, 11, i < h.hp);
   if (h.shield) shieldIcon(344, 64, 0.55);
   const k = h.rk.v; ctx.save(); ctx.translate(440, 50); ctx.scale(k, k);
@@ -255,19 +309,19 @@ function drawOnlineEnd() {
   ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
   shadowOn(20, 8, 0.3); rr(200, 130, 600, 340, 34); fs('#fff8f0', 6, '#c98b6a'); shadowOff();
   const gone = B.winner === -2, tie = B.winner === -1;
-  txt(gone ? (B.reason === 'connection' ? 'Connection lost' : 'Your friend left') : tie ? "It's a tie!" : B.winner === 0 ? 'You win!' : `${capName(other.kind)} wins!`, 500, 176, 40, '#ff8a3a', 'center', 700, true, '#8a3a2e');
-  if (!gone) txt(B.reason === 'time' ? 'More hearts when time ran out' : B.reason === 'served' ? 'Most customers served' : 'Last chef standing', 500, 214, 18, '#8a5a4a', 'center', 600);
+  txt(gone ? (B.reason === 'connection' ? 'Connection lost' : 'Your friend left') : P.coop ? 'Great teamwork!' : tie ? "It's a tie!" : B.winner === 0 ? 'You win!' : `${capName(other.kind)} wins!`, 500, 176, 40, '#ff8a3a', 'center', 700, true, '#8a3a2e');
+  if (!gone) txt(P.coop ? 'You served '+(h.seenServed+r.served)+' together!' : B.reason === 'time' ? 'More hearts when time ran out' : B.reason === 'served' ? 'Most customers served' : 'Last chef standing', 500, 214, 18, '#8a5a4a', 'center', 600);
   [[h.chef, 'You', h.seenServed, h.best, h.sent, h.hp, 0], [other, 'Friend', r.served, r.best, r.sent, r.hp, 1]].forEach(([look, lab, sv, best, sent, hp, i]) => {
     const x = 350 + i * 300; circ(x - 90, 284, 34, '#ffffff', 4, i ? '#ff7a3a' : '#3f8fd8'); drawCritter({ ...look, acc: 'none', mood: B.winner === i ? 'giggle' : 'happy', blink: 0, arr: i, vip: B.winner === i }, x - 90, 288, 24);
-    txt(lab, x - 44, 266, 18, i ? '#ff7a3a' : '#3f8fd8', 'left', 700); txt(`${sv} served · combo ×${Math.max(1, best)}`, x - 44, 290, 16, INK, 'left', 600); txt(`${sent} rush${sent === 1 ? '' : 'es'} · ${Math.max(0, hp)} heart${hp === 1 ? '' : 's'}`, x - 44, 312, 16, INK, 'left', 600); });
+    txt(lab, x - 44, 266, 18, i ? '#ff7a3a' : '#3f8fd8', 'left', 700); if(P.coop){txt(sv+' served',x-44,300,22,INK,'left',700);return;} txt(`${sv} served · combo ×${Math.max(1, best)}`, x - 44, 290, 16, INK, 'left', 600); txt(`${sent} rush${sent === 1 ? '' : 'es'} · ${Math.max(0, hp)} heart${hp === 1 ? '' : 's'}`, x - 44, 312, 16, INK, 'left', 600); });
   endBtns().forEach(b => { const bk = bS(b.id).v; ctx.save(); ctx.translate(b.x, 404); ctx.scale(bk, bk); button(0, 0, b.w, 70, b.c); txt(b.label, 0, -3, b.label.length > 8 ? 22 : 26, '#ffffff', 'center', 700, true, shade(b.c, -0.45)); ctx.restore(); });
-  if (!gone && !ONLINE.host && ONLINE.ws) txt('Your friend can start the next battle', 500, 448, 15, '#8a5a4a', 'center', 600);
+  if (!gone && !ONLINE.ranked && !ONLINE.host && ONLINE.ws) txt('The host can start another round', 500, 448, 15, '#8a5a4a', 'center', 600);
   ctx.restore();
 }
 // after a battle you stay linked: play again, go back to the lobby together to pick another arena, or leave
 function endBtns() {
   const gone = BATTLE.winner === -2, linked = !gone && !!ONLINE.ws;
-  if (!linked) return [{ id: 'bHome', label: 'Done', x: 500, w: 150, c: '#c3a2f2' }];
+  if (ONLINE.ranked || !linked) return [{ id: 'bHome', label: 'Done', x: 500, w: 150, c: '#c3a2f2' }];
   if (ONLINE.host) return [{ id: 'bRe', label: 'Play again', x: 318, w: 180, c: '#4fcf7a' }, { id: 'bLobby', label: 'Lobby', x: 506, w: 160, c: '#3fa0d8' }, { id: 'bHome', label: 'Done', x: 676, w: 140, c: '#c3a2f2' }];
   return [{ id: 'bLobby', label: 'Lobby', x: 412, w: 170, c: '#3fa0d8' }, { id: 'bHome', label: 'Done', x: 592, w: 150, c: '#c3a2f2' }];
 }
@@ -278,7 +332,7 @@ function onlineToLobby(tell) {
 function onlineEndDown(p) {
   for (const b of endBtns()) if (inBox(p.s, b.x, 404, b.w + 10, 84)) {
     pressBtn(b.id);
-    later(0.15, () => { if (b.id === 'bRe') startOnlineBattle(BATTLE.shop); else if (b.id === 'bLobby') onlineToLobby(true); else onlineQuit(); });
+    later(0.15, () => { if (b.id === 'bRe') startOnlineBattle(BATTLE.shop,P.coop); else if (b.id === 'bLobby') onlineToLobby(true); else onlineQuit(); });
     return true;
   }
   return true;
@@ -297,7 +351,7 @@ screens.online = {
     ONLINE.pingT -= dt; if (ONLINE.ws && ONLINE.pingT <= 0) { ONLINE.pingT = 20; onlineSend({ t: 'ping' }); } },
   draw() {
     drawMapBg(false); const o = ONLINE;
-    pill(300, 52, 400, 58, '#fff8ee'); txt('Online Clash', 500, 82, 32, '#3fa0d8', 'center', 700);
+    pill(300, 52, 400, 58, '#fff8ee'); txt('Online kitchen', 500, 82, 32, '#3fa0d8', 'center', 700);
     const big = (id, x, y, w, h, col, oc, label) => { const k = bS(id).v; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); button(0, 0, w, h, col); txt(label, 0, -3, 30, '#ffffff', 'center', 700, true, oc); ctx.restore(); };
     if (o.st === 'menu' || o.st === 'error') {
       [['oHost', 300, 'Make a code', 'Your friend types it in', '#ffd8a8'], ['oJoin', 700, 'Join a friend', 'Type in their code', '#cfe8ff']].forEach(([id, x, t, sub, bg]) => {
@@ -307,7 +361,7 @@ screens.online = {
         if (id === 'oHost') [0, 3, 4, 6].forEach((f, i) => foodTile(f, -96 + i * 64, -46, 56, false)); else { [0, 1, 2, 3].forEach(i => { ctx.save(); ctx.translate(-96 + i * 64, -46); rr(-28, -28, 56, 56, 12); fs('#ffffff', 3, '#c98b6a'); ctx.restore(); }); for (let i=0;i<4;i++) txt('?', -96+i*64, -46, 30, '#956446', 'center', 700); }
         txt(t, 0, 66, 32, INK, 'center', 700); txt(sub, 0, 102, 19, '#8a5a4a', 'center', 600); ctx.restore(); });
       txt(o.st === 'error' ? o.err : 'Both players need the internet. No names, no chat: just cooking!', 500, 500, o.st === 'error' ? 21 : 19, o.st === 'error' ? '#c0501a' : '#8a5a4a', 'center', 700);
-      txt('The player who makes the code picks the arena.', 500, 532, 17, '#8a5a4a', 'center', 600);
+      txt('The code maker hosts a battle or Team Cook in their shop.', 500, 532, 17, '#8a5a4a', 'center', 600);
     } else if (o.st === 'waking') {
       ctx.save(); ctx.translate(500, 270); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + T * 3; circ(Math.cos(a) * 46, Math.sin(a) * 46, 9, `rgba(63,160,216,${0.25 + 0.75 * ((i + T * 3 * 8 / TAU) % 8) / 8})`, 0); } ctx.restore();
       txt('Connecting…', 500, 368, 32, INK, 'center', 700);
@@ -328,12 +382,17 @@ screens.online = {
     } else if (o.st === 'lobby') {
       const other = o.other || { kind: 'bear', col: '#c98a5a' };
       [[myLook(), 330, 'You', '#3f8fd8'], [other, 670, 'Friend', '#ff7a3a']].forEach(([lk, x, lab, col], i) => { circ(x, 196, 56, '#ffffff', 5, col); drawCritter({ ...lk, acc: 'chefhat', mood: 'giggle', blink: 0, arr: i + 1 }, x, 204, 38); txt(lab, x, 272, 22, col, 'center', 700); });
-      txt('VS', 500, 196, 40, '#ff5a7a', 'center', 700, true, '#ffffff');
+      txt(o.host?'Your shop':'Visiting', 500, 196, 28, '#ff5a7a', 'center', 700, true, '#ffffff');
       if (o.host) {
         SHOP_LIST.forEach((id, i) => { const x = 500 + (i - 2) * 150, sel = id === duoShop, k = bS('os' + id).v, ar = ARENA[id]; ctx.save(); ctx.translate(x, 386); ctx.scale(k, k);
           rr(-68, -74, 136, 148, 20); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3.5, sel ? '#ffb020' : '#c98b6a'); blit(shopMini(id), 0, -24, 300, 230, 0.36); if (sel) selectionMark(51, -56); txt(ar[0], 0, 38, 16, INK, 'center', 700); for (let c = 0; c < ar[2]; c++) drawChili((c - (ar[2] - 1) / 2) * 18, 60, 0.5); ctx.restore(); });
-        big('oGo', 500, 548, 240, 76, '#4fcf7a', '#1f7a3e', 'Battle!');
-      } else { txt('Your friend is picking the arena' + '.'.repeat(1 + ((T * 2) | 0) % 3), 500, 400, 22, '#8a5a4a', 'center', 700); }
+        cafeButton(355,548,256,'Battle!','#c65949',72);
+        cafeButton(645,548,256,o.teamReady?'Team Cook':'Update guest',o.teamReady?'#298b70':'#98796d',72);
+      } else if (o.visit) {
+        fittedLabel(SHOP_NAME(o.visit.shop),500,322,460,28,'#875437');
+        roomPreview(o.visit.shop,o.visit.room,273,351,454);
+        fittedLabel('The host picks Battle or Team Cook',500,580,688,22);
+      } else { txt('Your host is choosing a shop and mode' + '.'.repeat(1 + ((T * 2) | 0) % 3), 500, 400, 22, '#8a5a4a', 'center', 700); }
     }
     drawParts();
   },
@@ -352,8 +411,9 @@ screens.online = {
       return false;
     }
     if (o.st === 'lobby' && o.host) {
-      for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(s, 500 + (i - 2) * 150, 386, 144, 156)) { bS('os' + SHOP_LIST[i]).kick(-5); sfx.pop(1.1); duoShop = SHOP_LIST[i]; return true; }
-      if (inBox(s, 500, 548, 256, 92)) { pressBtn('oGo'); later(0.15, () => startOnlineBattle(duoShop)); return true; }
+      for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(s, 500 + (i - 2) * 150, 386, 144, 156)) { bS('os' + SHOP_LIST[i]).kick(-5); sfx.pop(1.1); duoShop = SHOP_LIST[i]; showHostShop(); return true; }
+      if (inBox(s,355,548,266,84)||inBox(s,645,548,266,84)) { if(s.x>500 && !o.teamReady){sfx.no();return true;}
+        pressBtn('oGo'); startOnlineBattle(duoShop,s.x>500); return true; }
     }
     return false;
   },

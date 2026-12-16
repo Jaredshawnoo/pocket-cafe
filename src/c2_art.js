@@ -205,7 +205,7 @@ function trayGlowSprite(sel) {
 
 /* ---------- café decor (bought in the shop's Decor tab) ---------- */
 function drawDecor() {
-  const u = save.up;
+  const u = roomDecor();
   if (u.plants) for (const px of [418, 582]) { rr(px - 15, 186, 30, 22, 6); fs('#e98a5f', 3, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 12 + k * 6, 176 - (k % 2) * 9, 11, (k - 2) * 0.45); fs('#6fc25c', 2.5, '#2f7a2a'); } }
   if (u.bunting) for (const side of [0, 1]) {
     const x0 = side ? 650 : VX0 - 10, x1 = side ? VX1 + 10 : 350, n = Math.max(4, Math.round((x1 - x0) / 46));
@@ -468,6 +468,7 @@ function award(id) {
   stickerToasts.push({ st, t: 0 }); later(0.2, () => sfx.star());
 }
 function drawStickerToast(dt) {
+  if (['rival','board','studio'].includes(screenName)) return;
   if(screenName==='town' && opening && T-opening.start<2.4) return;
   const q = stickerToasts[0]; if (!q) return;
   // during a level, new stickers wait for the end-of-level card so they never cover the orders

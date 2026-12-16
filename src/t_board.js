@@ -70,11 +70,19 @@ async function refreshBoard(page=0) {
   } catch { if (seq===ranks.seq) ranks.state='offline'; }
 }
 const optBoard=document.getElementById('optBoard'), optKids=document.getElementById('optKids');
+const optTie=document.getElementById('optTie'), optPlay=document.getElementById('optOnline');
+function tieOptions() {
+  optTie.disabled=!optBoard.checked || !optPlay.checked || optKids.checked;
+  if(optTie.disabled) optTie.checked=false;
+}
+optPlay.addEventListener('change',tieOptions);
+optBoard.addEventListener('change',tieOptions);
 function boardOptions() {
   defaultAlias();
   const pr=boardChef();
   optBoard.disabled=optKids.checked || !!pr.removing;
   if (optBoard.disabled) optBoard.checked=false;
+  tieOptions();
   document.getElementById('boardNote').textContent=pr.removing
     ? 'Removal pending. Connect and tap Done to retry.'
     : 'Public nickname: '+boardName(pr.alias)+'.';
@@ -94,7 +102,7 @@ retryBoardRemoval();
 async function removeBoard(pr) {
   const key=pr.boardKey;
   if (!key) return;
-  pr.removing=true;
+  pr.removing=true; pr.ties=false;
   saveProfiles();
   ++ranks.seq; ranks.state='off'; ranks.data=null;
   try {
@@ -113,6 +121,7 @@ async function removeBoard(pr) {
 }
 function setBoardOption() {
   const pr=boardChef();
+  pr.ties=!!(optTie.checked && optBoard.checked && onlineOK());
   if (pr.kids || !optBoard.checked || pr.removing) {
     if (pr.boardKey && !(pr.removing && boardJobs.has(pr.boardKey))) removeBoard(pr);
     return;
@@ -151,10 +160,12 @@ function boardRow(row,y,me) {
   boardFace(row.alias,489,y+4,17);
   fittedLabel(boardName(row.alias),627,y,211,24);
   fittedLabel(me?'YOU':'#'+row.id,776,y,76,18,me?'#16704b':'#93634c');
-  fittedLabel(''+row.score,867,y,94,27,boardColors[ranks.tab]);
+  const won=boardNumber(row.breaks) && row.breaks>0;
+  fittedLabel(''+row.score,867,won?y-8:y,94,won?23:27,boardColors[ranks.tab]);
+  if(won) fittedLabel(row.breaks+(row.breaks===1?' tie won':' ties won'),867,y+14,104,15,'#6e4837');
 }
 screens.board={
-  enter(){ Snd.setMood('menu'); defaultAlias(); ranks.picking=false; ranks.tab=0; ranks.page=0; refreshBoard(); },
+  enter(){ Snd.setMood('menu'); defaultAlias(); ranks.picking=false; ranks.tab=ranks.returnTab??0; ranks.returnTab=null; ranks.page=0; refreshBoard(); },
   draw(){
     drawMapBg(false);
     const {tab,data:d,state}=ranks, color=boardColors[tab], pr=boardChef();
@@ -165,6 +176,8 @@ screens.board={
       pill(209,112,582,53,'#fff8ee');
       fittedLabel('Pick two words or shuffle for a surprise!',500,139,545,25);
     } else boardTabs.forEach((name,i)=>cafeButton(205+i*295,140,278,name,i===tab?color:'#876553',57));
+    if(!ranks.picking && d?.mine.tied && pr.ties && onlineOK())
+      cafeButton(847,58,224,'Break tie','#238773',58);
     boardPanel(57,194,290,390);
     boardPanel(369,194,574,390);
     const alias=ranks.picking?ranks.draft:(boardNumber(pr.alias,143)?pr.alias:0);
@@ -207,6 +220,9 @@ screens.board={
   },
   down({s}){
     const d=ranks.data;
+    if(!ranks.picking && d?.mine.tied && boardChef().ties && onlineOK() && inBox(s,847,58,231,66)){
+      go('rival');return true;
+    }
     if (inBox(s,202,535,240,65)) {
       if (ranks.picking && ranks.draft!==ranks.original) saveAlias();
       else ranks.draft=ranks.original=boardNumber(boardChef().alias,143)?boardChef().alias:0;
@@ -231,6 +247,35 @@ screens.board={
         ranks.tab=i; ranks.page=0; sfx.pop(); refreshBoard();
       }
     });
+    return true;
+  }
+};
+
+screens.rival={
+  enter(){ONLINE.st='menu';ONLINE.ranked=false;ONLINE.err='';},
+  draw(){
+    drawMapBg(false);
+    const state=ONLINE.st, searching=['waking','searching','lobby'].includes(state);
+    boardPanel(152,66,696,490);
+    trophyIcon(500,141,1.6);
+    fittedLabel('Break the tie',500,223,596,40,'#b84e48');
+    fittedLabel(boardTabs[ranks.tab]+'   /   Rank '+ranks.data.mine.place,500,276,570,26);
+    fittedLabel(searching?'Looking for a tied chef...':state==='error'?ONLINE.err:'Play one bakery battle against a tied chef.',500,334,635,24);
+    fittedLabel(searching?'We will look for up to one minute.':'Both chefs must search. Your opponent may be a stranger.',500,375,636,21);
+    fittedLabel(ranks.tab===2?'The winner earns one battle win.':'A win breaks this tie and adds one battle win.',500,412,614,21,'#237759');
+    if(searching) cafeButton(500,492,257,'Cancel','#976bb9');
+    else {
+      cafeButton(344,492,240,'Back','#976bb9');
+      cafeButton(656,492,240,'Find chef','#228671');
+    }
+  },
+  down({s}){
+    const busy=['waking','searching','lobby'].includes(ONLINE.st);
+    if(inBox(s,busy?500:344,492,260,80)) {
+      onlineClose();ONLINE.st='menu';ranks.returnTab=ranks.tab;go('board');
+    } else if(!busy && inBox(s,656,492,250,80) && onlineOK() && boardChef().ties && boardProfile()) {
+      onlineConnect(()=>onlineSend({t:'match',profile:boardProfile(),tab:ranks.tab,look:myLook()}));
+    }
     return true;
   }
 };

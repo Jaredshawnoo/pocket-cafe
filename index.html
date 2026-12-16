@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  POCKET CAFÉ - playable prototype v0.43 (global leaderboards, v0.42 recipes, practice, wardrobe and shift reports, v0.41 save checks, audio and multiplayer recovery, v0.40 touch, saves, cooking and orders, v0.39 shop interiors, appliances, sides, drinks and menus, v0.38.3 burger, pizza and pasta toppings, hand-drawn taco toppings, v0.38 easier cooker taps, iPad split-screen, kitchen upgrades per shop, sticker appliances, upright tacos; v0.37 cooker placement and drag controls, v0.36 aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
+  POCKET CAFÉ - playable prototype v0.44 (shop studio, online Team Cook and tie challenges, v0.43 global leaderboards, v0.42 recipes, practice, wardrobe and shift reports, v0.41 save checks, audio and multiplayer recovery, v0.40 touch, saves, cooking and orders, v0.39 shop interiors, appliances, sides, drinks and menus, v0.38.3 burger, pizza and pasta toppings, hand-drawn taco toppings, v0.38 easier cooker taps, iPad split-screen, kitchen upgrades per shop, sticker appliances, upright tacos; v0.37 cooker placement and drag controls, v0.36 aligned kitchen stations, burger layers and menu layouts, v0.35 order details, kitchen art and serving fixes, v0.34.1 year-round chocolate chip cookies and glow-only plate selection; v0.34 responsive kitchens and menus; v0.31 new look for menus, cards and Food Street; v0.25 Online Clash, battle extras, seasonal music, polish; v0.24 Kids mode, spoken hints, seasonal looks; v0.23 "What's new" card for returning players; v0.22 small-phone map fix, gingerbread cookies at Christmas; v0.21 Menu book for every shop, giggly critters; v0.20 unlock announcements, Chef records page; v0.19 colourblind-friendly sauces and fillings; v0.18 window time of day, Food Critic and Twins guests, Expert stickers; v0.17 family chefs: up to 4 players each with their own save, cooking sounds, critters strolling on the title; v0.16 Expert levels 16-20 in every shop, makeovers for every shop; v0.15 polish: new accessories, shop-coloured maps, card fixes; v0.14 Burger Bar 5th shop, 4 new critters, music for each shop; v0.13 Challenge update: difficulty levels, sides and desserts, Free Kitchen everywhere, Chef Challenge, ranks, sticker pages, save codes; v0.12 Food Street: pizza, taco and pasta shops, 45 new levels, more plates as levels go up, offline font; v0.11 QA pass, hint button only, drag to serve or bin, cuter critters, Christmas café, Free Kitchen, sticker book, café makeovers, happy faces, star guests, upgrades, decor and step-by-step cooking: flour, eggs, sugar, milk, bowl, oven, frosting)
   A cooking and serving game for kids and grown-ups. Bake cupcakes, frost them,
   add toppings, pour juice and hand out cookies to a line of hungry critters.
   Relaxed mode: no timers, nothing burns, glowing hints show the next step (little kids).
@@ -149,8 +149,10 @@
     <h3>Online</h3>
     <div class="row"><label for="optBoard">Global scores for this chef</label><input type="checkbox" id="optBoard"></div>
     <p class="fine"><strong id="boardNote"></strong> Off by default. Anyone on the leaderboard can see this approved nickname, chef number, campaign stars, best Chef Challenge and new online wins. The server keeps these records and a hash of a random device key. No typing or chat. To erase the listing and wins, turn this off and tap Done while connected. Kids mode and resetting also request removal. Remove before clearing device data. Save codes cannot recover listings.</p>
-    <div class="row"><label for="optOnline">Online battles</label><input type="checkbox" id="optOnline"></div>
-    <p class="fine">Off until you switch it on. Adds Online Clash to the 2 Players menu: one player makes a code of 4 food pictures, a friend types it in on their own device and you battle. There are no names, chat or accounts. Our server relays chef animals and game updates. Temporary room codes and reconnect keys stay in memory only. A dropped connection has 30 seconds to rejoin. Never shown to Kids mode chefs. Needs the internet.</p>
+    <div class="row"><label for="optTie">Tie challenges for this chef</label><input type="checkbox" id="optTie"></div>
+    <p class="fine">Optional. Requires global scores and online play. Lets this chef search for a one-round bakery battle with another player at the same rank, including people you do not know. Both players must search. No chat, direct invitations or contact details.</p>
+    <div class="row"><label for="optOnline">Online play</label><input type="checkbox" id="optOnline"></div>
+    <p class="fine">Off until you switch it on. Adds Online play to the 2 Players menu: one player makes a code of 4 food pictures, a friend types it in on their own device and you battle or serve 12 customers together. Both devices see the host's shop colours and decorations. There are no typed names, chat or accounts. Our server relays chef animals and game updates. Temporary room codes and reconnect keys stay in memory only. A dropped connection has 30 seconds to rejoin. Never shown to Kids mode chefs. Needs the internet.</p>
     <h3>Sound</h3>
     <div class="row"><label for="musVol">Music</label><input type="range" id="musVol" min="0" max="1" step="0.05"></div>
     <div class="row"><label for="sfxVol">Cooking and effects</label><input type="range" id="sfxVol" min="0" max="1" step="0.05"></div>
@@ -271,7 +273,7 @@ function season() {
 const xmas = () => season() === 'xmas';
 // Kids mode: a per-chef switch (parent area) for the littlest chefs: a simple title, the Free Kitchen, Team Cook, spoken hints
 const isKids = () => !!(PROF.list[PROF.cur] || {}).kids;
-const relaxed = () => (typeof P !== 'undefined' && P?.practice) || (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
+const relaxed = () => (typeof P !== 'undefined' && (P?.practice || P?.coop)) || (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
 // Difficulty: Relaxed (no timers) for little kids, then Easy / Normal / Hard (1-3 chili peppers) for grown-ups who want a challenge.
 // pat = patience, gap = time between customers, items = order size change, more = extra customers, burn = seconds before food burns,
 // coin = coin bonus (goals scale with it too), tops = extra chance of each topping, maxTops = most toppings on one dish
@@ -938,6 +940,7 @@ function mapIcon(x, y, s) {
 /* ---------- café backgrounds (cached once per screen size) ---------- */
 let BGC = null; // a battle kitchen brings its own background cache (it draws into its own half-screen canvas)
 function bgLayer(key, draw) {
+  if (previewRoom) return draw();
   const cache = BGC || bgCache, cw = ctx.canvas.width, ch = ctx.canvas.height;
   let c = cache.get(key);
   if (!c || c.width !== cw || c.height !== ch) { c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); withCtx(g, draw); cache.set(key, c); }
@@ -1050,14 +1053,14 @@ function cafeWall(id, wall) {
   ctx.fillRect(VX0,175,VX1-VX0,80);
 }
 function drawWallBg() {
-  const mint = save.up.wallpaper > 0, cl = cafeLook();
+  const room=roomStyle(), paint=wallPaint[room[0]], mint=!paint && roomDecor().wallpaper, cl=CAFE[room[4]];
   const xm = xmas();
-  const gp = typeof P !== 'undefined' && P && P.g && screenName === 'play' ? P.g.pal : null;
+  const gp = typeof P !== 'undefined' && P && P.g && (screenName === 'play' || previewRoom) ? P.g.pal : null;
   // the window shows the time of day: morning (levels 1-5), afternoon, sunset, then a starry night for the Expert row
   const tod = typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : 1;
-  bgLayer('wall' + (mint ? 'm' : '') + cafeTier() + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod, () => {
-    cafeWall(gp ? P.g.id : 'bakery', mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
-    const trim = gp ? gp.awn[0] : cl.awn[0];
+  bgLayer('wall' + room.join('-') + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod, () => {
+    cafeWall(gp ? P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
+    const trim = fabrics[room[1]] || (gp ? gp.awn[0] : cl.awn[0]);
     shadowOn(9, 5, 0.2); rr(382,50,236,170,23); fs('#ad7051',3,'#945438'); shadowOff();
     // window with the street outside
     const SKY = [['#ffd8c0', '#eaf7ff'], ['#9fdcff', '#e6f7ff'], ['#ff9a72', '#ffdca8'], ['#26345e', '#4a5a8e']][tod];
@@ -1089,7 +1092,7 @@ function drawWallBg() {
       drawPantryShelf(500 + (lx(sx) - 500) * KXf(), gp ? P.g : null, sx === 120);
     }
     // wainscot
-    rr(VX0 - 10, 255, VX1 - VX0 + 20, 80, 0); fs(mint ? vgrad(255, 335, '#9fdcc8', '#7fc8b0') : gp ? vgrad(255, 335, gp.wains[0], gp.wains[1]) : vgrad(255, 335, cl.wains[0], cl.wains[1]), 0);
+    rr(VX0 - 10, 255, VX1 - VX0 + 20, 80, 0); fs(paint ? vgrad(255,335,paint,shade(paint,-0.18)) : mint ? vgrad(255, 335, '#9fdcc8', '#7fc8b0') : gp ? vgrad(255, 335, gp.wains[0], gp.wains[1]) : vgrad(255, 335, cl.wains[0], cl.wains[1]), 0);
     for (let x = Math.floor(VX0 / 80) * 80; x < VX1; x += 80) { rr(x + 10, 268, 60, 58, 8); fs(null, 3, mint ? 'rgba(40,110,90,.3)' : 'rgba(160,80,60,.35)'); }
     line(VX0, 255, VX1, 255, 5, '#fff2ea');
     if (xm) { // garland along the top of the wall panels
@@ -1099,14 +1102,15 @@ function drawWallBg() {
   });
 }
 function drawFrontBg() {
-  const gp = typeof P !== 'undefined' && P && P.g ? P.g.pal : null, cl = gp ? { counter: gp.counter, trim: gp.trim } : cafeLook();
-  bgLayer('front' + cafeTier() + (gp ? P.g.id : ''), () => {
+  const room=roomStyle(), wood=tops[room[2]], gp=P?.g?.pal;
+  const cl=wood?{counter:[shade(wood,0.6),wood],trim:shade(wood,-0.33)}:gp || CAFE[room[4]];
+  bgLayer('front' + room.join('-') + (gp ? P.g.id : ''), () => {
     // the service counter the customers lean on (its colours follow the café makeover, or the shop)
     ctx.fillStyle = vgrad(318, 352, cl.counter[0], cl.counter[1]); ctx.fillRect(VX0 - 2, 318, VX1 - VX0 + 4, 34);
     for (let i = 0; i < 14; i++) { const x = VX0 + ((i * 173) % (VX1 - VX0)); line(x, 324 + (i % 3) * 6, x + 60, 330 + (i % 2) * 8, 1.5, 'rgba(190,160,150,.35)'); }
-    line(VX0, 318, VX1, 318, 4, cl.trim); line(VX0, 352, VX1, 352, 4, '#a87a62'); if (!gp && cafeTier() >= 3) line(VX0, 323, VX1, 323, 2.5, '#ffd23d');
+    line(VX0, 318, VX1, 318, 4, cl.trim); line(VX0, 352, VX1, 352, 4, '#a87a62'); if (room[4] >= 3) line(VX0, 323, VX1, 323, 2.5, '#ffd23d');
     // the kitchen worktop (our side)
-    ctx.fillStyle = vgrad(352, VY1, '#e8b886', '#d49a66'); ctx.fillRect(VX0 - 2, 352, VX1 - VX0 + 4, VY1 - 352 + 2);
+    ctx.fillStyle = wood ? vgrad(352,VY1,shade(wood,0.3),wood) : vgrad(352, VY1, '#e8b886', '#d49a66'); ctx.fillRect(VX0 - 2, 352, VX1 - VX0 + 4, VY1 - 352 + 2);
     for (let y = 400; y < VY1; y += 56) line(VX0, y, VX1, y, 2.5, 'rgba(150,90,50,.28)');
     for (let i = 0; i < 40; i++) { const x = VX0 + ((i * 97) % (VX1 - VX0)), y = 360 + ((i * 61) % Math.max(10, VY1 - 370)); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 30, y + 4, x + 70, y); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(150,90,50,.18)'; ctx.stroke(); }
     ctx.fillStyle = 'rgba(80,35,20,.18)'; ctx.fillRect(VX0 - 2, 352, VX1 - VX0 + 4, 10);
@@ -1118,14 +1122,14 @@ function drawLamps() {
     ctx.save(); ctx.translate(x, VY0); ctx.rotate(sw);
     const y = 12 - VY0;
     line(0, 0, 0, y, 3, '#8a5a4a');
-    const accent = P?.g?.pal.awn[0];
-    const lc = accent ? [shade(accent,0.42),accent,shade(accent,-0.45)] : cafeLook().lamp;
+    const accent = fabrics[roomStyle()[1]] || P?.g?.pal.awn[0];
+    const lc = accent ? [shade(accent,0.42),accent,shade(accent,-0.45)] : CAFE[roomStyle()[4]].lamp;
     ctx.beginPath(); ctx.moveTo(-34, y + 34); ctx.quadraticCurveTo(-30, y, 0, y); ctx.quadraticCurveTo(30, y, 34, y + 34); ctx.closePath(); fs(vgrad(y, y + 34, lc[0], lc[1]), 3.5, lc[2]);
     rr(-8,y-4,16,7,3); fs('#d5964f',2,'#86512c');
     gloss(-13,y+12,6,3);
     ell(0, y + 34, 34, 7, '#fff6c8', 3, lc[2]);
     ell(0,y+36,10,6,'#fffef5',1.6,'#efb851');
-    if (cafeTier() >= 3) for (let k = -2; k <= 2; k++) { line(k * 13, y + 38, k * 13, y + 50 - Math.abs(k) * 3, 1.5, 'rgba(154,106,10,.6)'); circ(k * 13, y + 52 - Math.abs(k) * 3, 3.5, '#ffffff', 1.5, '#9fd6ff'); }
+    if (roomStyle()[4] >= 3) for (let k = -2; k <= 2; k++) { line(k * 13, y + 38, k * 13, y + 50 - Math.abs(k) * 3, 1.5, 'rgba(154,106,10,.6)'); circ(k * 13, y + 52 - Math.abs(k) * 3, 3.5, '#ffffff', 1.5, '#9fd6ff'); }
     ctx.restore();
     const g = ctx.createRadialGradient(x, 80, 5, x, 140, 170); g.addColorStop(0, 'rgba(255,230,150,.35)'); g.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = g; ctx.fillRect(x - 180, 60, 360, 260);
   }
@@ -1339,7 +1343,7 @@ function trayGlowSprite(sel) {
 
 /* ---------- café decor (bought in the shop's Decor tab) ---------- */
 function drawDecor() {
-  const u = save.up;
+  const u = roomDecor();
   if (u.plants) for (const px of [418, 582]) { rr(px - 15, 186, 30, 22, 6); fs('#e98a5f', 3, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 12 + k * 6, 176 - (k % 2) * 9, 11, (k - 2) * 0.45); fs('#6fc25c', 2.5, '#2f7a2a'); } }
   if (u.bunting) for (const side of [0, 1]) {
     const x0 = side ? 650 : VX0 - 10, x1 = side ? VX1 + 10 : 350, n = Math.max(4, Math.round((x1 - x0) / 46));
@@ -1602,6 +1606,7 @@ function award(id) {
   stickerToasts.push({ st, t: 0 }); later(0.2, () => sfx.star());
 }
 function drawStickerToast(dt) {
+  if (['rival','board','studio'].includes(screenName)) return;
   if(screenName==='town' && opening && T-opening.start<2.4) return;
   const q = stickerToasts[0]; if (!q) return;
   // during a level, new stickers wait for the end-of-level card so they never cover the orders
@@ -4498,6 +4503,7 @@ screens.shop = {
     });
     if (shopTab !== 1 && !save.open[mkShop]) mkShop = 'bakery';
     if (shopTab !== 1) drawMkPills();
+    else cafeButton(500,563,362,'Shop studio','#268778',57);
     if (shopTab === 2) { this.drawCafeTab(); drawParts(); return; }
     tabUps().forEach((u, i) => {
       const p = shopPos(i), lv = upNow(u), maxed = lv >= u.max, cost = maxed ? 0 : u.cost[lv], can = !maxed && save.coins >= cost, k = bS('u' + u.id).v;
@@ -4560,6 +4566,7 @@ screens.shop = {
     for (let d = 0; d < u.max; d++) starIcon(500 - (u.max - 1) * 26 + d * 52, 590, 14, d < lv);
   },
   down(p) {
+    if (shopTab===1 && inBox(p.s,500,563,372,66)) {go('studio');return true;}
     for (const t of SHOP_TABS) if (inBox(p.s, t[1], headerY, 156, 80)) { pressBtn('tab' + t[0]); shopTab = t[0]; return true; }
     if (shopTab !== 1) { const pi = mkPillAt(p.s); if (pi) { if (save.open[pi]) { mkShop = pi; bS('pill' + pi).kick(-5); sfx.pop(); } else { bS('pill' + pi).kick(-4); sfx.no(); } return true; } }
     if (shopTab === 2) {
@@ -5369,7 +5376,7 @@ function clearReset() {
 function openParent() {
   document.getElementById('optOnline').checked = !!S().online;
   optKids.checked = isKids();
-  optBoard.checked = !!boardProfile(); boardOptions();
+  optBoard.checked = !!boardProfile(); optTie.checked=!!boardChef().ties; boardOptions();
   document.getElementById('optVoice').value = S().voice || 'kids';
   document.getElementById('kidsWho').textContent = chefLabel();
   const s = S(); document.getElementById('musVol').value = s.music; document.getElementById('sfxVol').value = s.sfx;
@@ -6173,7 +6180,7 @@ const duoCardX = i => 500 + (i - 2) * 178;
 function duoModes() {
   const ok = canBattle(), on = typeof onlineOK === 'function' && onlineOK();
   const list = [{ id: 'dBattle', title: 'Kitchen Clash', sub: ok ? 'Battle on one iPad' : bigDevice() ? 'Needs the full screen' : 'Needs an iPad-size screen', bg: '#ffe2cc', ok }];
-  if (on) list.push({ id: 'dOnline', title: 'Online Clash', sub: 'Battle a friend far away', bg: '#dcefff', ok: true });
+  if (on) list.push({ id: 'dOnline', title: 'Online play', sub: 'Battle or cook together', bg: '#dcefff', ok: true });
   list.push({ id: 'dTeam', title: 'Team Cook', sub: 'Cook together, win together', bg: '#ffe4ee', ok: true });
   const n = list.length, xs = n === 3 ? [180, 500, 820] : [290, 710], k = n === 3 ? 0.84 : 1;
   list.forEach((c, i) => { c.x = xs[i]; c.k = k; }); return list;
@@ -6726,10 +6733,13 @@ function retryConnect() {
   setTimeout(() => { if (ONLINE.st === 'waking' && !ONLINE.ws) tryConnect(); }, 3000);
 }
 function onlineLost() {
+  if(screenName==='rival' && !liveMatch()) return onlineFail('No match this time. Try again later.');
   if (P && P.online && BATTLE.on && BATTLE.state !== 'end') { endOnline(-2, 'left'); return; }
   if (screenName === 'online' && ONLINE.st !== 'error' && ONLINE.st !== 'menu') onlineFail(ONLINE.st === 'hosting' ? 'That code timed out. Make a new one!' : ONLINE.st === 'lobby' ? 'Your friend left. Make a new code to play again!' : 'Lost the connection.');
 }
 function onlineMsg(m) {
+  if (m.t==='searching') { ONLINE.st='searching'; return; }
+  if (m.t==='unavailable') return onlineFail('The tie changed. Check your rank again.');
   if (m.t === 'expired') return lostMatch();
   if (m.t === 'resumed' || m.t === 'back') {
     clearTimeout(link.watchdog);
@@ -6745,11 +6755,26 @@ function onlineMsg(m) {
   if (m.t === 'room' && Array.isArray(m.code) && m.code.length === 4) { ONLINE.code = m.code.map(n => num(n, 0, 7) | 0); ONLINE.st = 'hosting'; sfx.bell(); return; }
   if (m.t === 'nope') { onlineClose(); ONLINE.st = 'join'; ONLINE.err = 'No one has that code. Check the foods!'; sfx.no(); return; }
   if (m.t === 'busy') { onlineFail('The battle server is busy. Try again in a minute.'); return; }
-  if (m.t === 'joined') { ONLINE.token = m.token; ONLINE.other = safeLook(m.look); ONLINE.st = 'lobby'; ONLINE.err = ''; sfx.fanfare(); return; }
+  if (m.t === 'joined') { ONLINE.token = m.token; ONLINE.other = safeLook(m.look); ONLINE.st = 'lobby'; ONLINE.err = ''; sfx.fanfare();
+    ONLINE.ranked=m.ranked===true;
+    ONLINE.visit=null; ONLINE.teamReady=false;
+    if(!ONLINE.ranked) {
+      if(ONLINE.host) showHostShop();
+      else onlineSend({t:'msg',d:{k:'teamReady'}});
+    }
+    if (ONLINE.ranked) {
+      ONLINE.host=m.host!==false;
+      if(ONLINE.host) startOnlineBattle('bakery');
+    }
+    return; }
   if (m.t === 'left') { if (liveMatch() && m.reason === 'connection') return lostMatch(); onlineLost(); onlineClose(); return; }
   if (m.t !== 'msg' || !m.d || typeof m.d.k !== 'string') return;
   const d = m.d, B = BATTLE, h = ONLINE.half;
-  if (d.k === 'start' && !liveMatch() && !ONLINE.host && SHOP_LIST.includes(d.shop)) { startOnlineBattle(d.shop); return; }
+  if (!ONLINE.ranked && d.k==='teamReady' && ONLINE.host) { ONLINE.teamReady=true;return; }
+  if (!ONLINE.ranked && d.k==='visit' && !ONLINE.host && SHOP_LIST.includes(d.shop)) {
+    ONLINE.visit={shop:d.shop,room:cleanRoom(d.room)};return;
+  }
+  if (d.k === 'start' && !liveMatch() && !ONLINE.host && SHOP_LIST.includes(d.shop)) { startOnlineBattle(d.shop,d.coop===true,d.room); return; }
   if (d.k === 'lobby' && !ONLINE.host) { if (screenName === 'play' && P && P.online && BATTLE.state === 'end') onlineToLobby(false); return; }
   if (!(P && P.online && h)) return;
   if (d.k === 'hold' && liveMatch()) {
@@ -6759,25 +6784,38 @@ function onlineMsg(m) {
     return;
   }
   if (d.k === 'st') { const r = ONLINE.remote; r.hp = num(d.hp, 0, BATTLE_HP); r.served = num(d.served, 0, 999) | 0; r.rush = num(d.rush, 0, 1); r.best = num(d.best, 0, 999) | 0; r.sent = num(d.sent, 0, 999) | 0; return; }
-  if (d.k === 'rush' && ATTACKS[d.a] && B.state !== 'end' && B.state !== 'count') { if (h.shield) { h.shield = false; banner(h, 'Blocked!', '#7fd6c2'); sfx.boing(0.8); onlineSend({ t: 'msg', d: { k: 'blocked' } }); } else startAttack(h, d.a); return; }
+  if (P.coop && d.k==='end' && !ONLINE.host && B.state!=='end' && d.why==='team') {
+    ONLINE.remote.served=num(d.served,0,999)|0;
+    endOnline(-1,'team'); return;
+  }
+  if (P.coop) return;
+  if (d.k === 'rush' && typeof d.a==='string' && Object.hasOwn(ATTACKS,d.a) && B.state !== 'end' && B.state !== 'count') { if (h.shield) { h.shield = false; banner(h, 'Blocked!', '#7fd6c2'); sfx.boing(0.8); onlineSend({ t: 'msg', d: { k: 'blocked' } }); } else startAttack(h, d.a); return; }
   if (d.k === 'blocked') { banner(h, 'Your rush was blocked!', '#7fd6c2'); return; }
   if (d.k === 'sudden' && !ONLINE.host && B.state === 'play') { goSudden(); return; }
   if (d.k === 'end' && !ONLINE.host && B.state !== 'end') { onlineSend({t:'msg',d:{k:'confirm',w:d.w}}); const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1; endOnline(w, ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts'); }
+}
+function showHostShop() {
+  onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:shopRoom(duoShop)}});
 }
 function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', recovery: true, profile: boardProfile(), look: myLook() })); }
 function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); onlineConnect(() => onlineSend({ t: 'join', code, recovery: true, profile: boardProfile(), look: myLook() })); }
 
 /* ---------- the online battle (runs in the normal kitchen screen, with P.online set) ---------- */
-function startOnlineBattle(shop) {
+const COOP_GOAL=12;
+function startOnlineBattle(shop,coop=false,room) {
   clearRecovery(); link.nextPing = 0; leaveMatch = null;
   Object.assign(BATTLE, { on: true, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', shop, lastBeep: 4 });
-  chalBoot = true; try { startAny(shop, BATTLE_LVL); } finally { chalBoot = false; }
+  P=null;
+  chalBoot = true; teamBoot=coop;
+  try { startAny(shop, BATTLE_LVL); } finally { chalBoot = false; teamBoot=false; }
   P.chal = { shop, best: 0, chunk: 0, pat0: P.sp.patience, lives: BATTLE_HP }; P.battle = { side: 0 }; P.online = true; P.intro = false;
+  P.room=ONLINE.host?shopRoom(shop):cleanRoom(room);
+  P.coop=coop;
   applyArena(shop);
-  ONLINE.half = { id: 0, label: 'Get ready!', chef: myLook(), P, hp: BATTLE_HP, seenLost: 0, seenServed: 0, combo: 0, best: 0, rush: 0, sent: 0, attack: null, shield: false, freeze: 0, flip: false,
+  ONLINE.half = { id: 0, label: coop?'Serve 12 together!':ONLINE.host?'Your shop!':'Visiting the host!', chef: myLook(), P, hp: BATTLE_HP, seenLost: 0, seenServed: 0, combo: 0, best: 0, rush: 0, sent: 0, attack: null, shield: false, freeze: 0, flip: false,
     power: null, powerT: rnd(14, 22), banner: null, hurt: 0, rk: new Spring(1) };
   ONLINE.remote = { hp: BATTLE_HP, served: 0, rush: 0, best: 0, sent: 0 }; ONLINE.sendT = 0;
-  if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'start', shop } });
+  if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'start', shop, coop, room:P.room } });
   if (document.hidden) holdLocal(true);
   if (screenName !== 'play') { trans = null; go('play'); }
 }
@@ -6786,13 +6824,18 @@ function endOnline(w, why) {
   const B = BATTLE, h = ONLINE.half; if (B.state === 'end') return;
   cancelGestures(); leaveMatch = null; clearRecovery();
   B.state = 'end'; B.winner = w; B.reason = why; B.endT = 0; if (h && h.attack) endAttack(h);
-  if (ONLINE.host && w !== -2) onlineSend({ t: 'msg', d: { k: 'end', w: w === -1 ? 'tie' : w === 0 ? 'host' : 'guest', why } });
-  if (w !== -2) { const st = save.stats; st.battles = (st.battles || 0) + 1; persist(); award('battle_play'); award('online_play'); seasonSticker(); sfx.fanfare(); burst(500, 120, 50, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); }
+  if (ONLINE.host && w !== -2) onlineSend({ t: 'msg', d: { k: 'end', served:h.seenServed, w: w === -1 ? 'tie' : w === 0 ? 'host' : 'guest', why } });
+  if (P.coop && why==='team') {
+    save.stats.team=(save.stats.team||0)+1; save.coins+=P.coins; persist();
+    award('team_cook');seasonSticker();sfx.fanfare();
+    burst(500,120,50,{shape:'confetti',colors:CONFETTI,speed:460,g:520,size:15,life:2});
+  } else if (w !== -2) { const st = save.stats; st.battles = (st.battles || 0) + 1; persist(); award('battle_play'); award('online_play'); seasonSticker(); sfx.fanfare(); burst(500, 120, 50, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); }
   else sfx.aww();
 }
 function onlineQuit() {
   leaveMatch = null; onlineClose(); BATTLE.on = false; ONLINE.half = null; ONLINE.st = 'menu';
-  go('duo');
+  if(ONLINE.ranked) {ONLINE.ranked=false; ranks.returnTab=ranks.tab;go('board');}
+  else go('duo');
 }
 { const u0 = screens.play.update, d0 = screens.play.draw, dn0 = screens.play.down, mv0 = screens.play.move, up0 = screens.play.up;
   screens.play.update = function (dt) {
@@ -6802,13 +6845,21 @@ function onlineQuit() {
     updateLink();
     if (held() || B.state === 'end') return;
     if (B.state === 'count') { B.count -= dt; const n = Math.ceil(B.count - 1); if (n < B.lastBeep && n > 0 && n <= 3) { B.lastBeep = n; sfx.tap(n); } if (B.count > 1) return; B.state = 'play'; sfx.bell(); banner(h, 'Cook!', '#4fcf7a'); }
-    B.t += dt; u0.call(this, dt); halfLogic(h, dt);
+    B.t += dt; u0.call(this, dt);
+    if (P.coop) {
+      if(h.banner && (h.banner.t+=dt)>1.6) h.banner=null;
+      if (P.served!==h.seenServed) {h.seenServed=P.served;ONLINE.sendT=0;}
+    } else halfLogic(h, dt);
     ONLINE.sendT -= dt; ONLINE.pingT -= dt;
     if (ONLINE.sendT <= 0 || h.hp !== h.lastHp) { ONLINE.sendT = 0.35; h.lastHp = h.hp; onlineSend({ t: 'msg', d: { k: 'st', hp: h.hp, served: h.seenServed, rush: +h.rush.toFixed(2), best: h.best, sent: h.sent } }); }
     if (!ONLINE.ws) { endOnline(-2, 'left'); return; }
     if (!ONLINE.host) return;
     // the host is the referee
     const r = ONLINE.remote;
+    if (P.coop) {
+      if(h.seenServed+r.served>=COOP_GOAL) endOnline(-1,'team');
+      return;
+    }
     if (h.hp <= 0 || r.hp <= 0) { endOnline(h.hp <= 0 && r.hp <= 0 ? (h.seenServed === r.served ? -1 : h.seenServed > r.served ? 0 : 1) : h.hp <= 0 ? 1 : 0, 'hearts'); return; }
     if (B.state === 'play' && B.t >= BATTLE_TIME) { if (h.hp !== r.hp) { endOnline(h.hp > r.hp ? 0 : 1, 'time'); return; } goSudden(); }
     if (B.state === 'sudden' && B.t >= BATTLE_TIME + SUDDEN_TIME) endOnline(h.seenServed === r.served ? -1 : h.seenServed > r.served ? 0 : 1, 'served');
@@ -6828,7 +6879,7 @@ function onlineQuit() {
       return true;
     }
     if (B.state === 'count') return true;
-    if (inBox(s, 440, 50, 124, 74)) { if (h.rush >= 1) { h.rk.kick(-8); h.rush = 0; h.sent++; sfx.whoosh(); banner(h, 'Rush sent!', '#3f8fd8'); onlineSend({ t: 'msg', d: { k: 'rush', a: pick(Object.keys(ATTACKS)) } }); } else { h.rk.kick(3); sfx.no(); } return true; }
+    if (!P.coop && inBox(s, 440, 50, 124, 74)) { if (h.rush >= 1) { h.rk.kick(-8); h.rush = 0; h.sent++; sfx.whoosh(); banner(h, 'Rush sent!', '#3f8fd8'); onlineSend({ t: 'msg', d: { k: 'rush', a: pick(Object.keys(ATTACKS)) } }); } else { h.rk.kick(3); sfx.no(); } return true; }
     if (h.power && dist(s.x, s.y, h.power.x, h.power.y) < 64) { takePower(h); return true; }
     if (attackTap(h, s)) return true;
     if (inBox(s, 500, 50, 640, 84)) return true;
@@ -6842,6 +6893,16 @@ function drawOnlineBar() {
   const B = BATTLE, h = ONLINE.half, r = ONLINE.remote, other = ONLINE.other || { kind: 'bear', col: '#c98a5a' }, sudden = B.state === 'sudden';
   shadowOn(10, 4, 0.25); rr(180, 10, 640, 80, 40); fs(sudden ? '#3a0a10' : 'rgba(255,248,240,.97)', 4, sudden ? '#ff3a3a' : '#c98b6a'); shadowOff();
   circ(222, 50, 30, '#ffffff', 4, '#3f8fd8'); drawCritter({ ...h.chef, acc: 'none', mood: h.hurt > 0 ? 'sad' : 'happy', blink: 0 }, 222, 53, 20);
+  if(P.coop) {
+    const total=Math.min(COOP_GOAL,h.seenServed+r.served);
+    fittedLabel('You '+h.seenServed,314,50,110,23,'#2876ae');
+    fittedLabel('Team Cook   '+total+' / '+COOP_GOAL,500,34,248,24,'#217857');
+    for(let i=0;i<COOP_GOAL;i++)heartIcon(390+i*20,64,9,i<total);
+    fittedLabel('Pal '+r.served,686,50,110,23,'#bf5a32');
+    circ(778,50,30,'#fff',4,'#ff7a3a');
+    drawCritter({...other,acc:'none',mood:'happy',blink:0,arr:2},778,53,20);
+    return;
+  }
   for (let i = 0; i < BATTLE_HP; i++) heartIcon(266 + (i % 3) * 26, i < 3 ? 36 : 64, 11, i < h.hp);
   if (h.shield) shieldIcon(344, 64, 0.55);
   const k = h.rk.v; ctx.save(); ctx.translate(440, 50); ctx.scale(k, k);
@@ -6861,19 +6922,19 @@ function drawOnlineEnd() {
   ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
   shadowOn(20, 8, 0.3); rr(200, 130, 600, 340, 34); fs('#fff8f0', 6, '#c98b6a'); shadowOff();
   const gone = B.winner === -2, tie = B.winner === -1;
-  txt(gone ? (B.reason === 'connection' ? 'Connection lost' : 'Your friend left') : tie ? "It's a tie!" : B.winner === 0 ? 'You win!' : `${capName(other.kind)} wins!`, 500, 176, 40, '#ff8a3a', 'center', 700, true, '#8a3a2e');
-  if (!gone) txt(B.reason === 'time' ? 'More hearts when time ran out' : B.reason === 'served' ? 'Most customers served' : 'Last chef standing', 500, 214, 18, '#8a5a4a', 'center', 600);
+  txt(gone ? (B.reason === 'connection' ? 'Connection lost' : 'Your friend left') : P.coop ? 'Great teamwork!' : tie ? "It's a tie!" : B.winner === 0 ? 'You win!' : `${capName(other.kind)} wins!`, 500, 176, 40, '#ff8a3a', 'center', 700, true, '#8a3a2e');
+  if (!gone) txt(P.coop ? 'You served '+(h.seenServed+r.served)+' together!' : B.reason === 'time' ? 'More hearts when time ran out' : B.reason === 'served' ? 'Most customers served' : 'Last chef standing', 500, 214, 18, '#8a5a4a', 'center', 600);
   [[h.chef, 'You', h.seenServed, h.best, h.sent, h.hp, 0], [other, 'Friend', r.served, r.best, r.sent, r.hp, 1]].forEach(([look, lab, sv, best, sent, hp, i]) => {
     const x = 350 + i * 300; circ(x - 90, 284, 34, '#ffffff', 4, i ? '#ff7a3a' : '#3f8fd8'); drawCritter({ ...look, acc: 'none', mood: B.winner === i ? 'giggle' : 'happy', blink: 0, arr: i, vip: B.winner === i }, x - 90, 288, 24);
-    txt(lab, x - 44, 266, 18, i ? '#ff7a3a' : '#3f8fd8', 'left', 700); txt(`${sv} served · combo ×${Math.max(1, best)}`, x - 44, 290, 16, INK, 'left', 600); txt(`${sent} rush${sent === 1 ? '' : 'es'} · ${Math.max(0, hp)} heart${hp === 1 ? '' : 's'}`, x - 44, 312, 16, INK, 'left', 600); });
+    txt(lab, x - 44, 266, 18, i ? '#ff7a3a' : '#3f8fd8', 'left', 700); if(P.coop){txt(sv+' served',x-44,300,22,INK,'left',700);return;} txt(`${sv} served · combo ×${Math.max(1, best)}`, x - 44, 290, 16, INK, 'left', 600); txt(`${sent} rush${sent === 1 ? '' : 'es'} · ${Math.max(0, hp)} heart${hp === 1 ? '' : 's'}`, x - 44, 312, 16, INK, 'left', 600); });
   endBtns().forEach(b => { const bk = bS(b.id).v; ctx.save(); ctx.translate(b.x, 404); ctx.scale(bk, bk); button(0, 0, b.w, 70, b.c); txt(b.label, 0, -3, b.label.length > 8 ? 22 : 26, '#ffffff', 'center', 700, true, shade(b.c, -0.45)); ctx.restore(); });
-  if (!gone && !ONLINE.host && ONLINE.ws) txt('Your friend can start the next battle', 500, 448, 15, '#8a5a4a', 'center', 600);
+  if (!gone && !ONLINE.ranked && !ONLINE.host && ONLINE.ws) txt('The host can start another round', 500, 448, 15, '#8a5a4a', 'center', 600);
   ctx.restore();
 }
 // after a battle you stay linked: play again, go back to the lobby together to pick another arena, or leave
 function endBtns() {
   const gone = BATTLE.winner === -2, linked = !gone && !!ONLINE.ws;
-  if (!linked) return [{ id: 'bHome', label: 'Done', x: 500, w: 150, c: '#c3a2f2' }];
+  if (ONLINE.ranked || !linked) return [{ id: 'bHome', label: 'Done', x: 500, w: 150, c: '#c3a2f2' }];
   if (ONLINE.host) return [{ id: 'bRe', label: 'Play again', x: 318, w: 180, c: '#4fcf7a' }, { id: 'bLobby', label: 'Lobby', x: 506, w: 160, c: '#3fa0d8' }, { id: 'bHome', label: 'Done', x: 676, w: 140, c: '#c3a2f2' }];
   return [{ id: 'bLobby', label: 'Lobby', x: 412, w: 170, c: '#3fa0d8' }, { id: 'bHome', label: 'Done', x: 592, w: 150, c: '#c3a2f2' }];
 }
@@ -6884,7 +6945,7 @@ function onlineToLobby(tell) {
 function onlineEndDown(p) {
   for (const b of endBtns()) if (inBox(p.s, b.x, 404, b.w + 10, 84)) {
     pressBtn(b.id);
-    later(0.15, () => { if (b.id === 'bRe') startOnlineBattle(BATTLE.shop); else if (b.id === 'bLobby') onlineToLobby(true); else onlineQuit(); });
+    later(0.15, () => { if (b.id === 'bRe') startOnlineBattle(BATTLE.shop,P.coop); else if (b.id === 'bLobby') onlineToLobby(true); else onlineQuit(); });
     return true;
   }
   return true;
@@ -6903,7 +6964,7 @@ screens.online = {
     ONLINE.pingT -= dt; if (ONLINE.ws && ONLINE.pingT <= 0) { ONLINE.pingT = 20; onlineSend({ t: 'ping' }); } },
   draw() {
     drawMapBg(false); const o = ONLINE;
-    pill(300, 52, 400, 58, '#fff8ee'); txt('Online Clash', 500, 82, 32, '#3fa0d8', 'center', 700);
+    pill(300, 52, 400, 58, '#fff8ee'); txt('Online kitchen', 500, 82, 32, '#3fa0d8', 'center', 700);
     const big = (id, x, y, w, h, col, oc, label) => { const k = bS(id).v; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); button(0, 0, w, h, col); txt(label, 0, -3, 30, '#ffffff', 'center', 700, true, oc); ctx.restore(); };
     if (o.st === 'menu' || o.st === 'error') {
       [['oHost', 300, 'Make a code', 'Your friend types it in', '#ffd8a8'], ['oJoin', 700, 'Join a friend', 'Type in their code', '#cfe8ff']].forEach(([id, x, t, sub, bg]) => {
@@ -6913,7 +6974,7 @@ screens.online = {
         if (id === 'oHost') [0, 3, 4, 6].forEach((f, i) => foodTile(f, -96 + i * 64, -46, 56, false)); else { [0, 1, 2, 3].forEach(i => { ctx.save(); ctx.translate(-96 + i * 64, -46); rr(-28, -28, 56, 56, 12); fs('#ffffff', 3, '#c98b6a'); ctx.restore(); }); for (let i=0;i<4;i++) txt('?', -96+i*64, -46, 30, '#956446', 'center', 700); }
         txt(t, 0, 66, 32, INK, 'center', 700); txt(sub, 0, 102, 19, '#8a5a4a', 'center', 600); ctx.restore(); });
       txt(o.st === 'error' ? o.err : 'Both players need the internet. No names, no chat: just cooking!', 500, 500, o.st === 'error' ? 21 : 19, o.st === 'error' ? '#c0501a' : '#8a5a4a', 'center', 700);
-      txt('The player who makes the code picks the arena.', 500, 532, 17, '#8a5a4a', 'center', 600);
+      txt('The code maker hosts a battle or Team Cook in their shop.', 500, 532, 17, '#8a5a4a', 'center', 600);
     } else if (o.st === 'waking') {
       ctx.save(); ctx.translate(500, 270); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + T * 3; circ(Math.cos(a) * 46, Math.sin(a) * 46, 9, `rgba(63,160,216,${0.25 + 0.75 * ((i + T * 3 * 8 / TAU) % 8) / 8})`, 0); } ctx.restore();
       txt('Connecting…', 500, 368, 32, INK, 'center', 700);
@@ -6934,12 +6995,17 @@ screens.online = {
     } else if (o.st === 'lobby') {
       const other = o.other || { kind: 'bear', col: '#c98a5a' };
       [[myLook(), 330, 'You', '#3f8fd8'], [other, 670, 'Friend', '#ff7a3a']].forEach(([lk, x, lab, col], i) => { circ(x, 196, 56, '#ffffff', 5, col); drawCritter({ ...lk, acc: 'chefhat', mood: 'giggle', blink: 0, arr: i + 1 }, x, 204, 38); txt(lab, x, 272, 22, col, 'center', 700); });
-      txt('VS', 500, 196, 40, '#ff5a7a', 'center', 700, true, '#ffffff');
+      txt(o.host?'Your shop':'Visiting', 500, 196, 28, '#ff5a7a', 'center', 700, true, '#ffffff');
       if (o.host) {
         SHOP_LIST.forEach((id, i) => { const x = 500 + (i - 2) * 150, sel = id === duoShop, k = bS('os' + id).v, ar = ARENA[id]; ctx.save(); ctx.translate(x, 386); ctx.scale(k, k);
           rr(-68, -74, 136, 148, 20); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3.5, sel ? '#ffb020' : '#c98b6a'); blit(shopMini(id), 0, -24, 300, 230, 0.36); if (sel) selectionMark(51, -56); txt(ar[0], 0, 38, 16, INK, 'center', 700); for (let c = 0; c < ar[2]; c++) drawChili((c - (ar[2] - 1) / 2) * 18, 60, 0.5); ctx.restore(); });
-        big('oGo', 500, 548, 240, 76, '#4fcf7a', '#1f7a3e', 'Battle!');
-      } else { txt('Your friend is picking the arena' + '.'.repeat(1 + ((T * 2) | 0) % 3), 500, 400, 22, '#8a5a4a', 'center', 700); }
+        cafeButton(355,548,256,'Battle!','#c65949',72);
+        cafeButton(645,548,256,o.teamReady?'Team Cook':'Update guest',o.teamReady?'#298b70':'#98796d',72);
+      } else if (o.visit) {
+        fittedLabel(SHOP_NAME(o.visit.shop),500,322,460,28,'#875437');
+        roomPreview(o.visit.shop,o.visit.room,273,351,454);
+        fittedLabel('The host picks Battle or Team Cook',500,580,688,22);
+      } else { txt('Your host is choosing a shop and mode' + '.'.repeat(1 + ((T * 2) | 0) % 3), 500, 400, 22, '#8a5a4a', 'center', 700); }
     }
     drawParts();
   },
@@ -6958,8 +7024,9 @@ screens.online = {
       return false;
     }
     if (o.st === 'lobby' && o.host) {
-      for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(s, 500 + (i - 2) * 150, 386, 144, 156)) { bS('os' + SHOP_LIST[i]).kick(-5); sfx.pop(1.1); duoShop = SHOP_LIST[i]; return true; }
-      if (inBox(s, 500, 548, 256, 92)) { pressBtn('oGo'); later(0.15, () => startOnlineBattle(duoShop)); return true; }
+      for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(s, 500 + (i - 2) * 150, 386, 144, 156)) { bS('os' + SHOP_LIST[i]).kick(-5); sfx.pop(1.1); duoShop = SHOP_LIST[i]; showHostShop(); return true; }
+      if (inBox(s,355,548,266,84)||inBox(s,645,548,266,84)) { if(s.x>500 && !o.teamReady){sfx.no();return true;}
+        pressBtn('oGo'); startOnlineBattle(duoShop,s.x>500); return true; }
     }
     return false;
   },
@@ -7342,10 +7409,10 @@ function trim(x,y,w,col) {
   }
 }
 function furnishings(front) {
-  const tint=({pizza:'#df6652',taco:'#47b598',pasta:'#a180c8',burger:'#5899c5'})[P.shop]||'#ea7996';
+  const tint=fabrics[roomStyle()[1]] || ({pizza:'#df6652',taco:'#47b598',pasta:'#a180c8',burger:'#5899c5'})[P.shop]||'#ea7996';
   if(front) {
-    if(save.up.inlay) trim(500,357 + DYf(),960,tint);
-  } else if(save.up.booth) {
+    if(roomDecor().inlay) trim(500,357 + DYf(),960,tint);
+  } else if(roomDecor().booth) {
     for(let i=0;i<3;i++)seatBack(300+i*200,266,198,70,tint);
   }
 }
@@ -7482,11 +7549,19 @@ async function refreshBoard(page=0) {
   } catch { if (seq===ranks.seq) ranks.state='offline'; }
 }
 const optBoard=document.getElementById('optBoard'), optKids=document.getElementById('optKids');
+const optTie=document.getElementById('optTie'), optPlay=document.getElementById('optOnline');
+function tieOptions() {
+  optTie.disabled=!optBoard.checked || !optPlay.checked || optKids.checked;
+  if(optTie.disabled) optTie.checked=false;
+}
+optPlay.addEventListener('change',tieOptions);
+optBoard.addEventListener('change',tieOptions);
 function boardOptions() {
   defaultAlias();
   const pr=boardChef();
   optBoard.disabled=optKids.checked || !!pr.removing;
   if (optBoard.disabled) optBoard.checked=false;
+  tieOptions();
   document.getElementById('boardNote').textContent=pr.removing
     ? 'Removal pending. Connect and tap Done to retry.'
     : 'Public nickname: '+boardName(pr.alias)+'.';
@@ -7506,7 +7581,7 @@ retryBoardRemoval();
 async function removeBoard(pr) {
   const key=pr.boardKey;
   if (!key) return;
-  pr.removing=true;
+  pr.removing=true; pr.ties=false;
   saveProfiles();
   ++ranks.seq; ranks.state='off'; ranks.data=null;
   try {
@@ -7525,6 +7600,7 @@ async function removeBoard(pr) {
 }
 function setBoardOption() {
   const pr=boardChef();
+  pr.ties=!!(optTie.checked && optBoard.checked && onlineOK());
   if (pr.kids || !optBoard.checked || pr.removing) {
     if (pr.boardKey && !(pr.removing && boardJobs.has(pr.boardKey))) removeBoard(pr);
     return;
@@ -7563,10 +7639,12 @@ function boardRow(row,y,me) {
   boardFace(row.alias,489,y+4,17);
   fittedLabel(boardName(row.alias),627,y,211,24);
   fittedLabel(me?'YOU':'#'+row.id,776,y,76,18,me?'#16704b':'#93634c');
-  fittedLabel(''+row.score,867,y,94,27,boardColors[ranks.tab]);
+  const won=boardNumber(row.breaks) && row.breaks>0;
+  fittedLabel(''+row.score,867,won?y-8:y,94,won?23:27,boardColors[ranks.tab]);
+  if(won) fittedLabel(row.breaks+(row.breaks===1?' tie won':' ties won'),867,y+14,104,15,'#6e4837');
 }
 screens.board={
-  enter(){ Snd.setMood('menu'); defaultAlias(); ranks.picking=false; ranks.tab=0; ranks.page=0; refreshBoard(); },
+  enter(){ Snd.setMood('menu'); defaultAlias(); ranks.picking=false; ranks.tab=ranks.returnTab??0; ranks.returnTab=null; ranks.page=0; refreshBoard(); },
   draw(){
     drawMapBg(false);
     const {tab,data:d,state}=ranks, color=boardColors[tab], pr=boardChef();
@@ -7577,6 +7655,8 @@ screens.board={
       pill(209,112,582,53,'#fff8ee');
       fittedLabel('Pick two words or shuffle for a surprise!',500,139,545,25);
     } else boardTabs.forEach((name,i)=>cafeButton(205+i*295,140,278,name,i===tab?color:'#876553',57));
+    if(!ranks.picking && d?.mine.tied && pr.ties && onlineOK())
+      cafeButton(847,58,224,'Break tie','#238773',58);
     boardPanel(57,194,290,390);
     boardPanel(369,194,574,390);
     const alias=ranks.picking?ranks.draft:(boardNumber(pr.alias,143)?pr.alias:0);
@@ -7619,6 +7699,9 @@ screens.board={
   },
   down({s}){
     const d=ranks.data;
+    if(!ranks.picking && d?.mine.tied && boardChef().ties && onlineOK() && inBox(s,847,58,231,66)){
+      go('rival');return true;
+    }
     if (inBox(s,202,535,240,65)) {
       if (ranks.picking && ranks.draft!==ranks.original) saveAlias();
       else ranks.draft=ranks.original=boardNumber(boardChef().alias,143)?boardChef().alias:0;
@@ -7644,6 +7727,123 @@ screens.board={
       }
     });
     return true;
+  }
+};
+
+screens.rival={
+  enter(){ONLINE.st='menu';ONLINE.ranked=false;ONLINE.err='';},
+  draw(){
+    drawMapBg(false);
+    const state=ONLINE.st, searching=['waking','searching','lobby'].includes(state);
+    boardPanel(152,66,696,490);
+    trophyIcon(500,141,1.6);
+    fittedLabel('Break the tie',500,223,596,40,'#b84e48');
+    fittedLabel(boardTabs[ranks.tab]+'   /   Rank '+ranks.data.mine.place,500,276,570,26);
+    fittedLabel(searching?'Looking for a tied chef...':state==='error'?ONLINE.err:'Play one bakery battle against a tied chef.',500,334,635,24);
+    fittedLabel(searching?'We will look for up to one minute.':'Both chefs must search. Your opponent may be a stranger.',500,375,636,21);
+    fittedLabel(ranks.tab===2?'The winner earns one battle win.':'A win breaks this tie and adds one battle win.',500,412,614,21,'#237759');
+    if(searching) cafeButton(500,492,257,'Cancel','#976bb9');
+    else {
+      cafeButton(344,492,240,'Back','#976bb9');
+      cafeButton(656,492,240,'Find chef','#228671');
+    }
+  },
+  down({s}){
+    const busy=['waking','searching','lobby'].includes(ONLINE.st);
+    if(inBox(s,busy?500:344,492,260,80)) {
+      onlineClose();ONLINE.st='menu';ranks.returnTab=ranks.tab;go('board');
+    } else if(!busy && inBox(s,656,492,250,80) && onlineOK() && boardChef().ties && boardProfile()) {
+      onlineConnect(()=>onlineSend({t:'match',profile:boardProfile(),tab:ranks.tab,look:myLook()}));
+    }
+    return true;
+  }
+};
+
+/* Shop Studio. Only small cosmetic indices travel to the other kitchen. */
+const decorKeys=['bunting','plants','lights','wallpaper','booth','inlay'];
+const fabrics=['','#e8718b','#459f93','#9175c7','#5289c3','#ea963f'];
+const wallPaint=['','#ffcfcd','#bce8e1','#d8caf9','#bdddf5','#ffde9d'];
+const tops=['','#ce9282','#85bcb3','#ae9ecc','#87abc6','#daab6e'];
+function cleanRoom(raw) {
+  return [5,5,5,63,3].map((max,i)=>boardNumber(raw?.[i],max)?raw[i]:0);
+}
+function shopRoom(id) {
+  const v=cleanRoom(save.rooms?.[id]);
+  v[3]=decorKeys.reduce((bits,key,i)=>save.up[key]?bits|(1<<i):bits,0);
+  v[4]=tierOf(id)|0;
+  return v;
+}
+function roomStyle() {
+  if(!P) return shopRoom('bakery');
+  return P.room ||= shopRoom(P.shop||'bakery');
+}
+function roomDecor() {
+  const bits=roomStyle()[3];
+  return Object.fromEntries(decorKeys.map((key,i)=>[key,!!(bits&(1<<i))]));
+}
+let studio, roomDrafts, previewRoom=false;
+function editRoom(shop) {
+  const id=SHOP_LIST.includes(shop)?shop:'bakery';
+  studio={id,room:roomDrafts[id] ||= shopRoom(id)};
+}
+function roomPreview(id,room,x,y,width) {
+  const prev=P;
+  ctx.save();
+  try {
+    previewRoom=true;
+    P={shop:id,g:SHOPS[id],room,lvl:7,t:0};
+    ctx.translate(x,y);ctx.scale(width/1000,width/1000);
+    rr(0,0,1000,426,34);ctx.clip();
+    drawWallBg();drawDecor();drawLamps();furnishings(false);drawFrontBg();furnishings(true);
+    rr(0,0,1000,426,34);fs(null,10,'#985c42');
+  } finally { P=prev;previewRoom=false;ctx.restore(); }
+}
+screens.studio={
+  enter(){roomDrafts={};editRoom(mkShop);},
+  draw(){
+    drawMapBg(false);
+    pill(300,24,400,60,'#fff8ee');
+    fittedLabel('Shop studio',500,54,355,36,'#bd5550');
+    const {id,room}=studio;
+    SHOP_LIST.forEach((shop,i)=>cafeButton(156+i*172,131,159,SHOP_NAME(shop),shop===id?'#238773':'#98705d',55));
+    boardPanel(52,189,472,308);
+    fittedLabel(SHOP_NAME(id),288,224,414,27);
+    roomPreview(id,room,70,253,436);
+    fittedLabel('Your guests see this look when you host',288,467,425,20,'#89563e');
+    boardPanel(548,189,400,308);
+    [wallPaint,fabrics,tops].forEach((colors,row)=>{
+      const y=245+row*97;
+      fittedLabel(['Walls','Curtains & lamps','Counter'][row],748,y-27,340,20);
+      colors.forEach((col,i)=>{
+        const x=594+i*61;
+        circ(x,y+13,23,col||'#fff',room[row]===i?5:2,room[row]===i?'#216854':'#af8066');
+        if(!i) fittedLabel('Auto',x,y+13,39,16);
+        if(room[row]===i) selectionMark(x+17,y-3);
+      });
+    });
+    cafeButton(164,562,213,'Cancel','#9671be',60);
+    cafeButton(500,562,312,'Original colours','#ac7459',60);
+    cafeButton(836,562,213,'Save all','#268865',60);
+  },
+  down({s}){
+    const {id,room}=studio;
+    if(inBox(s,164,562,220,71)) go('shop');
+    else if(inBox(s,836,562,220,71)){
+      const old=save.rooms;
+      save.rooms={...old};
+      for(const [shop,draft] of Object.entries(roomDrafts)) save.rooms[shop]=draft.slice(0,3);
+      if(!persist()){save.rooms=old;return true;}
+      bgCache.clear();go('shop');
+    } else if(inBox(s,500,562,320,71)) room.fill(0,0,3);
+    else if(inBox(s,500,131,854,66)){
+      const shop=SHOP_LIST[Math.round((s.x-156)/172)];
+      if(shop && shop!==id) editRoom(shop);
+    } else {
+      const i=Math.round((s.x-594)/61),row=Math.round((s.y-258)/97);
+      if(!boardNumber(i,5)||!boardNumber(row,2)||!inBox(s,594+i*61,258+row*97,60,67)) return false;
+      room[row]=i;
+    }
+    sfx.pop();return true;
   }
 };
 </script>

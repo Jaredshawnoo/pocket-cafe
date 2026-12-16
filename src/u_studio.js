@@ -1,0 +1,87 @@
+/* Shop Studio. Only small cosmetic indices travel to the other kitchen. */
+const decorKeys=['bunting','plants','lights','wallpaper','booth','inlay'];
+const fabrics=['','#e8718b','#459f93','#9175c7','#5289c3','#ea963f'];
+const wallPaint=['','#ffcfcd','#bce8e1','#d8caf9','#bdddf5','#ffde9d'];
+const tops=['','#ce9282','#85bcb3','#ae9ecc','#87abc6','#daab6e'];
+function cleanRoom(raw) {
+  return [5,5,5,63,3].map((max,i)=>boardNumber(raw?.[i],max)?raw[i]:0);
+}
+function shopRoom(id) {
+  const v=cleanRoom(save.rooms?.[id]);
+  v[3]=decorKeys.reduce((bits,key,i)=>save.up[key]?bits|(1<<i):bits,0);
+  v[4]=tierOf(id)|0;
+  return v;
+}
+function roomStyle() {
+  if(!P) return shopRoom('bakery');
+  return P.room ||= shopRoom(P.shop||'bakery');
+}
+function roomDecor() {
+  const bits=roomStyle()[3];
+  return Object.fromEntries(decorKeys.map((key,i)=>[key,!!(bits&(1<<i))]));
+}
+let studio, roomDrafts, previewRoom=false;
+function editRoom(shop) {
+  const id=SHOP_LIST.includes(shop)?shop:'bakery';
+  studio={id,room:roomDrafts[id] ||= shopRoom(id)};
+}
+function roomPreview(id,room,x,y,width) {
+  const prev=P;
+  ctx.save();
+  try {
+    previewRoom=true;
+    P={shop:id,g:SHOPS[id],room,lvl:7,t:0};
+    ctx.translate(x,y);ctx.scale(width/1000,width/1000);
+    rr(0,0,1000,426,34);ctx.clip();
+    drawWallBg();drawDecor();drawLamps();furnishings(false);drawFrontBg();furnishings(true);
+    rr(0,0,1000,426,34);fs(null,10,'#985c42');
+  } finally { P=prev;previewRoom=false;ctx.restore(); }
+}
+screens.studio={
+  enter(){roomDrafts={};editRoom(mkShop);},
+  draw(){
+    drawMapBg(false);
+    pill(300,24,400,60,'#fff8ee');
+    fittedLabel('Shop studio',500,54,355,36,'#bd5550');
+    const {id,room}=studio;
+    SHOP_LIST.forEach((shop,i)=>cafeButton(156+i*172,131,159,SHOP_NAME(shop),shop===id?'#238773':'#98705d',55));
+    boardPanel(52,189,472,308);
+    fittedLabel(SHOP_NAME(id),288,224,414,27);
+    roomPreview(id,room,70,253,436);
+    fittedLabel('Your guests see this look when you host',288,467,425,20,'#89563e');
+    boardPanel(548,189,400,308);
+    [wallPaint,fabrics,tops].forEach((colors,row)=>{
+      const y=245+row*97;
+      fittedLabel(['Walls','Curtains & lamps','Counter'][row],748,y-27,340,20);
+      colors.forEach((col,i)=>{
+        const x=594+i*61;
+        circ(x,y+13,23,col||'#fff',room[row]===i?5:2,room[row]===i?'#216854':'#af8066');
+        if(!i) fittedLabel('Auto',x,y+13,39,16);
+        if(room[row]===i) selectionMark(x+17,y-3);
+      });
+    });
+    cafeButton(164,562,213,'Cancel','#9671be',60);
+    cafeButton(500,562,312,'Original colours','#ac7459',60);
+    cafeButton(836,562,213,'Save all','#268865',60);
+  },
+  down({s}){
+    const {id,room}=studio;
+    if(inBox(s,164,562,220,71)) go('shop');
+    else if(inBox(s,836,562,220,71)){
+      const old=save.rooms;
+      save.rooms={...old};
+      for(const [shop,draft] of Object.entries(roomDrafts)) save.rooms[shop]=draft.slice(0,3);
+      if(!persist()){save.rooms=old;return true;}
+      bgCache.clear();go('shop');
+    } else if(inBox(s,500,562,320,71)) room.fill(0,0,3);
+    else if(inBox(s,500,131,854,66)){
+      const shop=SHOP_LIST[Math.round((s.x-156)/172)];
+      if(shop && shop!==id) editRoom(shop);
+    } else {
+      const i=Math.round((s.x-594)/61),row=Math.round((s.y-258)/97);
+      if(!boardNumber(i,5)||!boardNumber(row,2)||!inBox(s,594+i*61,258+row*97,60,67)) return false;
+      room[row]=i;
+    }
+    sfx.pop();return true;
+  }
+};

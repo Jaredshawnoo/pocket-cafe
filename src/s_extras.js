@@ -372,10 +372,10 @@ function trim(x,y,w,col) {
   }
 }
 function furnishings(front) {
-  const tint=({pizza:'#df6652',taco:'#47b598',pasta:'#a180c8',burger:'#5899c5'})[P.shop]||'#ea7996';
+  const tint=fabrics[roomStyle()[1]] || ({pizza:'#df6652',taco:'#47b598',pasta:'#a180c8',burger:'#5899c5'})[P.shop]||'#ea7996';
   if(front) {
-    if(save.up.inlay) trim(500,357 + DYf(),960,tint);
-  } else if(save.up.booth) {
+    if(roomDecor().inlay) trim(500,357 + DYf(),960,tint);
+  } else if(roomDecor().booth) {
     for(let i=0;i<3;i++)seatBack(300+i*200,266,198,70,tint);
   }
 }

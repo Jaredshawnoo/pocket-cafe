@@ -30,7 +30,7 @@ const duoCardX = i => 500 + (i - 2) * 178;
 function duoModes() {
   const ok = canBattle(), on = typeof onlineOK === 'function' && onlineOK();
   const list = [{ id: 'dBattle', title: 'Kitchen Clash', sub: ok ? 'Battle on one iPad' : bigDevice() ? 'Needs the full screen' : 'Needs an iPad-size screen', bg: '#ffe2cc', ok }];
-  if (on) list.push({ id: 'dOnline', title: 'Online Clash', sub: 'Battle a friend far away', bg: '#dcefff', ok: true });
+  if (on) list.push({ id: 'dOnline', title: 'Online play', sub: 'Battle or cook together', bg: '#dcefff', ok: true });
   list.push({ id: 'dTeam', title: 'Team Cook', sub: 'Cook together, win together', bg: '#ffe4ee', ok: true });
   const n = list.length, xs = n === 3 ? [180, 500, 820] : [290, 710], k = n === 3 ? 0.84 : 1;
   list.forEach((c, i) => { c.x = xs[i]; c.k = k; }); return list;

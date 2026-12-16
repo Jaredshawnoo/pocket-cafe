@@ -33,7 +33,7 @@ const send = (ws, o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(
 const keyOf = code => Array.isArray(code) && code.length === CODE_LEN && code.every(n => Number.isInteger(n) && n >= 0 && n < FOODS) ? code.join('-') : null;
 const cleanLook = l => ({ kind: String((l && l.kind) || 'bunny').replace(/[^a-z]/g, '').slice(0, 12), col: /^#[0-9a-fA-F]{6}$/.test(l && l.col) ? l.col : '#ffffff' });
 function close(room, who, reason = 'left') {
-  const key = room.key; if (rooms.get(key) !== room) return; rooms.delete(key);
+  const key = room.key; if (rooms.get(key) !== room) return; rooms.delete(key); clearTimeout(room.expiry);
   for (const seat of room.seats || []) {
     clearTimeout(seat.timer);
     sessions.delete(seat.token);
@@ -64,6 +64,63 @@ function resume(ws, token) {
   send(room[other], { t: 'back' });
   if (seat.result) send(ws, { t: 'msg', d: seat.result });
 }
+// Tied players may never have met. Rebuild every relayed action from
+// fixed choices and numeric fields, including the host's cosmetic snapshot.
+function rankedAction(d,host) {
+  const number=(n,max=999)=>Number.isFinite(n)?Math.max(0,Math.min(n,max)):0;
+  switch(d?.k) {
+    case 'start':
+      if(host && !d.coop && d.shop==='bakery')
+        return {k:'start',shop:'bakery',room:[5,5,5,63,3].map((max,i)=>number(d.room?.[i],max)|0)};
+      break;
+    case 'st': return {k:'st',hp:number(d.hp,5),served:number(d.served),rush:number(d.rush,1),best:number(d.best),sent:number(d.sent)};
+    case 'rush':
+      if(['flour','sleepy','crowd','flip','bubbles','lights'].includes(d.a)) return {k:'rush',a:d.a};
+      break;
+    case 'hold': return {k:'hold',paused:d.paused===true,time:number(d.time,240)};
+    case 'blocked': return {k:'blocked'};
+    case 'sudden': if(host) return {k:'sudden'}; break;
+    case 'end':
+      if(host && ['host','guest','tie'].includes(d.w) && ['hearts','time','served'].includes(d.why))
+        return {k:'end',w:d.w,why:d.why};
+      break;
+    case 'confirm':
+      if(!host && ['host','guest','tie'].includes(d.w)) return {k:'confirm',w:d.w};
+      break;
+  }
+}
+function linkPlayers(room,ws,recovery,look) {
+  if (room.recovery && recovery) {
+    room.seats = ['host', 'guest'].map(role => {
+      const seat = { room, role, other: role === 'host' ? 'guest' : 'host', token: randomBytes(24).toString('hex') };
+      sessions.set(seat.token, seat);
+      return seat;
+    });
+  }
+  send(room.host, { t: 'joined', ranked:!!room.group, look, token: room.seats?.[0].token });
+  send(ws, { t: 'joined', ranked:!!room.group, look: room.hostLook, token: room.seats?.[1].token, host: false }); return;
+}
+// Both chefs must actively search. Queue rooms never have a public food code.
+function matchTie(ws,m,now) {
+  const hash=board.register(m.profile), group=board.opponentGroup(hash,m.tab);
+  if (!group || rooms.size>=MAX_ROOMS) return send(ws,{t:'unavailable'});
+  for (const room of rooms.values()) {
+    if (room.group && Object.values(room.players).includes(hash)) return send(ws,{t:'unavailable'});
+  }
+  for (const room of rooms.values()) {
+    if (room.group?.tab!==m.tab || room.guest || room.host.readyState!==1) continue;
+    room.players.guest=hash;
+    if (!board.eligible(room)) {delete room.players.guest;continue;}
+    clearTimeout(room.expiry);
+    room.guest=ws;room.linked=now;ws.room=room;
+    return linkPlayers(room,ws,true,cleanLook(m.look));
+  }
+  const key='tie:'+hash;
+  const room={key,group,players:{host:hash},host:ws,guest:null,born:now,recovery:true,hostLook:cleanLook(m.look)};
+  ws.room=room;rooms.set(key,room);
+  room.expiry=setTimeout(()=>close(room,null,'timeout'),60000);
+  send(ws,{t:'searching'});
+}
 wss.on('connection', ws => {
   ws.room = null; ws.n = 0; ws.sec = Date.now(); ws.alive = true;
   ws.on('pong', () => { ws.alive = true; });
@@ -79,6 +136,10 @@ wss.on('connection', ws => {
     }
     if (m.t === 'resume' && !ws.room) return resume(ws, m.token);
     if (m.t === 'ping') { send(ws, { t: 'pong' }); return; }
+    if (m.t==='match' && !ws.room) {
+      try { matchTie(ws,m,now); } catch { send(ws,{t:'unavailable'}); }
+      return;
+    }
     if (m.t === 'host' && !ws.room) {
       if (rooms.size >= MAX_ROOMS) { send(ws, { t: 'busy' }); return; }
       let code, key, tries = 0;
@@ -92,18 +153,19 @@ wss.on('connection', ws => {
       if (!room || room.guest) { send(ws, { t: 'nope' }); return; }
       room.players.guest = tryBoard(() => board.register(m.profile));
       room.guest = ws; room.linked = now; ws.room = room;
-      if (room.recovery && m.recovery === true) {
-        room.seats = ['host', 'guest'].map(role => {
-          const seat = { room, role, other: role === 'host' ? 'guest' : 'host', token: randomBytes(24).toString('hex') };
-          sessions.set(seat.token, seat);
-          return seat;
-        });
-      }
-      send(room.host, { t: 'joined', look: cleanLook(m.look), token: room.seats?.[0].token });
-      send(ws, { t: 'joined', look: room.hostLook, token: room.seats?.[1].token, host: false }); return;
+      return linkPlayers(room,ws,m.recovery===true,cleanLook(m.look));
     }
     if (m.t === 'msg' && ws.room && ws.room.guest) {
       const r = ws.room, other = ws === r.host ? r.guest : r.host;
+      if (r.group) {
+        m.d=rankedAction(m.d,ws===r.host);
+        if (!m.d) return;
+        if (m.d.k==='start') {
+          if (r.started) return;
+          r.started=true;
+        }
+        if (m.d.k==='end' && (ws!==r.host || !r.playing)) return;
+      }
       tryBoard(() => board.round(r, ws === r.host, m.d));
       if (m.d?.k === 'confirm') return;
       if (r.seats && ws === r.host) {

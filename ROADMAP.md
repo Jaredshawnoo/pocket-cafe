@@ -226,6 +226,10 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Campaign stars, best single Chef Challenge and confirmed Online Clash wins. Equal scores share a rank.
   - Parent opt-in per chef, 144 approved nicknames, no free text. Kids mode disables sharing.
   - Deploy the SQLite relay with a persistent volume before the web update. See `server/README.md`.
+- [x] **v0.44 Visiting kitchens** (local build)
+  - Shop studio previews and saves separate wall, curtain and lamp, and counter colours. Guests see live previews and use the host's look without changing saves.
+  - Online Team Cook combines two independent kitchens into one 12-customer goal. Local Team Cook remains available.
+  - Opt-in tie challenges match two searching chefs at the same score and tie count. Verified wins only separate equal scores. Test using `node tools/test/visits.mjs index.html`.
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)

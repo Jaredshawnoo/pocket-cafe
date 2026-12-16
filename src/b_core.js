@@ -86,7 +86,7 @@ function season() {
 const xmas = () => season() === 'xmas';
 // Kids mode: a per-chef switch (parent area) for the littlest chefs: a simple title, the Free Kitchen, Team Cook, spoken hints
 const isKids = () => !!(PROF.list[PROF.cur] || {}).kids;
-const relaxed = () => (typeof P !== 'undefined' && P?.practice) || (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
+const relaxed = () => (typeof P !== 'undefined' && (P?.practice || P?.coop)) || (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
 // Difficulty: Relaxed (no timers) for little kids, then Easy / Normal / Hard (1-3 chili peppers) for grown-ups who want a challenge.
 // pat = patience, gap = time between customers, items = order size change, more = extra customers, burn = seconds before food burns,
 // coin = coin bonus (goals scale with it too), tops = extra chance of each topping, maxTops = most toppings on one dish

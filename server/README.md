@@ -18,9 +18,17 @@ Use Node 22.13 or later. The relay uses built-in SQLite. Local runs write `serve
 - Removing a chef deletes their record including wins. A failed removal stays pending on the device. Retry from Parent area while connected before clearing browser data.
 - Run `node tools/test/leaderboard.mjs index.html` from the repository root with Playwright and relay dependencies installed.
 
+## Hosted kitchens and tie challenges
+
+A food-code host sends a shop id and five cosmetic numbers. The guest previews the kitchen and uses it for that round. Team Cook combines served counts and awards no battle wins.
+
+Tie challenges use a separate 60-second queue. The game requires parent opt-in for global scores, online play and tie searches. Both chefs must search on the same board with the same positive score and tie count. There is no player directory for invitations or free-text messaging. The first chef hosts one bakery round. The server checks the tie again before crediting a confirmed win. A new personal best clears tie wins for that score. On the wins board the battle win itself separates players.
+
+Run `node tools/test/visits.mjs index.html` to check both modes against a local temporary database.
+
 ## Deploy (Fly.io)
 
-Before publishing the v0.43 client, attach one persistent volume to the existing single machine. Check `fly volumes list` before creating it. Keep the volume across deployments. Verify the relay and retained scores before publishing the client.
+Before publishing the v0.44 client, attach one persistent volume to the existing single machine. Check `fly volumes list` before creating it. Keep the volume across deployments. Verify the relay and retained scores before publishing the client.
 
 ```
 cd server

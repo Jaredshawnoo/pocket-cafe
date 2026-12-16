@@ -137,7 +137,8 @@ Read this before you change art, layout or game rules. It records how the game i
 | `k_kids.js` | Kids mode, spoken hints (`Voice`, `hintWords`), title buttons, seasonal looks and stickers, 3-star fireworks |
 | `l_battle.js` | 2 Players menu (`screens.duo`, `duoModes()`), Team Cook (`startTeam`), Kitchen Clash battle (`screens.battle`, `BATTLE`), arena rules (`applyArena`), attacks and power-ups, best of 3 |
 | `m_online.js` | Online Clash: lobby (`screens.online`), the relay link (`ONLINE`, `onlineConnect`), the online battle as wrappers around `screens.play` when `P.online` |
-| `t_board.js` | World leaderboard, approved nickname picker and per-chef opt-in |
+| `t_board.js` | World leaderboard, approved nickname picker, per-chef opt-in and tie search |
+| `u_studio.js` | Shop studio, cosmetic snapshots and guest previews |
 
 The relay server lives in `server/` (Node + `ws`, deployed to Fly.io as one machine). Rooms stay in memory. Only global leaderboard records persist, in SQLite. The origin must match the game site.
 | `r_ui.js` | shared menu pieces: pills, coin pill, ribbon, menu background, stitched lines, HUD button size |
