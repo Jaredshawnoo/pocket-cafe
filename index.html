@@ -9929,7 +9929,7 @@ function smoothieGlass(ids){
     const tint=hexRGB(color);
     for(let y=Math.floor(height*.34);y<height;y++)for(let x=0;x<width;x++){
       const i=(y*width+x)*4;
-      if(!p[i+3]||p[i]<95||p[i]<=p[i+2])continue;
+      if(!p[i+3]||p[i]<95||p[i]<=p[i+2]||p[i+3]<200||p[i]+p[i+1]+p[i+2]<300)continue;
       const strength=clamp((p[i]-p[i+1])/58,0,1);
       const light=clamp((p[i+1]-91)/164,0,1),shadow=clamp(p[i]/234,0,1);
       for(let j=0;j<3;j++)p[i+j]=lerp(p[i+j],lerp(tint[j],255,light)*shadow,strength);
@@ -9937,6 +9937,12 @@ function smoothieGlass(ids){
     ctx.putImageData(pixels,0,0);
   });
   blit(glass,0,-13,112,162);
+}
+// A slice of each fruit perched on the rim, so every fruit in the blend can be told apart without colour.
+function smoothieGarnish(ids){
+  const fruit=[...new Set(ids)].slice(0,4);
+  const seats=[[-40,-38,-.5],[40,-38,.5],[-24,-48,-.25],[24,-48,.25]];
+  fruit.forEach((n,j)=>{const [x,y,a]=seats[j];prepPiece(n,x,y,22,a);});
 }
 const donutChip=new Path2D('M-5 1 Q-4 -1 0 -6 Q5 -2 5 2 Q0 6 -5 2Z');
 // Dish origins share the same baseline, on counters and in menu previews.
@@ -9962,7 +9968,8 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
     marketPic(49,0,21,68,94);
     if(!onPlate&&k>0.9)coneStand(0,60,1);
     let top=-27;
-    for(const n of rest){
+    // Scoops first, then the fudge over them, then the cherry on top, whatever order they were added.
+    for(const n of [...rest.filter(n=>n<4),...rest.filter(n=>n===4),...rest.filter(n=>n>4)]){
       if(n<4){
         item(n,0,top,88,69);top-=35;
       }else if(n===4&&townPicture(76)){
@@ -9971,7 +9978,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
         ctx.beginPath();ctx.moveTo(-35,top+29);ctx.bezierCurveTo(-28,top-6,24,top-9,36,top+29);
         for(let j=3;j>=-3;j--)ctx.quadraticCurveTo(j*11,top+(j%2?56:32),j*11-5,top+29);
         fs(vgrad(top,top+38,'#a85732','#51221b'),2,'#642917');gloss(-12,top+12,9,3);
-      }else item(5,0,top-2,34,31);
+      }else item(5,0,top-2-(rest.includes(4)?10:0),34,31);
     }
   }else if(shop===2){
     plate();ell(0,29,70,22,'#723e292d',0);marketPic(first?51:50,0,-7,144,106);
@@ -9986,7 +9993,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
     if(rest.includes(4))item(4,4,-34,34,25);
   }else if(shop===3){
     const fruit=rest.map(n=>18+n);
-    if(cooked)smoothieGlass(fruit);
+    if(cooked){smoothieGlass(fruit);smoothieGarnish(fruit);}
     else openSmoothie(fruit);
   }else if(shop===4){
     marketPic(first?53:54,0,-1,170,136);
@@ -10041,7 +10048,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
     if(grilling)marketPic(71,0,-1,216,138);else plate();
     ctx.save();ctx.translate(0,grilling?-27:onPlate?18:14);ctx.rotate(-0.07);
     for(const row of [-14,14]){
-      ell(0,row+6,Math.min(59,Math.max(12,rest.length*15)),12,'#73422833',0);
+      if(rest.length)ell(0,row+6,Math.min(59,rest.length*15),12,'#73422833',0);
       line(-71,row,68,row,6,'#683214');line(-71,row-1,68,row-1,3,'#ffc96a');
       rr(59,row-5,15,10,4);fs(vgrad(row-5,row+5,'#ffd794','#e09639'),2,'#683214');
       const pieces=onPlate&&rest.length===1?[rest[0],rest[0],rest[0]]:
@@ -10569,7 +10576,7 @@ function districtIngredients(g,o){
   return [o.choice,...(o.tops||[])].filter(Boolean).map(id=>g.menu.find(a=>a.id===id).art);
 }
 function districtDish(g,o,x,base,k,onTray){
-  const i=g.index,ids=districtIngredients(g,o),scale=k*[.76,.61,.70,.63,.65,.74,.59,.71][i];
+  const i=g.index,ids=districtIngredients(g,o),scale=k*[.76,.68,.70,.63,.65,.74,.59,.71][i];
   const foot=[42,68,46,68,67,48,68,34][i];
   ctx.save();
   // Match the shallow plate perspective of Pasta Palace. The cooker

@@ -221,7 +221,7 @@ function districtIngredients(g,o){
   return [o.choice,...(o.tops||[])].filter(Boolean).map(id=>g.menu.find(a=>a.id===id).art);
 }
 function districtDish(g,o,x,base,k,onTray){
-  const i=g.index,ids=districtIngredients(g,o),scale=k*[.76,.61,.70,.63,.65,.74,.59,.71][i];
+  const i=g.index,ids=districtIngredients(g,o),scale=k*[.76,.68,.70,.63,.65,.74,.59,.71][i];
   const foot=[42,68,46,68,67,48,68,34][i];
   ctx.save();
   // Match the shallow plate perspective of Pasta Palace. The cooker
