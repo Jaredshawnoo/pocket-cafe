@@ -85,7 +85,9 @@ if (!(await pg.evaluate(() => save.stickers.album_10))) fail('10 photos in one a
 {
   const p0 = await pg.evaluate(() => albumPage), pages = await pg.evaluate(() => albumPages());
   const drag = async (x0, x1) => { await pg.mouse.move(x0, 300); await pg.mouse.down(); for (let j = 1; j <= 6; j++) await pg.mouse.move(x0 + (x1 - x0) * j / 6, 304); await pg.mouse.up(); await pg.waitForTimeout(150); };
+  if (!(await pg.evaluate(() => albumHasNew('pizza')))) fail('new photos should wear a New! ribbon');
   await drag(750, 350);
+  if (await pg.evaluate(p0 => save.album.pizza.slice(p0 * ALBUM_PAGE, p0 * ALBUM_PAGE + ALBUM_PAGE).some(p => albumIsNew('pizza', p)), p0)) fail('turning the page should mark its photos as seen');
   const p1 = await pg.evaluate(() => [albumPage, albumBig]);
   if (pages < 2 || p1[0] !== (p0 + 1) % pages || p1[1] !== -1) fail(`swipe left should turn to the next page: ${p0} -> ${p1}`);
   await pg.waitForTimeout(80); await pg.screenshot({ path: `${out}/swipe.png` });

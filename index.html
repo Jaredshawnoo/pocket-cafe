@@ -11046,6 +11046,8 @@ function albumSnap(shop, it) {
   if (list.some(p => albumSig(p) === sig)) return false;
   list.push(photo);
   if (list.length > ALBUM_MAX) list.shift();
+  // Photos the chef hasn't looked at yet wear a New! ribbon.
+  save.albumNew = save.albumNew || {}; (save.albumNew[shop] = save.albumNew[shop] || []).push(sig);
   albumStickers(shop);
   persist();
   return true;
@@ -11315,6 +11317,21 @@ function albumNames(shop, photo) {
 
 /* The album screen */
 let albumShop = 'bakery', albumPage = 0, albumBig = -1, albumBack = null;
+const albumIsNew = (shop, photo) => !!save.albumNew?.[shop]?.includes(albumSig(photo));
+const albumHasNew = shop => !!save.albumNew?.[shop]?.some(sig => (save.album?.[shop] || []).some(p => albumSig(p) === sig));
+// Leaving a page means its photos have been seen.
+function albumSeenPage() {
+  const list = save.album?.[albumShop] || [], fresh = save.albumNew?.[albumShop];
+  if (!fresh || !fresh.length) return;
+  const seen = new Set(list.slice(albumPage * ALBUM_PAGE, (albumPage + 1) * ALBUM_PAGE).map(albumSig)), have = new Set(list.map(albumSig));
+  save.albumNew[albumShop] = fresh.filter(sig => !seen.has(sig) && have.has(sig)); persist();
+}
+function newRibbon(x, y, k = 1, a = -0.2) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(k, k);
+  shadowOn(4, 2, 0.2); rr(-30, -14, 60, 28, 14); fs('#ff5a7a', 2.5, '#b02a50'); shadowOff();
+  txt('New!', 0, 0, 17, '#ffffff', 'center', 700);
+  ctx.restore();
+}
 function openAlbum(shop, back) {
   albumShop = shop; albumBack = back; albumBig = -1;
   albumPage = Math.max(0, Math.ceil(albumCount(shop) / ALBUM_PAGE) - 1);
@@ -11324,11 +11341,12 @@ let albumSlide = 0, albumDrag = 0;
 const albumPages = () => Math.max(1, Math.ceil((save.album?.[albumShop] || []).length / ALBUM_PAGE));
 // The next page slides in from the side the finger came from.
 function turnAlbum(dir, from = 0) {
-  const pages = albumPages();
+  const pages = albumPages(); albumSeenPage();
   albumPage = (albumPage + dir + pages) % pages; sfx.paper();
   albumSlide = from * 0.6 + dir * 260;
 }
 function leaveAlbum() {
+  albumSeenPage();
   const b = albumBack || (() => go('menu'));
   b();
 }
@@ -11352,6 +11370,7 @@ screens.album = {
       ctx.save(); ctx.translate(s.x + slide, s.y); ctx.rotate(s.a);
       if (n < list.length) {
         polaroid(albumShop, list[n], 0, 0, 1);
+        if (albumIsNew(albumShop, list[n])) newRibbon(-50, -86);
         if (albumFav(albumShop) === list[n]) heartIcon(56, -80, 15, true);
         const [a, b] = albumTitle(albumShop, list[n]);
         fittedLabel(a, 0, 62, 140, 17, '#c2456e', 700); fittedLabel(b, 0, 80, 140, 16, '#9a7262', 700);
@@ -11457,7 +11476,7 @@ screens.album = {
 function albumButton(x, y, shop) {
   const n = albumCount(shop);
   cafeButton(x, y, 196, 'Dish album', '#e0699a', 56);
-  if (n) { circ(x + 92, y - 22, 17, '#ffd23d', 3, '#a8740a'); txt(String(Math.min(n, 999)), x + 92, y - 21, n > 99 ? 13 : 17, INK, 'center', 700); }
+  if (n) { const fresh = albumHasNew(shop); circ(x + 92, y - 22, 17, fresh ? '#ff5a7a' : '#ffd23d', 3, fresh ? '#b02a50' : '#a8740a'); txt(String(Math.min(n, 999)), x + 92, y - 21, n > 99 ? 13 : 17, fresh ? '#ffffff' : INK, 'center', 700); }
 }
 {
   const draw = screens.menu.draw, down = screens.menu.down;
@@ -11482,7 +11501,7 @@ function albumButton(x, y, shop) {
 // show the newest one; the rest wait, faded, for the chef's first dish there.
 const ALBUM_SHOPS = () => ['bakery', 'pizza', 'taco', 'pasta', 'burger', ...[0, 1, 2, 3, 4, 5, 6, 7].map(districtId)].filter(s => s === 'bakery' || SHOPS[s]);
 const anyAlbum = () => ALBUM_SHOPS().some(s => albumCount(s) > 0);
-const shelfSpot = i => { const row = (i / 5) | 0, n = Math.min(5, ALBUM_SHOPS().length - row * 5); return { x: 500 + (i % 5 - (n - 1) / 2) * 184, y: 206 + row * 152 }; };
+const shelfSpot = i => { const row = (i / 5) | 0, n = Math.min(5, ALBUM_SHOPS().length - row * 5); return { x: 500 + (i % 5 - (n - 1) / 2) * 184, y: 200 + row * 157 }; };
 function albumCover(shop, x, y) {
   const n = albumCount(shop), wall = shop === 'bakery' ? '#f59ab4' : SHOPS[shop].pal.wains[0];
   ctx.save(); ctx.translate(x, y); const k = bS('alb' + shop).v; ctx.scale(k, k);
@@ -11492,6 +11511,7 @@ function albumCover(shop, x, y) {
   if (n) {
     const list = save.album[shop]; ctx.save(); ctx.translate(10, -6); ctx.rotate(-0.05); polaroid(shop, albumFav(shop) || list[list.length - 1], 0, 0, 0.5); ctx.restore();
     circ(60, -54, 19, '#ffd23d', 3, '#a8740a'); fittedLabel(String(n), 60, -53, 30, 18, '#7a4a00');
+    if (albumHasNew(shop)) newRibbon(-44, -54, 0.8);
   } else txt('?', 10, -2, 50, shade(wall, -0.3), 'center', 700);
   ctx.restore();
   fittedLabel(SHOP_NAME(shop), x, y + 72, 172, 19, n ? INK : '#a58a7e');
@@ -11535,7 +11555,7 @@ function albumIcon(x, y, s) {
     if (screenName === 'title' && list.length && anyAlbum()) {
       const g = list.find(b => b.id === 'gear'), left = Math.min(...list.filter(b => b.id !== 'chefs').map(b => b.x));
       if (g) list.push({ id: 'albums', x: left - g.w - 10, y: g.y, w: g.w, h: g.h, tap: () => { sfx.pop(1.1); go('albums'); },
-        draw: () => { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); albumIcon(0, 2, 1.3); } });
+        draw: () => { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); albumIcon(0, 2, 1.3); if (ALBUM_SHOPS().some(albumHasNew)) circ(32, -32, 11, '#ff5a7a', 3, '#ffffff'); } });
     }
     return list;
   };
