@@ -311,3 +311,66 @@ function albumButton(x, y, shop) {
     townAction(860, 578, 206, 70, () => openAlbum(id, () => { go('plaza'); later(0.4, () => townPage('recipes', { shop, quick })); }));
   };
 }
+
+// The album shelf, from the title screen: one cover per shop. Covers with photos
+// show the newest one; the rest wait, faded, for the chef's first dish there.
+const ALBUM_SHOPS = () => ['bakery', 'pizza', 'taco', 'pasta', 'burger', ...[0, 1, 2, 3, 4, 5, 6, 7].map(districtId)].filter(s => s === 'bakery' || SHOPS[s]);
+const anyAlbum = () => ALBUM_SHOPS().some(s => albumCount(s) > 0);
+const shelfSpot = i => { const row = (i / 5) | 0, n = Math.min(5, ALBUM_SHOPS().length - row * 5); return { x: 500 + (i % 5 - (n - 1) / 2) * 184, y: 206 + row * 152 }; };
+function albumCover(shop, x, y) {
+  const n = albumCount(shop), wall = shop === 'bakery' ? '#f59ab4' : SHOPS[shop].pal.wains[0];
+  ctx.save(); ctx.translate(x, y); const k = bS('alb' + shop).v; ctx.scale(k, k);
+  if (!n) ctx.globalAlpha *= 0.5;
+  shadowOn(8, 4, 0.2); rr(-74, -64, 148, 118, 14); fs(vgrad(-64, 54, shade(wall, 0.42), shade(wall, 0.12)), 3.5, shade(wall, -0.45)); shadowOff();
+  rr(-74, -64, 20, 118, 10); fs(shade(wall, -0.08), 0); line(-54, -60, -54, 50, 2.5, shade(wall, -0.35));
+  if (n) {
+    const list = save.album[shop]; ctx.save(); ctx.translate(10, -6); ctx.rotate(-0.05); polaroid(shop, list[list.length - 1], 0, 0, 0.5); ctx.restore();
+    circ(60, -54, 19, '#ffd23d', 3, '#a8740a'); fittedLabel(String(n), 60, -53, 30, 18, '#7a4a00');
+  } else txt('?', 10, -2, 50, shade(wall, -0.3), 'center', 700);
+  ctx.restore();
+  fittedLabel(SHOP_NAME(shop), x, y + 72, 172, 19, n ? INK : '#a58a7e');
+}
+screens.albums = {
+  enter() { Snd.setMood('menu'); },
+  update() {},
+  draw() {
+    drawMapBg(false);
+    pill(300, 66, 400, 58, '#fff8ee');
+    fittedLabel('Dish albums', 500, 96, 360, 32, '#ff5a7a');
+    ALBUM_SHOPS().forEach((s, i) => { const p = shelfSpot(i); albumCover(s, p.x, p.y); });
+    drawParts();
+  },
+  down({ s }) {
+    const shops = ALBUM_SHOPS();
+    for (let i = 0; i < shops.length; i++) {
+      const p = shelfSpot(i);
+      if (!inBox(s, p.x, p.y - 4, 170, 150)) continue;
+      if (albumCount(shops[i])) { bS('alb' + shops[i]).kick(5); openAlbum(shops[i], () => go('albums')); }
+      else { bS('alb' + shops[i]).kick(-4); sfx.tap(i); }
+      return true;
+    }
+    return false;
+  },
+  hint() {}
+};
+// A photo button on the title screen once the chef has any photos.
+function albumIcon(x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.save(); ctx.rotate(-0.16); rr(-20, -22, 34, 40, 4); fs('#ffffff', 3, '#a8836e'); rr(-16, -18, 26, 22, 2); fs('#ffd0dc', 0); ctx.restore();
+  ctx.save(); ctx.rotate(0.12); rr(-12, -18, 34, 40, 4); fs('#ffffff', 3, '#a8836e'); rr(-8, -14, 26, 22, 2); fs('#bfe6ff', 0);
+  circ(5, -4, 6, '#ff8a5a', 2, '#a84a2a'); ctx.restore();
+  ctx.restore();
+}
+{
+  const hud = hudButtons;
+  hudButtons = function () {
+    const list = hud();
+    if (screenName === 'albums') { const B = hudB(), m = 14; return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => go('title') }]; }
+    if (screenName === 'title' && list.length && anyAlbum()) {
+      const g = list.find(b => b.id === 'gear'), left = Math.min(...list.filter(b => b.id !== 'chefs').map(b => b.x));
+      if (g) list.push({ id: 'albums', x: left - g.w - 10, y: g.y, w: g.w, h: g.h, tap: () => { sfx.pop(1.1); go('albums'); },
+        draw: () => { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); albumIcon(0, 2, 1.3); } });
+    }
+    return list;
+  };
+}

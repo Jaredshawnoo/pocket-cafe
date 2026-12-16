@@ -49,6 +49,22 @@ await pg.waitForTimeout(900); await pg.screenshot({ path: `${out}/book.png` });
 await pg.evaluate(() => { const G = SHOPS.pizza; for (let i = 0; i < 12; i++) albumSnap('pizza', { t: 'main', choice: G.choices[i % 3].id, tops: G.tops.filter((t, j) => (i + 7) >> j & 1).map(t => t.id) }); openAlbum('pizza'); });
 await pg.waitForTimeout(800); await pg.screenshot({ path: `${out}/stars.png` });
 if (!(await pg.evaluate(() => save.stickers.album_10))) fail('10 photos in one album should give the Photo chef sticker');
+// The album shelf: a title button once there are photos, every cover opens its album, back returns to the shelf.
+await pg.evaluate(() => go('title')); await pg.waitForTimeout(900);
+const tb = await pg.evaluate(() => hudButtons().find(b => b.id === 'albums'));
+if (!tb) fail('no album button on the title screen'); else {
+  await pg.mouse.click(tb.x + tb.w / 2, tb.y + tb.h / 2); await pg.waitForTimeout(900);
+  if (await pg.evaluate(() => screenName) !== 'albums') fail('album button did not open the shelf');
+  await pg.screenshot({ path: `${out}/shelf.png` });
+  for (const [i, s] of shops.entries()) {
+    const p = await pg.evaluate(i => shelfSpot(i), i);
+    await pg.mouse.click(p.x, p.y); await pg.waitForTimeout(1000);
+    const at = await pg.evaluate(() => screenName + ':' + albumShop);
+    if (at !== 'album:' + s) fail(`cover ${i} opened ${at}, expected ${s}`);
+    await pg.evaluate(() => leaveAlbum()); await pg.waitForTimeout(1000);
+    if (await pg.evaluate(() => screenName) !== 'albums') fail('back from an album should return to the shelf');
+  }
+}
 // The new-photo card over a kitchen.
 await pg.evaluate(() => { startAny('district4', 2); go('play'); });
 await pg.waitForTimeout(1200);

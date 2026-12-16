@@ -1105,6 +1105,7 @@ function drawHud(dt) {
     ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
     const bounce = S().reduceMotion ? 1 : clamp(sp.v, 0.9, 1.1);
     ctx.scale((2 - bounce) * b.w / 100, bounce * b.w / 100);
+    if (b.draw) { b.draw(); ctx.restore(); continue; }
     if (b.id === 'retryPractice') { circ(0,0,45,'#ffce62',4,INK);retryIcon(0,0,45);ctx.restore();continue; }
     if (b.id === 'board') { circ(0,0,45,glow(0,0,45,'#fff5e7'),4,'#ac6f51'); trophyIcon(0,-3,1.24); ctx.restore(); continue; }
     if (b.id === 'gear') { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ctx.restore(); ctx.globalAlpha = 1; continue; }
