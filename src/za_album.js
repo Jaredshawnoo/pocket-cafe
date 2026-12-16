@@ -39,11 +39,17 @@ function albumSnap(shop, it) {
   return true;
 }
 // The critter who first ate each dish peeks into its photo.
+// Kept small for the save code: a short hash of the photo and [kind, colour, hat].
+function albumKey(photo) {
+  const s = albumSig(photo); let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
+}
 function setAlbumWho(shop, photo, c) {
   save.albumWho = save.albumWho || {}; const m = save.albumWho[shop] = save.albumWho[shop] || {};
-  m[albumSig(photo)] = { kind: c.kind, col: c.col, acc: c.acc || null }; persist();
+  m[albumKey(photo)] = c.acc ? [c.kind, c.col, c.acc] : [c.kind, c.col]; persist();
 }
-const albumWho = (shop, photo) => save.albumWho?.[shop]?.[albumSig(photo)] || null;
+const albumWho = (shop, photo) => { const w = save.albumWho?.[shop]?.[albumKey(photo)]; return Array.isArray(w) ? { kind: w[0], col: w[1], acc: w[2] || null } : null; };
 // The chef's favourite photo in each album, kept by what is in it.
 function albumFav(shop) {
   const sig = save.albumFav && save.albumFav[shop], a = save.album && save.album[shop];
