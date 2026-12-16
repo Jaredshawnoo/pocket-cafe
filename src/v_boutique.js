@@ -375,7 +375,7 @@ screens.boutique={
       if(inBox(s,631,466,250,70))decorCommit(save.coins>=pieceCost(c,slot)?'buy':'pin');
       return true;
     }
-    if(inBox(s,119,55,165,72)){if(d.book)d.book=false;else if(SHOPS[id]?.district)backDistrict(SHOPS[id].index);else go('shop');return true;}
+    if(inBox(s,119,55,165,72)){if(d.book)d.book=false;else if(SHOPS[id]?.district&&townUps!==id)backDistrict(SHOPS[id].index);else go('shop');return true;}
     if(d.book){
       for(let i=0;i<12;i++)if(inBox(s,158+(i%4)*228,164+Math.floor(i/4)*143,216,132))
         selectDecor({set:d.page*12+i,book:false,full:true,slot:0});

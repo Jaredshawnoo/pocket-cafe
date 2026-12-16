@@ -111,7 +111,7 @@ function districtLevels(){
   }
   townBtn(270,572,204,'Paint',()=>{mkShop=g.id;go('studio');},'#9365ae');
   townBtn(500,572,204,'Decor',()=>{mkShop=g.id;go('boutique');},'#9365ae');
-  townBtn(730,572,204,'Upgrades',()=>townPage('equipment',{shop,quick}),'#ba6633');
+  townBtn(730,572,204,'Upgrades',()=>openTownUps(shop),'#ba6633');
 }
 function districtMenu(){
   const {shop}=plaza,g=SHOPS[districtId(shop)],ul=unlockList(g);
@@ -156,47 +156,42 @@ function districtMenu(){
   fittedLabel('Base, filling, toppings, '+stalls[shop].verb.toLowerCase()+', serve!',500,584,846,24);
 }
 // Each town kitchen buys its own kitchen upgrades and decor, on two tabs.
-function districtUpgradeRows(g,tab=0){
-  if(tab)return OWN_UP_LIST.filter(u=>u.tab===1).map(u=>[u.id,u.name,u.cost]);
-  return [
-    ['ovenSpeed','Faster '+g.main.toLowerCase()+' prep',[60,140,260]],
-    ['ovenSlot','Extra cooking space',[150]],
-    ['drinkSpeed','Faster drinks',[60,180]],
-    ['drinkSlot','Drink shelf',[120]],
-    ['patience','Comfy music: calmer guests',[200]],
-    ['tips','Tip jar: bigger tips',[180]],
-    ['mk_'+g.id,'Makeover and more guests',[300,600,1100]]
-  ];
-}
-const districtCanBuy=(g,tab)=>districtUpgradeRows(g,tab).some(([key,,costs])=>costs[upLv(key,g.id)]<=save.coins);
+// Town kitchens use the same upgrade screen as the first five shops: the same cards,
+// the same Kitchen, Guests, Decor and Makeovers tabs, and the same prices.
+stalls.forEach((_,i)=>{
+  const d=districtId(i),g=SHOPS[d],st=g.station;
+  UPS.push(
+    {id:d+'_ovenSpeed',base:'ovenSpeed',tab:0,shop:d,town:1,name:'Speedy '+st,info:'Cooks faster',max:3,cost:[60,140,260]},
+    {id:d+'_ovenSlot',base:'ovenSlot',tab:0,shop:d,town:1,name:'Bigger '+st,info:'3 at once',max:1,cost:[150]},
+    {id:d+'_drinkSpeed',base:'drinkSpeed',tab:0,shop:d,town:1,name:'Fast drinks',info:'Fewer presses',max:3,cost:[50,120,240]},
+    {id:d+'_drinkSlot',base:'drinkSlot',tab:0,shop:d,town:1,name:'Drink shelf',info:'Keeps a drink ready',max:1,cost:[120]},
+    ...OWN_UP_LIST.filter(o=>!(g.cold&&o.id==='warmer')).map(o=>({...o,id:d+'_'+o.id,base:o.id,shop:d,town:1})),
+    {id:'mk_'+d,tab:2,shop:d,town:1,max:3,cost:[300,600,1100]});
+});
 function districtAffordable(shop){
-  const g=SHOPS[districtId(shop)];
-  return districtCanBuy(g,0)||districtCanBuy(g,1);
+  const d=districtId(shop);
+  return UPS.some(u=>u.shop===d&&canBuy(u));
 }
-function districtUpgrades(){
-  const {shop,quick}=plaza,g=SHOPS[districtId(shop)],tab=plaza.upTab|0;
-  townHead(g.name+' upgrades',()=>townPage('levels',{shop,quick}));
-  boardPanel(85,105,830,472);
-  ['Kitchen','Decor'].forEach((label,t)=>{
-    const x=500+(t-.5)*220;
-    townBtn(x,146,200,label,()=>{plaza.upTab=t;plaza.armed=null;},tab===t?['#ffb02e','#ff7aa0'][t]:'#c9ad9c',48);
-    if(tab!==t&&districtCanBuy(g,t))circ(x+92,128,8,'#ff5a5a',3,'#ffffff');
-  });
-  districtUpgradeRows(g,tab).forEach(([key,label,costs],i)=>{
-    const id=upKey(key,g.id),lv=upLv(key,g.id),cost=costs[lv],y=212+i*54;
-    fittedLabel(label,332,y,400,23);
-    for(let j=0;j<costs.length;j++)starIcon(606+31*(j-(costs.length-1)/2),y,14,j<lv);
-    const armed=plaza.armed===id;
-    townBtn(780,y,194,!cost?(tab?'Yours!':'Max'):armed?'Buy for '+cost+'?':cost+' coins',()=>{
-      if(!cost||save.coins<cost)return sfx.no();
-      if(!armed){plaza.armed=id;return;}
-      const next={...save,coins:save.coins-cost,up:{...save.up,[id]:lv+1}};
-      plaza.armed=null;
-      if(!writeVerified(SAVE_KEY,next))return saveNotice(false);
-      save=next;bgCache.clear();sfx.star();
-      if(tab&&['bunting','plants','lights','wallpaper'].every(k=>upLv(k,g.id)))award('decorator');
-    },!cost||save.coins<cost?'#987665':armed?'#be6734':'#25856b',46);
-  });
+function openTownUps(shop){
+  const d=districtId(shop);
+  shopTab=[2,0,3,1].find(k=>UPS.some(u=>u.shop===d&&u.tab===k&&canBuy(u)))??0;
+  townNext=d;go('shop');
+}
+// Town drinks used to max out at two levels (one press). They now have three like the
+// first five shops, so a maxed-out drink station moves to the new top level.
+function moveDrinks(s){
+  if(!s||s.up3)return s;
+  s.up3=1;
+  const up=s.up&&typeof s.up==='object'?s.up:(s.up={});
+  stalls.forEach((_,i)=>{const k=districtId(i)+'_drinkSpeed';if(up[k]>=2)up[k]=3;});
+  return s;
+}
+{
+  const ns=normalizeSave;
+  normalizeSave=function(s){return moveDrinks(ns(s));};
+  const had=!!save.up3;
+  moveDrinks(save);
+  if(!had&&stalls.some((_,i)=>save.up[districtId(i)+'_drinkSpeed']===3))persist();
 }
 
 // Music, the tip jar and decor used to be shared by every shop. Old saves give each shop a copy of

@@ -84,7 +84,7 @@ screens.studio={
   },
   down({s}){
     const {id,room}=studio;
-    if(inBox(s,164,562,220,71)) SHOPS[id]?.district?backDistrict(SHOPS[id].index):go('shop');
+    if(inBox(s,164,562,220,71)) SHOPS[id]?.district&&townUps!==id?backDistrict(SHOPS[id].index):go('shop');
     else if(inBox(s,836,562,220,71)){
       const next={...save,rooms:{...save.rooms},fitted:{...save.fitted}};
       for(const [shop,draft] of Object.entries(roomDrafts)){
@@ -93,7 +93,7 @@ screens.studio={
       }
       if(!writeVerified(SAVE_KEY,next)){saveNotice(false);return true;}
       save=next;saveNotice(true);
-      bgCache.clear();SHOPS[id]?.district?backDistrict(SHOPS[id].index):go('shop');
+      bgCache.clear();SHOPS[id]?.district&&townUps!==id?backDistrict(SHOPS[id].index):go('shop');
     } else if(inBox(s,500,562,320,71)) [0,1,2].forEach(row=>studioSwatch(room,row,0));
     else if(!SHOPS[id]?.district&&inBox(s,500,131,854,66)){
       const shop=SHOP_LIST[Math.round((s.x-156)/172)];

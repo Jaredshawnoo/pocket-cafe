@@ -420,7 +420,7 @@ function marketDraw(){
   if(page==='stalls'){streetBackground();if(!trans)go('town');return;}
   if(page==='recipes')return districtMenu();
   if(page==='levels')return districtLevels();
-  if(page==='equipment')return districtUpgrades();
+  if(page==='equipment'){const n=plaza.shop;townPage('levels',{shop:n,quick:false});return openTownUps(n);}
   if(page==='weekly'||page==='endless')return drawEvents(page);
   const fest=page==='festival',seed=festivalIndex();
   townHead(fest?festivalNames[seed]:'Mystery orders');

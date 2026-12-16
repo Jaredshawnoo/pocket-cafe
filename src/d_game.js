@@ -58,14 +58,18 @@ const SHOP_UPS = ['ovenSpeed', 'ovenSlot', 'drinkSpeed', 'drinkSlot'];
 // moveUpgrades (z_district.js) gives every shop a copy of what was bought before; after that a shop
 // has only what was bought for it. The bakery keeps the plain keys.
 const DECOR_UPS = ['bunting', 'plants', 'lights', 'wallpaper', 'booth', 'inlay'];
-const OWN_UPS = ['patience', 'tips', ...DECOR_UPS];
+const GUEST_UPS = ['warmer', 'snack', 'bell', 'lucky'];
+const OWN_UPS = ['patience', 'tips', ...GUEST_UPS, ...DECOR_UPS];
+// helpers bought per shop; off in practice, Chef Challenge and battles so those stay fair
+const perk = key => (P && !P.chal && !P.practice ? upLv(key) : 0);
+const comboWindow = () => 8 + 2 * perk('bell');
 const upKey = (key, shop) => ((SHOP_UPS.includes(key) || OWN_UPS.includes(key)) && typeof SHOPS !== 'undefined' && SHOPS[shop] ? shop + '_' + key : key);
 function upLv(key, shop = P && P.shop) {
   const v = save.up[upKey(key, shop)];
   if (OWN_UPS.includes(key)) return v || 0;
   return v === undefined ? (SHOPS[shop]?.district && SHOP_UPS.includes(key) ? 0 : save.up[key] || 0) : v;
 }
-const PRESSES = () => (P.g?.district ? [3,2,1] : [3,2,2,1])[upLv('drinkSpeed')] || 1;
+const PRESSES = () => [3, 2, 2, 1][upLv('drinkSpeed')] || 1;
 const whisks = () => 3 - save.up.mixer, bowlServ = () => 3 + save.up.bigBowl, frostStep = () => 1 + save.up.piping;
 const ING = ['flour', 'egg', 'sugar', 'milk', 'chips'];
 function startLevel(i) {
@@ -209,6 +213,7 @@ function updateCustomers(dt) {
     if (c.hop < 1) c.hop = Math.min(1, c.hop + dt * 3);
     if (c.state === 'enter') { const k = Math.min(1, c.t / 0.9); c.x = lerp(c.sx, L.spots[i].x, easeOut(k)); if (k >= 1) { c.state = 'wait'; c.t = 0; c.sq.kick(5); } }
     else if (c.state === 'wait') {
+      if (!relaxed() && !c.snacked && c.pat < c.patMax * 0.25 && perk('snack')) snackTime(c);
       if (!relaxed()) { c.pat -= dt; if (c.pat <= 0) { c.state = 'leave'; c.t = 0; c.mood = 'sad'; P.lost++; if (P.report) P.report.run=0; P.combo = 0; sfx.aww(); } }
       const f = c.pat / c.patMax;
       if (c.moodT > 0) c.moodT -= dt; else c.mood = relaxed() || f > 0.55 ? 'idle' : f > 0.25 ? 'wow' : 'sad';
@@ -241,8 +246,10 @@ function payCustomer(c) {
   const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * (relaxed() ? 1 : D().coin) * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
   const tip = Math.round(base * 0.5 * (relaxed() ? 1 : frac) * (1 + 0.25 * upLv('tips')) * (c.close ? 0.6 : 1) * (c.vip ? 2 : c.critic ? 3 : 1));
   let bonus = 0;
-  if (!relaxed()) { P.combo = P.t - P.lastPay < 8 ? P.combo + 1 : 0; P.lastPay = P.t; if (P.combo > 0) { bonus = P.combo * 3; later(0.25, () => { popup(500, 200, `Combo ×${P.combo + 1}!`, '#ffd23d', 44); sfx.combo(P.combo); }); } }
-  const total = base + tip + bonus + serviceBonus(c); P.coins += total; P.served++; { const st = save.stats; st.dish = st.dish || {}; const sk = P.shop || 'bakery'; st.dish[sk] = (st.dish[sk] || 0) + c.items.length; } if (P.chal) chalServed(); stickerCustomer(c); if (c.critic) award('critic'); if (c.twin) award('twins'); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');
+  if (!relaxed()) { P.combo = P.t - P.lastPay < comboWindow() ? P.combo + 1 : 0; P.lastPay = P.t; if (P.combo > 0) { bonus = P.combo * 3; later(0.25, () => { popup(500, 200, `Combo ×${P.combo + 1}!`, '#ffd23d', 44); sfx.combo(P.combo); }); } }
+  let total = base + tip + bonus + serviceBonus(c);
+  if (Math.random() < [0, 0.08, 0.15][perk('lucky')]) { total *= 2; later(0.55, () => { popup(c.x, c.y - 164, 'Lucky cat ×2!', '#ffd23d', 32); sfx.star(); }); }
+  P.coins += total; P.served++; { const st = save.stats; st.dish = st.dish || {}; const sk = P.shop || 'bakery'; st.dish[sk] = (st.dish[sk] || 0) + c.items.length; } if (P.chal) chalServed(); stickerCustomer(c); if (c.critic) award('critic'); if (c.twin) award('twins'); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');
   c.state = 'eat'; c.t = 0; c.bite = -1; c.mood = 'giggle'; c.moodT = 9; c.sq.kick(4); later(1.0, () => sfx.giggle(critterPitch(c.kind) * (1 + (c.arr % 3) * 0.05)));
   popup(c.x, c.y - 60, `+${total}`, '#ffd23d', 42);
   const word = c.golden ? 'Golden tip +8!' : c.regular && !c.close ? c.thanks : c.perfect ? 'Perfect serve +2!' : c.close ? 'Thanks!' : c.critic ? 'Five stars!' : c.twin ? pick(['Yum yum!', 'Double yum!']) : c.vip ? 'Star tip!' : relaxed() ? pick(['Yum!', 'Yummy!', 'Thank you!']) : frac > 0.6 ? 'Perfect!' : frac > 0.3 ? 'Thanks!' : 'Phew!';
@@ -724,4 +731,11 @@ function hintRing() {
   if (!best || bd > 120) return sg;
   const bw = best.vw ?? best.w, bh = best.vh ?? best.h, w = Math.min(bw, best.id === 'oven' ? 202 : 110);
   return { x: best.vx ?? best.x, y: best.vy ?? best.y, w, h: bh, r: Math.min(w, bh) / 2, id: best.id };
+}
+
+// Snack bowl: a guest about to give up nibbles a snack and waits a while longer (once each)
+function snackTime(c) {
+  c.snacked = true; c.pat = Math.min(c.patMax, c.pat + c.patMax * 0.4); c.mood = 'giggle'; c.moodT = 1.2; c.sq.kick(4);
+  popup(c.x, c.y - 120, 'Snack time!', '#ffb36b', 30); sfx.pop(1.2);
+  burst(c.x, c.y - 40, 8, { shape: 'heart', colors: ['#ffb36b', '#ffd23d'], speed: 200, g: -40, size: 11, life: 0.9 });
 }
