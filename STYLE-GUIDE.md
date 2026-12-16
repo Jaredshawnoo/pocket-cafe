@@ -17,7 +17,7 @@ Read this before you change art, layout or game rules. It records how the game i
 - No ads, analytics, accounts, chat, outside links or purchases.
   - Anything for grown-ups sits behind the parent gate.
 - Each chef profile saves under its own localStorage key (`profKey(id)`); chef 0 uses the original key so old saves carry over.
-- Works offline. The font is built in as base64 and there are no outside requests at all.
+- Works offline. The font is built in as base64. Online Clash and global scores each require a parent switch.
 - No dark patterns:
   - no streaks or daily-login pressure
   - no "you'll lose it" timers
@@ -136,9 +136,10 @@ Read this before you change art, layout or game rules. It records how the game i
 | `j_family.js` | family chefs (profiles): `PROF`, `switchChef`, the "Who's cooking?" screen, Chef records, Menu book, What's new card |
 | `k_kids.js` | Kids mode, spoken hints (`Voice`, `hintWords`), title buttons, seasonal looks and stickers, 3-star fireworks |
 | `l_battle.js` | 2 Players menu (`screens.duo`, `duoModes()`), Team Cook (`startTeam`), Kitchen Clash battle (`screens.battle`, `BATTLE`), arena rules (`applyArena`), attacks and power-ups, best of 3 |
-| `m_online.js` | Online Clash: lobby (`screens.online`), the relay link (`ONLINE`, `onlineConnect`), the online battle as wrappers around `screens.play` when `P.online`; built last |
+| `m_online.js` | Online Clash: lobby (`screens.online`), the relay link (`ONLINE`, `onlineConnect`), the online battle as wrappers around `screens.play` when `P.online` |
+| `t_board.js` | World leaderboard, approved nickname picker and per-chef opt-in |
 
-The relay server lives in `server/` (Node + `ws`, deployed to Fly.io as one machine). It only pairs two devices by a 4-food code and passes messages; it stores and logs nothing and only accepts the game's own site as origin.
+The relay server lives in `server/` (Node + `ws`, deployed to Fly.io as one machine). Rooms stay in memory. Only global leaderboard records persist, in SQLite. The origin must match the game site.
 | `r_ui.js` | shared menu pieces: pills, coin pill, ribbon, menu background, stitched lines, HUD button size |
 | `e_screens.js` | screens: title, Food Street (`town`), map, play, results, shop, sticker book; HUD; intro cards |
 

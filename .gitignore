@@ -1,2 +1,3 @@
 node_modules/
 src/pocket-cafe.html
+*.sqlite*

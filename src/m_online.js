@@ -3,8 +3,7 @@
    One player makes a code (4 food pictures), the other types it in. Each player cooks in their own full-screen
    kitchen; a bar at the top shows both players' hearts, the clock and the Rush button.
    Kid-safe: off until a parent switches it on (parent area), never shown to Kids mode chefs, no names, no chat,
-   no accounts. Only the critter look and game numbers (hearts, customers served, rushes) are sent, through a small
-   relay that stores nothing. The player who made the code (the host) decides the timer and the winner.
+   no accounts. The relay persists only opt-in leaderboard records. The player who made the code (the host) decides the timer and the winner.
    ===================================================================== */
 const ONLINE_HOST = 'pocket-cafe-battle.fly.dev';
 const onlineURL = () => { try { const o = localStorage.getItem('pocketcafe.devserver'); if (o) return o; } catch (e) {} return 'wss://' + ONLINE_HOST; };
@@ -157,10 +156,10 @@ function onlineMsg(m) {
   if (d.k === 'rush' && ATTACKS[d.a] && B.state !== 'end' && B.state !== 'count') { if (h.shield) { h.shield = false; banner(h, 'Blocked!', '#7fd6c2'); sfx.boing(0.8); onlineSend({ t: 'msg', d: { k: 'blocked' } }); } else startAttack(h, d.a); return; }
   if (d.k === 'blocked') { banner(h, 'Your rush was blocked!', '#7fd6c2'); return; }
   if (d.k === 'sudden' && !ONLINE.host && B.state === 'play') { goSudden(); return; }
-  if (d.k === 'end' && !ONLINE.host && B.state !== 'end') { const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1; endOnline(w, ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts'); }
+  if (d.k === 'end' && !ONLINE.host && B.state !== 'end') { onlineSend({t:'msg',d:{k:'confirm',w:d.w}}); const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1; endOnline(w, ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts'); }
 }
-function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', recovery: true, look: myLook() })); }
-function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); onlineConnect(() => onlineSend({ t: 'join', code, recovery: true, look: myLook() })); }
+function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', recovery: true, profile: boardProfile(), look: myLook() })); }
+function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); onlineConnect(() => onlineSend({ t: 'join', code, recovery: true, profile: boardProfile(), look: myLook() })); }
 
 /* ---------- the online battle (runs in the normal kitchen screen, with P.online set) ---------- */
 function startOnlineBattle(shop) {

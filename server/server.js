@@ -1,8 +1,13 @@
 // Pocket Café battle relay.
 // Links two devices with a 4-food code and passes small game messages between them (hearts, rushes, scores).
-// Kid-safe on purpose: no accounts, no names, no chat, nothing is written to disk or logged.
+// Kid-safe on purpose: no accounts, no names, no chat, only opted-in leaderboard records persist.
 // Rooms live in memory only and are thrown away when a player leaves or after a time limit.
 const { randomBytes } = require('crypto');
+const board = require('./board');
+function tryBoard(action) {
+  try { return action(); }
+  catch { console.warn('Leaderboard unavailable'); return null; }
+}
 const RECOVERY_MS = 30000;
 const http = require('http');
 const { WebSocketServer } = require('ws');
@@ -66,6 +71,12 @@ wss.on('connection', ws => {
   ws.on('message', raw => {
     const now = Date.now(); if (now - ws.sec > 1000) { ws.sec = now; ws.n = 0; } if (++ws.n > MAX_PER_SEC) return;
     let m; try { m = JSON.parse(raw); } catch (e) { return; } if (!m || typeof m.t !== 'string') return;
+    if (m.t === 'board' && !ws.room) {
+      if (ws.lastBoard && now-ws.lastBoard < 250) return send(ws,{t:'board',error:true});
+      ws.lastBoard = now;
+      const result = tryBoard(() => board.request(m));
+      return send(ws,{t:'board',...(result || {error:true})});
+    }
     if (m.t === 'resume' && !ws.room) return resume(ws, m.token);
     if (m.t === 'ping') { send(ws, { t: 'pong' }); return; }
     if (m.t === 'host' && !ws.room) {
@@ -73,12 +84,13 @@ wss.on('connection', ws => {
       let code, key, tries = 0;
       do { code = Array.from({ length: CODE_LEN }, () => Math.floor(Math.random() * FOODS)); key = code.join('-'); } while (rooms.has(key) && ++tries < 50);
       if (rooms.has(key)) { send(ws, { t: 'busy' }); return; }
-      const room = { key, host: ws, guest: null, born: now, linked: 0, recovery: m.recovery === true, hostLook: cleanLook(m.look) };
+      const room = { key, players: {host: tryBoard(() => board.register(m.profile))}, host: ws, guest: null, born: now, linked: 0, recovery: m.recovery === true, hostLook: cleanLook(m.look) };
       rooms.set(key, room); ws.room = room; send(ws, { t: 'room', code }); return;
     }
     if (m.t === 'join' && !ws.room) {
       const key = keyOf(m.code), room = key && rooms.get(key);
       if (!room || room.guest) { send(ws, { t: 'nope' }); return; }
+      room.players.guest = tryBoard(() => board.register(m.profile));
       room.guest = ws; room.linked = now; ws.room = room;
       if (room.recovery && m.recovery === true) {
         room.seats = ['host', 'guest'].map(role => {
@@ -92,6 +104,8 @@ wss.on('connection', ws => {
     }
     if (m.t === 'msg' && ws.room && ws.room.guest) {
       const r = ws.room, other = ws === r.host ? r.guest : r.host;
+      tryBoard(() => board.round(r, ws === r.host, m.d));
+      if (m.d?.k === 'confirm') return;
       if (r.seats && ws === r.host) {
         if (m.d?.k === 'start') r.seats[1].result = null;
         if (m.d?.k === 'end') r.seats[1].result = m.d;

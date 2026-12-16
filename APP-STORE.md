@@ -19,7 +19,7 @@ The App Store is optional. These are the steps and the rules to check first. **R
 ## Kids' privacy laws (check the official sources)
 - US: COPPA, from the FTC: https://www.ftc.gov/legal-library/browse/rules/childrens-online-privacy-protection-rule-coppa
 - Canada: PIPEDA, from the Office of the Privacy Commissioner: https://www.priv.gc.ca/
-- The game keeps saves on the device and collects no personal information. The online relay sees each device's internet address while connected, like any server, and stores nothing.
+- Full saves stay on the device. Global scores have a separate parent switch. Document the public preset nickname, chef number, scores and deletion controls, plus the private key hash kept by the server. The relay sees each connection's internet address.
 
 ## Suggested order
 1. Keep using the home-screen version with the family for a while.

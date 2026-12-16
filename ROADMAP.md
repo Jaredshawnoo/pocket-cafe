@@ -222,6 +222,10 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Undo the last frosting or topping while the plate is editable. New kitchen details include steam, browning, container motion, booths and tile trim. Choose hats, aprons and colours from the chef screen.
   - Prevent duplicate Next, purchase and new-chef actions. Respect Back during profile creation. Keep delayed results tied to their own shift. Preserve inherited upgrade tiers separately before bakery purchases.
   - Test with `node tools/test/progression.mjs index.html` after building. Includes hints for multiple cupcakes and pizzas.
+- [x] **v0.43 World leaderboard** (local build)
+  - Campaign stars, best single Chef Challenge and confirmed Online Clash wins. Equal scores share a rank.
+  - Parent opt-in per chef, 144 approved nicknames, no free text. Kids mode disables sharing.
+  - Deploy the SQLite relay with a persistent volume before the web update. See `server/README.md`.
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)

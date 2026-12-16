@@ -342,7 +342,10 @@ screens.wardrobe={
   down({s}) {
     if(inBox(s,343,548,252,86))go('chefs');
     else if(inBox(s,657,548,252,86)) {
-      const next={...PROF,list:PROF.list.map((p,i)=>i===PROF.cur?outfit:p)};
+      // An in-flight leaderboard removal may have finished while dressing.
+      const dressed={...PROF.list[PROF.cur]};
+      for(const [,key] of outfitRows()) dressed[key]=outfit[key];
+      const next={...PROF,list:PROF.list.map((p,i)=>i===PROF.cur?dressed:p)};
       if(!saveProfiles(next)){saveNotice(false);return true;}
       PROF=next;useChefLook();saveNotice(true);go('chefs');
     } else {

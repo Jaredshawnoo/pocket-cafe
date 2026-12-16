@@ -884,6 +884,7 @@ function finishLevel() {
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
   stickersAfterLevel(stars);
   save.coins += P.coins; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; persist();
+  if (stars > prev && boardProfile()) refreshBoard();
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up
   const nextShop = SHOP_LIST.find((id, i) => !save.open[id] && (i === 0 || save.open[SHOP_LIST[i - 1]]));
@@ -991,8 +992,9 @@ function pauseDown(p) {
 const hudS = {}; const hudSpring = id => hudS[id] || (hudS[id] = new Spring(1));
 function hudButtons() {
   const B = hudB(), m = 14, Lx = safe.l + m, Rx = W - safe.r - m - B, Ty = safe.t + 10;
-  if (screenName === 'title') { if (wnShow) return []; const g = Math.max(44, B * 0.82); return [{ id: 'chefs', x: Lx, y: Ty, w: B, h: B, tap: () => go('chefs') }, { id: 'gear', x: W - safe.r - g - m, y: Ty + (B - g) / 2, w: g, h: g, tap: openGate }]; }
+  if (screenName === 'title') { if (wnShow) return []; const g = Math.max(44, B * 0.82); return [{ id: 'chefs', x: Lx, y: Ty, w: B, h: B, tap: () => go('chefs') }, ...(isKids()?[]:[{id:'board',x:W-safe.r-2*g-m-10,y:Ty+(B-g)/2,w:g,h:g,tap:()=>openBoard('title')}]), { id: 'gear', x: W - safe.r - g - m, y: Ty + (B - g) / 2, w: g, h: g, tap: openGate }]; }
   if (screenName === 'menu') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go('map') }];
+  if (screenName === 'board') return [{id:'back',x:Lx,y:Ty,w:B,h:B,tap:()=>go(ranks.from)}];
   if (screenName === 'chefs') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { chefPick = false; chefPending = false; go('title'); } }];
   if (screenName === 'town' && townFree) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }];
   if (screenName === 'town') return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }, { id: 'book', x: Rx - B - 12, y: Ty, w: B, h: B, tap: () => go('book') }, { id: 'shop', x: Rx, y: Ty, w: B, h: B, tap: () => go('shop') }];
@@ -1040,6 +1042,7 @@ function drawHud(dt) {
     const bounce = S().reduceMotion ? 1 : clamp(sp.v, 0.9, 1.1);
     ctx.scale((2 - bounce) * b.w / 100, bounce * b.w / 100);
     if (b.id === 'retryPractice') { circ(0,0,45,'#ffce62',4,INK);retryIcon(0,0,45);ctx.restore();continue; }
+    if (b.id === 'board') { circ(0,0,45,glow(0,0,45,'#fff5e7'),4,'#ac6f51'); trophyIcon(0,-3,1.24); ctx.restore(); continue; }
     if (b.id === 'gear') { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ctx.restore(); ctx.globalAlpha = 1; continue; }
     const col = { street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
     circ(0, 4, 46, shade(col, -0.35), 0); circ(0, 0, 46, glow(0, 0, 46, col), 4.5, shade(col, -0.5)); gloss(-14, -22, 18, 8, 0.45);
@@ -1106,7 +1109,8 @@ function clearReset() {
 }
 function openParent() {
   document.getElementById('optOnline').checked = !!S().online;
-  document.getElementById('optKids').checked = isKids();
+  optKids.checked = isKids();
+  optBoard.checked = !!boardProfile(); boardOptions();
   document.getElementById('optVoice').value = S().voice || 'kids';
   document.getElementById('kidsWho').textContent = chefLabel();
   const s = S(); document.getElementById('musVol').value = s.music; document.getElementById('sfxVol').value = s.sfx;
@@ -1189,6 +1193,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     return;
   }
   save = next; bgCache.clear(); curShop = 'bakery';
+  optBoard.checked=false; removeBoard(boardChef()); boardOptions();
   codeInput.value = saveCodeOf();
   msg.textContent = 'Progress erased for ' + chefLabel() + '.';
 });
@@ -1199,6 +1204,7 @@ document.getElementById('doneBtn').addEventListener('click', () => {
   s.voice = document.getElementById('optVoice').value;
   s.online = document.getElementById('optOnline').checked;
   const saved = persist();
+  setBoardOption();
   if (!saveProfiles() || !saved) saveNotice(false, 'Settings only apply for now. Check storage.');
   if (pr.kids !== was && screenName !== 'title') go('title');
   Snd.setVolumes(); bgCache.clear(); playTime = 0; nudged = false; parentEl.classList.add('hidden');

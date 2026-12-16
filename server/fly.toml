@@ -4,7 +4,12 @@
 app = "pocket-cafe-battle"
 primary_region = "iad"
 
+[[mounts]]
+  source = "cafe_scores"
+  destination = "/data"
+
 [env]
+  BOARD_DB = "/data/leaderboard.sqlite"
   PORT = "8080"
   ALLOWED_ORIGINS = "https://jaredshawnoo.github.io"
 

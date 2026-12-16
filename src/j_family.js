@@ -38,6 +38,7 @@ screens.chefs = {
   draw() {
     drawMapBg(false);
     pill(320, 66, 360, 58, '#fff8ee'); txt(chefPick ? 'Pick your face' : "Who's cooking?", 500, 96, 32, '#ff5a7a', 'center', 700);
+    if (!chefPick && !isKids()) cafeButton(826,96,236,'Leaderboard','#268778',59);
     if (chefPick) {
       KINDS.forEach((kd, i) => { const p = pickPos(i), k = bS('ch' + i).v; ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k); circ(0, 0, 62, '#ffffff', 4, '#e0c0b0'); drawCritter({ kind: kd.kind, col: kd.cols[0], acc: 'none', mood: 'happy', blink: 0, arr: i }, 0, 4, 44); ctx.restore(); });
       drawParts(); return;
@@ -62,6 +63,7 @@ screens.chefs = {
   },
   down(p) {
     if (chefPending) return true;
+    if (!chefPick && !isKids() && inBox(p.s,826,96,240,68)) {openBoard('chefs');return true;}
     if(!chefPick && inBox(p.s,500,544,376,84)) {dressStart();return true;}
     if (chefPick) {
       for (let i = 0; i < KINDS.length; i++) { const q = pickPos(i); if (dist(p.s.x, p.s.y, q.x, q.y) < 66) { bS('ch' + i).kick(-5); sfx.fanfare(); const kd = KINDS[i]; chefPending = true;

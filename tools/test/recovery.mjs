@@ -10,7 +10,7 @@ const port = process.env.TEST_PORT || 19731;
 const url = pathToFileURL(resolve(process.argv[2])).href;
 const browser = await chromium.launch();
 const relay = spawn(process.execPath, ['server/server.js'], {
-  env: { ...process.env, PORT: port, ALLOWED_ORIGINS: 'null' }, stdio: 'inherit'
+  env: { ...process.env, BOARD_DB: ':memory:', PORT: port, ALLOWED_ORIGINS: 'null' }, stdio: 'inherit'
 });
 const errors = [];
 async function player(width, height) {

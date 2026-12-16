@@ -1,0 +1,236 @@
+/* Global scores. Only local, reviewed words can reach the canvas. Keep the
+   word order stable: public profiles store a number, never arbitrary text. */
+const boardFirst = ['Maple','Peach','Sunny','Berry','Cocoa','Mint','Honey','Cherry','Mango','Lemon','Apple','Vanilla'];
+const boardLast = ['Muffin','Panda','Waffle','Bunny','Cookie','Kitten','Pudding','Fox','Pancake','Penguin','Cupcake','Cub'];
+function defaultAlias() {
+  const pr=boardChef();
+  if (!boardNumber(pr.alias,143)) pr.alias=Math.floor(Math.random()*144);
+}
+const boardChef = () => PROF.list[PROF.cur];
+const boardNumber = (n,max=Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n>=0 && n<=max;
+function boardName(n) {
+  if (!boardNumber(n,143)) n=0;
+  return boardFirst[Math.floor(n/12)]+' '+boardLast[n%12];
+}
+const ranks = {tab:0,page:0,from:'title',seq:0,state:'off',data:null};
+function boardProfile() {
+  const pr=boardChef();
+  if (isKids() || !pr.boardKey || pr.removing) return;
+  let stars=0,challenge=0;
+  for (const shop of SHOP_LIST) {
+    const levels=levelsOf(shop), best=save.chal?.[shop];
+    if (boardNumber(best,99999)) challenge=Math.max(challenge,best);
+    for (let i=0;i<LEVEL_N;i++) if (boardNumber(levels[i],3)) stars+=levels[i];
+  }
+  return {key:pr.boardKey,alias:boardNumber(pr.alias,143)?pr.alias:0,stars,challenge};
+}
+function boardRequest(payload) {
+  return new Promise((resolve,reject)=>{
+    const ws=new WebSocket(onlineURL());
+    const finish=value=>{
+      clearTimeout(timer);
+      ws.onclose=ws.onerror=ws.onmessage=null;
+      ws.close();
+      if (value) resolve(value); else reject(new Error('Leaderboard unavailable'));
+    };
+    const timer=setTimeout(()=>finish(),15000);
+    ws.onerror=ws.onclose=()=>finish();
+    ws.onopen=()=>ws.send(JSON.stringify({t:'board',...payload}));
+    ws.onmessage=e=>{
+      let d;
+      try { d=JSON.parse(e.data); } catch { return finish(); }
+      if (d?.t==='board') finish(d.error?null:d);
+    };
+  });
+}
+// Finish pending writes before removing a record, even on a slow connection.
+const boardJobs=new Map();
+function queueBoard(key,action) {
+  const job=(boardJobs.get(key)||Promise.resolve()).then(action);
+  const done=job.catch(()=>{}).then(()=>{if(boardJobs.get(key)===done) boardJobs.delete(key);});
+  boardJobs.set(key,done);
+  return job;
+}
+async function refreshBoard(page=0) {
+  const seq=++ranks.seq, profile=boardProfile(), tab=ranks.tab;
+  ranks.data=null;
+  ranks.state=profile?'loading':'off';
+  if (!profile) return;
+  try {
+    const d=await queueBoard(profile.key,()=>{
+      if (seq!==ranks.seq || profile.key!==boardProfile()?.key) return;
+      return boardRequest({...profile,op:'sync',page,tab});
+    });
+    if (seq!==ranks.seq || profile.key!==boardProfile()?.key) return;
+    const valid=row=>row && boardNumber(row.alias,143) && boardNumber(row.id) &&
+      boardNumber(row.score) && (boardNumber(row.place) || (row.score===0 && row.place===null));
+    if (!Array.isArray(d.rows) || d.rows.length>4 || !d.rows.every(valid) ||
+        !valid(d.mine) || !boardNumber(d.page) || !boardNumber(d.total)) throw Error();
+    ranks.data=d; ranks.page=d.page; ranks.state='ready';
+  } catch { if (seq===ranks.seq) ranks.state='offline'; }
+}
+const optBoard=document.getElementById('optBoard'), optKids=document.getElementById('optKids');
+function boardOptions() {
+  defaultAlias();
+  const pr=boardChef();
+  optBoard.disabled=optKids.checked || !!pr.removing;
+  if (optBoard.disabled) optBoard.checked=false;
+  document.getElementById('boardNote').textContent=pr.removing
+    ? 'Removal pending. Connect and tap Done to retry.'
+    : 'Public nickname: '+boardName(pr.alias)+'.';
+}
+optKids.addEventListener('change',boardOptions);
+// Retain a pending deletion across reloads. In Kids mode, only a parent
+// tapping Done can retry it. Never send scores while removal is pending.
+function retryBoardRemoval() {
+  const pr=boardChef();
+  if (!isKids() && pr.removing && !boardJobs.has(pr.boardKey)) removeBoard(pr);
+}
+window.addEventListener('online',()=>{
+  retryBoardRemoval();
+  if (ranks.state==='offline' && boardProfile()) refreshBoard();
+});
+retryBoardRemoval();
+async function removeBoard(pr) {
+  const key=pr.boardKey;
+  if (!key) return;
+  pr.removing=true;
+  saveProfiles();
+  ++ranks.seq; ranks.state='off'; ranks.data=null;
+  try {
+    const d=await queueBoard(key,()=>boardRequest({op:'remove',key}));
+    if (!d.removed) throw Error();
+    const current=PROF.list.find(p=>p.boardKey===key);
+    if (current) {
+      delete current.boardKey; delete current.removing;
+      saveProfiles();
+      if(current===boardChef()) {
+        boardOptions();
+        saveNotice(true,'Public scores removed.');
+      }
+    }
+  } catch { saveNotice(false,'Still public. Reconnect and tap Done in Parent Area.'); }
+}
+function setBoardOption() {
+  const pr=boardChef();
+  if (pr.kids || !optBoard.checked || pr.removing) {
+    if (pr.boardKey && !(pr.removing && boardJobs.has(pr.boardKey))) removeBoard(pr);
+    return;
+  }
+  if (!pr.boardKey) {
+    pr.boardKey=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
+    if (!saveProfiles()) { delete pr.boardKey; saveNotice(false,'Check storage to enable sharing.'); return; }
+  }
+  refreshBoard();
+}
+function saveAlias() {
+  const pr=boardChef(),old=ranks.original;
+  pr.alias=ranks.draft;
+  if (!saveProfiles()) { pr.alias=old; saveNotice(false); return; }
+  if (pr.boardKey && !pr.removing) refreshBoard(ranks.page);
+}
+function openBoard(from) {
+  if (!isKids()) { ranks.from=from; go('board'); }
+}
+const boardTabs=['Campaign stars','Chef Challenge','Battle wins'];
+const boardColors=['#cb732d','#9160b8','#248e83'];
+function boardPanel(x,y,w,h) {
+  rr(x,y+6,w,h,29); fs('#b57755',4,'#784334');
+  rr(x,y,w,h,29); fs('#fff8e9',4,'#8c503a');
+}
+function boardFace(alias,x,y,r) {
+  const animal=[2,7,5,0,3,6,4,8,2,9,6,1];
+  const kd=KINDS[animal[alias%12]];
+  drawCritter({kind:kd.kind,col:kd.cols[0],acc:'none',mood:'happy',blink:0,arr:alias|0},x,y,r);
+}
+function boardRow(row,y,me) {
+  const medal=['#ffd553','#dae5f1','#ffb77e'][row.place-1];
+  rr(389,y-30,535,60,18); fs(me?'#cef5dd':'#ffecd1',me?3:0,'#318760');
+  if (medal) circ(428,y,23,glow(422,y-8,25,medal),3,shade(medal,-0.35));
+  fittedLabel(''+row.place,428,y,54,24);
+  boardFace(row.alias,489,y+4,17);
+  fittedLabel(boardName(row.alias),627,y,211,24);
+  fittedLabel(me?'YOU':'#'+row.id,776,y,76,18,me?'#16704b':'#93634c');
+  fittedLabel(''+row.score,867,y,94,27,boardColors[ranks.tab]);
+}
+screens.board={
+  enter(){ Snd.setMood('menu'); defaultAlias(); ranks.picking=false; ranks.tab=0; ranks.page=0; refreshBoard(); },
+  draw(){
+    drawMapBg(false);
+    const {tab,data:d,state}=ranks, color=boardColors[tab], pr=boardChef();
+    pill(277,27,446,63,'#fff8ee');
+    trophyIcon(329,56,0.9);
+    fittedLabel(ranks.picking?'Chef nickname':'World leaderboard',526,59,341,35,'#b84e48');
+    if (ranks.picking) {
+      pill(209,112,582,53,'#fff8ee');
+      fittedLabel('Pick two words or shuffle for a surprise!',500,139,545,25);
+    } else boardTabs.forEach((name,i)=>cafeButton(205+i*295,140,278,name,i===tab?color:'#876553',57));
+    boardPanel(57,194,290,390);
+    boardPanel(369,194,574,390);
+    const alias=ranks.picking?ranks.draft:(boardNumber(pr.alias,143)?pr.alias:0);
+    fittedLabel('YOUR CHEF',202,229,225,19,'#996447');
+    circ(202,307,55,'#ffdf9f',4,'#edaf58');
+    boardFace(alias,202,320,37);
+    fittedLabel(boardName(alias),202,394,259,28);
+    fittedLabel(ranks.picking?'Preview':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'Nickname',202,431,246,21,'#90624a');
+    fittedLabel(d && !ranks.picking?d.mine.score+' '+['stars','served','wins'][tab]:'',202,469,241,26,color);
+    cafeButton(202,535,232,ranks.picking?'Done':'Edit name','#9462b8',55);
+    if (ranks.picking) {
+      fittedLabel('Pick a name',656,235,499,32,'#8958aa');
+      [boardFirst[Math.floor(alias/12)],boardLast[alias%12]].forEach((word,i)=>{
+        const y=316+90*i;
+        pill(508,y-32,296,64,'#ffdfac');
+        fittedLabel(word,656,y,268,31);
+        cafeButton(454,y,80,'<','#328c6a',65);
+        cafeButton(858,y,80,'>','#328c6a',65);
+      });
+      cafeButton(656,512,269,'Shuffle name','#cb732d',64);
+      return;
+    }
+    if (state==='ready') {
+      fittedLabel(['Most stars across all 100 levels','Most served in one challenge','Online Clash wins'][tab],656,229,520,24,color);
+      d.rows.forEach((row,i)=>boardRow(row,289+i*65,row.id===d.mine.id));
+      if (!d.total) {
+        trophyIcon(656,344,1.7);
+        fittedLabel(['Earn a star to take first place!','Finish a challenge to join in!','Win an online battle to join in!'][tab],656,430,497,26);
+      }
+      if (d.page) cafeButton(460,541,131,'Prev',color,48);
+      if ((d.page+1)*4<d.total) cafeButton(851,541,131,'Next',color,48);
+      fittedLabel(d.total>4?'Page '+(d.page+1)+' of '+Math.ceil(d.total/4):d.total+' ranked',656,541,218,21);
+    } else {
+      trophyIcon(656,292,1.85);
+      const off=state==='off', busy=state==='loading';
+      fittedLabel(busy?'Finding chefs...':off?'Sharing is off':'Could not connect',656,379,498,32,color);
+      fittedLabel(busy?'Your game stays saved here.':off?'Ask a grown-up to turn on global scores.':'Your scores are safe on this device.',656,427,503,23);
+      if (!busy) cafeButton(656,509,285,off?'Parent area':'Try again','#328c6a',62);
+    }
+  },
+  down({s}){
+    const d=ranks.data;
+    if (inBox(s,202,535,240,65)) {
+      if (ranks.picking && ranks.draft!==ranks.original) saveAlias();
+      else ranks.draft=ranks.original=boardNumber(boardChef().alias,143)?boardChef().alias:0;
+      ranks.picking=!ranks.picking;
+      sfx.pop();
+    }
+    else if (ranks.picking) {
+      const n=ranks.draft;
+      const step=s.x<656?11:1;
+      if (inBox(s,656,512,269,70)) ranks.draft=(n+1+Math.floor(Math.random()*143))%144;
+      else if (inBox(s,s.x<656?454:858,316,90,75)) ranks.draft=((Math.floor(n/12)+step)%12)*12+n%12;
+      else if (inBox(s,s.x<656?454:858,406,90,75)) ranks.draft=n-n%12+(n+step)%12;
+      else return true;
+      sfx.pop();
+    }
+    else if (inBox(s,656,509,285,68) && ranks.state==='off') openGate();
+    else if (inBox(s,656,509,285,68) && ranks.state==='offline') refreshBoard();
+    else if (d?.page && inBox(s,460,541,139,58)) refreshBoard(d.page-1);
+    else if (d && (d.page+1)*4<d.total && inBox(s,851,541,139,58)) refreshBoard(d.page+1);
+    else boardTabs.forEach((_,i)=>{
+      if (inBox(s,205+i*295,140,278,63) && (i!==ranks.tab || ranks.state!=='loading')) {
+        ranks.tab=i; ranks.page=0; sfx.pop(); refreshBoard();
+      }
+    });
+    return true;
+  }
+};
