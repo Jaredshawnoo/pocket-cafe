@@ -24,9 +24,21 @@ try {
     }
     screenName='plaza';trans=null;save.mode='relaxed';save.coins=2000;
     townPage('levels',{shop:6});
-    click(629,155);click(780,251);click(780,251);
+    click(500,134);
+    check(plaza.page==='recipes','shop ribbon');
+    hudButtons().find(b=>b.id==='back').tap();
+    click(730,572);click(780,251);click(780,251);
     check(save.coins===1850 && upLv('ovenSlot','district6')===1 && !upLv('ovenSlot','district7'),'upgrade');
-    click(114,52);click(192,358);
+    click(114,52);
+    save.village={...village(),levels:[2,0,0,0,0,0,0,10]};
+    check(districtOpen(0,2)&&districtOpen(0,2,true)&&!districtOpen(0,3),'legacy access');
+    check(!quickWon(0,1)&&!shopStars('district0')&&districtMastered(7),'legacy awards');
+    save.village.levels[1]=9;
+    save.village.quickWins={1:1<<9};
+    check(districtMastered(1)&&!districtCleared(1)&&!quickWon(1,0),'partial legacy trophy');
+    delete save.village.quickWins;
+    delete save.village.levels;
+    click(150,222);
     check(screenName==='play'&&P.oven.length===3,'kitchen entry');
     let count=0;
     for(let s=0;s<8;s++)for(let i=0;i<10;i++){
@@ -64,7 +76,7 @@ try {
     }
     check(SHOP_LIST.length===5 && SHOP_LIST.every(shop=>!shopStars(shop)),'campaign stats');
     const saved=loadSave();
-    check(stalls.every((s,i)=>saved.village.levels[i]===10&&Object.values(saved.lv[districtId(i)]).reduce((a,b)=>a+b,0)===30),'reload');
+    check(stalls.every((s,i)=>districtMastered(i)&&!districtOpen(i,1,true)&&Object.values(saved.lv[districtId(i)]).reduce((a,b)=>a+b,0)===30),'reload');
     function tap({x,y}){
       const s=toScreen(x,y);
       for(const name of ['pointerdown','pointerup'])

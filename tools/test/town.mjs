@@ -34,11 +34,30 @@ try {
   const pages=[a,b,c,d], both=expr=>Promise.all([a,b].map(p=>p.waitForFunction(expr)));
   const snap=async(p,name)=>{await p.waitForTimeout(300);if(process.env.SHOTS)await p.screenshot({path:resolve(process.env.SHOTS,'46-'+name+'.png')});};
   await a.evaluate("screenName='town';townFree=false;save.coins=5000");
+  // The street pages are reachable directly, without entering the activity hub.
+  await tap(a,286,167);
+  await a.waitForFunction("screenName==='plaza' && plaza.page==='stalls' && plaza.shop===4 && !trans");
+  await click(198,167);
+  await a.waitForFunction("plaza.shop===0");
+  await click(188,436);
+  await click(500,134);
+  await a.waitForFunction("plaza.page==='recipes'");
+  await hud('back');
+  await a.waitForFunction("plaza.page==='levels'");
+  await hud('street');
+  await a.waitForFunction("plaza.page==='stalls'");
+  await click(110,167);
+  await a.waitForFunction("screenName==='town' && !trans");
   await tap(a,819,167);
   await a.waitForFunction("screenName==='plaza'&&!trans");
   async function click(x,y){await a.waitForFunction("plaza.actions.length && T>=(plaza.lock||0)");await tap(a,x,y);}
   await a.waitForFunction(()=>Array.from({length:76},(_,i)=>artOK('market'+i)).every(Boolean));
-  await click(195,246);await click(192,291);await click(830,155);await click(192,358);
+  await click(195,246);await click(188,291);await click(380,485);
+  await click(500,134);
+  await a.waitForFunction("plaza.page==='recipes' && plaza.quick");
+  await hud('back');
+  await a.waitForFunction("plaza.page==='levels' && plaza.quick");
+  await click(150,222);
   await a.waitForFunction("plaza.page==='cook'");
   async function hud(id){
     const pt=await a.evaluate(id=>{const b=hudButtons().find(b=>b.id===id);return [b.x+b.w/2,b.y+b.h/2];},id);
@@ -56,12 +75,13 @@ try {
     else await click(610,553);
     await a.waitForFunction(i=>shiftTown.score===i,i+1);
   }
-  assert(await a.evaluate("village().levels[0]===1 && shiftTown.ended && save.coins>5000"));
+  assert(await a.evaluate("quickWon(0,0) && districtOpen(0,1,true) && !districtOpen(0,1) && !shopStars('district0') && shiftTown.ended && save.coins>5000"));
   for(const shop of [6,7]){
     await a.evaluate("townPage('stalls')");
-    await click(146+236*(shop%4),537);await click(630,388);
+    await click(286,167);
+    await click(188+208*(shop%4),436);await click(630,388);
     assert(await a.evaluate(i=>townOpen(i+5),shop));
-    await click(146+236*(shop%4),537);await click(192,358);
+    await click(188+208*(shop%4),516);await click(150,222);
     await a.waitForFunction(i=>plaza.page==='cook'&&shiftTown.shop===i,shop);
     for(const n of await a.evaluate('shiftTown.recipe'))await click(306+122*n,427);
     if(shop===6){
@@ -85,7 +105,8 @@ try {
         shiftTown.stack=shiftTown.recipe.slice();shiftTown.wait=0.01;updateTownCook(0.02);
       }
     }
-    check(loadSave().village.levels.length===8&&loadSave().village.levels.every(n=>n===10),'progress');
+    const wins=loadSave().village.quickWins;
+    check(stalls.every((s,i)=>wins[i]===1023&&districtMastered(i)&&!districtOpen(i,1)),'progress');
     beginTownCook('endless');for(let i=0;i<3;i++)townMistake();
     check(shiftTown.ended,'hearts');
     beginTownCook('festival');shiftTown.score=7;shiftTown.wait=0.01;updateTownCook(0.02);

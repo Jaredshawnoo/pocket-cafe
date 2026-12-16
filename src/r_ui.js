@@ -64,7 +64,7 @@ function playWindow(w,h,top,color) {
   ctx.restore(); rr(left,top,w,h,22); fs(null,3,'#bb805d');
 }
 // HUD button size: a little bigger on iPads so it matches the bigger game
-const hudB = () => Math.min(H * 0.2, 96, SC * (screenName === 'map' ? 92 : 110));
+const hudB = () => Math.min(H * 0.2, 96, SC * ((screenName === 'map' || (screenName === 'plaza' && plaza.page === 'levels')) ? 92 : 110));
 
 // Keep fixed-size corner controls outside the central header, even on short screens.
 const headerY = 58, sectionY = 134;

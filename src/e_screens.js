@@ -75,40 +75,53 @@ const nodePos = i => { const row = (i / 5) | 0, col = i % 5, x = [150, 325, 500,
 const NODE_K = 0.75; // 4 rows of level nodes
 let curShop = save.shop && save.open[save.shop] ? save.shop : 'bakery';
 const unlocked = (i, shop = curShop) => i === 0 || (levelsOf(shop)[i - 1] || 0) > 0;
+function levelMapBackground(curShop, count = LEVEL_N, height = 472) {
+  // each shop's map takes the colours of that shop's walls
+  const mc = curShop === 'bakery' ? ['#ffe3d3', '#ffd9c6'] : [SHOPS[curShop].pal.wall[0], SHOPS[curShop].pal.wall[1]];
+  bgLayer('map|' + curShop, () => {
+    menuBg(mc[0], mc[1]);
+    shadowOn(18, 8, 0.25); rr(60, 148, 880, height, 40); fs(vgrad(148, 148 + height, '#fffdf8', '#fff1e4'), 5, '#c98b6a'); shadowOff(); stitch(72, 160, 856, height - 24, 30);
+    ctx.beginPath(); for (let i = 0; i < count; i++) { const p = nodePos(i); if (i === 0) ctx.moveTo(p.x, p.y); else { const q = nodePos(i - 1); if (q.y !== p.y) ctx.bezierCurveTo(q.x + (q.x > 500 ? 90 : -90), q.y, p.x + (p.x > 500 ? 90 : -90), p.y, p.x, p.y); else ctx.lineTo(p.x, p.y); } }
+    ctx.lineWidth = 26; ctx.strokeStyle = '#f3d3c0'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([2, 22]); ctx.lineWidth = 9; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.setLineDash([]);
+  });
+}
+function levelRibbon(curShop) {
+  const nm = SHOP_NAME(curShop); ctx.font = `700 24px ${FONT}`; const w = ctx.measureText(nm).width + 104, k = bS('menuR').v; ctx.save(); ctx.translate(500, sectionY); ctx.scale(k, k); ribbon(0, 0, w, 40, curShop === 'bakery' ? '#ff8fb3' : SHOPS[curShop].pal.awn[0]); txt(nm, -20, 0, 24, '#ffffff', 'center', 700, true, '#8a3a2e');
+  // Tap the book on the ribbon for this shop's menu.
+  const bx = w / 2 - 34; circ(bx, 0, 15, '#ffffff', 3, '#8a3a2e'); rr(bx - 9, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); rr(bx + 1, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); ctx.restore();
+  return w;
+}
+function drawLevelNode(curShop, i, p, open, st, isNext, ex, quick = false) {
+  const available = open && !isNext && !st;
+  const k = NODE_K * bS('n' + i).v * (isNext && !S().reduceMotion ? 1 + Math.sin(T * 4) * 0.05 : 1);
+  ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
+  blit(sprite('node|' + (open ? (isNext ? 2 : available ? 3 : 1) : 0) + (ex ? 'x' : ''), 130, 130, (cx, cy) => {
+    shadowOn(10, 6, 0.28); circ(cx, cy, 48, open ? glow(cx, cy, 48, available ? '#8ecff2' : isNext ? '#ffd23d' : ex ? '#b48be8' : '#ff8fb3') : ex ? '#e4dcf0' : '#e8dcd4', 5, open ? (available ? '#37668f' : isNext ? '#9a6a0a' : ex ? '#4a2a8a' : '#9a2a4a') : ex ? '#a898c0' : '#b8a8a0'); shadowOff();
+    circ(cx, cy, 38, null, 3, 'rgba(255,255,255,.55)'); gloss(cx - 16, cy - 22, 14, 7, 0.5);
+    if (ex) { ctx.save(); ctx.translate(cx, cy - 50); starPath(0, 0, 13, 5, 0.5); fs(open ? '#c3a2f2' : '#d8cce8', 3, open ? '#4a2a8a' : '#a898c0'); ctx.restore(); }
+  }), 0, 0, 130, 130);
+  if (open) txt(String(i + 1), 0, 2, 40, '#ffffff', 'center', 700, true, available ? '#37668f' : isNext ? '#9a6a0a' : ex ? '#4a2a8a' : '#9a2a4a'); else lockIcon(0, 2, 1);
+  if (quick) {
+    if (st) { circ(0, 63, 15, '#41bc7c', 3, '#226f49'); line(-7,63,-2,68,5,'white'); line(-2,68,8,57,5,'white'); }
+  } else for (let s = 0; s < 3; s++) starIcon(-30 + s * 30, 65 - (s === 1 ? 2 : 0), 12, s < st);
+  if (!quick && save.hard[curShop + ':' + i]) drawChili(34, -36, 0.8);
+  ctx.restore();
+}
 screens.map = {
   enter() { Snd.setMood('menu'); },
   update(dt) { for (let i = 0; i < LEVEL_N; i++) bS('n' + i).update(dt); DIFF_UI.forEach(d => bS(d[0]).update(dt)); bS('menuR').update(dt); },
   draw() { drawMapBg(true); drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6); this.drawFg(); },
   _bg() {
-    // each shop's map takes the colours of that shop's walls
-    const mc = curShop === 'bakery' ? ['#ffe3d3', '#ffd9c6'] : [SHOPS[curShop].pal.wall[0], SHOPS[curShop].pal.wall[1]];
-    bgLayer('map|' + curShop, () => {
-      menuBg(mc[0], mc[1]);
-      shadowOn(18, 8, 0.25); rr(60, 148, 880, 472, 40); fs(vgrad(148, 620, '#fffdf8', '#fff1e4'), 5, '#c98b6a'); shadowOff(); stitch(72, 160, 856, 448, 30);
-      ctx.beginPath(); for (let i = 0; i < LEVEL_N; i++) { const p = nodePos(i); if (i === 0) ctx.moveTo(p.x, p.y); else { const q = nodePos(i - 1); if (q.y !== p.y) ctx.bezierCurveTo(q.x + (q.x > 500 ? 90 : -90), q.y, p.x + (p.x > 500 ? 90 : -90), p.y, p.x, p.y); else ctx.lineTo(p.x, p.y); } }
-      ctx.lineWidth = 26; ctx.strokeStyle = '#f3d3c0'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([2, 22]); ctx.lineWidth = 9; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.setLineDash([]);
-    });
+    levelMapBackground(curShop);
   },
   drawFg() {
-    { const nm = SHOP_NAME(curShop); ctx.font = `700 24px ${FONT}`; const w = ctx.measureText(nm).width + 104, k = bS('menuR').v; this.ribW = w; ctx.save(); ctx.translate(500, sectionY); ctx.scale(k, k); ribbon(0, 0, w, 40, curShop === 'bakery' ? '#ff8fb3' : SHOPS[curShop].pal.awn[0]); txt(nm, -20, 0, 24, '#ffffff', 'center', 700, true, '#8a3a2e');
-      // a little open book: tap the ribbon for this shop's menu
-      const bx = w / 2 - 34; circ(bx, 0, 15, '#ffffff', 3, '#8a3a2e'); rr(bx - 9, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); rr(bx + 1, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); ctx.restore(); }
+    this.ribW = levelRibbon(curShop);
     // coins pill and mode switch
     coinPill(192, headerY - 29);
     drawDiffButtons(headerY);
     for (let i = 0; i < LEVEL_N; i++) {
       const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !st, ex = i >= MAIN_N;
-      const k = NODE_K * bS('n' + i).v * (isNext && !S().reduceMotion ? 1 + Math.sin(T * 4) * 0.05 : 1);
-      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
-      blit(sprite('node|' + (open ? (isNext ? 2 : 1) : 0) + (ex ? 'x' : ''), 130, 130, (cx, cy) => {
-        shadowOn(10, 6, 0.28); circ(cx, cy, 48, open ? glow(cx, cy, 48, isNext ? '#ffd23d' : ex ? '#b48be8' : '#ff8fb3') : ex ? '#e4dcf0' : '#e8dcd4', 5, open ? (isNext ? '#9a6a0a' : ex ? '#4a2a8a' : '#9a2a4a') : ex ? '#a898c0' : '#b8a8a0'); shadowOff();
-        circ(cx, cy, 38, null, 3, 'rgba(255,255,255,.55)'); gloss(cx - 16, cy - 22, 14, 7, 0.5);
-        if (ex) { ctx.save(); ctx.translate(cx, cy - 50); starPath(0, 0, 13, 5, 0.5); fs(open ? '#c3a2f2' : '#d8cce8', 3, open ? '#4a2a8a' : '#a898c0'); ctx.restore(); }
-      }), 0, 0, 130, 130);
-      if (open) txt(String(i + 1), 0, 2, 40, '#ffffff', 'center', 700, true, isNext ? '#9a6a0a' : ex ? '#4a2a8a' : '#9a2a4a'); else lockIcon(0, 2, 1);
-      for (let s = 0; s < 3; s++) starIcon(-30 + s * 30, 65 - (s === 1 ? 2 : 0), 12, s < st);
-      if (save.hard[curShop + ':' + i]) drawChili(34, -36, 0.8);
-      ctx.restore();
+      drawLevelNode(curShop, i, p, open, st, isNext, ex);
     }
     drawParts();
   },
@@ -343,32 +356,56 @@ screens.shop = {
 /* ---------- Food Street: the four shops you can run ---------- */
 const townPos = i => ({ x: 500 + (i - (SHOP_LIST.length - 1) / 2) * 192, y: 300 });
 let townFree = false; // Food Street opened from the Free Kitchen button: every shop is open to play in, no coins needed
+function streetBackground() {
+  bgLayer('town' + (xmas() ? 'x' : ''), () => {
+    ctx.fillStyle = vgrad(VY0, 470, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 480 - VY0);
+    [[120, 70, 0.9], [880, 60, 1.1], [620, 120, 0.7]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); });
+    // rolling hills and round trees behind the shops
+    const hill = (y, amp, per, ph, col) => { ctx.beginPath(); ctx.moveTo(VX0 - 2, 450); for (let x = VX0 - 2; x <= VX1 + 2; x += 10) ctx.lineTo(x, y - Math.sin(x / per + ph) * amp - Math.sin(x / (per * 0.43) + ph * 2) * amp * 0.35); ctx.lineTo(VX1 + 2, 450); ctx.closePath(); fs(col, 0); };
+    hill(372, 26, 150, 1, '#c8ecb0'); [[90, 352], [360, 338], [640, 346], [930, 336]].forEach(([x, y]) => { rr(x - 5, y, 10, 40, 4); fs('#b98a6a', 0); circ(x, y - 6, 26, glow(x, y - 6, 26, '#8fd67a'), 0); gloss(x - 9, y - 16, 8, 5, 0.35); });
+    hill(398, 16, 110, 3, '#a9de8e');
+    ctx.fillStyle = vgrad(440, VY1, '#d3ccd8', '#aea5b6'); ctx.fillRect(VX0 - 2, 440, VX1 - VX0 + 4, VY1 - 440 + 2); line(VX0, 442, VX1, 442, 5, '#9a90a4'); line(VX0, 447, VX1, 447, 2, 'rgba(255,255,255,.5)');
+    for (let x = Math.floor(VX0 / 90) * 90; x < VX1; x += 90) line(x, 450, x - 40, VY1, 2, 'rgba(255,255,255,.35)');
+  });
+  drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6);
+}
+function streetCard(id, open) {
+  // each shop sits on its own sticker card
+  blit(sprite('townCard' + (open ? 1 : 0), 210, 220, (cx, cy) => { shadowOn(12, 6, 0.25); rr(cx - 88, cy - 89, 176, 178, 24); fs(vgrad(cy - 89, cy + 89, '#ffffff', open ? '#fff1e4' : '#f1e9e4'), 4, open ? '#c98b6a' : '#cdbdb2'); shadowOff(); stitch(cx - 81, cy - 82, 162, 164, 19, 'rgba(201,139,106,.35)', 2); }), 0, 15, 210, 220);
+  ctx.save(); rr(-78, -64, 156, 118, 16); ctx.clip(); if (!open) ctx.globalAlpha = 0.5; blit(shopMini(id), 0, -4, 300, 230, 0.6); ctx.globalAlpha = 1; ctx.restore();
+  rr(-78, -64, 156, 118, 16); fs(null, 3, open ? 'rgba(201,139,106,.7)' : '#d8c8c0');
+  if (!open) lockIcon(0, -6, 1.1);
+}
+// Each destination gets a full finger-width hit area on a 568 x 320 phone.
+const streetTabX = page => 110 + 88 * page;
+function streetHeader(page) {
+  coinPill(158, 66, 162);
+  if (page || !opening || T-opening.start >= 2.4) {
+    pill(330, 66, 340, 58, '#fff8ee');
+    txt('Food Street', 500, 96, 32, '#ff5a7a', 'center', 700);
+  }
+  drawRankBadge(170);
+  if (isKids()) return;
+  cafeButton(819,167,246,'Café Town','#278872',55);
+  pill(12,138,310,58,'#fff8ee');
+  txt('Shops',52,167,21,INK,'center',700);
+  for(let i=0;i<3;i++){
+    const x=streetTabX(i);
+    circ(x,167,22,i===page?'#ff8fb3':'#fff',3,i===page?'#9a2a4a':'#e0c0b0');
+    txt(String(i+1),x,167,23,i===page?'#fff':INK,'center',700,i===page,'#9a2a4a');
+  }
+}
 screens.town = {
   enter() { Snd.setMood('menu'); checkRanks(); },
   update(dt) { SHOP_LIST.forEach(id => { bS('t' + id).update(dt); bS('c' + id).update(dt); }); },
   draw() {
-    bgLayer('town' + (xmas() ? 'x' : ''), () => {
-      ctx.fillStyle = vgrad(VY0, 470, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 480 - VY0);
-      [[120, 70, 0.9], [880, 60, 1.1], [620, 120, 0.7]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); });
-      // rolling hills and round trees behind the shops
-      const hill = (y, amp, per, ph, col) => { ctx.beginPath(); ctx.moveTo(VX0 - 2, 450); for (let x = VX0 - 2; x <= VX1 + 2; x += 10) ctx.lineTo(x, y - Math.sin(x / per + ph) * amp - Math.sin(x / (per * 0.43) + ph * 2) * amp * 0.35); ctx.lineTo(VX1 + 2, 450); ctx.closePath(); fs(col, 0); };
-      hill(372, 26, 150, 1, '#c8ecb0'); [[90, 352], [360, 338], [640, 346], [930, 336]].forEach(([x, y]) => { rr(x - 5, y, 10, 40, 4); fs('#b98a6a', 0); circ(x, y - 6, 26, glow(x, y - 6, 26, '#8fd67a'), 0); gloss(x - 9, y - 16, 8, 5, 0.35); });
-      hill(398, 16, 110, 3, '#a9de8e');
-      ctx.fillStyle = vgrad(440, VY1, '#d3ccd8', '#aea5b6'); ctx.fillRect(VX0 - 2, 440, VX1 - VX0 + 4, VY1 - 440 + 2); line(VX0, 442, VX1, 442, 5, '#9a90a4'); line(VX0, 447, VX1, 447, 2, 'rgba(255,255,255,.5)');
-      for (let x = Math.floor(VX0 / 90) * 90; x < VX1; x += 90) line(x, 450, x - 40, VY1, 2, 'rgba(255,255,255,.35)');
-    });
-    drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6);
+    streetBackground();
     if (townFree) { cafeButton(819,96,218,'Recipe book','#9c6db8'); pill(330, 66, 340, 58, '#fff8ee'); heartPath(380, 98, 14); fs('#ff7aa0', 2.5, '#9a1a3a'); txt('Free Kitchen', 515, 96, 32, '#ff5a7a', 'center', 700); }
-    else { coinPill(158, 66, 162);
-      if(!opening || T-opening.start>=2.4) { pill(330, 66, 340, 58, '#fff8ee'); txt('Food Street', 500, 96, 32, '#ff5a7a', 'center', 700); } drawRankBadge(170); }
+    else streetHeader(0);
     SHOP_LIST.forEach((id, i) => {
       const p = townPos(i), open = townFree || save.open[id], prevOpen = i === 0 || save.open[SHOP_LIST[i - 1]], k = bS('t' + id).v;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
-      // each shop sits on its own sticker card
-      blit(sprite('townCard' + (open ? 1 : 0), 210, 220, (cx, cy) => { shadowOn(12, 6, 0.25); rr(cx - 88, cy - 89, 176, 178, 24); fs(vgrad(cy - 89, cy + 89, '#ffffff', open ? '#fff1e4' : '#f1e9e4'), 4, open ? '#c98b6a' : '#cdbdb2'); shadowOff(); stitch(cx - 81, cy - 82, 162, 164, 19, 'rgba(201,139,106,.35)', 2); }), 0, 15, 210, 220);
-      ctx.save(); rr(-78, -64, 156, 118, 16); ctx.clip(); if (!open) ctx.globalAlpha = 0.5; blit(shopMini(id), 0, -4, 300, 230, 0.6); ctx.globalAlpha = 1; ctx.restore();
-      rr(-78, -64, 156, 118, 16); fs(null, 3, open ? 'rgba(201,139,106,.7)' : '#d8c8c0');
-      if (!open) lockIcon(0, -6, 1.1);
+      streetCard(id, open);
       if (townFree) {
         // Show a sample dish in the space used for progress in story mode.
         const g = SHOPS[id];
@@ -390,10 +427,12 @@ screens.town = {
       }
       ctx.restore();
     });
-    if(!townFree&&!isKids())cafeButton(819,167,246,'Café Town','#278872',55);
     openingRibbon(); drawParts();
   },
   down(p) {
+    if (!townFree && !isKids()) for (let page=1;page<=2;page++) {
+      if (inBox(p.s,streetTabX(page),167,88,86)) { streetEntry=page; go('plaza'); return true; }
+    }
     if(!townFree&&!isKids()&&inBox(p.s,819,167,250,61)){go('plaza');return true;}
     if (townFree && inBox(p.s,819,96,228,80)) {openRecipes('town'); return true;}
     if (!townFree) for (let i = 0; i < SHOP_LIST.length; i++) { const id = SHOP_LIST[i], q = townPos(i);
@@ -891,11 +930,6 @@ function finishLevel() {
   let stars = 3; if (rush) stars = P.goals.filter(g => P.coins >= g).length;
   if (!rush && P.served === 0) stars = 0;
   const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0; lv[P.lvl] = Math.max(prev, stars);
-  if (P.g?.district && stars) {
-    const levels = [...(village().levels || [])];
-    levels[P.g.index] = Math.max(levels[P.g.index] || 0, P.lvl + 1);
-    save.village = { ...village(), levels };
-  }
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
   stickersAfterLevel(stars);
   save.coins += P.coins; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();
@@ -903,7 +937,7 @@ function finishLevel() {
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up
   const nextShop = SHOP_LIST.find((id, i) => !save.open[id] && (i === 0 || save.open[SHOP_LIST[i - 1]]));
-  const unlock = P.g?.district ? (stars && !prev && P.lvl===9 ? P.g.name+' complete!' : null) : stars > 0 && !prev && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!' : stars > 0 && !prev && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' : nextShop && save.coins >= SHOP_COST[nextShop] ? `You can open ${SHOP_NAME(nextShop)}!` : null;
+  const unlock = P.g?.district ? (stars && !prev && districtCleared(P.g.index) ? P.g.name+' complete!' : null) : stars > 0 && !prev && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!' : stars > 0 && !prev && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' : nextShop && save.coins >= SHOP_COST[nextShop] ? `You can open ${SHOP_NAME(nextShop)}!` : null;
   P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock };
   stickersExpert();
   if (stars > 0) { sfx.fanfare(); burst(500, 100, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); } else sfx.aww();
@@ -1017,6 +1051,18 @@ function hudButtons() {
   if (screenName === 'book') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(backTo) }];
   if (screenName === 'shop') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(backTo) }];
   if (screenName === 'online') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { if (ONLINE.st === 'join') { ONLINE.st = 'menu'; ONLINE.err = ''; } else { onlineClose(); ONLINE.st = 'menu'; go('duo'); } } }];
+  if(screenName==='plaza' && !plaza.confirm) {
+    const left = (id,tap)=>({id,x:Lx,y:Ty,w:B,h:B,tap});
+    const right = (id,x,tap)=>({id,x,y:Ty,w:B,h:B,tap});
+    const {page,shop,quick}=plaza;
+    if(page==='stalls')return [left('home',()=>go('title'))];
+    if(page==='recipes')return [left('back',()=>townPage('levels',{shop,quick}))];
+    if(page==='levels')return [
+      left('street',()=>townPage('stalls',{shop})),
+      right('book',quick?Rx:Rx-B-12,()=>townPage('recipes',{shop,quick})),
+      ...(quick?[]:[right('shop',Rx,()=>townPage('equipment',{shop,quick}))])
+    ];
+  }
   if(screenName==='plaza'&&plaza.page==='cook'&&!shiftTown.paused&&!shiftTown.ended)
     return [{id:'pause',x:Lx,y:Ty,w:B,h:B,tap:()=>shiftTown.paused=true},
       {id:'help',x:Rx,y:Ty,w:B,h:B,tap:()=>shiftTown.helpUntil=T+3}];
@@ -1069,7 +1115,7 @@ function drawHud(dt) {
     else if (b.id === 'home') homeIcon(0, 0, col);
     else if (b.id === 'chefs') { const pr = PROF.list[PROF.cur]; drawCritter({ kind: pr.kind, col: pr.col, acc: 'none', mood: 'happy', blink: 0 }, 0, 4, 28); { circ(32, 32, 15, '#ffffff', 3.5, '#9a6a0a'); line(25, 32, 39, 32, 3.5, '#9a6a0a'); line(32, 25, 32, 39, 3.5, '#9a6a0a'); } }
     else if (b.id === 'shop') { shopIcon(0, 0, col);
-      if (anyAffordable()) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 16, '#ff5a5a', 4, '#ffffff'); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); } }
+      if (screenName==='plaza' ? districtAffordable(plaza.shop) : anyAffordable()) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 16, '#ff5a5a', 4, '#ffffff'); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); } }
     else if (b.id === 'back') { ctx.beginPath(); ctx.moveTo(14, -24); ctx.lineTo(-16, 0); ctx.lineTo(14, 24); ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.stroke(); }
     else if (b.id === 'pause') { rr(-17, -20, 12, 40, 5); fs('#ffffff', 4); rr(5, -20, 12, 40, 5); fs('#ffffff', 4); }
     else if (b.id === 'help') { circ(0, -6, 18, '#fff6c8', 4); rr(-9, 10, 18, 12, 4); fs('#ffffff', 4); line(-6, -6, 6, -6, 3, '#e0a020'); }

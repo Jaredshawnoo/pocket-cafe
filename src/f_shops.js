@@ -523,11 +523,7 @@ function drawStationsG(L, dim) {
       } else if (g.id === 'taco' && P.flyers.some(f => f.taco === p)) {
         dish = { ...p, tops: p.tops.filter(id => !P.flyers.some(f => f.taco === p && f.topping === id)) };
       }
-      g.draw(dish, pl.x, pl.y + TRAY_BASE, plateScale(L) * k);
-      if (g.district && (g.index === 3 || g.index === 6)) {
-        const scale = plateScale(L) * k;
-        districtLabels(g, dish, pl.x, pl.y + 21 * scale, 1.45 * scale);
-      }
+      g.draw(dish, pl.x, pl.y + TRAY_BASE, plateScale(L) * k, true);
     }
     if (P.hintT > 0 && !dragging) drawTrayHint(p, pl, L);
   });
@@ -595,7 +591,7 @@ function shopMini(id, t = tierOf(id)) {
     rr(40, 30, 920, 520, 40); fs(null, 8, '#c98b6a');
     // the shop's sign
     rr(250, 52, 500, 110, 40); fs('#fff8ee', 6, id === 'bakery' ? '#8a3a2e' : SHOPS[id].pal.edge);
-    ctx.font = `700 70px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = id === 'bakery' ? '#8a3a2e' : SHOPS[id].pal.edge; ctx.strokeText(SHOP_NAME(id), 500, 110); ctx.fillStyle = id === 'bakery' ? '#ff7aa0' : SHOPS[id].pal.awn[0]; ctx.fillText(SHOP_NAME(id), 500, 108);
+    ctx.font = `700 70px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = id === 'bakery' ? '#8a3a2e' : SHOPS[id].pal.edge; ctx.strokeText(SHOP_NAME(id), 500, 110, 457); ctx.fillStyle = id === 'bakery' ? '#ff7aa0' : SHOPS[id].pal.awn[0]; ctx.fillText(SHOP_NAME(id), 500, 108, 457);
     ctx.restore();
   });
 }

@@ -17,7 +17,8 @@ stalls.forEach(({name,col},index)=>{
   const {pal,fruit}=SHOPS[pattern];
   const menu=arts.map(art=>{
     const row=Math.floor(art/6),n=art%6;
-    return {art,id:id+'_'+art,name:stalls[row].foods[n],c:foodTints[row][n]};
+    const names={8:'Berry scoop',19:'Strawberry',29:'Pepper strips',32:'Berry icing',44:'Pepper chunks'};
+    return {art,id:id+'_'+art,name:names[art]||stalls[row].foods[n],c:foodTints[row][n]};
   });
   SHOPS[id]={id,index,district:true,name,main,pattern,fruit,price:12,
     station:['rolling mat','freezer','griddle','blender','wok','glazing rack','steamer','grill'][index],
@@ -25,7 +26,7 @@ stalls.forEach(({name,col},index)=>{
     choices:menu.slice(1,4),tops:menu.slice(4),menu,
     pal:{...pal,wall:[shade(col,.88),shade(col,.66)],wains:[col,shade(col,-.22)],
       awn:[col,'#fff9e9'],awnEdge:shade(col,-.4),trim:shade(col,-.24)},
-    draw(o,x,base,k=1){districtDish(this,o,x,base,k);}
+    draw(o,x,base,k=1,onTray=false){districtDish(this,o,x,base,k,onTray);}
   };
   SIDE_OF[id]=sides;
   MK_NAMES[id]=[name,'Cozy '+name,'Deluxe '+name,'Grand '+name];
@@ -36,49 +37,168 @@ function backDistrict(shop){
   districtReturn=shop;
   go('plaza');
 }
-function districtLevels(){
-  const {shop,quick}=plaza,g=SHOPS[districtId(shop)],level=village().levels?.[shop]||0;
-  townHead(g.name,()=>townPage('stalls'));
-  boardPanel(79,103,842,190);
-  stallDish(shop,stalls[shop].sample,174,202,.78);
-  townBtn(361,155,170,'Kitchen',()=>plaza.quick=false,quick?'#a18070':'#25856b');
-  townBtn(817,155,163,'Quick',()=>plaza.quick=true,quick?'#25856b':'#a18070');
-  townBtn(602,155,195,'Upgrades',()=>townPage('equipment',{shop}),'#ba6633');
-  if(quick){
-    fittedLabel('Build one order at a time',589,230,556,25);
-  }else{
-    townBtn(304,237,118,'Paint',()=>{mkShop=g.id;go('studio');},'#9365ae');
-    drawDiffButtons(237);
-    for(const [id] of DIFF_UI)townAction(diffBtnX(id),237,id==='relaxed'?130:78,72,()=>{
-      save.mode=id;persist();pressBtn(id);
-    });
-    townBtn(830,237,141,'Decor',()=>{mkShop=g.id;go('boutique');},'#9365ae');
+// Before the split, either mode advanced village.levels. Preserve that access
+// without inventing stars or Quick wins for old saves.
+const districtCount=10;
+const legacyAccess=shop=>village().levels?.[shop]||0;
+const quickWon=(shop,i)=>!!((village().quickWins?.[shop]||0)&(1<<i));
+function districtCleared(shop){
+  const levels=levelsOf(districtId(shop));
+  for(let i=0;i<districtCount;i++){
+    if(!levels[i])return false;
   }
-  for(let i=0;i<10;i++){
-    const x=192+i%5*154,y=i<5?358:461;
-    townBtn(x,y,125,i<=level?String(i+1):'Locked',()=>{
-      if(i>level)return sfx.no();
+  return true;
+}
+function districtOpen(shop,i,quick=false){
+  return i<=legacyAccess(shop)||(quick?quickWon(shop,i-1):unlocked(i,districtId(shop)));
+}
+function districtMastered(shop){
+  // Keep credit for pre-split shifts, including partial runs toward the trophy.
+  for(let i=legacyAccess(shop);i<districtCount;i++){
+    if(!quickWon(shop,i)&&!levelsOf(districtId(shop))[i])return false;
+  }
+  return true;
+}
+
+let streetEntry=0;
+function districtStreet(){
+  const page=1+Math.floor(plaza.shop/4);
+  streetBackground();
+  streetHeader(page);
+  for(let i=0;i<3;i++){
+    townAction(streetTabX(i),167,88,86,()=>i?townPage('stalls',{shop:4*(i-1)}):go('town'));
+  }
+  townAction(819,167,250,86,()=>townPage('home',{tab:0}));
+  for(let j=0;j<4;j++){
+    const shop=(page-1)*4+j,id=districtId(shop),open=townOpen(shop+5);
+    const x=188+j*208,y=townPos(0).y;
+    ctx.save();ctx.translate(x,y);
+    streetCard(id,open);
+    if(open){
+      const st=shopStars(id);
+      starIcon(-24,88,12,st>0);
+      txt(st+'/'+districtCount*3,12,89,20,INK,'center',700);
+      button(0,136,144,58,'#4fcf7a');
+      txt('Go!',0,133,28,'#fff','center',700,true,'#1f7a3e');
+      button(0,216,166,56,'#ff9a4a');
+      txt('Quick play',0,213,21,'#fff','center',700,true,'#9a4a0a');
+      townAction(x,y+44,178,255,()=>townPage('levels',{shop,quick:false}));
+      townAction(x,y+216,174,86,()=>townPage('levels',{shop,quick:true}));
+    }else{
+      const cost=250*shop,can=save.coins>=cost;
+      txt('Open for',0,88,18,'#8a5a4a','center',600);
+      button(0,136,144,58,can?'#ffc23d':'#e0d4cc');
+      coinIcon(-34,133,14);
+      txt(String(cost),16,133,26,'#fff','center',700,true,can?'#9a6a0a':'#a89890');
+      townAction(x,y+44,178,255,()=>townBuy(stalls[shop].name,cost,v=>({
+        ...v,buildings:{...v.buildings,[shop+5]:true}
+      })));
+    }
+    ctx.restore();
+  }
+}
+function districtLevels(){
+  const {shop,quick}=plaza,g=SHOPS[districtId(shop)];
+  levelMapBackground(g.id,districtCount,274);
+  drawSeasonFx(VX0,VY0,VX1-VX0,VY1-VY0,40,2.6);
+  const w=levelRibbon(g.id);
+  townAction(500,sectionY,w+10,68,()=>townPage('recipes',{shop,quick}));
+  coinPill(192,headerY-29);
+  if(!quick){
+    drawDiffButtons(headerY);
+    for(const [id] of DIFF_UI)townAction(diffBtnX(id),headerY,id==='relaxed'?132:80,80,()=>{
+      diffDown({s:{x:diffBtnX(id),y:headerY}},headerY);
+    });
+  }else{
+    pill(379,headerY-28,364,56,'#fff8ee');
+    fittedLabel('Quick play',561,headerY,334,26);
+  }
+  let next=true,wins=0;
+  for(let i=0;i<districtCount;i++){
+    const p=nodePos(i),open=districtOpen(shop,i,quick);
+    const score=quick?Number(quickWon(shop,i)):levelsOf(g.id)[i]||0;
+    drawLevelNode(g.id,i,p,open,score,open&&!score&&next,false,quick);
+    wins+=score;
+    if(!score)next=false;
+    townAction(p.x,p.y,101,101,()=>{
+      if(!open)return sfx.no();
       if(quick)return beginTownCook('stalls',shop,i);
       startAny(g.id,i);go('play');
-    },i<level?'#269578':i===level?'#c36f30':'#947667',64);
-    if(!quick&&i<=level)for(let j=0;j<3;j++)starIcon(x+24*(j-1),y+29,12,j<(levelsOf(g.id)[i]||0));
+    });
   }
-  pill(99,532,802,53,'#fff9eb');
-  fittedLabel(quick?'Finish ten levels in six restaurants for Town Master':
-    'Serve customers on multiple plates   /   '+shopStars(g.id)+' of 30 stars',500,558,767,23);
+  pill(66,448,868,74,'#fff8ee');
+  townBtn(175,485,192,'Kitchen',()=>plaza.quick=false,quick?'#ac8570':'#278872');
+  townBtn(380,485,192,'Quick play',()=>plaza.quick=true,quick?'#e38333':'#ac8570');
+  if(!quick)starIcon(538,485,18,wins>0);
+  fittedLabel(quick?wins+' / 10   •   One order at a time':wins+' / 30   •   Serve customers',quick?702:732,485,quick?394:347,23);
+  if(quick){
+    fittedLabel('Finish all 10 levels in six shops to earn Town Master',500,572,838,25);
+    return;
+  }
+  townBtn(270,572,204,'Paint',()=>{mkShop=g.id;go('studio');},'#9365ae');
+  townBtn(500,572,204,'Decor',()=>{mkShop=g.id;go('boutique');},'#9365ae');
+  townBtn(730,572,204,'Upgrades',()=>townPage('equipment',{shop,quick}),'#ba6633');
 }
-function districtUpgrades(){
-  const {shop,quick}=plaza,g=SHOPS[districtId(shop)];
-  townHead(g.name+' upgrades',()=>townPage('levels',{shop,quick}));
-  boardPanel(85,105,830,472);
-  const rows=[
+function districtMenu(){
+  const {shop}=plaza,g=SHOPS[districtId(shop)],ul=unlockList(g);
+  drawMapBg(false);
+  pill(258,66,484,58,'#fff8ee');
+  fittedLabel(g.name+(plaza.quick?' • Quick play':' menu'),500,96,450,30,'#ff5a7a');
+  if(plaza.quick){
+    // These orders come from the six Quick bins, independent of Kitchen unlocks.
+    const stall=stalls[shop],recipe=marketRecipe(shop,0,4);
+    const cards=stall.foods.map((name,i)=>({
+      name,lvl:0,draw:(x,y)=>blit(districtBin(6*shop+i),x,y,120,120,.83)
+    }));
+    drawMenuCards(g.id,[cards]);
+    pill(85,367,830,209,'#fff8ee');
+    const k=[1.05,.92,1,1,.99,1,1,1][shop];
+    const y=[467,495,467,484,471,470,476,452][shop];
+    stallDish(shop,recipe,241,y,k);
+    fittedLabel('Try this order',614,408,476,25,'#b6444b');
+    recipe.forEach((n,i)=>{
+      const x=614+(i-(recipe.length-1)/2)*94;
+      townIngredient(shop,n,x,469,1.3);
+      if(i)txt('+',x-47,469,26,INK,'center',700);
+    });
+    fittedLabel(stall.verb+' and serve!',614,533,466,24);
+    return;
+  }
+  // A fully assembled order stays in its own space above the menu.
+  const example={choice:g.choices[0].id,tops:g.tops.slice(0,2).map(t=>t.id),cooked:true};
+  const k=[.85,.82,1,.79,.88,.86,.92,1][shop];
+  g.draw(example,831,94+[32,35,37,42,35,37,37,13][shop],k);
+  const items=g.menu.map(({id,art,name})=>({
+    id,name,lvl:Math.max(0,ul.findIndex(row=>row.includes(id))),
+    draw:(x,y)=>blit(districtBin(art),x,y,120,120,.83)
+  }));
+  const [choices,toppings]=menuItems(g.id);
+  const drink=choices.find(it=>it.id==='drink');
+  const sides=toppings.filter(it=>SIDE_OF[g.id].includes(it.id));
+  drawMenuCards(g.id,[
+    [...items.slice(0,4),drink,sides[0]],
+    [...items.slice(4),sides[1]]
+  ],i=>districtOpen(shop,i));
+  fittedLabel('Base, filling, toppings, '+stalls[shop].verb.toLowerCase()+', serve!',500,584,846,24);
+}
+function districtUpgradeRows(g){
+  return [
     ['ovenSpeed','Faster '+g.main.toLowerCase()+' prep',[60,140,260]],
     ['ovenSlot','Extra cooking space',[150]],
     ['drinkSpeed','Faster drinks',[60,180]],
     ['drinkSlot','Drink shelf',[120]],
     ['mk_'+g.id,'Makeover and more guests',[300,600,1100]]
   ];
-  rows.forEach(([key,label,costs],i)=>{
+}
+function districtAffordable(shop){
+  const g=SHOPS[districtId(shop)];
+  return districtUpgradeRows(g).some(([key,,costs])=>costs[upLv(key,g.id)]<=save.coins);
+}
+function districtUpgrades(){
+  const {shop,quick}=plaza,g=SHOPS[districtId(shop)];
+  townHead(g.name+' upgrades',()=>townPage('levels',{shop,quick}));
+  boardPanel(85,105,830,472);
+  districtUpgradeRows(g).forEach(([key,label,costs],i)=>{
     const id=upKey(key,g.id),lv=upLv(key,g.id),cost=costs[lv],y=165+i*86;
     fittedLabel(label,332,y,400,25);
     for(let j=0;j<costs.length;j++)starIcon(606+31*(j-(costs.length-1)/2),y,15,j<lv);
@@ -100,11 +220,16 @@ function districtPiece(n,x,y,k){
 function districtIngredients(g,o){
   return [o.choice,...(o.tops||[])].filter(Boolean).map(id=>g.menu.find(a=>a.id===id).art);
 }
-function districtDish(g,o,x,base,k){
+function districtDish(g,o,x,base,k,onTray){
   const i=g.index,ids=districtIngredients(g,o),scale=k*[.76,.61,.70,.63,.65,.74,.59,.71][i];
   const foot=[42,68,46,68,67,48,68,34][i];
   ctx.save();
-  ctx.translate(x,base);ctx.scale(scale,scale);
+  // Match the shallow plate perspective of Pasta Palace. The cooker
+  // and ticket keep their own origins.
+  const drop=onTray?[4,6,5,7,12,4,8,0][i]*k:0;
+  ctx.translate(x,base+drop);
+  if(onTray)ell(0,-3*k,[45,24,45,27,43,47,49,44][i]*k,7*k,'#62371938',0);
+  ctx.scale(scale,scale);
   if(o.burnt)ctx.filter='brightness(38%) saturate(50%)';
   const order=[g.base%6];
   if(i===0&&o.choice)order.push(1);
@@ -118,29 +243,51 @@ function districtDish(g,o,x,base,k){
   stallDish(i,order,0,-foot,1,o.cooked?3:0,false,true,o.cooked);
   // Keep garnishes clear of the open centre of the donut.
   if(i===5){
-    const spots=[[-41,-32],[39,-32],[0,-49]];
-    extra.forEach((n,j)=>{
-      const [u,v]=spots[j];
-      districtPiece(n,u,v-foot,.69);
-    });
+    const spots=[[-42,-31,-.45],[38,-37,.51],[23,7,.24],[-25,5,-.14],[0,-53,.3],[46,-11,-.15]];
+    for(let j=0;j<extra.length*2;j++){
+      const [u,v,a]=spots[j];
+      prepPiece(extra[j%extra.length],u,v-foot,18+j%2*3,a);
+    }
   }else if(i===1){
-    const gap=Math.min(28,66/Math.max(1,extra.length));
-    extra.forEach((n,j)=>districtPiece(n,(j-(extra.length-1)/2)*gap,-foot-31+j%2*7,gap/48));
+    const berries=extra.filter(n=>n!==34&&n!==35);
+    const top=-foot-27;
+    for(const n of extra){
+      if(n!==34&&n!==35)continue;
+      const count=n===34?14:8;
+      for(let j=0;j<count;j++){
+        const u=-32+(j*23)%65,v=top-21+u*u*.016+(j*13)%22;
+        if(n===34)line(u-2,v,u+2,v+(j%2?3:-3),3.3,CONFETTI[j%CONFETTI.length]);
+        else {circ(u,v,3.7,'#673121',1,'#411f18');gloss(u-1,v-1,1.6,1);}
+      }
+    }
+    for(let j=0;j<berries.length*2;j++){
+      const u=[-24,23,-9,9][j];
+      prepPiece(berries[j%berries.length],u,top-27+u*u*.022,16,j%2?.27:-.31);
+    }
   }else if(i===2){
     // Leave the yolk and butter visible even on a fully loaded stack.
-    const spots=order.includes(2)?[[33,-45],[13,-25],[-38,-19],[-1,-61]]:
-      order.includes(3)?[[-31,-43],[-10,-25],[22,-60],[39,-21]]:
-        [[-33,-38],[32,-37],[-9,-21],[15,-25]];
-    extra.forEach((n,j)=>districtPiece(n,spots[j][0],spots[j][1]-foot,.61));
+    const spots=order.includes(2)?[[32,-36],[13,-23],[-36,-20],[43,-20]]:
+      order.includes(3)?[[-31,-39],[-10,-25],[3,-46],[39,-21]]:
+        [[-33,-36],[32,-34],[-15,-21],[15,-22]];
+    extra.forEach((n,j)=>{
+      const [u,v]=spots[j];
+      if(n===23){
+        for(const [x,y] of [[-7,1],[3,-6],[7,6]])prepPiece(n,u+x,v+y-foot,14);
+      }else districtPiece(n,u,v-foot,.53);
+    });
   }
   if(o.burnt)ctx.filter='none';
   ctx.restore();
 }
 function districtTicket(g,it,p){
-  g.draw({...it,cooked:true},p.x,p.y+10,g.index===1||g.index===3 ? .42 : .48);
+  // Short skewers need more lift than a tall drink to centre the serving
+  // between the bubble's top and the row of ingredient icons.
+  const lift=[3,8,6,10,9,5,8,-7][g.index];
+  const scale=[.52,.42,.51,.42,.48,.48,.48,.59][g.index];
+  g.draw({...it,cooked:true},p.x,p.y+lift,scale);
   districtLabels(g,it,p.x,p.y+23,1);
 }
-// The front of the plate repeats the ticket key for hidden fillings.
+// The ticket keeps the ingredient key visible even after folding or blending.
 function districtLabels(g,it,x,y,k){
   const ids=districtIngredients(g,it);
   if(!ids.length)return;

@@ -35,8 +35,9 @@ for (const [name, w, h, pad] of SIZES) {
   await pg.evaluate(p => { if (p) { safeProbe.style.padding = p; resize(); } wnShow = false; Object.keys(SHOPS).forEach(k => save.open[k] = true); save.up.drinkSlot = 1; save.up.ovenSlot = 1; }, pad);
   await pg.exposeFunction('noop', () => 0);
   const runs = [];
-  for (const left of [false, true]) for (const s of ['bakery', 'pizza', 'taco', 'pasta', 'burger'])
-    runs.push([`${s}${left ? ' left-hand' : ''}`, `S().leftHand=${left}; startAny('${s}', 14); go('play'); trans=null; screenName='play'; P.intro=false; initSides();`]);
+  const shops = await pg.evaluate(() => ['bakery', ...Object.keys(SHOPS)]);
+  for (const left of [false, true]) for (const s of shops)
+    runs.push([`${s}${left ? ' left-hand' : ''}`, `S().leftHand=${left}; startAny('${s}', SHOPS['${s}']?.district ? 9 : 14); go('play'); trans=null; screenName='play'; P.intro=false; initSides();`]);
   runs.push(['team bakery', `S().leftHand=false; startTeam('bakery','big'); go('play'); trans=null; screenName='play'; P.intro=false;`]);
   runs.push(['team burger', `S().leftHand=false; startTeam('burger','big'); go('play'); trans=null; screenName='play'; P.intro=false;`]);
   for (const [label, code] of runs) {

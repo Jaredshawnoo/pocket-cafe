@@ -44,8 +44,9 @@ function coneStand(x,y,k){
 function drawGrillOrder(p,x,y){
   ctx.save();ctx.translate(x,y);
   for(const v of [-11,11]){
-    line(-80,v,80,v,5,'#ac6038');
-    p.stack.slice(1).forEach((n,j)=>marketPic(42+n,(p.stack.length-2)*16-j*32,v,35,25));
+    line(-68,v,68,v,5,'#ac6038');
+    const gap=Math.min(30,114/(p.stack.length-1));
+    p.stack.slice(1).forEach((n,j)=>marketPic(42+n,((p.stack.length-2)/2-j)*gap,v,gap+4,25));
   }
   ctx.restore();
 }
@@ -97,12 +98,15 @@ function openSmoothie(ids){
   const cup=new Path2D('M-48 -29 L-33 54 C-29 70 29 70 33 54 L48 -29');
   ctx.save();ctx.clip(cup);
   ctx.fillStyle=vgrad(-29,65,'#e8faff','#a6c6da');ctx.fill(cup);
-  const top=ids.length?-10:18;
+  const top=ids.length?-6:18;
   ctx.fillStyle=vgrad(top,63,'#fff9e6','#e3c296');ctx.fillRect(-46,top,92,66-top);
   ell(0,top,43,9,'#fffdf1',0);
   ctx.restore();
   ell(0,-29,48,11,'#b1d2df',4,INK);
-  ctx.save();ctx.translate(0,5);fruitPieces(ids);ctx.restore();
+  ctx.save();ctx.clip(cup);
+  ctx.save();ctx.translate(0,16);fruitPieces(ids);ctx.restore();
+  ctx.fillStyle=vgrad(-12,50,'#fff8ed0a','#fff6deb8');ctx.fillRect(-46,-12,92,65);
+  ctx.restore();
   ctx.strokeStyle=INK;ctx.lineWidth=4;ctx.stroke(cup);
   ctx.beginPath();ctx.moveTo(-48,-29);ctx.bezierCurveTo(-48,-15,48,-15,48,-29);
   fs(null,9,INK);fs(null,5,'#ebfaff');
@@ -140,9 +144,9 @@ const noodlesInFront=new Path2D(
   'M33 102 C55 64 136 69 179 125 L146 130 Q93 79 45 112 Z '+
   'M112 80 C144 78 158 44 197 40 Q230 38 239 79 Q216 43 175 73 L140 93 Z');
 const stirFrySpots=[
-  [-44,-26,32,-.35],[8,-43,27,.18],[38,-43,30,.13],[-8,-20,32,-.21],
-  [28,-15,27,.4],[-22,-27,25,-.17],[52,-20,25,-.52],[-23,-47,29,.95],
-  [-4,-32,24,.28],[6,-4,26,-.13],[-34,-12,25,.27],[31,-7,27,.53]
+  [-39,-31,31,-.4],[23,-41,29,.24],[-10,-18,28,.44],[40,-17,27,-.66],
+  [-14,-45,24,-.31],[9,-7,26,-.32],[-45,-13,25,.52],[47,-32,24,.7],
+  [4,-32,26,-.47],[-25,-6,23,.23],[27,-19,23,.32],[-21,-29,21,-.29]
 ];
 function stirFry(ids,inBowl,noodles=false){
   if(!ids.length)return;
@@ -151,7 +155,7 @@ function stirFry(ids,inBowl,noodles=false){
   const count=Math.min(stirFrySpots.length,ids.length*3+1);
   const {a,b}=ctx.getTransform(),scale=Math.hypot(a,b);
   for(let j=0;j<count;j++){
-    if(j===8&&noodles&&townPicture(53)){
+    if(j===Math.ceil(count*.63)&&noodles&&townPicture(53)){
       ctx.save();ctx.translate(-85,-69);ctx.scale(170/264,136/208);
       ctx.clip(noodlesInFront);marketPic(53,132,104,264,208);ctx.restore();
     }
@@ -161,24 +165,30 @@ function stirFry(ids,inBowl,noodles=false){
     if(scale>.8){
       ctx.shadowColor='#78340880';ctx.shadowOffsetY=scale*1.7;ctx.shadowBlur=scale*2;
     }
-    prepPiece(n,x,y,n===39?w*.63:w,angle);
+    if(n===26||n===40){
+      // Carrot batons nest together between strands.
+      prepPiece(n,x-3,y+1,w*.92,angle-.18);
+      prepPiece(n,x+3,y-3,w*.8,angle+.19);
+    }else prepPiece(n,x,y,n===39?w*.63:w,angle);
     ctx.restore();
   }
   ctx.restore();
 }
 
 // Keep the rice ring visible and tuck the cut pieces into the opening.
-function makiFilling(ids){
-  const filling=ids.filter(n=>n!==1&&n!==5);
+function makiFilling(ids,roll){
+  // Split a large order across rolls so each cut face has readable pieces.
+  const all=ids.filter(n=>n!==1&&n!==5);
+  const filling=all.length<=3?all:[all[0],all[1+roll],all[1+(roll+1)%(all.length-1)]];
   const count=filling.length;
   if(count){
-    ctx.save();ctx.beginPath();ctx.ellipse(0,0,23,9,0,0,TAU);ctx.clip();
-    const width=count===1?24:count===2?20:count<=4?15:12;
+    ctx.save();ctx.beginPath();ctx.ellipse(0,0,25,10.5,0,0,TAU);ctx.clip();
+    ell(0,2,22,8,'#98663044',0);
     filling.forEach((n,j)=>{
-      const row=j<3?0:1,cols=Math.min(3,count-3*row);
-      const x=(j-3*row-(cols-1)/2)*(width-1);
-      const y=(count>3?row*8-4:0)+(j%2?1:-1);
-      prepPiece(n,x,y,width,(j%3-1)*.2);
+      const width=count===1?32:count===2?25:j===0?23:19;
+      const x=count===1?0:count===2?(j-.5)*21:[0,-14,14][j];
+      const y=count===3?(j===0?-3:2):0;
+      prepPiece(n,x,y,width,(j-1)*.24);
     });
     ctx.restore();
   }
@@ -229,11 +239,11 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
   const item=(n,x,y,w,h)=>marketPic(shop*6+n,x,y,w,h);
   if(shop===0){
     plate();
-    for(const [u,v] of [[0,-23],[-37,11],[37,11]]){
+    for(const [u,v,roll] of [[0,-23,0],[-37,11,1],[37,11,2]]){
       ell(u,v+27,33,10,'#563b2933',0);
       if(!order.includes(1)){marketPic(0,u,v,67,48);continue;}
       marketPic(48,u,v,70,66);
-      ctx.save();ctx.translate(u,v-18);makiFilling(rest);ctx.restore();
+      ctx.save();ctx.translate(u,v-18);makiFilling(rest,roll);ctx.restore();
     }
   }else if(shop===1){
     marketPic(49,0,21,68,94);
@@ -248,7 +258,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
         ctx.beginPath();ctx.moveTo(-35,top+29);ctx.bezierCurveTo(-28,top-6,24,top-9,36,top+29);
         for(let j=3;j>=-3;j--)ctx.quadraticCurveTo(j*11,top+(j%2?56:32),j*11-5,top+29);
         fs(vgrad(top,top+38,'#a85732','#51221b'),2,'#642917');gloss(-12,top+12,9,3);
-      }else item(5,5,top-6,41,36);
+      }else item(5,0,top-2,34,31);
     }
   }else if(shop===2){
     plate();ell(0,29,70,22,'#723e292d',0);marketPic(first?51:50,0,-7,144,106);
@@ -260,7 +270,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
     }
     if(rest.includes(2))item(2,-24,-40,76,52);
     if(rest.includes(3))item(3,30,-32,64,50);
-    if(rest.includes(4))item(4,4,-58,36,27);
+    if(rest.includes(4))item(4,4,-34,34,25);
   }else if(shop===3){
     const fruit=rest.map(n=>18+n);
     if(cooked)smoothieGlass(fruit);
@@ -311,19 +321,19 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
     }
     // Cover the bottom of the wrappers with the near edge of the steamer.
     ctx.save();ctx.beginPath();ctx.moveTo(-85,-23);
-    ctx.bezierCurveTo(-80,30,80,30,85,-23);
+    ctx.bezierCurveTo(-80,13,80,13,85,-23);
     ctx.lineTo(85,64);ctx.lineTo(-85,64);ctx.closePath();ctx.clip();
     marketPic(56,0,-4,188,144);ctx.restore();
   }else{
     if(grilling)marketPic(71,0,-1,216,138);else plate();
-    ctx.save();ctx.translate(0,grilling?-27:onPlate?21:14);ctx.rotate(-0.07);
+    ctx.save();ctx.translate(0,grilling?-27:onPlate?18:14);ctx.rotate(-0.07);
     for(const row of [-14,14]){
-      ell(0,row+6,Math.max(12,rest.length*16),12,'#73422833',0);
-      line(-83,row,82,row,6,'#683214');line(-83,row-1,82,row-1,3,'#ffc96a');
-      rr(71,row-5,17,10,4);fs(vgrad(row-5,row+5,'#ffd794','#e09639'),2,'#683214');
+      ell(0,row+6,Math.min(59,Math.max(12,rest.length*15)),12,'#73422833',0);
+      line(-71,row,68,row,6,'#683214');line(-71,row-1,68,row-1,3,'#ffc96a');
+      rr(59,row-5,15,10,4);fs(vgrad(row-5,row+5,'#ffd794','#e09639'),2,'#683214');
       const pieces=onPlate&&rest.length===1?[rest[0],rest[0],rest[0]]:
         onPlate&&rest.length&&rest.length<5?[rest[0],...rest.slice(1),rest[0]]:rest;
-      const gap=Math.min(32,136/pieces.length);
+      const gap=Math.min(31,113/pieces.length);
       pieces.forEach((n,j)=>{
         ctx.save();ctx.translate(((pieces.length-1)/2-j)*gap,row+1.3*Math.sin(j*3+row));
         ctx.rotate(.19*Math.cos(2*j+row));
@@ -344,7 +354,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
 const dumplingSeats=[
   [-30,-51,-.14,0],[30,-51,.14,2],
   [-49,-21,.23,0],[49,-21,-.23,2],[0,-32,.04,1],
-  [0,-5,-.05,1]
+  [0,-10,-.05,1]
 ];
 const dishPieces=[[0,48],[49],[50,51],[52],[53,54],[55,60,61,62,35],[56,57,58],[71]];
 

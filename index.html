@@ -2935,11 +2935,7 @@ function drawStationsG(L, dim) {
       } else if (g.id === 'taco' && P.flyers.some(f => f.taco === p)) {
         dish = { ...p, tops: p.tops.filter(id => !P.flyers.some(f => f.taco === p && f.topping === id)) };
       }
-      g.draw(dish, pl.x, pl.y + TRAY_BASE, plateScale(L) * k);
-      if (g.district && (g.index === 3 || g.index === 6)) {
-        const scale = plateScale(L) * k;
-        districtLabels(g, dish, pl.x, pl.y + 21 * scale, 1.45 * scale);
-      }
+      g.draw(dish, pl.x, pl.y + TRAY_BASE, plateScale(L) * k, true);
     }
     if (P.hintT > 0 && !dragging) drawTrayHint(p, pl, L);
   });
@@ -3007,7 +3003,7 @@ function shopMini(id, t = tierOf(id)) {
     rr(40, 30, 920, 520, 40); fs(null, 8, '#c98b6a');
     // the shop's sign
     rr(250, 52, 500, 110, 40); fs('#fff8ee', 6, id === 'bakery' ? '#8a3a2e' : SHOPS[id].pal.edge);
-    ctx.font = `700 70px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = id === 'bakery' ? '#8a3a2e' : SHOPS[id].pal.edge; ctx.strokeText(SHOP_NAME(id), 500, 110); ctx.fillStyle = id === 'bakery' ? '#ff7aa0' : SHOPS[id].pal.awn[0]; ctx.fillText(SHOP_NAME(id), 500, 108);
+    ctx.font = `700 70px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = id === 'bakery' ? '#8a3a2e' : SHOPS[id].pal.edge; ctx.strokeText(SHOP_NAME(id), 500, 110, 457); ctx.fillStyle = id === 'bakery' ? '#ff7aa0' : SHOPS[id].pal.awn[0]; ctx.fillText(SHOP_NAME(id), 500, 108, 457);
     ctx.restore();
   });
 }
@@ -4620,7 +4616,7 @@ function playWindow(w,h,top,color) {
   ctx.restore(); rr(left,top,w,h,22); fs(null,3,'#bb805d');
 }
 // HUD button size: a little bigger on iPads so it matches the bigger game
-const hudB = () => Math.min(H * 0.2, 96, SC * (screenName === 'map' ? 92 : 110));
+const hudB = () => Math.min(H * 0.2, 96, SC * ((screenName === 'map' || (screenName === 'plaza' && plaza.page === 'levels')) ? 92 : 110));
 
 // Keep fixed-size corner controls outside the central header, even on short screens.
 const headerY = 58, sectionY = 134;
@@ -4878,40 +4874,53 @@ const nodePos = i => { const row = (i / 5) | 0, col = i % 5, x = [150, 325, 500,
 const NODE_K = 0.75; // 4 rows of level nodes
 let curShop = save.shop && save.open[save.shop] ? save.shop : 'bakery';
 const unlocked = (i, shop = curShop) => i === 0 || (levelsOf(shop)[i - 1] || 0) > 0;
+function levelMapBackground(curShop, count = LEVEL_N, height = 472) {
+  // each shop's map takes the colours of that shop's walls
+  const mc = curShop === 'bakery' ? ['#ffe3d3', '#ffd9c6'] : [SHOPS[curShop].pal.wall[0], SHOPS[curShop].pal.wall[1]];
+  bgLayer('map|' + curShop, () => {
+    menuBg(mc[0], mc[1]);
+    shadowOn(18, 8, 0.25); rr(60, 148, 880, height, 40); fs(vgrad(148, 148 + height, '#fffdf8', '#fff1e4'), 5, '#c98b6a'); shadowOff(); stitch(72, 160, 856, height - 24, 30);
+    ctx.beginPath(); for (let i = 0; i < count; i++) { const p = nodePos(i); if (i === 0) ctx.moveTo(p.x, p.y); else { const q = nodePos(i - 1); if (q.y !== p.y) ctx.bezierCurveTo(q.x + (q.x > 500 ? 90 : -90), q.y, p.x + (p.x > 500 ? 90 : -90), p.y, p.x, p.y); else ctx.lineTo(p.x, p.y); } }
+    ctx.lineWidth = 26; ctx.strokeStyle = '#f3d3c0'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([2, 22]); ctx.lineWidth = 9; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.setLineDash([]);
+  });
+}
+function levelRibbon(curShop) {
+  const nm = SHOP_NAME(curShop); ctx.font = `700 24px ${FONT}`; const w = ctx.measureText(nm).width + 104, k = bS('menuR').v; ctx.save(); ctx.translate(500, sectionY); ctx.scale(k, k); ribbon(0, 0, w, 40, curShop === 'bakery' ? '#ff8fb3' : SHOPS[curShop].pal.awn[0]); txt(nm, -20, 0, 24, '#ffffff', 'center', 700, true, '#8a3a2e');
+  // Tap the book on the ribbon for this shop's menu.
+  const bx = w / 2 - 34; circ(bx, 0, 15, '#ffffff', 3, '#8a3a2e'); rr(bx - 9, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); rr(bx + 1, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); ctx.restore();
+  return w;
+}
+function drawLevelNode(curShop, i, p, open, st, isNext, ex, quick = false) {
+  const available = open && !isNext && !st;
+  const k = NODE_K * bS('n' + i).v * (isNext && !S().reduceMotion ? 1 + Math.sin(T * 4) * 0.05 : 1);
+  ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
+  blit(sprite('node|' + (open ? (isNext ? 2 : available ? 3 : 1) : 0) + (ex ? 'x' : ''), 130, 130, (cx, cy) => {
+    shadowOn(10, 6, 0.28); circ(cx, cy, 48, open ? glow(cx, cy, 48, available ? '#8ecff2' : isNext ? '#ffd23d' : ex ? '#b48be8' : '#ff8fb3') : ex ? '#e4dcf0' : '#e8dcd4', 5, open ? (available ? '#37668f' : isNext ? '#9a6a0a' : ex ? '#4a2a8a' : '#9a2a4a') : ex ? '#a898c0' : '#b8a8a0'); shadowOff();
+    circ(cx, cy, 38, null, 3, 'rgba(255,255,255,.55)'); gloss(cx - 16, cy - 22, 14, 7, 0.5);
+    if (ex) { ctx.save(); ctx.translate(cx, cy - 50); starPath(0, 0, 13, 5, 0.5); fs(open ? '#c3a2f2' : '#d8cce8', 3, open ? '#4a2a8a' : '#a898c0'); ctx.restore(); }
+  }), 0, 0, 130, 130);
+  if (open) txt(String(i + 1), 0, 2, 40, '#ffffff', 'center', 700, true, available ? '#37668f' : isNext ? '#9a6a0a' : ex ? '#4a2a8a' : '#9a2a4a'); else lockIcon(0, 2, 1);
+  if (quick) {
+    if (st) { circ(0, 63, 15, '#41bc7c', 3, '#226f49'); line(-7,63,-2,68,5,'white'); line(-2,68,8,57,5,'white'); }
+  } else for (let s = 0; s < 3; s++) starIcon(-30 + s * 30, 65 - (s === 1 ? 2 : 0), 12, s < st);
+  if (!quick && save.hard[curShop + ':' + i]) drawChili(34, -36, 0.8);
+  ctx.restore();
+}
 screens.map = {
   enter() { Snd.setMood('menu'); },
   update(dt) { for (let i = 0; i < LEVEL_N; i++) bS('n' + i).update(dt); DIFF_UI.forEach(d => bS(d[0]).update(dt)); bS('menuR').update(dt); },
   draw() { drawMapBg(true); drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6); this.drawFg(); },
   _bg() {
-    // each shop's map takes the colours of that shop's walls
-    const mc = curShop === 'bakery' ? ['#ffe3d3', '#ffd9c6'] : [SHOPS[curShop].pal.wall[0], SHOPS[curShop].pal.wall[1]];
-    bgLayer('map|' + curShop, () => {
-      menuBg(mc[0], mc[1]);
-      shadowOn(18, 8, 0.25); rr(60, 148, 880, 472, 40); fs(vgrad(148, 620, '#fffdf8', '#fff1e4'), 5, '#c98b6a'); shadowOff(); stitch(72, 160, 856, 448, 30);
-      ctx.beginPath(); for (let i = 0; i < LEVEL_N; i++) { const p = nodePos(i); if (i === 0) ctx.moveTo(p.x, p.y); else { const q = nodePos(i - 1); if (q.y !== p.y) ctx.bezierCurveTo(q.x + (q.x > 500 ? 90 : -90), q.y, p.x + (p.x > 500 ? 90 : -90), p.y, p.x, p.y); else ctx.lineTo(p.x, p.y); } }
-      ctx.lineWidth = 26; ctx.strokeStyle = '#f3d3c0'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([2, 22]); ctx.lineWidth = 9; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.setLineDash([]);
-    });
+    levelMapBackground(curShop);
   },
   drawFg() {
-    { const nm = SHOP_NAME(curShop); ctx.font = `700 24px ${FONT}`; const w = ctx.measureText(nm).width + 104, k = bS('menuR').v; this.ribW = w; ctx.save(); ctx.translate(500, sectionY); ctx.scale(k, k); ribbon(0, 0, w, 40, curShop === 'bakery' ? '#ff8fb3' : SHOPS[curShop].pal.awn[0]); txt(nm, -20, 0, 24, '#ffffff', 'center', 700, true, '#8a3a2e');
-      // a little open book: tap the ribbon for this shop's menu
-      const bx = w / 2 - 34; circ(bx, 0, 15, '#ffffff', 3, '#8a3a2e'); rr(bx - 9, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); rr(bx + 1, -6, 8, 12, 2); fs('#ffd56b', 2, '#8a3a2e'); ctx.restore(); }
+    this.ribW = levelRibbon(curShop);
     // coins pill and mode switch
     coinPill(192, headerY - 29);
     drawDiffButtons(headerY);
     for (let i = 0; i < LEVEL_N; i++) {
       const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !st, ex = i >= MAIN_N;
-      const k = NODE_K * bS('n' + i).v * (isNext && !S().reduceMotion ? 1 + Math.sin(T * 4) * 0.05 : 1);
-      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
-      blit(sprite('node|' + (open ? (isNext ? 2 : 1) : 0) + (ex ? 'x' : ''), 130, 130, (cx, cy) => {
-        shadowOn(10, 6, 0.28); circ(cx, cy, 48, open ? glow(cx, cy, 48, isNext ? '#ffd23d' : ex ? '#b48be8' : '#ff8fb3') : ex ? '#e4dcf0' : '#e8dcd4', 5, open ? (isNext ? '#9a6a0a' : ex ? '#4a2a8a' : '#9a2a4a') : ex ? '#a898c0' : '#b8a8a0'); shadowOff();
-        circ(cx, cy, 38, null, 3, 'rgba(255,255,255,.55)'); gloss(cx - 16, cy - 22, 14, 7, 0.5);
-        if (ex) { ctx.save(); ctx.translate(cx, cy - 50); starPath(0, 0, 13, 5, 0.5); fs(open ? '#c3a2f2' : '#d8cce8', 3, open ? '#4a2a8a' : '#a898c0'); ctx.restore(); }
-      }), 0, 0, 130, 130);
-      if (open) txt(String(i + 1), 0, 2, 40, '#ffffff', 'center', 700, true, isNext ? '#9a6a0a' : ex ? '#4a2a8a' : '#9a2a4a'); else lockIcon(0, 2, 1);
-      for (let s = 0; s < 3; s++) starIcon(-30 + s * 30, 65 - (s === 1 ? 2 : 0), 12, s < st);
-      if (save.hard[curShop + ':' + i]) drawChili(34, -36, 0.8);
-      ctx.restore();
+      drawLevelNode(curShop, i, p, open, st, isNext, ex);
     }
     drawParts();
   },
@@ -5146,32 +5155,56 @@ screens.shop = {
 /* ---------- Food Street: the four shops you can run ---------- */
 const townPos = i => ({ x: 500 + (i - (SHOP_LIST.length - 1) / 2) * 192, y: 300 });
 let townFree = false; // Food Street opened from the Free Kitchen button: every shop is open to play in, no coins needed
+function streetBackground() {
+  bgLayer('town' + (xmas() ? 'x' : ''), () => {
+    ctx.fillStyle = vgrad(VY0, 470, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 480 - VY0);
+    [[120, 70, 0.9], [880, 60, 1.1], [620, 120, 0.7]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); });
+    // rolling hills and round trees behind the shops
+    const hill = (y, amp, per, ph, col) => { ctx.beginPath(); ctx.moveTo(VX0 - 2, 450); for (let x = VX0 - 2; x <= VX1 + 2; x += 10) ctx.lineTo(x, y - Math.sin(x / per + ph) * amp - Math.sin(x / (per * 0.43) + ph * 2) * amp * 0.35); ctx.lineTo(VX1 + 2, 450); ctx.closePath(); fs(col, 0); };
+    hill(372, 26, 150, 1, '#c8ecb0'); [[90, 352], [360, 338], [640, 346], [930, 336]].forEach(([x, y]) => { rr(x - 5, y, 10, 40, 4); fs('#b98a6a', 0); circ(x, y - 6, 26, glow(x, y - 6, 26, '#8fd67a'), 0); gloss(x - 9, y - 16, 8, 5, 0.35); });
+    hill(398, 16, 110, 3, '#a9de8e');
+    ctx.fillStyle = vgrad(440, VY1, '#d3ccd8', '#aea5b6'); ctx.fillRect(VX0 - 2, 440, VX1 - VX0 + 4, VY1 - 440 + 2); line(VX0, 442, VX1, 442, 5, '#9a90a4'); line(VX0, 447, VX1, 447, 2, 'rgba(255,255,255,.5)');
+    for (let x = Math.floor(VX0 / 90) * 90; x < VX1; x += 90) line(x, 450, x - 40, VY1, 2, 'rgba(255,255,255,.35)');
+  });
+  drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6);
+}
+function streetCard(id, open) {
+  // each shop sits on its own sticker card
+  blit(sprite('townCard' + (open ? 1 : 0), 210, 220, (cx, cy) => { shadowOn(12, 6, 0.25); rr(cx - 88, cy - 89, 176, 178, 24); fs(vgrad(cy - 89, cy + 89, '#ffffff', open ? '#fff1e4' : '#f1e9e4'), 4, open ? '#c98b6a' : '#cdbdb2'); shadowOff(); stitch(cx - 81, cy - 82, 162, 164, 19, 'rgba(201,139,106,.35)', 2); }), 0, 15, 210, 220);
+  ctx.save(); rr(-78, -64, 156, 118, 16); ctx.clip(); if (!open) ctx.globalAlpha = 0.5; blit(shopMini(id), 0, -4, 300, 230, 0.6); ctx.globalAlpha = 1; ctx.restore();
+  rr(-78, -64, 156, 118, 16); fs(null, 3, open ? 'rgba(201,139,106,.7)' : '#d8c8c0');
+  if (!open) lockIcon(0, -6, 1.1);
+}
+// Each destination gets a full finger-width hit area on a 568 x 320 phone.
+const streetTabX = page => 110 + 88 * page;
+function streetHeader(page) {
+  coinPill(158, 66, 162);
+  if (page || !opening || T-opening.start >= 2.4) {
+    pill(330, 66, 340, 58, '#fff8ee');
+    txt('Food Street', 500, 96, 32, '#ff5a7a', 'center', 700);
+  }
+  drawRankBadge(170);
+  if (isKids()) return;
+  cafeButton(819,167,246,'Café Town','#278872',55);
+  pill(12,138,310,58,'#fff8ee');
+  txt('Shops',52,167,21,INK,'center',700);
+  for(let i=0;i<3;i++){
+    const x=streetTabX(i);
+    circ(x,167,22,i===page?'#ff8fb3':'#fff',3,i===page?'#9a2a4a':'#e0c0b0');
+    txt(String(i+1),x,167,23,i===page?'#fff':INK,'center',700,i===page,'#9a2a4a');
+  }
+}
 screens.town = {
   enter() { Snd.setMood('menu'); checkRanks(); },
   update(dt) { SHOP_LIST.forEach(id => { bS('t' + id).update(dt); bS('c' + id).update(dt); }); },
   draw() {
-    bgLayer('town' + (xmas() ? 'x' : ''), () => {
-      ctx.fillStyle = vgrad(VY0, 470, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 480 - VY0);
-      [[120, 70, 0.9], [880, 60, 1.1], [620, 120, 0.7]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); });
-      // rolling hills and round trees behind the shops
-      const hill = (y, amp, per, ph, col) => { ctx.beginPath(); ctx.moveTo(VX0 - 2, 450); for (let x = VX0 - 2; x <= VX1 + 2; x += 10) ctx.lineTo(x, y - Math.sin(x / per + ph) * amp - Math.sin(x / (per * 0.43) + ph * 2) * amp * 0.35); ctx.lineTo(VX1 + 2, 450); ctx.closePath(); fs(col, 0); };
-      hill(372, 26, 150, 1, '#c8ecb0'); [[90, 352], [360, 338], [640, 346], [930, 336]].forEach(([x, y]) => { rr(x - 5, y, 10, 40, 4); fs('#b98a6a', 0); circ(x, y - 6, 26, glow(x, y - 6, 26, '#8fd67a'), 0); gloss(x - 9, y - 16, 8, 5, 0.35); });
-      hill(398, 16, 110, 3, '#a9de8e');
-      ctx.fillStyle = vgrad(440, VY1, '#d3ccd8', '#aea5b6'); ctx.fillRect(VX0 - 2, 440, VX1 - VX0 + 4, VY1 - 440 + 2); line(VX0, 442, VX1, 442, 5, '#9a90a4'); line(VX0, 447, VX1, 447, 2, 'rgba(255,255,255,.5)');
-      for (let x = Math.floor(VX0 / 90) * 90; x < VX1; x += 90) line(x, 450, x - 40, VY1, 2, 'rgba(255,255,255,.35)');
-    });
-    drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6);
+    streetBackground();
     if (townFree) { cafeButton(819,96,218,'Recipe book','#9c6db8'); pill(330, 66, 340, 58, '#fff8ee'); heartPath(380, 98, 14); fs('#ff7aa0', 2.5, '#9a1a3a'); txt('Free Kitchen', 515, 96, 32, '#ff5a7a', 'center', 700); }
-    else { coinPill(158, 66, 162);
-      if(!opening || T-opening.start>=2.4) { pill(330, 66, 340, 58, '#fff8ee'); txt('Food Street', 500, 96, 32, '#ff5a7a', 'center', 700); } drawRankBadge(170); }
+    else streetHeader(0);
     SHOP_LIST.forEach((id, i) => {
       const p = townPos(i), open = townFree || save.open[id], prevOpen = i === 0 || save.open[SHOP_LIST[i - 1]], k = bS('t' + id).v;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
-      // each shop sits on its own sticker card
-      blit(sprite('townCard' + (open ? 1 : 0), 210, 220, (cx, cy) => { shadowOn(12, 6, 0.25); rr(cx - 88, cy - 89, 176, 178, 24); fs(vgrad(cy - 89, cy + 89, '#ffffff', open ? '#fff1e4' : '#f1e9e4'), 4, open ? '#c98b6a' : '#cdbdb2'); shadowOff(); stitch(cx - 81, cy - 82, 162, 164, 19, 'rgba(201,139,106,.35)', 2); }), 0, 15, 210, 220);
-      ctx.save(); rr(-78, -64, 156, 118, 16); ctx.clip(); if (!open) ctx.globalAlpha = 0.5; blit(shopMini(id), 0, -4, 300, 230, 0.6); ctx.globalAlpha = 1; ctx.restore();
-      rr(-78, -64, 156, 118, 16); fs(null, 3, open ? 'rgba(201,139,106,.7)' : '#d8c8c0');
-      if (!open) lockIcon(0, -6, 1.1);
+      streetCard(id, open);
       if (townFree) {
         // Show a sample dish in the space used for progress in story mode.
         const g = SHOPS[id];
@@ -5193,10 +5226,12 @@ screens.town = {
       }
       ctx.restore();
     });
-    if(!townFree&&!isKids())cafeButton(819,167,246,'Café Town','#278872',55);
     openingRibbon(); drawParts();
   },
   down(p) {
+    if (!townFree && !isKids()) for (let page=1;page<=2;page++) {
+      if (inBox(p.s,streetTabX(page),167,88,86)) { streetEntry=page; go('plaza'); return true; }
+    }
     if(!townFree&&!isKids()&&inBox(p.s,819,167,250,61)){go('plaza');return true;}
     if (townFree && inBox(p.s,819,96,228,80)) {openRecipes('town'); return true;}
     if (!townFree) for (let i = 0; i < SHOP_LIST.length; i++) { const id = SHOP_LIST[i], q = townPos(i);
@@ -5694,11 +5729,6 @@ function finishLevel() {
   let stars = 3; if (rush) stars = P.goals.filter(g => P.coins >= g).length;
   if (!rush && P.served === 0) stars = 0;
   const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0; lv[P.lvl] = Math.max(prev, stars);
-  if (P.g?.district && stars) {
-    const levels = [...(village().levels || [])];
-    levels[P.g.index] = Math.max(levels[P.g.index] || 0, P.lvl + 1);
-    save.village = { ...village(), levels };
-  }
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
   stickersAfterLevel(stars);
   save.coins += P.coins; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();
@@ -5706,7 +5736,7 @@ function finishLevel() {
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up
   const nextShop = SHOP_LIST.find((id, i) => !save.open[id] && (i === 0 || save.open[SHOP_LIST[i - 1]]));
-  const unlock = P.g?.district ? (stars && !prev && P.lvl===9 ? P.g.name+' complete!' : null) : stars > 0 && !prev && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!' : stars > 0 && !prev && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' : nextShop && save.coins >= SHOP_COST[nextShop] ? `You can open ${SHOP_NAME(nextShop)}!` : null;
+  const unlock = P.g?.district ? (stars && !prev && districtCleared(P.g.index) ? P.g.name+' complete!' : null) : stars > 0 && !prev && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!' : stars > 0 && !prev && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' : nextShop && save.coins >= SHOP_COST[nextShop] ? `You can open ${SHOP_NAME(nextShop)}!` : null;
   P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock };
   stickersExpert();
   if (stars > 0) { sfx.fanfare(); burst(500, 100, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); } else sfx.aww();
@@ -5820,6 +5850,18 @@ function hudButtons() {
   if (screenName === 'book') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(backTo) }];
   if (screenName === 'shop') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(backTo) }];
   if (screenName === 'online') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { if (ONLINE.st === 'join') { ONLINE.st = 'menu'; ONLINE.err = ''; } else { onlineClose(); ONLINE.st = 'menu'; go('duo'); } } }];
+  if(screenName==='plaza' && !plaza.confirm) {
+    const left = (id,tap)=>({id,x:Lx,y:Ty,w:B,h:B,tap});
+    const right = (id,x,tap)=>({id,x,y:Ty,w:B,h:B,tap});
+    const {page,shop,quick}=plaza;
+    if(page==='stalls')return [left('home',()=>go('title'))];
+    if(page==='recipes')return [left('back',()=>townPage('levels',{shop,quick}))];
+    if(page==='levels')return [
+      left('street',()=>townPage('stalls',{shop})),
+      right('book',quick?Rx:Rx-B-12,()=>townPage('recipes',{shop,quick})),
+      ...(quick?[]:[right('shop',Rx,()=>townPage('equipment',{shop,quick}))])
+    ];
+  }
   if(screenName==='plaza'&&plaza.page==='cook'&&!shiftTown.paused&&!shiftTown.ended)
     return [{id:'pause',x:Lx,y:Ty,w:B,h:B,tap:()=>shiftTown.paused=true},
       {id:'help',x:Rx,y:Ty,w:B,h:B,tap:()=>shiftTown.helpUntil=T+3}];
@@ -5872,7 +5914,7 @@ function drawHud(dt) {
     else if (b.id === 'home') homeIcon(0, 0, col);
     else if (b.id === 'chefs') { const pr = PROF.list[PROF.cur]; drawCritter({ kind: pr.kind, col: pr.col, acc: 'none', mood: 'happy', blink: 0 }, 0, 4, 28); { circ(32, 32, 15, '#ffffff', 3.5, '#9a6a0a'); line(25, 32, 39, 32, 3.5, '#9a6a0a'); line(32, 25, 32, 39, 3.5, '#9a6a0a'); } }
     else if (b.id === 'shop') { shopIcon(0, 0, col);
-      if (anyAffordable()) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 16, '#ff5a5a', 4, '#ffffff'); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); } }
+      if (screenName==='plaza' ? districtAffordable(plaza.shop) : anyAffordable()) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 16, '#ff5a5a', 4, '#ffffff'); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); } }
     else if (b.id === 'back') { ctx.beginPath(); ctx.moveTo(14, -24); ctx.lineTo(-16, 0); ctx.lineTo(14, 24); ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.stroke(); }
     else if (b.id === 'pause') { rr(-17, -20, 12, 40, 5); fs('#ffffff', 4); rr(5, -20, 12, 40, 5); fs('#ffffff', 4); }
     else if (b.id === 'help') { circ(0, -6, 18, '#fff6c8', 4); rr(-9, 10, 18, 12, 4); fs('#ffffff', 4); line(-6, -6, 6, -6, 3, '#e0a020'); }
@@ -6444,6 +6486,19 @@ function menuItems(shop) {
   SIDE_OF[shop].forEach(id => row2.push({ id, lvl: lvlOf(id), name: SIDES[id].name, draw: (x, y) => drawSide(id, x, y, 1) }));
   return [row1, row2];
 }
+function drawMenuCards(shop, rows, canUse = unlocked) {
+  rows.forEach((row, ri) => row.forEach((it, i) => {
+    const x = 500 + (i - (row.length - 1) / 2) * (row.length >= 7 ? 137 : 142), y = 248 + ri * 200, open = it.lvl <= 0 || canUse(it.lvl, shop);
+    shadowOn(8, 4, 0.2); rr(x - 62, y - 74, 124, 160, 22); fs(open ? '#ffffff' : '#f2ebe6', 3.5, open ? '#e0c0b0' : '#d8ccc4'); shadowOff();
+    ctx.save(); if (!open) ctx.globalAlpha = 0.35; it.draw(x, y - 18); ctx.restore();
+    if (open) {
+      const words = it.name.split(' '), split = words.length > 1 && it.name.length > 10;
+      const mid = it.id === 'cookie' ? 1 : Math.ceil(words.length / 2);
+      fittedLabel(split ? words.slice(0, mid).join(' ') : it.name, x, y + (split ? 43 : 54), 114, 19);
+      if (split) fittedLabel(words.slice(mid).join(' '), x, y + 65, 114, 19);
+    } else { lockIcon(x, y - 18, 0.8); txt(`Level ${it.lvl + 1}`, x, y + 54, 19, '#806255'); }
+  }));
+}
 screens.menu = {
   enter() { Snd.setMood('menu'); },
   update() {},
@@ -6452,17 +6507,7 @@ screens.menu = {
     const shop = curShop, rows = menuItems(shop);
     cafeButton(838,96,226,'Recipe book','#9969b9');
     pill(300, 66, 400, 58, '#fff8ee'); txt(SHOP_NAME(shop) + ' menu', 500, 96, 30, '#ff5a7a', 'center', 700);
-    rows.forEach((row, ri) => row.forEach((it, i) => {
-      const x = 500 + (i - (row.length - 1) / 2) * (row.length >= 7 ? 137 : 142), y = 248 + ri * 200, open = it.lvl <= 0 || unlocked(it.lvl, shop);
-      shadowOn(8, 4, 0.2); rr(x - 62, y - 74, 124, 160, 22); fs(open ? '#ffffff' : '#f2ebe6', 3.5, open ? '#e0c0b0' : '#d8ccc4'); shadowOff();
-      ctx.save(); if (!open) ctx.globalAlpha = 0.35; it.draw(x, y - 18); ctx.restore();
-      if (open) {
-        const words = it.name.split(' '), split = words.length > 1 && it.name.length > 10;
-        const mid = it.id === 'cookie' ? 1 : Math.ceil(words.length / 2);
-        fittedLabel(split ? words.slice(0, mid).join(' ') : it.name, x, y + (split ? 43 : 54), 114, 19);
-        if (split) fittedLabel(words.slice(mid).join(' '), x, y + 65, 114, 19);
-      } else { lockIcon(x, y - 18, 0.8); txt(`Level ${it.lvl + 1}`, x, y + 54, 19, '#806255'); }
-    }));
+    drawMenuCards(shop, rows);
     drawParts();
   },
   down({s}) { if (inBox(s,838,96,236,82)) { openRecipes('menu');return true; } return false; },
@@ -9047,8 +9092,7 @@ function townMap(){
       const shop=(d.block===4?11:3*d.block)+i;if(d.block===3&&i===2){townAction(805,231,160,160,()=>townPage('cabinet'));continue;}
       townAction(blockX(d.block,i),245,267,205,()=>{
         if(shop>=5){
-          const index=Math.min(9,village().levels?.[shop-5]||0);
-          townPage(townOpen(shop)?'levels':'stalls',{shop:shop-5,index});
+          townPage(townOpen(shop)?'levels':'stalls',{shop:shop-5,quick:false});
         }
         else if(townOpen(shop)){curShop=SHOP_LIST[shop];townFree=false;go('map');}
         else townNote('Open this shop on Food Street');
@@ -9146,13 +9190,13 @@ function wardrobeMarket(){
 }
 function drawCabinet(){
   townHead('Trophy cabinet');
-  const v=village(),won=[...SHOP_LIST.map(id=>shopStars(id)===60),collectionSize()===240,(v.endless||0)>=20,!!v.weekPrize,!!v.boss,(v.levels||[]).filter(n=>n>=10).length>=6];
+  const v=village(),won=[...SHOP_LIST.map(id=>shopStars(id)===60),collectionSize()===240,(v.endless||0)>=20,!!v.weekPrize,!!v.boss,stalls.filter((_,i)=>districtMastered(i)).length>=6];
   [...SHOP_LIST.map(SHOP_NAME),'Collector','Survivor','Weekly cup','Boss chef','Town master'].forEach((name,i)=>{
     const x=136+i%5*182,y=i<5?204:388;
     rr(x-84,y-95,168,170,17);fs(won[i]?'#ffefb0':'#fff5eb',3,'#ac7553');
     ctx.save();ctx.globalAlpha=won[i]?1:0.3;trophyIcon(x,y-41,1.15);ctx.restore();
     fittedLabel(name,x,y+14,153,20);
-    fittedLabel(won[i]?'Won':i<5?'60 stars':['240 pieces','20 served','Top 3','Win as a team','60 levels'][i-5],x,y+45,146,17,'#78523d');
+    fittedLabel(won[i]?'Won':i<5?'60 stars':['240 pieces','20 served','Top 3','Win as a team','Finish 6 shops'][i-5],x,y+45,146,17,'#78523d');
   });
   const i=plaza.index;
   townArrows(513,500,630,i,5,n=>plaza.index=n,SHOP_NAME(SHOP_LIST[i]));
@@ -9203,8 +9247,11 @@ function townHome(){
   });
 }
 screens.plaza={
-  enter(){if(districtReturn!=null){townPage('levels',{shop:districtReturn,quick:false});districtReturn=null;}else townPage('home',{tab:0,guest:null,block:0,quick:false});Snd.setMood('menu');},
-  update(dt){if(plaza.page==='cook'&&!document.hidden)updateTownCook(dt);},
+  enter(){if(streetEntry){townPage('stalls',{shop:(streetEntry-1)*4});streetEntry=0;}
+    else if(districtReturn!=null){townPage('levels',{shop:districtReturn,quick:false});districtReturn=null;}else townPage('home',{tab:0,guest:null,block:0,quick:false});Snd.setMood('menu');},
+  update(dt){
+    if(plaza.page==='levels')screens.map.update(dt);
+    if(plaza.page==='cook'&&!document.hidden)updateTownCook(dt);},
   draw(){
     plaza.actions=[];
     const page=plaza.page;
@@ -9432,8 +9479,7 @@ function townFinish(){
   if(p.ended)return;
   p.ended=true;p.coins=(p.bonus||0)+p.score*(p.mode==='festival'?40:24)+(p.score&&!p.errors?50:0);
   if(p.mode==='stalls'){
-    const levels=Array.from({length:stalls.length},(_,i)=>v.levels?.[i]||0);
-    levels[p.shop]=Math.max(levels[p.shop],p.level+1);v.levels=levels;
+    v.quickWins={...v.quickWins,[p.shop]:(v.quickWins?.[p.shop]||0)|(1<<p.level)};
   }
   if(p.mode==='festival')v.festival=(v.festival||0)|(1<<p.seed);
   if(p.mode==='endless')v.endless=Math.max(v.endless||0,p.score);
@@ -9514,7 +9560,7 @@ function turnSkewers(p){
 }
 function drawTownCook(){
   const p=shiftTown,g=stalls[p.shop],m=p.mode;
-  const back=()=>{townPage(m,{shop:p.shop});if(['weekly','endless'].includes(m))loadTownBoard(m);};
+  const back=()=>{townPage(m==='stalls'?'levels':m,{shop:p.shop,quick:m==='stalls'});if(['weekly','endless'].includes(m))loadTownBoard(m);};
   if(p.ended||p.paused){
     drawMapBg(false);
     boardPanel(182,112,636,397);
@@ -9566,7 +9612,12 @@ function drawTownCook(){
     if(cooking){
       // Match each appliance's working surface and keep food above its front lip.
       if(p.shop===7)drawGrillOrder(p,133,466);
-      else if(p.shop===1)marketPic(6+p.recipe[1],133,440,72,55);
+      else if(p.shop===1){
+        // Rest the finished cone in its holder on the freezer shelf.
+        const k=p.stack.length>2?.53:.7;
+        coneStand(133,484+lift,k);
+        stallDish(1,p.stack,133,484+lift-60*k,k,3,false,true);
+      }
       else if(p.shop===3){
         ctx.save();ctx.translate(125,489+lift);ctx.scale(2.34,1.59);
         blendingFruit(p.stack.slice(1).map(n=>18+n),p.progress/.68,true);
@@ -9581,12 +9632,18 @@ function drawTownCook(){
       }else if(p.shop===6){
         for(const x of [96,132,168])ell(x,359+(S().reduceMotion?0:Math.sin(x+T*6)*4),8,13,'#ffffffba',0);
       }
-      else if(p.shop===0)marketPic(48,133,498,67,70);
-      else if(p.shop===2)marketPic(p.recipe[0]?13:12,133,468,95,43);
+      else if(p.shop===0)stallDish(0,p.stack,133,492+lift,.91,3,false,true);
+      else if(p.shop===2){
+        // Finish the hot stack on the griddle before it moves to the plate.
+        const count=1+Math.floor(clamp(p.progress/.5,0,1)*(p.stack.length-1));
+        stallDish(2,p.stack.slice(0,count),133,454+lift,.64,3,false,true);
+      }
       else{
-        const glaze=[55,61,60,62][p.recipe[1]];
-        marketPic(glaze,133,476,86,39);
-        for(const x of [99,133,167])line(x,448,x,470,5,foodTints[5][p.recipe[1]]);
+        const order=p.progress<.34?p.stack.slice(0,2):p.stack;
+        ctx.save();ctx.translate(133,476+lift);ctx.scale(1,.62);
+        stallDish(5,order,0,0,.6,3,false,true);
+        ctx.restore();
+        for(const x of [99,167])line(x,448+lift,x,470+lift,5,foodTints[5][p.recipe[1]]);
       }
     }
     townAction(133,479,208,208,()=>{
@@ -9637,20 +9694,8 @@ function drawTownCook(){
 function marketDraw(){
   const d=plaza,page=d.page;
   if(page==='cook')return drawTownCook();
-  if(page==='stalls'){
-    townHead('Restaurant district');
-    stalls.forEach((g,i)=>{
-      const x=146+i%4*236,y=220+Math.floor(i/4)*246,open=townOpen(i+5),cost=250*i;
-      boardPanel(x-111,y-112,222,219);
-      fittedLabel(g.name,x,y-83,206,24);
-      stallDish(i,g.sample,x,y-(i===1?2:12),i===1?0.59:i===3?0.61:0.74);
-      const level=village().levels?.[i]||0;
-      townBtn(x,y+71,202,open?level===10?'Replay levels':'Level '+(level+1)+' of 10':'Open for '+cost,()=>{
-        if(!open)townBuy(g.name,cost,v=>({...v,buildings:{...v.buildings,[i+5]:true}}));
-        else townPage('levels',{shop:i,index:Math.min(9,level)});
-      },open?'#22836c':'#bd6c33',49);
-    });return;
-  }
+  if(page==='stalls')return districtStreet();
+  if(page==='recipes')return districtMenu();
   if(page==='levels')return districtLevels();
   if(page==='equipment')return districtUpgrades();
   if(page==='weekly'||page==='endless')return drawEvents(page);
@@ -9712,8 +9757,9 @@ function coneStand(x,y,k){
 function drawGrillOrder(p,x,y){
   ctx.save();ctx.translate(x,y);
   for(const v of [-11,11]){
-    line(-80,v,80,v,5,'#ac6038');
-    p.stack.slice(1).forEach((n,j)=>marketPic(42+n,(p.stack.length-2)*16-j*32,v,35,25));
+    line(-68,v,68,v,5,'#ac6038');
+    const gap=Math.min(30,114/(p.stack.length-1));
+    p.stack.slice(1).forEach((n,j)=>marketPic(42+n,((p.stack.length-2)/2-j)*gap,v,gap+4,25));
   }
   ctx.restore();
 }
@@ -9765,12 +9811,15 @@ function openSmoothie(ids){
   const cup=new Path2D('M-48 -29 L-33 54 C-29 70 29 70 33 54 L48 -29');
   ctx.save();ctx.clip(cup);
   ctx.fillStyle=vgrad(-29,65,'#e8faff','#a6c6da');ctx.fill(cup);
-  const top=ids.length?-10:18;
+  const top=ids.length?-6:18;
   ctx.fillStyle=vgrad(top,63,'#fff9e6','#e3c296');ctx.fillRect(-46,top,92,66-top);
   ell(0,top,43,9,'#fffdf1',0);
   ctx.restore();
   ell(0,-29,48,11,'#b1d2df',4,INK);
-  ctx.save();ctx.translate(0,5);fruitPieces(ids);ctx.restore();
+  ctx.save();ctx.clip(cup);
+  ctx.save();ctx.translate(0,16);fruitPieces(ids);ctx.restore();
+  ctx.fillStyle=vgrad(-12,50,'#fff8ed0a','#fff6deb8');ctx.fillRect(-46,-12,92,65);
+  ctx.restore();
   ctx.strokeStyle=INK;ctx.lineWidth=4;ctx.stroke(cup);
   ctx.beginPath();ctx.moveTo(-48,-29);ctx.bezierCurveTo(-48,-15,48,-15,48,-29);
   fs(null,9,INK);fs(null,5,'#ebfaff');
@@ -9808,9 +9857,9 @@ const noodlesInFront=new Path2D(
   'M33 102 C55 64 136 69 179 125 L146 130 Q93 79 45 112 Z '+
   'M112 80 C144 78 158 44 197 40 Q230 38 239 79 Q216 43 175 73 L140 93 Z');
 const stirFrySpots=[
-  [-44,-26,32,-.35],[8,-43,27,.18],[38,-43,30,.13],[-8,-20,32,-.21],
-  [28,-15,27,.4],[-22,-27,25,-.17],[52,-20,25,-.52],[-23,-47,29,.95],
-  [-4,-32,24,.28],[6,-4,26,-.13],[-34,-12,25,.27],[31,-7,27,.53]
+  [-39,-31,31,-.4],[23,-41,29,.24],[-10,-18,28,.44],[40,-17,27,-.66],
+  [-14,-45,24,-.31],[9,-7,26,-.32],[-45,-13,25,.52],[47,-32,24,.7],
+  [4,-32,26,-.47],[-25,-6,23,.23],[27,-19,23,.32],[-21,-29,21,-.29]
 ];
 function stirFry(ids,inBowl,noodles=false){
   if(!ids.length)return;
@@ -9819,7 +9868,7 @@ function stirFry(ids,inBowl,noodles=false){
   const count=Math.min(stirFrySpots.length,ids.length*3+1);
   const {a,b}=ctx.getTransform(),scale=Math.hypot(a,b);
   for(let j=0;j<count;j++){
-    if(j===8&&noodles&&townPicture(53)){
+    if(j===Math.ceil(count*.63)&&noodles&&townPicture(53)){
       ctx.save();ctx.translate(-85,-69);ctx.scale(170/264,136/208);
       ctx.clip(noodlesInFront);marketPic(53,132,104,264,208);ctx.restore();
     }
@@ -9829,24 +9878,30 @@ function stirFry(ids,inBowl,noodles=false){
     if(scale>.8){
       ctx.shadowColor='#78340880';ctx.shadowOffsetY=scale*1.7;ctx.shadowBlur=scale*2;
     }
-    prepPiece(n,x,y,n===39?w*.63:w,angle);
+    if(n===26||n===40){
+      // Carrot batons nest together between strands.
+      prepPiece(n,x-3,y+1,w*.92,angle-.18);
+      prepPiece(n,x+3,y-3,w*.8,angle+.19);
+    }else prepPiece(n,x,y,n===39?w*.63:w,angle);
     ctx.restore();
   }
   ctx.restore();
 }
 
 // Keep the rice ring visible and tuck the cut pieces into the opening.
-function makiFilling(ids){
-  const filling=ids.filter(n=>n!==1&&n!==5);
+function makiFilling(ids,roll){
+  // Split a large order across rolls so each cut face has readable pieces.
+  const all=ids.filter(n=>n!==1&&n!==5);
+  const filling=all.length<=3?all:[all[0],all[1+roll],all[1+(roll+1)%(all.length-1)]];
   const count=filling.length;
   if(count){
-    ctx.save();ctx.beginPath();ctx.ellipse(0,0,23,9,0,0,TAU);ctx.clip();
-    const width=count===1?24:count===2?20:count<=4?15:12;
+    ctx.save();ctx.beginPath();ctx.ellipse(0,0,25,10.5,0,0,TAU);ctx.clip();
+    ell(0,2,22,8,'#98663044',0);
     filling.forEach((n,j)=>{
-      const row=j<3?0:1,cols=Math.min(3,count-3*row);
-      const x=(j-3*row-(cols-1)/2)*(width-1);
-      const y=(count>3?row*8-4:0)+(j%2?1:-1);
-      prepPiece(n,x,y,width,(j%3-1)*.2);
+      const width=count===1?32:count===2?25:j===0?23:19;
+      const x=count===1?0:count===2?(j-.5)*21:[0,-14,14][j];
+      const y=count===3?(j===0?-3:2):0;
+      prepPiece(n,x,y,width,(j-1)*.24);
     });
     ctx.restore();
   }
@@ -9897,11 +9952,11 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
   const item=(n,x,y,w,h)=>marketPic(shop*6+n,x,y,w,h);
   if(shop===0){
     plate();
-    for(const [u,v] of [[0,-23],[-37,11],[37,11]]){
+    for(const [u,v,roll] of [[0,-23,0],[-37,11,1],[37,11,2]]){
       ell(u,v+27,33,10,'#563b2933',0);
       if(!order.includes(1)){marketPic(0,u,v,67,48);continue;}
       marketPic(48,u,v,70,66);
-      ctx.save();ctx.translate(u,v-18);makiFilling(rest);ctx.restore();
+      ctx.save();ctx.translate(u,v-18);makiFilling(rest,roll);ctx.restore();
     }
   }else if(shop===1){
     marketPic(49,0,21,68,94);
@@ -9916,7 +9971,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
         ctx.beginPath();ctx.moveTo(-35,top+29);ctx.bezierCurveTo(-28,top-6,24,top-9,36,top+29);
         for(let j=3;j>=-3;j--)ctx.quadraticCurveTo(j*11,top+(j%2?56:32),j*11-5,top+29);
         fs(vgrad(top,top+38,'#a85732','#51221b'),2,'#642917');gloss(-12,top+12,9,3);
-      }else item(5,5,top-6,41,36);
+      }else item(5,0,top-2,34,31);
     }
   }else if(shop===2){
     plate();ell(0,29,70,22,'#723e292d',0);marketPic(first?51:50,0,-7,144,106);
@@ -9928,7 +9983,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
     }
     if(rest.includes(2))item(2,-24,-40,76,52);
     if(rest.includes(3))item(3,30,-32,64,50);
-    if(rest.includes(4))item(4,4,-58,36,27);
+    if(rest.includes(4))item(4,4,-34,34,25);
   }else if(shop===3){
     const fruit=rest.map(n=>18+n);
     if(cooked)smoothieGlass(fruit);
@@ -9979,19 +10034,19 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
     }
     // Cover the bottom of the wrappers with the near edge of the steamer.
     ctx.save();ctx.beginPath();ctx.moveTo(-85,-23);
-    ctx.bezierCurveTo(-80,30,80,30,85,-23);
+    ctx.bezierCurveTo(-80,13,80,13,85,-23);
     ctx.lineTo(85,64);ctx.lineTo(-85,64);ctx.closePath();ctx.clip();
     marketPic(56,0,-4,188,144);ctx.restore();
   }else{
     if(grilling)marketPic(71,0,-1,216,138);else plate();
-    ctx.save();ctx.translate(0,grilling?-27:onPlate?21:14);ctx.rotate(-0.07);
+    ctx.save();ctx.translate(0,grilling?-27:onPlate?18:14);ctx.rotate(-0.07);
     for(const row of [-14,14]){
-      ell(0,row+6,Math.max(12,rest.length*16),12,'#73422833',0);
-      line(-83,row,82,row,6,'#683214');line(-83,row-1,82,row-1,3,'#ffc96a');
-      rr(71,row-5,17,10,4);fs(vgrad(row-5,row+5,'#ffd794','#e09639'),2,'#683214');
+      ell(0,row+6,Math.min(59,Math.max(12,rest.length*15)),12,'#73422833',0);
+      line(-71,row,68,row,6,'#683214');line(-71,row-1,68,row-1,3,'#ffc96a');
+      rr(59,row-5,15,10,4);fs(vgrad(row-5,row+5,'#ffd794','#e09639'),2,'#683214');
       const pieces=onPlate&&rest.length===1?[rest[0],rest[0],rest[0]]:
         onPlate&&rest.length&&rest.length<5?[rest[0],...rest.slice(1),rest[0]]:rest;
-      const gap=Math.min(32,136/pieces.length);
+      const gap=Math.min(31,113/pieces.length);
       pieces.forEach((n,j)=>{
         ctx.save();ctx.translate(((pieces.length-1)/2-j)*gap,row+1.3*Math.sin(j*3+row));
         ctx.rotate(.19*Math.cos(2*j+row));
@@ -10012,7 +10067,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
 const dumplingSeats=[
   [-30,-51,-.14,0],[30,-51,.14,2],
   [-49,-21,.23,0],[49,-21,-.23,2],[0,-32,.04,1],
-  [0,-5,-.05,1]
+  [0,-10,-.05,1]
 ];
 const dishPieces=[[0,48],[49],[50,51],[52],[53,54],[55,60,61,62,35],[56,57,58],[71]];
 
@@ -10310,7 +10365,8 @@ stalls.forEach(({name,col},index)=>{
   const {pal,fruit}=SHOPS[pattern];
   const menu=arts.map(art=>{
     const row=Math.floor(art/6),n=art%6;
-    return {art,id:id+'_'+art,name:stalls[row].foods[n],c:foodTints[row][n]};
+    const names={8:'Berry scoop',19:'Strawberry',29:'Pepper strips',32:'Berry icing',44:'Pepper chunks'};
+    return {art,id:id+'_'+art,name:names[art]||stalls[row].foods[n],c:foodTints[row][n]};
   });
   SHOPS[id]={id,index,district:true,name,main,pattern,fruit,price:12,
     station:['rolling mat','freezer','griddle','blender','wok','glazing rack','steamer','grill'][index],
@@ -10318,7 +10374,7 @@ stalls.forEach(({name,col},index)=>{
     choices:menu.slice(1,4),tops:menu.slice(4),menu,
     pal:{...pal,wall:[shade(col,.88),shade(col,.66)],wains:[col,shade(col,-.22)],
       awn:[col,'#fff9e9'],awnEdge:shade(col,-.4),trim:shade(col,-.24)},
-    draw(o,x,base,k=1){districtDish(this,o,x,base,k);}
+    draw(o,x,base,k=1,onTray=false){districtDish(this,o,x,base,k,onTray);}
   };
   SIDE_OF[id]=sides;
   MK_NAMES[id]=[name,'Cozy '+name,'Deluxe '+name,'Grand '+name];
@@ -10329,49 +10385,168 @@ function backDistrict(shop){
   districtReturn=shop;
   go('plaza');
 }
-function districtLevels(){
-  const {shop,quick}=plaza,g=SHOPS[districtId(shop)],level=village().levels?.[shop]||0;
-  townHead(g.name,()=>townPage('stalls'));
-  boardPanel(79,103,842,190);
-  stallDish(shop,stalls[shop].sample,174,202,.78);
-  townBtn(361,155,170,'Kitchen',()=>plaza.quick=false,quick?'#a18070':'#25856b');
-  townBtn(817,155,163,'Quick',()=>plaza.quick=true,quick?'#25856b':'#a18070');
-  townBtn(602,155,195,'Upgrades',()=>townPage('equipment',{shop}),'#ba6633');
-  if(quick){
-    fittedLabel('Build one order at a time',589,230,556,25);
-  }else{
-    townBtn(304,237,118,'Paint',()=>{mkShop=g.id;go('studio');},'#9365ae');
-    drawDiffButtons(237);
-    for(const [id] of DIFF_UI)townAction(diffBtnX(id),237,id==='relaxed'?130:78,72,()=>{
-      save.mode=id;persist();pressBtn(id);
-    });
-    townBtn(830,237,141,'Decor',()=>{mkShop=g.id;go('boutique');},'#9365ae');
+// Before the split, either mode advanced village.levels. Preserve that access
+// without inventing stars or Quick wins for old saves.
+const districtCount=10;
+const legacyAccess=shop=>village().levels?.[shop]||0;
+const quickWon=(shop,i)=>!!((village().quickWins?.[shop]||0)&(1<<i));
+function districtCleared(shop){
+  const levels=levelsOf(districtId(shop));
+  for(let i=0;i<districtCount;i++){
+    if(!levels[i])return false;
   }
-  for(let i=0;i<10;i++){
-    const x=192+i%5*154,y=i<5?358:461;
-    townBtn(x,y,125,i<=level?String(i+1):'Locked',()=>{
-      if(i>level)return sfx.no();
+  return true;
+}
+function districtOpen(shop,i,quick=false){
+  return i<=legacyAccess(shop)||(quick?quickWon(shop,i-1):unlocked(i,districtId(shop)));
+}
+function districtMastered(shop){
+  // Keep credit for pre-split shifts, including partial runs toward the trophy.
+  for(let i=legacyAccess(shop);i<districtCount;i++){
+    if(!quickWon(shop,i)&&!levelsOf(districtId(shop))[i])return false;
+  }
+  return true;
+}
+
+let streetEntry=0;
+function districtStreet(){
+  const page=1+Math.floor(plaza.shop/4);
+  streetBackground();
+  streetHeader(page);
+  for(let i=0;i<3;i++){
+    townAction(streetTabX(i),167,88,86,()=>i?townPage('stalls',{shop:4*(i-1)}):go('town'));
+  }
+  townAction(819,167,250,86,()=>townPage('home',{tab:0}));
+  for(let j=0;j<4;j++){
+    const shop=(page-1)*4+j,id=districtId(shop),open=townOpen(shop+5);
+    const x=188+j*208,y=townPos(0).y;
+    ctx.save();ctx.translate(x,y);
+    streetCard(id,open);
+    if(open){
+      const st=shopStars(id);
+      starIcon(-24,88,12,st>0);
+      txt(st+'/'+districtCount*3,12,89,20,INK,'center',700);
+      button(0,136,144,58,'#4fcf7a');
+      txt('Go!',0,133,28,'#fff','center',700,true,'#1f7a3e');
+      button(0,216,166,56,'#ff9a4a');
+      txt('Quick play',0,213,21,'#fff','center',700,true,'#9a4a0a');
+      townAction(x,y+44,178,255,()=>townPage('levels',{shop,quick:false}));
+      townAction(x,y+216,174,86,()=>townPage('levels',{shop,quick:true}));
+    }else{
+      const cost=250*shop,can=save.coins>=cost;
+      txt('Open for',0,88,18,'#8a5a4a','center',600);
+      button(0,136,144,58,can?'#ffc23d':'#e0d4cc');
+      coinIcon(-34,133,14);
+      txt(String(cost),16,133,26,'#fff','center',700,true,can?'#9a6a0a':'#a89890');
+      townAction(x,y+44,178,255,()=>townBuy(stalls[shop].name,cost,v=>({
+        ...v,buildings:{...v.buildings,[shop+5]:true}
+      })));
+    }
+    ctx.restore();
+  }
+}
+function districtLevels(){
+  const {shop,quick}=plaza,g=SHOPS[districtId(shop)];
+  levelMapBackground(g.id,districtCount,274);
+  drawSeasonFx(VX0,VY0,VX1-VX0,VY1-VY0,40,2.6);
+  const w=levelRibbon(g.id);
+  townAction(500,sectionY,w+10,68,()=>townPage('recipes',{shop,quick}));
+  coinPill(192,headerY-29);
+  if(!quick){
+    drawDiffButtons(headerY);
+    for(const [id] of DIFF_UI)townAction(diffBtnX(id),headerY,id==='relaxed'?132:80,80,()=>{
+      diffDown({s:{x:diffBtnX(id),y:headerY}},headerY);
+    });
+  }else{
+    pill(379,headerY-28,364,56,'#fff8ee');
+    fittedLabel('Quick play',561,headerY,334,26);
+  }
+  let next=true,wins=0;
+  for(let i=0;i<districtCount;i++){
+    const p=nodePos(i),open=districtOpen(shop,i,quick);
+    const score=quick?Number(quickWon(shop,i)):levelsOf(g.id)[i]||0;
+    drawLevelNode(g.id,i,p,open,score,open&&!score&&next,false,quick);
+    wins+=score;
+    if(!score)next=false;
+    townAction(p.x,p.y,101,101,()=>{
+      if(!open)return sfx.no();
       if(quick)return beginTownCook('stalls',shop,i);
       startAny(g.id,i);go('play');
-    },i<level?'#269578':i===level?'#c36f30':'#947667',64);
-    if(!quick&&i<=level)for(let j=0;j<3;j++)starIcon(x+24*(j-1),y+29,12,j<(levelsOf(g.id)[i]||0));
+    });
   }
-  pill(99,532,802,53,'#fff9eb');
-  fittedLabel(quick?'Finish ten levels in six restaurants for Town Master':
-    'Serve customers on multiple plates   /   '+shopStars(g.id)+' of 30 stars',500,558,767,23);
+  pill(66,448,868,74,'#fff8ee');
+  townBtn(175,485,192,'Kitchen',()=>plaza.quick=false,quick?'#ac8570':'#278872');
+  townBtn(380,485,192,'Quick play',()=>plaza.quick=true,quick?'#e38333':'#ac8570');
+  if(!quick)starIcon(538,485,18,wins>0);
+  fittedLabel(quick?wins+' / 10   •   One order at a time':wins+' / 30   •   Serve customers',quick?702:732,485,quick?394:347,23);
+  if(quick){
+    fittedLabel('Finish all 10 levels in six shops to earn Town Master',500,572,838,25);
+    return;
+  }
+  townBtn(270,572,204,'Paint',()=>{mkShop=g.id;go('studio');},'#9365ae');
+  townBtn(500,572,204,'Decor',()=>{mkShop=g.id;go('boutique');},'#9365ae');
+  townBtn(730,572,204,'Upgrades',()=>townPage('equipment',{shop,quick}),'#ba6633');
 }
-function districtUpgrades(){
-  const {shop,quick}=plaza,g=SHOPS[districtId(shop)];
-  townHead(g.name+' upgrades',()=>townPage('levels',{shop,quick}));
-  boardPanel(85,105,830,472);
-  const rows=[
+function districtMenu(){
+  const {shop}=plaza,g=SHOPS[districtId(shop)],ul=unlockList(g);
+  drawMapBg(false);
+  pill(258,66,484,58,'#fff8ee');
+  fittedLabel(g.name+(plaza.quick?' • Quick play':' menu'),500,96,450,30,'#ff5a7a');
+  if(plaza.quick){
+    // These orders come from the six Quick bins, independent of Kitchen unlocks.
+    const stall=stalls[shop],recipe=marketRecipe(shop,0,4);
+    const cards=stall.foods.map((name,i)=>({
+      name,lvl:0,draw:(x,y)=>blit(districtBin(6*shop+i),x,y,120,120,.83)
+    }));
+    drawMenuCards(g.id,[cards]);
+    pill(85,367,830,209,'#fff8ee');
+    const k=[1.05,.92,1,1,.99,1,1,1][shop];
+    const y=[467,495,467,484,471,470,476,452][shop];
+    stallDish(shop,recipe,241,y,k);
+    fittedLabel('Try this order',614,408,476,25,'#b6444b');
+    recipe.forEach((n,i)=>{
+      const x=614+(i-(recipe.length-1)/2)*94;
+      townIngredient(shop,n,x,469,1.3);
+      if(i)txt('+',x-47,469,26,INK,'center',700);
+    });
+    fittedLabel(stall.verb+' and serve!',614,533,466,24);
+    return;
+  }
+  // A fully assembled order stays in its own space above the menu.
+  const example={choice:g.choices[0].id,tops:g.tops.slice(0,2).map(t=>t.id),cooked:true};
+  const k=[.85,.82,1,.79,.88,.86,.92,1][shop];
+  g.draw(example,831,94+[32,35,37,42,35,37,37,13][shop],k);
+  const items=g.menu.map(({id,art,name})=>({
+    id,name,lvl:Math.max(0,ul.findIndex(row=>row.includes(id))),
+    draw:(x,y)=>blit(districtBin(art),x,y,120,120,.83)
+  }));
+  const [choices,toppings]=menuItems(g.id);
+  const drink=choices.find(it=>it.id==='drink');
+  const sides=toppings.filter(it=>SIDE_OF[g.id].includes(it.id));
+  drawMenuCards(g.id,[
+    [...items.slice(0,4),drink,sides[0]],
+    [...items.slice(4),sides[1]]
+  ],i=>districtOpen(shop,i));
+  fittedLabel('Base, filling, toppings, '+stalls[shop].verb.toLowerCase()+', serve!',500,584,846,24);
+}
+function districtUpgradeRows(g){
+  return [
     ['ovenSpeed','Faster '+g.main.toLowerCase()+' prep',[60,140,260]],
     ['ovenSlot','Extra cooking space',[150]],
     ['drinkSpeed','Faster drinks',[60,180]],
     ['drinkSlot','Drink shelf',[120]],
     ['mk_'+g.id,'Makeover and more guests',[300,600,1100]]
   ];
-  rows.forEach(([key,label,costs],i)=>{
+}
+function districtAffordable(shop){
+  const g=SHOPS[districtId(shop)];
+  return districtUpgradeRows(g).some(([key,,costs])=>costs[upLv(key,g.id)]<=save.coins);
+}
+function districtUpgrades(){
+  const {shop,quick}=plaza,g=SHOPS[districtId(shop)];
+  townHead(g.name+' upgrades',()=>townPage('levels',{shop,quick}));
+  boardPanel(85,105,830,472);
+  districtUpgradeRows(g).forEach(([key,label,costs],i)=>{
     const id=upKey(key,g.id),lv=upLv(key,g.id),cost=costs[lv],y=165+i*86;
     fittedLabel(label,332,y,400,25);
     for(let j=0;j<costs.length;j++)starIcon(606+31*(j-(costs.length-1)/2),y,15,j<lv);
@@ -10393,11 +10568,16 @@ function districtPiece(n,x,y,k){
 function districtIngredients(g,o){
   return [o.choice,...(o.tops||[])].filter(Boolean).map(id=>g.menu.find(a=>a.id===id).art);
 }
-function districtDish(g,o,x,base,k){
+function districtDish(g,o,x,base,k,onTray){
   const i=g.index,ids=districtIngredients(g,o),scale=k*[.76,.61,.70,.63,.65,.74,.59,.71][i];
   const foot=[42,68,46,68,67,48,68,34][i];
   ctx.save();
-  ctx.translate(x,base);ctx.scale(scale,scale);
+  // Match the shallow plate perspective of Pasta Palace. The cooker
+  // and ticket keep their own origins.
+  const drop=onTray?[4,6,5,7,12,4,8,0][i]*k:0;
+  ctx.translate(x,base+drop);
+  if(onTray)ell(0,-3*k,[45,24,45,27,43,47,49,44][i]*k,7*k,'#62371938',0);
+  ctx.scale(scale,scale);
   if(o.burnt)ctx.filter='brightness(38%) saturate(50%)';
   const order=[g.base%6];
   if(i===0&&o.choice)order.push(1);
@@ -10411,29 +10591,51 @@ function districtDish(g,o,x,base,k){
   stallDish(i,order,0,-foot,1,o.cooked?3:0,false,true,o.cooked);
   // Keep garnishes clear of the open centre of the donut.
   if(i===5){
-    const spots=[[-41,-32],[39,-32],[0,-49]];
-    extra.forEach((n,j)=>{
-      const [u,v]=spots[j];
-      districtPiece(n,u,v-foot,.69);
-    });
+    const spots=[[-42,-31,-.45],[38,-37,.51],[23,7,.24],[-25,5,-.14],[0,-53,.3],[46,-11,-.15]];
+    for(let j=0;j<extra.length*2;j++){
+      const [u,v,a]=spots[j];
+      prepPiece(extra[j%extra.length],u,v-foot,18+j%2*3,a);
+    }
   }else if(i===1){
-    const gap=Math.min(28,66/Math.max(1,extra.length));
-    extra.forEach((n,j)=>districtPiece(n,(j-(extra.length-1)/2)*gap,-foot-31+j%2*7,gap/48));
+    const berries=extra.filter(n=>n!==34&&n!==35);
+    const top=-foot-27;
+    for(const n of extra){
+      if(n!==34&&n!==35)continue;
+      const count=n===34?14:8;
+      for(let j=0;j<count;j++){
+        const u=-32+(j*23)%65,v=top-21+u*u*.016+(j*13)%22;
+        if(n===34)line(u-2,v,u+2,v+(j%2?3:-3),3.3,CONFETTI[j%CONFETTI.length]);
+        else {circ(u,v,3.7,'#673121',1,'#411f18');gloss(u-1,v-1,1.6,1);}
+      }
+    }
+    for(let j=0;j<berries.length*2;j++){
+      const u=[-24,23,-9,9][j];
+      prepPiece(berries[j%berries.length],u,top-27+u*u*.022,16,j%2?.27:-.31);
+    }
   }else if(i===2){
     // Leave the yolk and butter visible even on a fully loaded stack.
-    const spots=order.includes(2)?[[33,-45],[13,-25],[-38,-19],[-1,-61]]:
-      order.includes(3)?[[-31,-43],[-10,-25],[22,-60],[39,-21]]:
-        [[-33,-38],[32,-37],[-9,-21],[15,-25]];
-    extra.forEach((n,j)=>districtPiece(n,spots[j][0],spots[j][1]-foot,.61));
+    const spots=order.includes(2)?[[32,-36],[13,-23],[-36,-20],[43,-20]]:
+      order.includes(3)?[[-31,-39],[-10,-25],[3,-46],[39,-21]]:
+        [[-33,-36],[32,-34],[-15,-21],[15,-22]];
+    extra.forEach((n,j)=>{
+      const [u,v]=spots[j];
+      if(n===23){
+        for(const [x,y] of [[-7,1],[3,-6],[7,6]])prepPiece(n,u+x,v+y-foot,14);
+      }else districtPiece(n,u,v-foot,.53);
+    });
   }
   if(o.burnt)ctx.filter='none';
   ctx.restore();
 }
 function districtTicket(g,it,p){
-  g.draw({...it,cooked:true},p.x,p.y+10,g.index===1||g.index===3 ? .42 : .48);
+  // Short skewers need more lift than a tall drink to centre the serving
+  // between the bubble's top and the row of ingredient icons.
+  const lift=[3,8,6,10,9,5,8,-7][g.index];
+  const scale=[.52,.42,.51,.42,.48,.48,.48,.59][g.index];
+  g.draw({...it,cooked:true},p.x,p.y+lift,scale);
   districtLabels(g,it,p.x,p.y+23,1);
 }
-// The front of the plate repeats the ticket key for hidden fillings.
+// The ticket keeps the ingredient key visible even after folding or blending.
 function districtLabels(g,it,x,y,k){
   const ids=districtIngredients(g,it);
   if(!ids.length)return;

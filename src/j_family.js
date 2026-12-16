@@ -129,6 +129,19 @@ function menuItems(shop) {
   SIDE_OF[shop].forEach(id => row2.push({ id, lvl: lvlOf(id), name: SIDES[id].name, draw: (x, y) => drawSide(id, x, y, 1) }));
   return [row1, row2];
 }
+function drawMenuCards(shop, rows, canUse = unlocked) {
+  rows.forEach((row, ri) => row.forEach((it, i) => {
+    const x = 500 + (i - (row.length - 1) / 2) * (row.length >= 7 ? 137 : 142), y = 248 + ri * 200, open = it.lvl <= 0 || canUse(it.lvl, shop);
+    shadowOn(8, 4, 0.2); rr(x - 62, y - 74, 124, 160, 22); fs(open ? '#ffffff' : '#f2ebe6', 3.5, open ? '#e0c0b0' : '#d8ccc4'); shadowOff();
+    ctx.save(); if (!open) ctx.globalAlpha = 0.35; it.draw(x, y - 18); ctx.restore();
+    if (open) {
+      const words = it.name.split(' '), split = words.length > 1 && it.name.length > 10;
+      const mid = it.id === 'cookie' ? 1 : Math.ceil(words.length / 2);
+      fittedLabel(split ? words.slice(0, mid).join(' ') : it.name, x, y + (split ? 43 : 54), 114, 19);
+      if (split) fittedLabel(words.slice(mid).join(' '), x, y + 65, 114, 19);
+    } else { lockIcon(x, y - 18, 0.8); txt(`Level ${it.lvl + 1}`, x, y + 54, 19, '#806255'); }
+  }));
+}
 screens.menu = {
   enter() { Snd.setMood('menu'); },
   update() {},
@@ -137,17 +150,7 @@ screens.menu = {
     const shop = curShop, rows = menuItems(shop);
     cafeButton(838,96,226,'Recipe book','#9969b9');
     pill(300, 66, 400, 58, '#fff8ee'); txt(SHOP_NAME(shop) + ' menu', 500, 96, 30, '#ff5a7a', 'center', 700);
-    rows.forEach((row, ri) => row.forEach((it, i) => {
-      const x = 500 + (i - (row.length - 1) / 2) * (row.length >= 7 ? 137 : 142), y = 248 + ri * 200, open = it.lvl <= 0 || unlocked(it.lvl, shop);
-      shadowOn(8, 4, 0.2); rr(x - 62, y - 74, 124, 160, 22); fs(open ? '#ffffff' : '#f2ebe6', 3.5, open ? '#e0c0b0' : '#d8ccc4'); shadowOff();
-      ctx.save(); if (!open) ctx.globalAlpha = 0.35; it.draw(x, y - 18); ctx.restore();
-      if (open) {
-        const words = it.name.split(' '), split = words.length > 1 && it.name.length > 10;
-        const mid = it.id === 'cookie' ? 1 : Math.ceil(words.length / 2);
-        fittedLabel(split ? words.slice(0, mid).join(' ') : it.name, x, y + (split ? 43 : 54), 114, 19);
-        if (split) fittedLabel(words.slice(mid).join(' '), x, y + 65, 114, 19);
-      } else { lockIcon(x, y - 18, 0.8); txt(`Level ${it.lvl + 1}`, x, y + 54, 19, '#806255'); }
-    }));
+    drawMenuCards(shop, rows);
     drawParts();
   },
   down({s}) { if (inBox(s,838,96,236,82)) { openRecipes('menu');return true; } return false; },

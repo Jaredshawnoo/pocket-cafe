@@ -202,8 +202,7 @@ function townFinish(){
   if(p.ended)return;
   p.ended=true;p.coins=(p.bonus||0)+p.score*(p.mode==='festival'?40:24)+(p.score&&!p.errors?50:0);
   if(p.mode==='stalls'){
-    const levels=Array.from({length:stalls.length},(_,i)=>v.levels?.[i]||0);
-    levels[p.shop]=Math.max(levels[p.shop],p.level+1);v.levels=levels;
+    v.quickWins={...v.quickWins,[p.shop]:(v.quickWins?.[p.shop]||0)|(1<<p.level)};
   }
   if(p.mode==='festival')v.festival=(v.festival||0)|(1<<p.seed);
   if(p.mode==='endless')v.endless=Math.max(v.endless||0,p.score);
@@ -284,7 +283,7 @@ function turnSkewers(p){
 }
 function drawTownCook(){
   const p=shiftTown,g=stalls[p.shop],m=p.mode;
-  const back=()=>{townPage(m,{shop:p.shop});if(['weekly','endless'].includes(m))loadTownBoard(m);};
+  const back=()=>{townPage(m==='stalls'?'levels':m,{shop:p.shop,quick:m==='stalls'});if(['weekly','endless'].includes(m))loadTownBoard(m);};
   if(p.ended||p.paused){
     drawMapBg(false);
     boardPanel(182,112,636,397);
@@ -336,7 +335,12 @@ function drawTownCook(){
     if(cooking){
       // Match each appliance's working surface and keep food above its front lip.
       if(p.shop===7)drawGrillOrder(p,133,466);
-      else if(p.shop===1)marketPic(6+p.recipe[1],133,440,72,55);
+      else if(p.shop===1){
+        // Rest the finished cone in its holder on the freezer shelf.
+        const k=p.stack.length>2?.53:.7;
+        coneStand(133,484+lift,k);
+        stallDish(1,p.stack,133,484+lift-60*k,k,3,false,true);
+      }
       else if(p.shop===3){
         ctx.save();ctx.translate(125,489+lift);ctx.scale(2.34,1.59);
         blendingFruit(p.stack.slice(1).map(n=>18+n),p.progress/.68,true);
@@ -351,12 +355,18 @@ function drawTownCook(){
       }else if(p.shop===6){
         for(const x of [96,132,168])ell(x,359+(S().reduceMotion?0:Math.sin(x+T*6)*4),8,13,'#ffffffba',0);
       }
-      else if(p.shop===0)marketPic(48,133,498,67,70);
-      else if(p.shop===2)marketPic(p.recipe[0]?13:12,133,468,95,43);
+      else if(p.shop===0)stallDish(0,p.stack,133,492+lift,.91,3,false,true);
+      else if(p.shop===2){
+        // Finish the hot stack on the griddle before it moves to the plate.
+        const count=1+Math.floor(clamp(p.progress/.5,0,1)*(p.stack.length-1));
+        stallDish(2,p.stack.slice(0,count),133,454+lift,.64,3,false,true);
+      }
       else{
-        const glaze=[55,61,60,62][p.recipe[1]];
-        marketPic(glaze,133,476,86,39);
-        for(const x of [99,133,167])line(x,448,x,470,5,foodTints[5][p.recipe[1]]);
+        const order=p.progress<.34?p.stack.slice(0,2):p.stack;
+        ctx.save();ctx.translate(133,476+lift);ctx.scale(1,.62);
+        stallDish(5,order,0,0,.6,3,false,true);
+        ctx.restore();
+        for(const x of [99,167])line(x,448+lift,x,470+lift,5,foodTints[5][p.recipe[1]]);
       }
     }
     townAction(133,479,208,208,()=>{
@@ -407,20 +417,8 @@ function drawTownCook(){
 function marketDraw(){
   const d=plaza,page=d.page;
   if(page==='cook')return drawTownCook();
-  if(page==='stalls'){
-    townHead('Restaurant district');
-    stalls.forEach((g,i)=>{
-      const x=146+i%4*236,y=220+Math.floor(i/4)*246,open=townOpen(i+5),cost=250*i;
-      boardPanel(x-111,y-112,222,219);
-      fittedLabel(g.name,x,y-83,206,24);
-      stallDish(i,g.sample,x,y-(i===1?2:12),i===1?0.59:i===3?0.61:0.74);
-      const level=village().levels?.[i]||0;
-      townBtn(x,y+71,202,open?level===10?'Replay levels':'Level '+(level+1)+' of 10':'Open for '+cost,()=>{
-        if(!open)townBuy(g.name,cost,v=>({...v,buildings:{...v.buildings,[i+5]:true}}));
-        else townPage('levels',{shop:i,index:Math.min(9,level)});
-      },open?'#22836c':'#bd6c33',49);
-    });return;
-  }
+  if(page==='stalls')return districtStreet();
+  if(page==='recipes')return districtMenu();
   if(page==='levels')return districtLevels();
   if(page==='equipment')return districtUpgrades();
   if(page==='weekly'||page==='endless')return drawEvents(page);

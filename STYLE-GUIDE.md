@@ -51,7 +51,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 - A cozy cooking game for one family: kids aged 1, 2 and 7, plus two adults who like a challenge.
 - It runs in the browser on iPhone and iPad first, then Android. Landscape only.
 - The browser game draws on Canvas 2D using embedded images and code-drawn art. Solo kitchens work offline.
-- Food Street holds 5 shops: Pocket Café (bakery), Pizza Place, Taco Town, Pasta Palace and Burger Bar.
+- The first page of Food Street holds the five campaign shops. Pocket Café (bakery), Pizza Place, Taco Town, Pasta Palace and Burger Bar share the 300-star leaderboard.
 - Café Town adds eight restaurants with ten levels each. Kitchen uses the Food Street layout. Quick keeps the six-ingredient order builder.
 - Each shop has 20 levels (100 in all), plus Free Kitchen and a Chef Challenge.
 - The title has 3 buttons: Play, Free Kitchen and 2 Players (Team Cook or the Kitchen Clash battle).
@@ -152,8 +152,9 @@ Open each output folder's `review.html` and select the changed shop. Compare the
   - Level nodes from `nodePos(i)`: 4 rows of 5 in a snake, scaled by `NODE_K` 0.75. Expert nodes are purple with a star cap.
   - The background takes the shop's wall colours.
 - **Food Street:**
-  - Shop cards via `townPos(i)` (192px apart, shop picture at 0.6).
-  - Below each card: Go! at +136, Challenge at +216.
+  - Share `streetBackground`, `streetHeader` and `streetCard` across all three pages. Page 1 has five campaign shops spaced 192 units apart. Pages 2 and 3 each have four Café Town shops spaced 208 units apart. Keep the shop picture at 0.6.
+  - Place Go! at +136 and Challenge or Quick play at +216. Match each page target to `streetTabX`.
+  - Share the bakery map background, ribbon and nodes. Fit ten Café Town levels into two rows. Stars belong under the Kitchen nodes and check marks belong under Quick wins. Use the same menu cards in every shop.
   - Rank badge at y 170.
   - `townFree` turns it into the Free Kitchen picker.
 - **Cards:** `drawCard(w, h)` centred at `(500, 320)`, with the Go button at `(500, 466)`.
@@ -249,7 +250,7 @@ Keep collection IDs and piece order stable for old saves. Append new designs and
 
 ## Café Town
 
-Use the shared town header, cards and fitted labels. In Quick mode keep the six ingredient buttons in the same order during a dish. In Kitchen mode follow the bakery reference. Register hit areas while drawing each page and clear them before drawing a modal. Check the restaurant district on a phone and multiplayer results on a tablet. Food should clear both the heading and the button shadow. Show reactions above the result card with the in-game score bar hidden.
+Use the shared town header, cards and fitted labels for activity pages. Enter shops directly from Food Street. Keep Paint, Decor and Upgrades below the Kitchen map and place the sample dish on the menu. Preserve previous access from `village.levels`. Read Kitchen stars from `levelsOf` and Quick wins from `village.quickWins`. Keep the ingredient key on the ticket so the plate rim stays clear. In Quick mode keep the six ingredient buttons in the same order during a dish. In Kitchen mode follow the bakery reference. Register hit areas while drawing each page and clear them before drawing a modal. Check the restaurant district on a phone and multiplayer results on a tablet. Food should clear both the heading and the button shadow. Show reactions above the result card with the in-game score bar hidden.
 
 ## 9. New shop playbook
 
