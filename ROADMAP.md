@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.49 release
+
+Released Dec 16 (Jared: "If it matches the other ones then yes publish it"). Harder settings pay a coin bonus, every shop buys its own upgrades, there are new upgrades (Warming lamp, and a Guests tab with Snack bowl, Order bell and Lucky cat), the Food Street kitchens use the same upgrade screen as the first five shops, and prices are up 30%. What's new: Difficulty bonus, Every shop upgrades, Lucky cat, Snack bowl, Order bell, Warming lamp. `CACHE` is `pocket-cafe-v0.49`. Details are in the Dec 16 entries below.
+
 ## v0.48 release
 
 Café Town is gone. Jared (Dec 16) asked for every shop on one screen: Food Street is now one strip you swipe through, with the five campaign shops first and the eight town kitchens after them. There is no pager bar: the next shops peek in at the edge. The town hub and its extras (daily goals, festivals, mystery, survival, weekly cups, town visits, pets, outfits, storefronts, jukebox, designs, trophies, leagues, races and banquets) are no longer reachable; their code is still in `w_plaza.js`, `x_market.js` and `y_social.js` if any come back. Kids mode and Free Kitchen still show just the five shops.
