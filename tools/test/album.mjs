@@ -248,6 +248,15 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   if (r.join() !== 'true,-1,1') fail(`Sing! should make a tapped friend sing instead of opening its page: ${r}`);
   await pg.mouse.click(862, 96); await pg.waitForTimeout(250);
 }
+// A friend's wish: the visit asks for a dish the friend tasted first; serving it to the friend makes it come true.
+{
+  await pg.evaluate(() => { const d = friendsData(), k = Object.keys(d).find(k => d[k].photos.length); friendVisit(d[k].who, friendShop(d[k])); }); await pg.waitForTimeout(3500);
+  const r = await pg.evaluate(() => { const w = P.friendWish; if (!w) return ['no wish'];
+    const hint = w.photo.t === 'main' ? !!freeSuggestG() : !!freeSuggest(), before = save.wishes | 0;
+    onFed(P.slots[1], { ...w.photo }, false); return [hint, !P.friendWish, (save.wishes | 0) - before]; });
+  await pg.waitForTimeout(800); await pg.screenshot({ path: `${out}/wish.png` });
+  if (r.join() !== 'true,true,1') fail(`a friend's wish should have a hint and come true when served: ${r}`);
+}
 // A save with big albums gets the short packed backup code, and it restores exactly.
 {
   const r = await pg.evaluate(() => { for (const s of ALBUM_SHOPS().slice(0, 6)) for (const m of albumMysteries(s).slice()) albumSnap(s, m);

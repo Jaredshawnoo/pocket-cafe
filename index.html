@@ -12141,8 +12141,9 @@ function heartRow(x, y, n, s = 14, gap = 34) {
       sfx.star(); buzz(12);
       burst(c.x, c.y - 60, 22, { shape: 'heart', colors: ['#ff5a7a', '#ff9ab5', '#ffd23d'], speed: 320, g: -60, size: 16, life: 1.2 });
       P.heartPop = { kind, n, t: T, x: c.x, y: c.y };
-      if (n >= HEARTS_MAX) { c.vip = true; award('best_buddy'); later(0.4, () => sfx.fanfare()); Voice.say(name + ' is your best buddy!'); }
-      else Voice.say(name + ' gave you a friendship heart!');
+      const wait = P.wishDone && T - P.wishDone < 1.5 ? 1.6 : 0; // let "Wish come true!" finish first
+      if (n >= HEARTS_MAX) { c.vip = true; award('best_buddy'); later(0.4, () => sfx.fanfare()); later(wait, () => Voice.say(name + ' is your best buddy!')); }
+      else later(wait, () => Voice.say(name + ' gave you a friendship heart!'));
     });
   };
 }
@@ -12277,6 +12278,77 @@ const nightKitchen = () => { const hr = new Date().getHours(); return (hr >= 19 
     }
   };
 }
+
+// A friend's wish: the visiting friend asks for one of the dishes it tasted first.
+// The card shows the dish and its ingredients, the lightbulb leads the way, and serving it to the friend
+// makes the wish come true. Anything else still makes the friend happy (and still earns the visit's heart).
+function friendWishPick(who, shop) {
+  const f = friendsData()[who.kind], mine = f ? f.photos.filter(([s]) => s === shop) : [];
+  if (!mine.length) return null;
+  const photo = pick(mine)[1];
+  return { shop, photo, sig: albumSig(photo), who, game: P };
+}
+const wishOn = () => P && P.friendWish && P.friendWish.game === P && screenName === 'play' && !P.result;
+{
+  const visit = friendVisit;
+  friendVisit = function (who, shop) {
+    visit.apply(this, arguments);
+    later(0.2, () => { if (P && P.friendDay === who) P.friendWish = friendWishPick(who, shop); });
+    later(2.6, () => { const w = P && P.friendWish; if (w && w.who === who && wishOn()) Voice.say(friendName(who.kind) + ' wishes for ' + albumTitle(w.shop, w.photo).join(' ') + '!'); });
+  };
+  const fed = onFed;
+  onFed = function (c, it) {
+    const w = P && P.friendWish, hit = w && c && c.friend && wishOn() && (() => { try { const ph = albumPhoto(P.shop, it); return ph && albumSig(ph) === w.sig; } catch (e) { return false; } })();
+    if (hit) P.wishDone = T;
+    fed.apply(this, arguments);
+    if (!hit) return;
+    P.friendWish = null;
+    save.wishes = (save.wishes | 0) + 1; if (save.wishes >= 3) award('wish_maker'); persist();
+    later(0.5, () => {
+      sfx.fanfare(); popup(500, 196, 'Wish come true!', '#ffd23d', 40);
+      burst(c.x, c.y - 40, 30, { shape: 'star', colors: ['#ffd23d', '#ff9ab5', '#c3a2f2', '#7fd6c2'], speed: 380, g: 300, size: 13, life: 1.3 });
+    });
+    later(0.7, () => Voice.say('Wish come true! ' + friendName(c.kind) + ' loves it!'));
+  };
+  const sug = freeSuggestG;
+  freeSuggestG = function () {
+    const w = !albumGoal && wishOn() && P.friendWish;
+    return (w && w.shop === P.shop && w.photo.t === 'main' && goalSuggestG(w.photo)) || sug();
+  };
+  const sugC = freeSuggest;
+  freeSuggest = function () {
+    const w = !albumGoal && wishOn() && P.friendWish;
+    return (w && w.shop === P.shop && w.photo.t === 'cup' && goalSuggestCup(w.photo)) || sugC();
+  };
+  const draw = screens.play.draw;
+  screens.play.draw = function () {
+    draw.apply(this, arguments);
+    if (!wishOn() || albumGoal) return;
+    const w = P.friendWish, a = clamp((T - (w.t0 || (w.t0 = T))) / 0.35, 0, 1), bob = S().reduceMotion ? 0 : Math.sin(T * 2.2) * 2;
+    ctx.save(); ctx.globalAlpha *= a; ctx.translate(0, bob);
+    shadowOn(8, 4, 0.2); rr(322, 72, 356, 66, 20); fs('#fff8ee', 3.5, '#e0a9bb'); shadowOff();
+    ctx.save(); ctx.translate(362, 105); ctx.rotate(-0.08); polaroid(w.shop, w.photo, 0, 0, 0.3, false, false); ctx.restore();
+    blit(friendPic(w.who, 44), 392, 118, 44, 48);
+    fittedLabel(friendName(w.who.kind) + ' wishes for', 530, 92, 270, 19, '#c2456e');
+    let icons = []; try { icons = albumIcons(w.shop, w.photo); } catch (e) { icons = []; }
+    if (icons.length) { const step = Math.min(46, 250 / icons.length); icons.forEach((d, j) => { ctx.save(); ctx.translate(536 + (j - (icons.length - 1) / 2) * step, 118); ctx.scale(0.8, 0.8); d(0, 0); ctx.restore(); }); }
+    else fittedLabel(albumNames(w.shop, w.photo).join(' + '), 536, 119, 260, 18, INK, 700);
+    ctx.restore();
+  };
+  const down = screens.play.down;
+  screens.play.down = function (p) {
+    if (wishOn() && !albumGoal && inBox(p.s, 500, 105, 356, 70)) {
+      const w = P.friendWish; sfx.pop(1.2); Voice.say(friendName(w.who.kind) + ' wishes for ' + albumTitle(w.shop, w.photo).join(' ') + '!');
+      return true;
+    }
+    return down.apply(this, arguments);
+  };
+}
+STICKERS.push({ id: 'wish_maker', name: 'Wish maker', how: "Make 3 friends' wishes come true", bg: '#efe2ff', draw: r => {
+  starPath(0, r * 0.04, r * 0.44, 5, 0.48); fs(glow(0, 0, r * 0.4, '#ffd23d'), 3, '#9a6a0a');
+  circ(-r * 0.13, -r * 0.02, r * 0.05, INK, 0); circ(r * 0.13, -r * 0.02, r * 0.05, INK, 0);
+  ctx.beginPath(); ctx.arc(0, r * 0.06, r * 0.1, 0.2, Math.PI - 0.2); ctx.lineWidth = Math.max(2, r * 0.04); ctx.strokeStyle = INK; ctx.stroke();
+  for (const [x, y, s] of [[-0.5, -0.4, 0.1], [0.48, -0.44, 0.08], [0.52, 0.36, 0.07]]) { starPath(r * x, r * y, r * s, 4, 0.4); fs('#ffffff', 2, '#c3a2f2'); } } });
 
 // Album slideshow: the play button shows every photo big, one after another, oldest first,
 // with its name (read aloud in Kids mode) and a giggle from the critter who tasted it.
