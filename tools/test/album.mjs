@@ -214,6 +214,13 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   await pg.waitForTimeout(2500); await pg.screenshot({ path: `${out}/day-photos.png` });
   if (n !== 2) fail(`the end-of-day card should count the day's new photos: ${n}`);
 }
+// Cook for a friend: its favourite shop's Free Kitchen, with the friend in the middle of the counter.
+{
+  await pg.evaluate(() => { friendVisit({ kind: 'penguin', col: '#4a5a7a' }, 'district2'); }); await pg.waitForTimeout(3500);
+  const v = await pg.evaluate(() => [screenName, P.free, P.shop, P.slots[1] && P.slots[1].kind, P.slots[1] && P.slots[1].friend]);
+  await pg.screenshot({ path: `${out}/friend-visit.png` });
+  if (v.join() !== 'play,true,district2,penguin,true') fail(`a friend's visit should put the friend at the counter: ${v}`);
+}
 // A save with big albums gets the short packed backup code, and it restores exactly.
 {
   const r = await pg.evaluate(() => { for (const s of ALBUM_SHOPS().slice(0, 6)) for (const m of albumMysteries(s).slice()) albumSnap(s, m);

@@ -11913,7 +11913,7 @@ function friendShadow(kind, size) {
 }
 // Where a friend's photos sit in its big view: centred, up to 3 across and 2 down.
 const friendPhotoSpot = (j, n) => { const rows = Math.ceil(n / 3), r = (j / 3) | 0, inRow = Math.min(3, n - r * 3);
-  return { x: 644 + ((j % 3) - (inRow - 1) / 2) * 124, y: 320 + (r - (rows - 1) / 2) * 168 }; };
+  return { x: 644 + ((j % 3) - (inRow - 1) / 2) * 124, y: 290 + (r - (rows - 1) / 2) * 164 }; };
 const friendSpot = i => ({ x: 500 + (i % 5 - 2) * 178, y: 262 + ((i / 5) | 0) * 214 });
 
 // The shelf gets one more book, after the shop albums.
@@ -11985,28 +11985,32 @@ screens.friends = {
   drawBig(d) {
     const q = KINDS[friendBig], f = d[q.kind]; if (!f) return;
     ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
-    shadowOn(12, 6, 0.22); rr(110, 120, 780, 420, 30); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
+    shadowOn(12, 6, 0.22); rr(110, 100, 780, 468, 30); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
     const hk = Math.max(0, 1 - (T - friendHop) / 0.9), jump = hk && !S().reduceMotion ? Math.abs(Math.sin((1 - hk) * Math.PI * 2)) * 18 * hk : 0;
-    circ(270, 300, 112, '#ffe9f0', 0);
-    blit(friendPic(f.who, 240, hk ? 'giggle' : 'happy'), 270, 300 - jump, 240, 264);
-    fittedLabel(friendName(q.kind), 270, 446, 260, 34, '#c2456e');
-    fittedLabel(f.n === 1 ? 'Tasted 1 new dish first!' : 'Tasted ' + f.n + ' new dishes first!', 270, 488, 300, 20, INK);
-    fittedLabel('Loves ' + SHOP_NAME(friendShop(f)) + '!', 270, 516, 300, 18, '#8a6a5a');
+    circ(270, 270, 112, '#ffe9f0', 0);
+    blit(friendPic(f.who, 240, hk ? 'giggle' : 'happy'), 270, 270 - jump, 240, 264);
+    fittedLabel(friendName(q.kind), 270, 418, 260, 34, '#c2456e');
+    fittedLabel(f.n === 1 ? 'Tasted 1 new dish first!' : 'Tasted ' + f.n + ' new dishes first!', 270, 458, 300, 20, INK);
+    fittedLabel('Loves ' + SHOP_NAME(friendShop(f)) + '!', 270, 486, 300, 18, '#8a6a5a');
     const ph = f.photos.slice(-6);
     ph.forEach(([shop, photo], j) => {
       const { x, y } = friendPhotoSpot(j, ph.length);
       ctx.save(); ctx.translate(x, y); ctx.rotate((j % 2 ? 1 : -1) * 0.04); blit(polaroidStill(shop, photo), 0, 3, 170 * 0.66, 210 * 0.66); ctx.restore();
     });
-    if (f.photos.length > 6) fittedLabel('and ' + (f.photos.length - 6) + ' more!', 644, 516, 300, 18, '#8a6a5a');
+    if (f.photos.length > 6) fittedLabel('and ' + (f.photos.length - 6) + ' more!', 644, 462, 300, 18, '#8a6a5a');
+    // Invite this friend over: the Free Kitchen at its favourite shop, with the friend at the counter.
+    const bk = bS('frCook').v; ctx.save(); ctx.translate(644, 518); ctx.scale(bk, bk);
+    button(0, 0, 300, 60, '#5cc98a'); fittedLabel('Cook for ' + friendName(q.kind) + '!', 0, -1, 260, 24, '#ffffff'); ctx.restore();
   },
   down({ s }) {
     const d = friendsMemo || (friendsMemo = friendsData());
     if (friendBig >= 0) {
       const f = d[KINDS[friendBig].kind];
-      if (f && Math.hypot(s.x - 270, s.y - 300) < 110) {
-        if (T - friendHop > 0.5) { friendHop = T; award('album_tickle'); sfx.giggle(critterPitch(f.who.kind) * (0.95 + Math.random() * 0.1)); burst(270, 210, 7, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6'], speed: 180, g: -60, size: 12, life: 0.8 }); Voice.say(pick(['Hello, chef!', 'Yum yum!', 'Hee hee!', 'Cook me something new!'])); }
+      if (f && Math.hypot(s.x - 270, s.y - 270) < 110) {
+        if (T - friendHop > 0.5) { friendHop = T; award('album_tickle'); sfx.giggle(critterPitch(f.who.kind) * (0.95 + Math.random() * 0.1)); burst(270, 180, 7, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6'], speed: 180, g: -60, size: 12, life: 0.8 }); Voice.say(pick(['Hello, chef!', 'Yum yum!', 'Hee hee!', 'Cook me something new!'])); }
         return true;
       }
+      if (f && inBox(s, 644, 518, 310, 70)) { bS('frCook').kick(-5); friendVisit(f.who, friendShop(f)); return true; }
       // A photo opens its album, right at that dish.
       const ph = f ? f.photos.slice(-6) : [];
       for (let j = 0; j < ph.length; j++) {
@@ -12079,6 +12083,31 @@ STICKERS.push({ id: 'album_friends', name: 'Best friends', how: 'Meet all 10 cri
     const kinds = new Set(Object.values(save.albumWho || {}).flatMap(m => Object.values(m || {}).map(w => w && w[0])));
     if (KINDS.filter(q => kinds.has(q.kind)).length >= 5) award('album_friends5');
     if (KINDS.every(q => kinds.has(q.kind))) award('album_friends');
+  };
+}
+
+// A friend's visit: that shop's Free Kitchen, with the friend always at the middle of the counter.
+function friendVisit(who, shop) {
+  sfx.pop(1.1); buzz();
+  later(0.15, () => { startFree(shop); P.friendDay = who; go('play'); });
+  later(1.0, () => { if (P && P.friendDay === who) { popup(500, 160, friendName(who.kind) + ' is visiting!', '#ffd23d', 34); Voice.say("Let's cook for " + friendName(who.kind) + '!'); } });
+}
+{
+  const spawn = spawnFreeCritter;
+  spawnFreeCritter = function (slot) {
+    spawn.apply(this, arguments);
+    const c = P.slots[slot], w = P.friendDay;
+    if (c && w && slot === 1) { c.kind = w.kind; c.col = w.col; c.acc = w.acc || c.acc; c.friend = true; }
+  };
+}
+{
+  // A little heart bobs over the visiting friend.
+  const draw = screens.play.draw;
+  screens.play.draw = function () {
+    draw.apply(this, arguments);
+    if (!P || !P.friendDay || P.result || P.paused) return;
+    const c = P.slots[1];
+    if (c && c.friend && c.state !== 'leave') heartIcon(c.x + 54, c.y - 78 + (S().reduceMotion ? 0 : Math.sin(T * 3) * 3), 24, true);
   };
 }
 
