@@ -2,11 +2,57 @@
 
 Read this before you change art, layout or game rules. It records how the game is built and how it should look and feel, so every new piece matches what's already there.
 
+## Bakery reference
+
+Use the original Pocket Café bakery below as the visual standard for Food Street and Café Town. Open the full image at 100% before drawing. Use real food to understand its shape and how it stacks. Use this kitchen to decide how much detail to draw.
+
+![Original bakery at 1000 × 625 with a full shelf, three oven slots and five plates](docs/bakery-reference.png)
+
+### What to copy from the bakery
+
+| Look at | Apply the same rule in every shop |
+|---|---|
+| Eggs in the wire basket and cherries in the bowl | Draw the back rim first, then the food, then the front rim. Let the rim hide the bottom of the pile. Keep the ends inside the container. A pile may rise above its rim. |
+| Flour sack, sugar jar and milk | Vary the silhouettes. Give each tall container a shoulder, lid or fold. Give short foods height with a small overlapping pile or a deeper vessel. Keep the shelf contact line fixed. |
+| Chocolate chips and the finished cupcake | Use a rounded silhouette, warm dark contour, broad light area at upper left and one darker underside. Keep a few large identifying details. Leave out photographic texture, thin black hatching and tiny repeated specks. |
+| Cupcake wrapper and frosting | Use a slightly elevated front view. Show the top and front together. Build from the bottom up. Every layer touches the layer underneath. Use one supporting plate. A bowl, cone stand or steamer may rest on it. |
+| Mint oven and cream side appliances | Use rounded corners, a thick edge, a lighter top lip, a shaded front and a small number of readable controls. Show where food rests. Leave space for one timer per slot. |
+| Window, lamps and wall shelves | Keep the background lighter and quieter than the food. Give every prop a shelf or a visible mounting point. Reserve the customer row for faces and orders. |
+| Cookie on the plate, in the oven and on the ticket | Reuse the same illustration. Preserve the shape, colour and ingredient order when scaling. A player should be able to match a ticket to a dish without reading a label. |
+
+**Shop identity** comes from the menu, cooker, wall pattern, accent colour and a few props. Keep the camera angle, lighting, controls, customer positions and shelf spacing consistent. For example, a dumpling steamer needs the egg basket's visible front edge and the oven's clear places for food. A skewer needs pieces threaded around one continuous stick with both ends visible.
+
+### Placement rules
+
+1. Start with `CL()` or `CLG()`. Use the positions in section 4. Keep the seven upper columns, three lower supply positions, customer spots, plate centres and drink press aligned with the bakery. The bakery's mixing bowl sits four stage units lower than an ordinary ingredient. Side appliances have their own locations.
+2. In `counterItem()`, measure `foot` from the drawing origin to the **visible bottom** of the container. At rest that edge meets `p.y + 41 * L.KS`. Ignore transparent padding and the drop shadow. A tap should squash the container against the shelf without lifting it.
+3. Fit artwork to each vessel's inner width and depth. Use `marketVessels` and `marketBin()` for Town supplies. Keep the near edge visible even when full. If an ingredient looks undersized, change the pile or vessel before changing the grid.
+4. Keep the base of a plated dish at `pl.y + TRAY_BASE`. Grow toppings upward. Test the widest order on five plates with neighbouring dishes occupied. Leave a visible plate rim, selection ring and gap between portions.
+5. Use `ovenSlotPos()` for cooking, drops and pickup. Fit the food to the opening, rack or grate. A blender holds the drink, a wok holds the ingredients and a grill supports the skewers. Check both two and three occupied slots. Keep timers clear of food and customer indicators.
+
+### Compare before finishing
+
+With Playwright and Chromium installed, run these commands from the repo root against the rebuilt `index.html`.
+
+```sh
+node tools/test/kitchen-style.mjs
+node tools/test/kitchen-style.mjs kitchen-review/phone 568 320 right
+node tools/test/kitchen-style.mjs kitchen-review/left 844 390 left
+node tools/test/kitchen-style.mjs kitchen-review/tablet 1024 768 right
+```
+
+Open each output folder's `review.html` and select the changed shop. Compare the current bakery with the saved reference above first. The script checks shared positions and renders each kitchen with three guests, loaded cookers and five plates. It does **not** judge illustration quality or detect every overlap.
+
+- At phone size, can you tell each ingredient apart by shape? Are the shelf, cooker and plate contact points convincing? Can you see each timer and ticket?
+- Play a round with empty and full plates. Watch a tap, a drag, cooking, pickup and serving. Check that the same food lands where it was aimed in both hand modes.
+- Report the screens checked and any remaining differences. Keep the saved bakery image independent of routine test runs.
+
 ## 1. What the game is
 - A cozy cooking game for one family: kids aged 1, 2 and 7, plus two adults who like a challenge.
 - It runs in the browser on iPhone and iPad first, then Android. Landscape only.
-- It's one self-contained HTML file. Everything is drawn on a Canvas 2D: no images, no libraries, no network.
+- The browser game draws on Canvas 2D using embedded images and code-drawn art. Solo kitchens work offline.
 - Food Street holds 5 shops: Pocket Café (bakery), Pizza Place, Taco Town, Pasta Palace and Burger Bar.
+- Café Town adds eight restaurants with ten levels each. Kitchen uses the Food Street layout. Quick keeps the six-ingredient order builder.
 - Each shop has 20 levels (100 in all), plus Free Kitchen and a Chef Challenge.
 - The title has 3 buttons: Play, Free Kitchen and 2 Players (Team Cook or the Kitchen Clash battle).
 - Kids mode is a per-chef switch in the parent area (`PROF.list[i].kids`, read with `isKids()`). A kids chef's title shows 3 giant buttons: Snack Time (`n_snack.js`, a no-fail feeding game for ages 1-3), Free Kitchen and Team Cook. Hints come by themselves after 6 quiet seconds and are read out loud.
@@ -155,7 +201,7 @@ Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.p
   - Level 2: drink
   - Levels 3–8: the remaining toppings and choices, one per level
   - Level 9: side
-  - Level 12: dessert
+  - Level 10 in Café Town or level 12 on Food Street unlocks the second side.
 - **Unlock schedule (bakery):**
   - Levels 1–7: strawberry, juice, chocolate, sprinkles, cookies, vanilla, cherry
   - Level 9: donuts
@@ -205,4 +251,4 @@ Keep collection IDs and piece order stable for old saves. Append new designs and
 
 ## Café Town
 
-Use the shared town header, cards and fitted labels. Keep the six ingredient buttons in the same order during a dish. Register hit areas while drawing each page and clear them before drawing a modal. Check the restaurant district on a phone and multiplayer results on a tablet. Food should clear both the heading and the button shadow. Show reactions above the result card with the in-game score bar hidden.
+Use the shared town header, cards and fitted labels. In Quick mode keep the six ingredient buttons in the same order during a dish. In Kitchen mode follow the bakery reference. Register hit areas while drawing each page and clear them before drawing a modal. Check the restaurant district on a phone and multiplayer results on a tablet. Food should clear both the heading and the button shadow. Show reactions above the result card with the in-game score bar hidden.

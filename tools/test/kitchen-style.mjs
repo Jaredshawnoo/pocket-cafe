@@ -1,0 +1,75 @@
+// Run from the project root. Writes review images only, never the saved reference.
+import { chromium } from 'playwright';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+
+const [out='kitchen-review',w='1000',h='625',hand='right']=process.argv.slice(2);
+const width=Number(w),height=Number(h);
+assert(width>=height && height>0 && ['left','right'].includes(hand));
+await mkdir(out,{recursive:true});
+const browser=await chromium.launch();
+try {
+  const page=await browser.newPage({viewport:{width,height}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
+  await page.goto(pathToFileURL(resolve('index.html')).href);
+  await page.waitForFunction(()=>Object.keys(ART).every(n=>artOK(n)),null,{polling:50});
+  await page.evaluate(()=>document.fonts.ready);
+  const shops=await page.evaluate(()=>['bakery',...Object.keys(SHOPS)]);
+  const options=[];
+  let bakery;
+  for(const shop of shops){
+    const {name,anchors}=await page.evaluate(({shop,hand})=>{
+      trans=null;screenName='play';save.mode='normal';S().leftHand=hand==='left';
+      // Repeat the same busy counter, without a different animation phase per shop.
+      timers.length=0;T=0;Math.random=mulberry32(342);
+      save.up[upKey('ovenSlot',shop)]=1;
+      startAny(shop,SHOPS[shop]?.district?9:14);
+      P.intro=false;P.nextSpawn=1e6;
+      const g=P.g;
+      const dish=i=>g?{k:'g',choice:g.choices[i%3].id,cooked:true,
+        tops:g.tops.slice(0,i%4).map(t=>t.id).sort()}:
+        i===3?{k:'cookie'}:{k:'cup',tiers:i?3:0,frost:[null,'choc','straw'][i],spr:i===2,cherry:i===2};
+      for(let i=0;i<3;i++){
+        P.queue[i].items=[trayItem(dish(i+1))];
+        spawnCustomer();
+      }
+      for(let i=0;i<34;i++){T+=.05;updateFx(.05);screen().update(.05);}
+      popups.length=0;
+      P.trays=P.trays.map((_,i)=>i<4?dish(i):null);P.sel=2;
+      P.oven=P.oven.map((_,i)=>{
+        const portion=!g?{what:i===1?'cookie':'cup'}:
+          g.mode==='fill'?{what:'fill',id:g.choices[i].id}:
+          g.mode==='base'?{what:'base'}:{what:'g',item:{...dish(i+1),cooked:false}};
+        return {...portion,st:i===2?'done':'bake',t:i===2?0:P.bakeTime*(.25+i*.45)};
+      });
+      frame(performance.now());
+      const L=CL();
+      const upper=g?[L.base,...L.choice,...L.tops.slice(0,2)]:[...Object.values(L.ing),L.bowl];
+      const lower=g?L.tops.slice(2):Object.values(L.disp);
+      return {name:SHOP_NAME(shop),anchors:{
+        upperX:upper.map(p=>p.x),upperY:upper.slice(0,5).map(p=>p.y),lower,
+        cooker:L.oven,plates:L.trays,customers:L.spots,press:L.juicer,trash:L.trash
+      }};
+    },{shop,hand});
+    if(shop==='bakery')bakery=anchors;
+    assert.deepEqual(anchors,bakery,name+' has drifted from the bakery grid');
+    await page.screenshot({path:join(out,shop+'.png')});
+    if(shop!=='bakery')options.push('<option value="'+shop+'">'+name+'</option>');
+  }
+  assert.deepEqual(errors,[]);
+  await writeFile(join(out,'review.html'),`<!doctype html><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1"><title>Kitchen comparison</title>
+    <style>body{font:18px system-ui;color:#4a2a22;background:#fff8f0;margin:2%}
+    section{display:grid;grid-template-columns:1fr 1fr;gap:12px}img{width:100%}
+    select{font:inherit;color:inherit}p{margin:8px 0}@media(max-width:950px){section{display:block}}</style>
+    <section><div><p>Pocket Caf&eacute; &middot; ${width} &times; ${height} &middot; ${hand} hand</p>
+    <img src="bakery.png" alt="Bakery"></div>
+    <div><p><select aria-label="Compare shop" onchange="document.querySelector('#shop').src=this.value+'.png'">${options.join('')}</select></p>
+    <img id="shop" src="${shops[1]}.png" alt="Selected kitchen"></div></section>
+    <p>Check shelf contact, front rims, food size, timer clearance and ticket readability.</p>`);
+  console.log(shops.length+' shop layouts checked. Open '+resolve(out,'review.html'));
+} finally {await browser.close();}

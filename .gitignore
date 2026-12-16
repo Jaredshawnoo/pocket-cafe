@@ -1,3 +1,4 @@
 node_modules/
+/kitchen-review/
 src/pocket-cafe.html
 *.sqlite*
