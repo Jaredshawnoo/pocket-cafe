@@ -273,12 +273,14 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Presents: a best buddy leaves a wrapped present on the counter after eating; tap it and it pops open with confetti and 15 coins
   - Free Kitchen milestones: at 10, 25, 50 and 100 happy critters the whole counter cheers (25 in one visit gives the Happy counter sticker)
   - The kitchen window is a toy: tap it and a bird flutters past (a robin in December), or a shooting star at night. Tap the dish photo on the wall to hear its name, or a hanging lamp to make it swing and chime (not with Reduce motion)
-  - Sticker book header fits a three-digit count (100 stickers now)
+  - Sticker book header fits a three-digit count (104 stickers now, 19 of them from tonight)
   - Bedtime: in the evening Free Kitchen (7pm to 6am), some critters come in starry nightcaps and doze with their eyes closed while little z's float up; feeding one wakes it
   - Cold dishes (sushi, sundaes, smoothies) twinkle with frost when they come off the station instead of steaming
   - Sundae and smoothie sprinkles scatter over the whole scoop instead of sitting in one clump
   - Save size: a chef with every album complete (1,164 photos) would have a 168 KB backup code. Big saves now get a packed PC2 code instead (LZW, 40 KB for that chef); small saves keep the old PC1 code, and restore reads both and ignores line breaks
   - Polaroid tape follows the season: candy-cane stripes in December, orange in October, pink for Valentine's, mint in spring, yellow in summer
+  - Review fixes: delayed celebrations stay in their own game, the present and heart pill hide under the pause card, the wish card yields to Another mystery?, a surprise visit never repeats a celebrated birthday, temporary hats and try-on outfits are not saved as a friend's look, and choir notes are saved
+  - Old saves from main load cleanly (coins kept, every new screen opens without errors)
   - Test with `node tools/test/album.mjs $PWD/index.html <outdir>` after building
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
