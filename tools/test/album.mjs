@@ -58,7 +58,23 @@ await pg.screenshot({ path: `${out}/mystery.png` });
 { const p = await pg.evaluate(() => albumSpot(7)); await pg.mouse.click(p.x, p.y); await pg.waitForTimeout(300); }
 if (await pg.evaluate(() => albumBig) !== 7) fail('tapping a mystery dish should open its hint card');
 await pg.screenshot({ path: `${out}/mystery-big.png` });
-await pg.mouse.click(500, 300); await pg.waitForTimeout(200);
+// Cook it! opens the Free Kitchen with the dish pinned up top; making it solves the mystery.
+{
+  const p = await pg.evaluate(() => { const m = albumMysteries('district5')[7 - save.album.district5.length], h = 112 + albumNames('district5', m).length * 38; return { x: 762, y: 322 + h / 2 + 46 }; });
+  const goal = await pg.evaluate(() => albumSig(albumMysteries('district5')[7 - save.album.district5.length]));
+  await pg.mouse.click(p.x, p.y); await pg.waitForTimeout(1200);
+  const at = await pg.evaluate(() => [screenName, P.free, P.shop, albumGoal && albumGoal.sig]);
+  if (at[0] !== 'play' || !at[1] || at[2] !== 'district5' || at[3] !== goal) fail(`Cook it! should open the district5 Free Kitchen with the goal: ${JSON.stringify(at)}`);
+  await pg.screenshot({ path: `${out}/mystery-goal.png` });
+  await pg.evaluate(() => stickerServed({ t: 'main', ...albumGoal.photo }));
+  await pg.waitForTimeout(3000); await pg.screenshot({ path: `${out}/mystery-solved.png` });
+  const done = await pg.evaluate(() => [albumGoal, !!save.stickers.album_mystery, screenName]);
+  if (done[0] || !done[1]) fail(`making the mystery dish should solve it: ${JSON.stringify(done)}`);
+  // The bakery Free Kitchen takes photos too.
+  const bk = await pg.evaluate(() => { startFree('bakery'); const n = albumCount('bakery'); stickerServed({ t: 'cup', frost: 'vanilla', tiers: 2, spr: true, cherry: false }); return [P.shop, albumCount('bakery') - n]; });
+  if (bk[0] !== 'bakery' || bk[1] !== 1) fail(`the bakery Free Kitchen should add photos: ${JSON.stringify(bk)}`);
+  await pg.evaluate(() => openAlbum('district5')); await pg.waitForTimeout(1000);
+}
 // The sticker book page with the album stickers, and a fuller album's stars.
 await pg.evaluate(() => { const i = STICKERS.findIndex(s => s.id === 'album_first'); stkPage = (i / 30) | 0; go('book'); });
 await pg.waitForTimeout(900); await pg.screenshot({ path: `${out}/book.png` });

@@ -624,7 +624,7 @@ function suggest() {
 // Free Kitchen works in every shop (all of them, even ones not bought yet: it's the toddlers' sandbox)
 function startFree(shop = 'bakery') {
   if (shop === 'bakery') startLevel(0); else startLevelG(shop, 14);
-  P.free = true; P.intro = false; P.rr = 0; P.fedTotal = 0; P.respawn = [0.3, 0.6, 0.9];
+  P.free = true; P.shop = shop; P.intro = false; P.rr = 0; P.fedTotal = 0; P.respawn = [0.3, 0.6, 0.9];
   const g = P.g, have = g ? [...g.choices.map(c => c.id), ...g.tops.map(t => t.id), 'drink'] : UNLOCKS.filter(Boolean);
   P.sp = { ...P.sp, have: have.concat(SIDE_OF[shop]), newItem: null, n: 0, patience: 999 };
   P.queue = []; P.slots = [null, null, null]; P.trays = [null, null, null, null]; P.cs = undefined;

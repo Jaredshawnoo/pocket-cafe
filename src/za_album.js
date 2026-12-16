@@ -69,6 +69,10 @@ STICKERS.push(
   { id: 'album_25', name: 'Super snapper', how: 'Put 25 dishes in one album', bg: '#e6dcff', draw: r => {
     miniPolaroid(-r * 0.26, r * 0.06, r, -0.3, '#ffe2b8', '#7ac25c'); miniPolaroid(r * 0.24, r * 0.06, r, 0.3, '#ffd6e6', '#f2a03a');
     miniPolaroid(0, -r * 0.04, r, 0, '#dff4e4', '#ff7a8a'); starIcon(r * 0.42, -r * 0.42, r * 0.2, true); } },
+  { id: 'album_mystery', name: 'Mystery solved', how: 'Cook a mystery dish from your album', bg: '#fde3c8', draw: r => {
+    rr(-r * 0.4, -r * 0.48, r * 0.8, r * 0.94, r * 0.08); ctx.setLineDash([r * 0.12, r * 0.09]); fs('#ffffff', 2.5, '#c9a08a'); ctx.setLineDash([]);
+    txt('?', 0, -r * 0.06, r * 0.7, '#c9a08a', 'center', 700);
+    starIcon(r * 0.38, -r * 0.4, r * 0.22, true); } },
   { id: 'album_shops', name: 'Food explorer', how: 'Take dish photos in 5 shops', bg: '#d8f2e4', draw: r => {
     [[-0.5, '#ffd9c6', '#f2a03a'], [-0.17, '#d8eefc', '#ff7a8a'], [0.17, '#fff3c4', '#7ac25c'], [0.5, '#ead8ff', '#c98bdc']].forEach(([a, ph, fd], j) =>
       miniPolaroid(Math.sin(a) * r * 0.55, r * 0.2 - Math.cos(a) * r * 0.25, r * 0.8, a, ph, fd)); } }
@@ -106,8 +110,38 @@ let albumPop = null;
       sfx.shutter(); later(0.35, () => sfx.paper());
       // Kids mode reads the silly new name out loud (the device's own voice, as for hints).
       const said = albumTitle(albumPop.shop, albumPop.photo).join(' ') + '!'; later(0.6, () => Voice.say(said));
+      if (albumGoal && albumGoal.shop === P.shop && albumGoal.sig === albumSig(albumPop.photo)) solveMystery();
     }
   };
+}
+// "Cook it!" on a mystery card opens that shop's Free Kitchen, with the dish to find pinned up top.
+let albumGoal = null;
+function cookMystery(shop, photo) {
+  albumGoal = { shop, photo, sig: albumSig(photo) };
+  sfx.pop(1.1); buzz();
+  later(0.15, () => { startFree(shop); go('play'); });
+  const said = 'Can you cook ' + albumNames(shop, photo).join(' and ') + '?'; later(1.1, () => Voice.say(said));
+}
+function solveMystery() {
+  albumGoal = null; award('album_mystery');
+  // after the photo has flown to the wall
+  later(2.3, () => {
+    if (screenName !== 'play') return;
+    sfx.fanfare(); popup(500, 150, 'Mystery solved!', '#ffd23d', 40);
+    burst(500, 160, 26, { colors: CONFETTI, speed: 380, g: 420, size: 10, life: 1.2 });
+  });
+}
+function drawAlbumGoal() {
+  const g = albumGoal;
+  if (!g || screenName !== 'play') return;
+  if (!P || !P.free || P.shop !== g.shop) { albumGoal = null; return; }
+  const names = albumNames(g.shop, g.photo), bob = S().reduceMotion ? 0 : Math.sin(T * 2.2) * 2;
+  ctx.save(); ctx.translate(0, bob);
+  shadowOn(8, 4, 0.2); rr(322, 72, 356, 66, 20); fs('#fff8ee', 3.5, '#e0a9bb'); shadowOff();
+  ctx.save(); ctx.translate(360, 105); ctx.rotate(-0.08); polaroid(g.shop, g.photo, 0, 0, 0.3, false, true); ctx.restore();
+  fittedLabel('Find the mystery dish!', 524, 92, 280, 19, '#ff5a7a');
+  fittedLabel(names.join(' + '), 524, 119, 280, 18, INK, 700);
+  ctx.restore();
 }
 function drawAlbumPop() {
   if (!albumPop) return;
@@ -131,7 +165,7 @@ function drawAlbumPop() {
 }
 {
   const draw = screens.play.draw;
-  screens.play.draw = function (...a) { draw.apply(this, a); drawAlbumPop(); };
+  screens.play.draw = function (...a) { draw.apply(this, a); drawAlbumGoal(); drawAlbumPop(); };
 }
 
 // One photo: a white card with tape, the dish on the shop's own colour.
@@ -320,6 +354,10 @@ screens.album = {
       fittedLabel('Mystery dish!', 762, top + 34, 270, 26, '#ff5a7a'); fittedLabel('Can you cook it?', 762, top + 66, 270, 22, '#c2456e');
       line(652, top + 90, 872, top + 90, 2, 'rgba(201,139,106,.4)');
       names.forEach((nm, j) => fittedLabel(nm, 762, top + 118 + j * 38, 270, 22, INK));
+      const k = bS('albCook').v;
+      ctx.save(); ctx.translate(762, top + h + 46); ctx.scale(k, k);
+      button(0, 0, 250, 64, '#5cc98a'); fittedLabel('Cook it!', 0, 0, 200, 26, '#ffffff');
+      ctx.restore();
     }
     if (albumBig >= 0 && albumBig < list.length) {
       ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
@@ -341,7 +379,9 @@ screens.album = {
   down({ s }) {
     const list = save.album?.[albumShop] || [], pages = Math.max(1, Math.ceil(list.length / ALBUM_PAGE));
     if (albumBig >= 0) {
-      const names = list[albumBig] ? albumNames(albumShop, list[albumBig]) : [], h = 112 + names.length * 38, by = 322 - h / 2 + h + 46;
+      const myst = albumBig >= list.length ? albumMysteries(albumShop)[albumBig - list.length] : null;
+      const names = list[albumBig] ? albumNames(albumShop, list[albumBig]) : myst ? albumNames(albumShop, myst) : [], h = 112 + names.length * 38, by = 322 - h / 2 + h + 46;
+      if (myst && inBox(s, 762, by, 260, 84)) { bS('albCook').kick(-5); cookMystery(albumShop, myst); return true; }
       if (albumBig < list.length && list[albumBig] && inBox(s, 762, by, 260, 84)) {
         const on = setAlbumFav(albumShop, list[albumBig]); bS('albFav').kick(on ? 7 : -4);
         if (on) { sfx.star(); burst(s.x, s.y, 12, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6', '#ffffff'], speed: 260, g: 300, size: 11, life: 0.7 }); } else sfx.pop(0.9);
