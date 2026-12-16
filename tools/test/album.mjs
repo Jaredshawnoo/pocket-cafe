@@ -236,6 +236,18 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   await pg.evaluate(() => { friendBig = KINDS.findIndex(q => q.kind === 'penguin'); }); await pg.waitForTimeout(400);
   await pg.screenshot({ path: `${out}/friend-hearts.png` });
 }
+// Critter choir: Sing! turns friend cards into notes instead of opening them.
+{
+  await pg.evaluate(() => { friendBig = -1; }); await pg.waitForTimeout(200);
+  await pg.mouse.click(862, 96); await pg.waitForTimeout(250);
+  const p = await pg.evaluate(() => friendSpot(KINDS.findIndex(q => q.kind === 'penguin')));
+  const before = await pg.evaluate(() => save.stats.sung || 0);
+  await pg.mouse.click(p.x, p.y); await pg.waitForTimeout(250);
+  const r = await pg.evaluate(b => [friendSing, friendBig, (save.stats.sung || 0) - b], before);
+  await pg.screenshot({ path: `${out}/choir.png` });
+  if (r.join() !== 'true,-1,1') fail(`Sing! should make a tapped friend sing instead of opening its page: ${r}`);
+  await pg.mouse.click(862, 96); await pg.waitForTimeout(250);
+}
 // A save with big albums gets the short packed backup code, and it restores exactly.
 {
   const r = await pg.evaluate(() => { for (const s of ALBUM_SHOPS().slice(0, 6)) for (const m of albumMysteries(s).slice()) albumSnap(s, m);

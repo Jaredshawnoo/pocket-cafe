@@ -257,6 +257,7 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Critter friends: a book on the album shelf with a card for each of the 10 critters. A critter becomes a friend by tasting a new dish first; its card counts those dishes, and its page shows them (tap one to open that album photo). Meeting all 10 gives the Best friends sticker
   - Cook for a friend: each friend page has a Cook for Bunny! button that opens the Free Kitchen at the friend's favourite shop, with the friend (and a bobbing heart) always in the middle of the counter
   - Friendship hearts: feeding the visiting friend earns one heart a visit. Friend cards show the count; five hearts make a best buddy, who wears a gold crown from then on (and gives the Best buddies sticker)
+  - Critter choir: a Sing! button on the friends page turns every friend into a note, bear lowest to chick highest. Tap friends to make up songs (a note floats up and the critter sings); 30 notes give the Critter choir sticker
   - Tap a critter in a big photo, or on its friend page, and it giggles and hops
   - Each critter giggles in its own voice (the chick squeaks, the bear chuckles), in kitchens too; friend pages say which shop each critter loves
   - Album slideshow: a play button shows every photo big, one after another, with its name (read aloud in Kids mode) and a giggle from its critter, then "The end!". A tap stops it
