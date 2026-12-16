@@ -234,7 +234,7 @@ function payCustomer(c) {
   let bonus = 0;
   if (!relaxed()) { P.combo = P.t - P.lastPay < 8 ? P.combo + 1 : 0; P.lastPay = P.t; if (P.combo > 0) { bonus = P.combo * 3; later(0.25, () => { popup(500, 200, `Combo ×${P.combo + 1}!`, '#ffd23d', 44); sfx.combo(P.combo); }); } }
   const total = base + tip + bonus + serviceBonus(c); P.coins += total; P.served++; { const st = save.stats; st.dish = st.dish || {}; const sk = P.shop || 'bakery'; st.dish[sk] = (st.dish[sk] || 0) + c.items.length; } if (P.chal) chalServed(); stickerCustomer(c); if (c.critic) award('critic'); if (c.twin) award('twins'); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');
-  c.state = 'eat'; c.t = 0; c.bite = -1; c.mood = 'giggle'; c.moodT = 9; c.sq.kick(4); later(1.0, () => sfx.giggle(1 + (c.arr % 3) * 0.1));
+  c.state = 'eat'; c.t = 0; c.bite = -1; c.mood = 'giggle'; c.moodT = 9; c.sq.kick(4); later(1.0, () => sfx.giggle(critterPitch(c.kind) * (1 + (c.arr % 3) * 0.05)));
   popup(c.x, c.y - 60, `+${total}`, '#ffd23d', 42);
   const word = c.golden ? 'Golden tip +8!' : c.regular && !c.close ? c.thanks : c.perfect ? 'Perfect serve +2!' : c.close ? 'Thanks!' : c.critic ? 'Five stars!' : c.twin ? pick(['Yum yum!', 'Double yum!']) : c.vip ? 'Star tip!' : relaxed() ? pick(['Yum!', 'Yummy!', 'Thank you!']) : frac > 0.6 ? 'Perfect!' : frac > 0.3 ? 'Thanks!' : 'Phew!';
   later(0.35, () => popup(c.x, c.y - 112, word, c.vip ? '#ffd23d' : frac > 0.6 || relaxed() ? '#4fcf7a' : '#ffffff', 30));
@@ -659,7 +659,7 @@ function freeServe(c, fx, fy, drawFn, it) {
     const fancy = it.t === 'cup' && ((it.tiers || 0) >= 3) && (it.spr || it.cherry || (it.tf && new Set(it.tf).size > 1));
     if (it.t === 'raw') { c.mood = 'silly'; c.moodT = 2; popup(c.x, c.y - 100, pick(['Silly!', 'Bleh!', 'Hee hee!']), '#ffffff', 34); sfx.boing(1.3); burst(c.x, c.y - 20, 10, { shape: 'star', colors: ['#ffd23d', '#c3a2f2', '#7fd6c2'], speed: 240, g: 200, size: 11, life: 0.8 }); }
     else { c.mood = 'giggle'; c.moodT = 2; popup(c.x, c.y - 100, fancy ? pick(['Wow!', 'So pretty!', 'Amazing!']) : pick(['Yum!', 'Yummy!', 'Mmm!']), fancy ? '#ffd23d' : '#4fcf7a', 34);
-      later(0.9, () => sfx.giggle(1 + (c.arr % 3) * 0.1)); burst(c.x, c.y - 30, fancy ? 18 : 9, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5', '#ffd23d'], speed: 260, g: -40, size: 13, life: 1 }); }
+      later(0.9, () => sfx.giggle(critterPitch(c.kind) * (1 + (c.arr % 3) * 0.05))); burst(c.x, c.y - 30, fancy ? 18 : 9, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5', '#ffd23d'], speed: 260, g: -40, size: 13, life: 1 }); }
     if (typeof onFed === 'function') onFed(c, it, fancy);
   } });
   sfx.whoosh();

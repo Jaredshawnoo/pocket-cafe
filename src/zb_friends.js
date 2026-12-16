@@ -123,7 +123,7 @@ screens.friends = {
     if (friendBig >= 0) {
       const f = d[KINDS[friendBig].kind];
       if (f && Math.hypot(s.x - 270, s.y - 300) < 110) {
-        if (T - friendHop > 0.5) { friendHop = T; sfx.giggle(1 + Math.random() * 0.2); burst(270, 210, 7, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6'], speed: 180, g: -60, size: 12, life: 0.8 }); Voice.say(pick(['Hello, chef!', 'Yum yum!', 'Hee hee!', 'Cook me something new!'])); }
+        if (T - friendHop > 0.5) { friendHop = T; sfx.giggle(critterPitch(f.who.kind) * (0.95 + Math.random() * 0.1)); burst(270, 210, 7, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6'], speed: 180, g: -60, size: 12, life: 0.8 }); Voice.say(pick(['Hello, chef!', 'Yum yum!', 'Hee hee!', 'Cook me something new!'])); }
         return true;
       }
       // A photo opens its album, right at that dish.

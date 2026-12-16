@@ -218,6 +218,8 @@ const KINDS = [
   { kind: 'cat', cols: ['#ffb36b', '#cfcfd8'] }, { kind: 'panda', cols: ['#ffffff', '#f6f2ee'] }, { kind: 'fox', cols: ['#ff9a4a', '#f08a5a'] }, { kind: 'penguin', cols: ['#4a5a7a', '#5a6a8a'] }];
 const ACCS = ['none', 'bow', 'glasses', 'beanie', 'flower', 'none', 'chefhat', 'shades', 'scarf', 'phones'];
 // where the last tap was (critters' eyes follow it a little)
+// Each critter's own giggle: the chick is squeaky, the bear is low.
+const critterPitch = k => ({ chick: 1.45, bunny: 1.25, hedgehog: 1.2, cloud: 1.15, cat: 1.1, fox: 1, frog: 0.9, penguin: 0.85, panda: 0.8, bear: 0.7 })[k] || 1;
 let LOOK = { x: 500, y: 420 };
 // kawaii face: big shiny eyes, eyebrows that show feelings, rosy cheeks
 function drawFace(x, y, s, mood, blink, opt = {}) {

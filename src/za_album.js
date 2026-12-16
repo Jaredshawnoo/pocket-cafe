@@ -639,7 +639,7 @@ screens.album = {
       const ph = albumBig < list.length && list[albumBig], who = ph && albumWho(albumShop, ph);
       if (who && Math.hypot(s.x - 432, s.y - 370) < 62) {
         if (T - albumHop.t > 0.5) {
-          albumHop = { photo: ph, t: T }; sfx.giggle(1 + Math.random() * 0.2);
+          albumHop = { photo: ph, t: T }; sfx.giggle(critterPitch(who.kind) * (0.95 + Math.random() * 0.1));
           burst(432, 330, 6, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6'], speed: 160, g: -60, size: 10, life: 0.8 });
           Voice.say(pick(['Yum yum!', 'Hee hee!', 'So tasty!', 'Thank you, chef!']));
         }

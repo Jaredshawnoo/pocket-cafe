@@ -748,6 +748,8 @@ const KINDS = [
   { kind: 'cat', cols: ['#ffb36b', '#cfcfd8'] }, { kind: 'panda', cols: ['#ffffff', '#f6f2ee'] }, { kind: 'fox', cols: ['#ff9a4a', '#f08a5a'] }, { kind: 'penguin', cols: ['#4a5a7a', '#5a6a8a'] }];
 const ACCS = ['none', 'bow', 'glasses', 'beanie', 'flower', 'none', 'chefhat', 'shades', 'scarf', 'phones'];
 // where the last tap was (critters' eyes follow it a little)
+// Each critter's own giggle: the chick is squeaky, the bear is low.
+const critterPitch = k => ({ chick: 1.45, bunny: 1.25, hedgehog: 1.2, cloud: 1.15, cat: 1.1, fox: 1, frog: 0.9, penguin: 0.85, panda: 0.8, bear: 0.7 })[k] || 1;
 let LOOK = { x: 500, y: 420 };
 // kawaii face: big shiny eyes, eyebrows that show feelings, rosy cheeks
 function drawFace(x, y, s, mood, blink, opt = {}) {
@@ -1948,7 +1950,7 @@ function payCustomer(c) {
   let bonus = 0;
   if (!relaxed()) { P.combo = P.t - P.lastPay < 8 ? P.combo + 1 : 0; P.lastPay = P.t; if (P.combo > 0) { bonus = P.combo * 3; later(0.25, () => { popup(500, 200, `Combo ×${P.combo + 1}!`, '#ffd23d', 44); sfx.combo(P.combo); }); } }
   const total = base + tip + bonus + serviceBonus(c); P.coins += total; P.served++; { const st = save.stats; st.dish = st.dish || {}; const sk = P.shop || 'bakery'; st.dish[sk] = (st.dish[sk] || 0) + c.items.length; } if (P.chal) chalServed(); stickerCustomer(c); if (c.critic) award('critic'); if (c.twin) award('twins'); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');
-  c.state = 'eat'; c.t = 0; c.bite = -1; c.mood = 'giggle'; c.moodT = 9; c.sq.kick(4); later(1.0, () => sfx.giggle(1 + (c.arr % 3) * 0.1));
+  c.state = 'eat'; c.t = 0; c.bite = -1; c.mood = 'giggle'; c.moodT = 9; c.sq.kick(4); later(1.0, () => sfx.giggle(critterPitch(c.kind) * (1 + (c.arr % 3) * 0.05)));
   popup(c.x, c.y - 60, `+${total}`, '#ffd23d', 42);
   const word = c.golden ? 'Golden tip +8!' : c.regular && !c.close ? c.thanks : c.perfect ? 'Perfect serve +2!' : c.close ? 'Thanks!' : c.critic ? 'Five stars!' : c.twin ? pick(['Yum yum!', 'Double yum!']) : c.vip ? 'Star tip!' : relaxed() ? pick(['Yum!', 'Yummy!', 'Thank you!']) : frac > 0.6 ? 'Perfect!' : frac > 0.3 ? 'Thanks!' : 'Phew!';
   later(0.35, () => popup(c.x, c.y - 112, word, c.vip ? '#ffd23d' : frac > 0.6 || relaxed() ? '#4fcf7a' : '#ffffff', 30));
@@ -2373,7 +2375,7 @@ function freeServe(c, fx, fy, drawFn, it) {
     const fancy = it.t === 'cup' && ((it.tiers || 0) >= 3) && (it.spr || it.cherry || (it.tf && new Set(it.tf).size > 1));
     if (it.t === 'raw') { c.mood = 'silly'; c.moodT = 2; popup(c.x, c.y - 100, pick(['Silly!', 'Bleh!', 'Hee hee!']), '#ffffff', 34); sfx.boing(1.3); burst(c.x, c.y - 20, 10, { shape: 'star', colors: ['#ffd23d', '#c3a2f2', '#7fd6c2'], speed: 240, g: 200, size: 11, life: 0.8 }); }
     else { c.mood = 'giggle'; c.moodT = 2; popup(c.x, c.y - 100, fancy ? pick(['Wow!', 'So pretty!', 'Amazing!']) : pick(['Yum!', 'Yummy!', 'Mmm!']), fancy ? '#ffd23d' : '#4fcf7a', 34);
-      later(0.9, () => sfx.giggle(1 + (c.arr % 3) * 0.1)); burst(c.x, c.y - 30, fancy ? 18 : 9, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5', '#ffd23d'], speed: 260, g: -40, size: 13, life: 1 }); }
+      later(0.9, () => sfx.giggle(critterPitch(c.kind) * (1 + (c.arr % 3) * 0.05))); burst(c.x, c.y - 30, fancy ? 18 : 9, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5', '#ffd23d'], speed: 260, g: -40, size: 13, life: 1 }); }
     if (typeof onFed === 'function') onFed(c, it, fancy);
   } });
   sfx.whoosh();
@@ -5628,7 +5630,7 @@ screens.play = {
       return true;
     }
     if (previous && inBox(s, 500, 252, 530, 128)) return true;
-    for (const c of P.slots) if (c && Math.abs(s.x - c.x) < 70 && s.y > 150 && s.y < 318) { c.hop = 0; c.sq.kick(2); sfx.giggle(1.1); if (c.state === 'wait' && !(c.moodT > 0)) { c.mood = 'giggle'; c.moodT = 0.9; burst(c.x, c.y - 40, 4, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 160, g: -60, size: 10, life: 0.7 }); } return true; }
+    for (const c of P.slots) if (c && Math.abs(s.x - c.x) < 70 && s.y > 150 && s.y < 318) { c.hop = 0; c.sq.kick(2); sfx.giggle(critterPitch(c.kind) * 1.05); if (c.state === 'wait' && !(c.moodT > 0)) { c.mood = 'giggle'; c.moodT = 0.9; burst(c.x, c.y - 40, 4, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 160, g: -60, size: 10, life: 0.7 }); } return true; }
     if (P.sel >= 0) { P.sel = -1; sfx.tap(); return true; }
     return false;
   },
@@ -11687,7 +11689,7 @@ screens.album = {
       const ph = albumBig < list.length && list[albumBig], who = ph && albumWho(albumShop, ph);
       if (who && Math.hypot(s.x - 432, s.y - 370) < 62) {
         if (T - albumHop.t > 0.5) {
-          albumHop = { photo: ph, t: T }; sfx.giggle(1 + Math.random() * 0.2);
+          albumHop = { photo: ph, t: T }; sfx.giggle(critterPitch(who.kind) * (0.95 + Math.random() * 0.1));
           burst(432, 330, 6, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6'], speed: 160, g: -60, size: 10, life: 0.8 });
           Voice.say(pick(['Yum yum!', 'Hee hee!', 'So tasty!', 'Thank you, chef!']));
         }
@@ -11937,7 +11939,7 @@ screens.friends = {
     if (friendBig >= 0) {
       const f = d[KINDS[friendBig].kind];
       if (f && Math.hypot(s.x - 270, s.y - 300) < 110) {
-        if (T - friendHop > 0.5) { friendHop = T; sfx.giggle(1 + Math.random() * 0.2); burst(270, 210, 7, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6'], speed: 180, g: -60, size: 12, life: 0.8 }); Voice.say(pick(['Hello, chef!', 'Yum yum!', 'Hee hee!', 'Cook me something new!'])); }
+        if (T - friendHop > 0.5) { friendHop = T; sfx.giggle(critterPitch(f.who.kind) * (0.95 + Math.random() * 0.1)); burst(270, 210, 7, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6'], speed: 180, g: -60, size: 12, life: 0.8 }); Voice.say(pick(['Hello, chef!', 'Yum yum!', 'Hee hee!', 'Cook me something new!'])); }
         return true;
       }
       // A photo opens its album, right at that dish.
