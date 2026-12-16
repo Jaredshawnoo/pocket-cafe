@@ -1093,7 +1093,7 @@ function resultDown(p) {
     const result = P.result;
     result.chosen = true;
     later(0.15, () => { if (P?.result !== result || trans) return;
-      if (b.id === 'map') { if(P.g?.district)return backDistrict(P.g.index); go(P.team ? (isKids() ? 'title' : 'duo') : P.chal ? 'town' : 'map'); } else if (b.id === 'retry' && P.team) { startTeam(P.team.shop, P.team.size); } else if (b.id === 'retry' && P.chal) { startChallenge(P.chal.shop); } else if (b.id === 'shop') { if (P.g?.district) return openTownUps(P.g.index); shopTab = [2, 0, 3, 1].find(k => UPS.some(u => !u.town && u.tab === k && canBuy(u))) ?? 0; go('shop'); } else if (b.id === 'retry') { startAny(P.shop || 'bakery', P.lvl); Snd.setMood(relaxed() ? 'calm' : 'rush'); } else { startAny(P.shop || 'bakery', P.lvl + 1); } });
+      if (b.id === 'map') { if(P.g?.district)return backDistrict(P.g.index); go(P.team ? (isKids() ? 'title' : 'duo') : P.chal ? 'town' : 'map'); } else if (b.id === 'retry' && P.team) { startTeam(P.team.shop, P.team.size); } else if (b.id === 'retry' && P.chal) { startChallenge(P.chal.shop); } else if (b.id === 'shop') { if (P.g?.district) return openTownUps(P.g.index, true); shopTab = [2, 0, 3, 1].find(k => UPS.some(u => !u.town && u.tab === k && canBuy(u))) ?? 0; go('shop'); } else if (b.id === 'retry') { startAny(P.shop || 'bakery', P.lvl); Snd.setMood(relaxed() ? 'calm' : 'rush'); } else { startAny(P.shop || 'bakery', P.lvl + 1); } });
     return true;
   }
   return true;

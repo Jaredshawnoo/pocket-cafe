@@ -172,9 +172,11 @@ function districtAffordable(shop){
   const d=districtId(shop);
   return UPS.some(u=>u.shop===d&&canBuy(u));
 }
-function openTownUps(shop){
+// From a results card, open the first tab with something to buy (as the first five shops do);
+// from the kitchen's own Upgrades button, keep the last tab.
+function openTownUps(shop,pick=false){
   const d=districtId(shop);
-  shopTab=[2,0,3,1].find(k=>UPS.some(u=>u.shop===d&&u.tab===k&&canBuy(u)))??0;
+  if(pick)shopTab=[2,0,3,1].find(k=>UPS.some(u=>u.shop===d&&u.tab===k&&canBuy(u)))??0;
   townNext=d;go('shop');
 }
 // Town drinks used to max out at two levels (one press). They now have three like the
