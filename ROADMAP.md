@@ -6,6 +6,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 ## Not released yet
 
 - Level map stars follow the difficulty (Jared, Dec 16: "start the new fixes"). On Easy, Normal and Hard the map and the kitchen levels page show the stars won on that setting (`save.ms`; old Hard wins count one star on Hard), so each setting is its own run to 3 stars. Stars won on another setting show faint. Relaxed shows the best from any setting. Which levels are open, and the node colours, still use the best stars, so nothing locks again. Test: `tools/test/difficulty.mjs`.
+- Sundae Bay has its own freezer. It used to share Donut Dock's pink machine. Now it is an ice-blue freezer with an arched, frosted glass cabinet over each cone, frost along the cabinet floor, a snowflake on top and icicles under the lip. Donut Dock keeps the pink fryer. Checked with `tools/test/kitchen-style.mjs` at all four sizes, with one, two and three slots, empty and full.
 
 ## v0.55 release
 
@@ -415,7 +416,6 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Town levels page drops its Paint, Decor and Upgrades buttons (the bag opens the same screen, like the first five); Quick play no longer promises the hidden Town Master trophy
   - "So close!" is readable, the New sticker toast clears the results title, the empty album banner clears the photos, and a new chef's leaderboard nickname is saved when picked
 - [ ] **Next ideas**
-  - Sundae Bay and Donut Dock share almost the same pink machine; give one its own cooker
   - Players challenge each other (Jared, Dec 16, "eventually"). Online Clash already does invite-by-game-number battles and Team Cook through our relay, off until a parent switches it on. Ideas to grow it: same-device split-screen challenge (fully offline), a "beat my score" challenge code that two players type in at home (no server needed), and a per-shop clash so upgraded shops matter
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Emulated phone-to-tablet match passed through the live relay (Dec 16, `tools/test/live-clash.mjs`); a match on two real devices is still pending
   - App Store (see `APP-STORE.md`)
