@@ -401,7 +401,8 @@ const STREET_STEP = 192;
 // Visible stage edges inside the safe area; wide phones fit a sixth card on a page.
 const streetL = () => VX0 + safe.l / SC, streetR = () => VX1 - safe.r / SC;
 const streetPer = () => Math.max(5, Math.floor((streetR() - streetL() - 40) / STREET_STEP));
-const streetIds = () => (townFree || isKids()) ? SHOP_LIST.slice() : SHOP_LIST.concat(stalls.map((_, i) => districtId(i)));
+// Kids mode keeps the five first shops; Free Kitchen and Food Street show all thirteen.
+const streetIds = () => isKids() ? SHOP_LIST.slice() : SHOP_LIST.concat(stalls.map((_, i) => districtId(i)));
 const street = { x: 0, to: 0, drag: null };
 const streetMax = () => Math.max(0, (streetIds().length - streetPer()) * STREET_STEP);
 // Page stops: one per page of cards, and the last stop lines the final card up on the right.
@@ -455,7 +456,7 @@ function drawStreetCard(id, i) {
   if (p.x < VX0 - 100 || p.x > VX1 + 100) return;
   const k = bS('t' + id).v, d = SHOPS[id]?.district;
   ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
-  if (d) {
+  if (d && !townFree) {
     const n = SHOPS[id].index, open = townOpen(n + 5);
     streetCard(id, open);
     if (open) {
@@ -473,6 +474,7 @@ function drawStreetCard(id, i) {
     const g = SHOPS[id];
     line(-60,74,-31,74,2,'#ddb594'); line(31,74,60,74,2,'#ddb594');
     if (id === 'bakery') drawCupcake({state:'baked',frost:'straw',spr:true},0,79,0.27);
+    else if (d) { const saved = P; P = { g }; try { g.draw({k:'g',choice:g.choices[0].id,tops:g.tops.slice(0,2).map(t=>t.id),cooked:true},0,92,0.38); } finally { P = saved; } }
     else g.draw({k:'g',choice:g.choices[0].id,tops:g.tops.slice(0,2).map(t=>t.id),cooked:true},0,id==='pizza'?79:id==='pasta'?84:89,id==='pizza'?0.43:0.33);
     button(0, 128, 150, 64, '#ff8fb3'); heartPath(-40, 128, 12); fs('#ffffff', 0); txt('Play!', 12, 125, 28, '#ffffff', 'center', 700, true, '#9a2a4a'); }
   else if (open) { const st = shopStars(id); starIcon(-24, 88, 12, st > 0); txt(`${st}/${LEVEL_N * 3}`, 12, 89, 20, INK, 'center', 700); button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
@@ -495,7 +497,7 @@ function streetTap(s) {
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i], q = townPos(i);
     if (q.x < VX0 - 90 || q.x > VX1 + 90) continue;
-    if (SHOPS[id]?.district) {
+    if (SHOPS[id]?.district && !townFree) {
       const n = SHOPS[id].index;
       if (townOpen(n + 5) && inBox(s, q.x, q.y + 216, 176, 70)) { bS('c' + id).kick(-5); buzz(); sfx.pop(1.1); later(0.15, () => openTownKitchen(n, true)); return true; }
       if (inBox(s, q.x, q.y + 40, 184, 250)) { bS('t' + id).kick(-5); buzz();

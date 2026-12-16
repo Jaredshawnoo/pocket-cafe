@@ -25,6 +25,10 @@ try {
     const before = totalStars(); levelsOf('district4')[0] = 3; out.ranks = totalStars() - before;
     // Chef records has a page for the kitchens
     go('book'); step(); stkPage = stkPages() - 1; screen().draw(); out.records = recordsPage();
+    // Free Kitchen shows every shop; Kids mode keeps the first five
+    townFree = true; out.free = streetIds().length;
+    for (const d of TOWN_IDS) { startFree(d); for (let i = 0; i < 60; i++) { T += .05; screens.play.update(.05); } screens.play.draw(); if (!P.free || P.shop !== d || !P.slots.some(Boolean)) throw Error('free ' + d); }
+    townFree = false;
     return out;
   });
   assert.equal(r.count, 15);
@@ -32,6 +36,7 @@ try {
   assert.equal(r.champ, true);
   assert.equal(r.ranks, 3);
   assert.equal(r.records, true);
+  assert.equal(r.free, 13);
   assert.deepEqual(errors, []);
-  console.log('Food Street on equal footing: open and champion stickers, ranks count kitchen stars, kitchen records page');
+  console.log('Food Street on equal footing: open and champion stickers, ranks count kitchen stars, kitchen records page, Free Kitchen in all 13 shops');
 } finally { await browser.close(); }
