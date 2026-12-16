@@ -240,7 +240,9 @@ function riceRoll(){
     const edge=Math.max(2,Math.round(width/35));
     for(let y=0;y<height;y++)for(let x=0;x<width;x++){
       const i=(y*width+x)*4;
-      if(p[i+3]<200||p[i]+p[i+1]+p[i+2]>200)continue;
+      // Nori is near-black, with a lighter grey sheen on the side wall.
+      const sum=p[i]+p[i+1]+p[i+2],grey=Math.max(p[i],p[i+1],p[i+2])-Math.min(p[i],p[i+1],p[i+2])<28;
+      if(p[i+3]<200||(sum>200&&!(y>height*.42&&grey&&sum<560)))continue;
       if(!solid(x-edge,y)||!solid(x+edge,y)||!solid(x,y+edge))continue;
       const h=Math.imul(x>>1,73856093)^Math.imul(y>>1,19349663),grain=(h>>>3)%9===0?-30:(h>>>7)%5===0?-12:0;
       const shade=lerp(255,214,clamp((x/width-.2)*1.4,0,1))+grain;
@@ -360,9 +362,9 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
       ctx.restore();
     }
     // Cover the bottom of the wrappers with the near edge of the steamer.
-    ctx.save();ctx.beginPath();ctx.moveTo(-85,-23);
-    ctx.bezierCurveTo(-80,13,80,13,85,-23);
-    ctx.lineTo(85,64);ctx.lineTo(-85,64);ctx.closePath();ctx.clip();
+    ctx.save();ctx.beginPath();ctx.moveTo(-90,-32);
+    ctx.bezierCurveTo(-85,7,85,7,90,-32);
+    ctx.lineTo(90,70);ctx.lineTo(-90,70);ctx.closePath();ctx.clip();
     marketPic(56,0,-4,188,144);ctx.restore();
   }else{
     if(grilling)marketPic(71,0,-1,216,138);else plate();

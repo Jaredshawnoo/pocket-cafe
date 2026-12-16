@@ -121,3 +121,9 @@ Row 3: (1) ONE cube of golden grilled chicken, two sear lines. (2) ONE little cu
 Row 4: (1) ONE ripe strawberry half with cut center no leaves, (2) ONE kiwi quarter wedge, (3) ONE golden banana coin, (4) ONE navy blueberry.
 Each piece of food is a single individual chunk, with absolutely no plates or containers other than the two red bowls, no stray marks or unrelated objects.
 ```
+
+## Bold set (Dec 16)
+
+All 76 town sprites were redrawn in the first shops' bold sticker style with Figma `generate_image` (file `0iXijUPkoTqS0VNJo0Kzfs`, nodes 11:2 to 11:7). The sheets come back with a transparent background and are kept in the project files under `art/sheets/town-bold/`. `tools/art/cut_town_bold.py` cuts them into the same `town` keys, so no drawing code changed except two fits: the steamer's front-rim clip in `stallDish` and the nori recolour in `riceRoll`, which now also covers the grey sheen on the nori.
+
+Shared style words: very thick dark warm brown outlines, simple chunky rounded shapes, few details, flat bright colors with one soft gradient, one small white shine dab at top left, like simple mobile game icons, front three-quarter view, real-life proportions, plain flat light grey background, a strict 4 by 4 grid with wide spacing.
