@@ -8,7 +8,7 @@ A cozy cooking game for our family. Runs in the browser on iPhone, iPad and Andr
 
 ## Food Street in v0.47
 
-Every shop is on Food Street now. Swipe sideways (or tap the arrows) to see all thirteen: the five campaign shops, then Sushi Cove, Sundae Bay, Sunrise Diner, Smoothie Bar, Wok Express, Donut Dock, Dumpling Den and Skewer Shack. The eight town kitchens have ten levels each in Kitchen or Quick play, and open with coins straight from their card. The original campaign still has 300 stars.
+Every shop is on Food Street now. Swipe sideways to see all thirteen: the five campaign shops, then Sushi Cove, Sundae Bay, Sunrise Diner, Smoothie Bar, Wok Express, Donut Dock, Dumpling Den and Skewer Shack. The eight town kitchens have ten levels each in Kitchen or Quick play, and open with coins straight from their card. The original campaign still has 300 stars.
 
 ## What you can play
 - 5 shops on Food Street, 100 levels, 4 difficulties (Relaxed to Hard), Free Kitchen and a Chef Challenge in each shop

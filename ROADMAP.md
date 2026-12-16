@@ -5,7 +5,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 
 ## v0.47 release
 
-Café Town is gone. Jared (Dec 16) asked for every shop on one screen: Food Street is now one strip you swipe through, with the five campaign shops first and the eight town kitchens after them, plus arrows and page dots for little fingers. The town hub and its extras (daily goals, festivals, mystery, survival, weekly cups, town visits, pets, outfits, storefronts, jukebox, designs, trophies, leagues, races and banquets) are no longer reachable; their code is still in `w_plaza.js`, `x_market.js` and `y_social.js` if any come back. Kids mode and Free Kitchen still show just the five shops.
+Café Town is gone. Jared (Dec 16) asked for every shop on one screen: Food Street is now one strip you swipe through, with the five campaign shops first and the eight town kitchens after them. There is no pager bar: the next shops peek in at the edge. The town hub and its extras (daily goals, festivals, mystery, survival, weekly cups, town visits, pets, outfits, storefronts, jukebox, designs, trophies, leagues, races and banquets) are no longer reachable; their code is still in `w_plaza.js`, `x_market.js` and `y_social.js` if any come back. Kids mode and Free Kitchen still show just the five shops.
 
 ## v0.46 release
 

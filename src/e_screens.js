@@ -391,22 +391,6 @@ function streetCard(id, open) {
   rr(-78, -64, 156, 118, 16); fs(null, 3, open ? 'rgba(201,139,106,.7)' : '#d8c8c0');
   if (!open) lockIcon(0, -6, 1.1);
 }
-// The pager sits where the old shop tabs were: big arrows a finger can hit on a 568 x 320 phone.
-const PAGER_Y = 167, pagerL = 50, pagerR = 284;
-function streetPager() {
-  const s = streetStops(); if (s.length < 2) return;
-  const k = streetPageOf(street.to);
-  pill(12, PAGER_Y - 29, 310, 58, '#fff8ee');
-  [[pagerL, -1], [pagerR, 1]].forEach(([x, d]) => { const on = d < 0 ? k > 0 : k < s.length - 1, sk = bS('pg' + d).v;
-    ctx.save(); ctx.translate(x, PAGER_Y); ctx.scale(sk, sk); circ(0, 0, 25, on ? '#ff8fb3' : '#f2e8e0', 3, on ? '#9a2a4a' : '#d8c4b8');
-    ctx.beginPath(); ctx.moveTo(d * 9, 0); ctx.lineTo(-d * 6, -11); ctx.lineTo(-d * 6, 11); ctx.closePath(); fs(on ? '#ffffff' : '#c8b4a8', 0); ctx.restore(); });
-  const gap = 34, x0 = (pagerL + pagerR) / 2 - (s.length - 1) * gap / 2;
-  // the dot slides with the strip so the swipe and the dots move together
-  s.forEach((_, i) => circ(x0 + i * gap, PAGER_Y, 9, '#f2e0d6', 2, '#d8b8a8'));
-  const at = streetPageOf(street.x);
-  const pos = s.length > 1 ? (street.x <= s[at] ? (at ? at - 1 + (street.x - s[at - 1]) / (s[at] - s[at - 1]) : 0) : (at < s.length - 1 ? at + (street.x - s[at]) / (s[at + 1] - s[at]) : at)) : 0;
-  circ(x0 + clamp(pos, 0, s.length - 1) * gap, PAGER_Y, 12, '#ff8fb3', 3, '#9a2a4a');
-}
 function streetHeader() {
   coinPill(158, 66, 162);
   if (!opening || T-opening.start >= 2.4) {
@@ -414,7 +398,6 @@ function streetHeader() {
     txt('Food Street', 500, 96, 32, '#ff5a7a', 'center', 700);
   }
   drawRankBadge(170);
-  streetPager();
 }
 // Town kitchens open with coins straight from their card, like the Food Street shops.
 function openTownShop(n, q) {
@@ -499,7 +482,7 @@ function streetTap(s) {
 screens.town = {
   enter() { Snd.setMood('menu'); checkRanks(); street.drag = null; street.x = street.to = clamp(street.to, 0, streetMax()); },
   update(dt) {
-    streetIds().forEach(id => { bS('t' + id).update(dt); bS('c' + id).update(dt); }); bS('pg-1').update(dt); bS('pg1').update(dt);
+    streetIds().forEach(id => { bS('t' + id).update(dt); bS('c' + id).update(dt); });
     if (!street.drag?.moved) street.x += (street.to - street.x) * Math.min(1, dt * (S().reduceMotion ? 30 : 11));
   },
   draw() {
@@ -511,10 +494,6 @@ screens.town = {
   },
   down(p) {
     if (townFree && inBox(p.s,819,96,228,80)) {openRecipes('town'); return true;}
-    const s = streetStops();
-    if (s.length > 1) for (const [x, d] of [[pagerL, -1], [pagerR, 1]]) if (inBox(p.s, x, PAGER_Y, 92, 86)) {
-      const k = streetPageOf(street.to); if (k + d < 0 || k + d >= s.length) { sfx.no(); return true; }
-      bS('pg' + d).kick(-5); sfx.pop(1.1); buzz(); streetGoPage(k + d); return true; }
     street.drag = { id: p.id, x0: street.x, moved: false };
     return true;
   },
@@ -548,7 +527,7 @@ const recordsPage = () => stkPage === stkPages() - 1;
 let stkTip = null;
 screens.book = {
   enter() { Snd.setMood('menu'); save.newSticker = false; persist(); stkTip = null; },
-  update(dt) { bS('pg-1').update(dt); bS('pg1').update(dt); STICKERS.forEach(st => bS('s' + st.id).update(dt)); if (stkTip) { stkTip.t += dt; if (stkTip.t > 2.2) stkTip = null; } },
+  update(dt) { STICKERS.forEach(st => bS('s' + st.id).update(dt)); if (stkTip) { stkTip.t += dt; if (stkTip.t > 2.2) stkTip = null; } },
   draw() {
     drawMapBg(false);
     const got = STICKERS.filter(st => save.stickers[st.id]).length;

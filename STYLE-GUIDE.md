@@ -153,7 +153,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
   - The background takes the shop's wall colours.
 - **Food Street:**
   - One strip of cards, 192 units apart, that you swipe sideways: the five campaign shops, then the eight town kitchens (`streetIds()`). Kids mode and Free Kitchen show only the five. Keep the shop picture at 0.6.
-  - The pager (arrows and page dots) sits at y 167 where the old shop tabs were. A tap only counts when the finger lifts without sliding the strip. Each page holds as many whole cards as fit (5 on most screens, 6 on wide phones).
+  - No pager bar (Jared, Dec 16): you only swipe, and the next page's cards peek in at the edge. A tap only counts when the finger lifts without sliding the strip. Each page holds as many whole cards as fit (5 on most screens, 6 on wide phones).
   - Place Go! at +136 and Challenge or Quick play at +216.
   - Share the bakery map background, ribbon and nodes. Fit ten Café Town levels into two rows. Stars belong under the Kitchen nodes and check marks belong under Quick wins. Use the same menu cards in every shop.
   - Rank badge at y 170.
@@ -330,7 +330,7 @@ New shops get the same feel as the old ones by reusing these, not by tuning thei
 - **Tap or drag both work** for every station, cooker and plate. Near misses on the cooker take the nearest ready portion.
 - **Taller dishes** (burgers, tacos) need their own layer heights and must shrink to fit plates and bubbles.
 - **The working plate glows gold**; anything added to a plate makes it the working plate.
-- **Food Street scrolls** (v0.47): every shop sits on one strip you swipe through, in `streetIds()` order, with arrows and page dots. A new shop only needs adding to that list.
+- **Food Street scrolls** (v0.47): every shop sits on one strip you swipe through, in `streetIds()` order. A new shop only needs adding to that list.
 - **Never more than 5 shops on one row elsewhere.** The 2 Players cards, the online lobby, Makeovers pills, Shop studio and the recipe book all space 5 cards across the stage (`i - 2`, `i * 172`...). A 6th shop needs those screens laid out again first (two rows or a scroller), so plan it as its own step.
 
 ### 9.6 Check it before it ships
