@@ -22,7 +22,7 @@ function chalUpdate() {
   if (P.battle) { chalTopUp(); return; } // battle hearts are counted by the battle itself
   P.chal.lives = Math.max(0, 3 - P.lost);
   chalTopUp();
-  if (!P.ended && P.lost >= 3) { P.ended = true; later(0.9, finishLevel); }
+  if (!P.ended && P.lost >= 3) { scheduleFinish(0.9); }
 }
 function finishChallenge() {
   const shop = P.chal.shop, s = P.served; save.chal = save.chal || {};

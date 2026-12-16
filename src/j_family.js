@@ -1,7 +1,7 @@
 /* ---------- Family chefs: "Who's cooking?" ----------
    Up to 4 chefs, each picked by a critter face (no names or typing needed), each with their own coins, levels and stickers.
    Settings (sound, comfort, Christmas look) stay the same for everyone on the device. */
-let chefPick = false; // choosing a face for a new chef
+let chefPick = false, chefPending = false; // choosing a face for a new chef
 const MAX_CHEFS = 4;
 function useChefLook() { const pr = PROF.list[PROF.cur]; chef.kind = pr.kind; chef.col = pr.col; }
 function switchChef(i, list = PROF.list) {
@@ -22,6 +22,7 @@ function switchChef(i, list = PROF.list) {
   return true;
 }
 function addChef(kind, col) {
+  if (PROF.list.length >= MAX_CHEFS) return false;
   const id = Math.max(...PROF.list.map(p => p.id)) + 1;
   return switchChef(PROF.list.length, [...PROF.list, { id, kind, col }]);
 }
@@ -32,7 +33,7 @@ function chefStars(p) {
 const chefPos = i => ({ x: 500 + (i - (Math.min(MAX_CHEFS, PROF.list.length + 1) - 1) / 2) * 210, y: 330 });
 const pickPos = i => ({ x: 500 + ((i % 5) - 2) * 150, y: 268 + ((i / 5) | 0) * 160 });
 screens.chefs = {
-  enter() { Snd.setMood('menu'); chefPick = false; },
+  enter() { Snd.setMood('menu'); chefPick = false; chefPending = false; },
   update(dt) { for (let i = 0; i < 10; i++) bS('ch' + i).update(dt); },
   draw() {
     drawMapBg(false);
@@ -46,7 +47,7 @@ screens.chefs = {
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
       if (pr) {
         shadowOn(12, 6, 0.25); rr(-90, -130, 180, 260, 30); fs(on ? '#fff1c8' : '#ffffff', on ? 6 : 4, on ? '#ffb020' : '#c98b6a'); shadowOff();
-        drawCritter({ kind: pr.kind, col: pr.col, acc: 'chefhat', mood: on ? 'happy' : 'idle', blink: 0, arr: i }, 0, -22, 58);
+        dressedChef(pr,0,-22,57);
         starIcon(-22, 76, 13, true); txt(String(chefStars(pr)), 14, 77, 24, INK, 'center', 700);
         if (on) { rr(-56, 98, 112, 34, 17); fs('#ffb020', 0); txt('Playing', 0, 115, 18, '#ffffff', 'center', 700); }
       } else if (i === PROF.list.length) {
@@ -56,12 +57,18 @@ screens.chefs = {
       }
       ctx.restore();
     }
-    txt('Each chef has their own coins, levels and stickers', 500, 520, 20, '#8a5a4a', 'center', 600);
+    cafeButton(500,544,366,'Dress '+chefLabel(),'#9969b9');
     drawParts();
   },
   down(p) {
+    if (chefPending) return true;
+    if(!chefPick && inBox(p.s,500,544,376,84)) {dressStart();return true;}
     if (chefPick) {
-      for (let i = 0; i < KINDS.length; i++) { const q = pickPos(i); if (dist(p.s.x, p.s.y, q.x, q.y) < 66) { bS('ch' + i).kick(-5); sfx.fanfare(); const kd = KINDS[i]; later(0.2, () => { if (!addChef(kd.kind, kd.cols[0])) return; chefPick = false; go('title'); }); return true; } }
+      for (let i = 0; i < KINDS.length; i++) { const q = pickPos(i); if (dist(p.s.x, p.s.y, q.x, q.y) < 66) { bS('ch' + i).kick(-5); sfx.fanfare(); const kd = KINDS[i]; chefPending = true;
+        later(0.2, () => {
+          if (!chefPending || !chefPick || screenName !== 'chefs' || trans) return;
+          chefPending = false;
+          if (!addChef(kd.kind, kd.cols[0])) return; chefPick = false; go('title'); }); return true; } }
       return false;
     }
     for (let i = 0; i < MAX_CHEFS; i++) {
@@ -126,6 +133,7 @@ screens.menu = {
   draw() {
     drawMapBg(false);
     const shop = curShop, rows = menuItems(shop);
+    cafeButton(838,96,226,'Recipe book','#9969b9');
     pill(300, 66, 400, 58, '#fff8ee'); txt(SHOP_NAME(shop) + ' menu', 500, 96, 30, '#ff5a7a', 'center', 700);
     rows.forEach((row, ri) => row.forEach((it, i) => {
       const x = 500 + (i - (row.length - 1) / 2) * (row.length >= 7 ? 137 : 142), y = 248 + ri * 200, open = it.lvl <= 0 || unlocked(it.lvl, shop);
@@ -140,22 +148,22 @@ screens.menu = {
     }));
     drawParts();
   },
-  down() { return false; },
+  down({s}) { if (inBox(s,838,96,236,82)) { openRecipes('menu');return true; } return false; },
   hint() {}
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.40', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.42', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
-  ['Five fresh kitchens', 'Explore every shop', (x, y) => blit(shopMini('pizza'), x, y, 300, 230, 0.23)],
-  ['Stacked burgers', 'See every layer', (x, y) => drawBurger({ choice: 'patty', tops: ['bcheese', 'lettuce', 'btomato'], cooked: true }, x, y + 22, 0.46)],
-  ['Sides and treats', 'Try the loaded nachos', (x, y) => drawSide('nachos', x, y, 0.65)],
-  ['Easier cooking', 'Drag food near a slot', (x, y) => blit(ovenSprite(), x, y, 220, 250, 0.26)],
-  ['Ready to serve', 'Look for the check mark', (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(1.6, 1.6); selectionMark(0, 0); ctx.restore(); }],
-  ['Closer look', 'Tap an order for details', (x, y) => drawTaco({ choice: 'beef', tops: ['lettuce', 'tcheese', 'salsa'] }, x, y + 14, 0.5)]
+  ['Recipe book', '31 dishes to practice', (x,y)=>bookIcon(x,y)],
+  ['Chef wardrobe', 'Choose a hat and apron', (x,y)=>dressedChef(PROF.list[PROF.cur],x,y,21)],
+  ['Undo a topping', 'Fix your last sprinkle', (x,y)=>retryIcon(x,y,38)],
+  ['Golden guests', 'Serve a bigger order', (x,y)=>starIcon(x,y,25,true)],
+  ['Perfect serves', 'Earn extra coins', (x,y)=>coinIcon(x,y,23)],
+  ['Shift report', 'See your personal bests', (x,y)=>selectionMark(x,y)]
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, wnT * 3));

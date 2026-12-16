@@ -215,6 +215,13 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Online Clash pauses both players when interrupted. The updated relay holds a seat for 30 seconds after a drop.
   - Verified saves, chef-specific reset and restore prompts, and independent character voice volume.
   - Deploy the relay first. Local regression checks live in `tools/test/recovery.mjs`.
+- [x] **v0.42 Recipe book and regulars**
+  - Free Kitchen and each menu open 31 illustrated recipes. Practice uses the normal cooking controls, one order at a time, without coins, timers or campaign progression.
+  - Regulars have favourite orders. Perfect serves add two coins, golden guests bring an extra drink order and eight extra coins. Celebrate 3, 5 and 10 consecutive exact orders.
+  - Shift reports track accuracy, popular dishes and personal records. Timed shifts also track fastest exact orders.
+  - Undo the last frosting or topping while the plate is editable. New kitchen details include steam, browning, container motion, booths and tile trim. Choose hats, aprons and colours from the chef screen.
+  - Prevent duplicate Next, purchase and new-chef actions. Respect Back during profile creation. Keep delayed results tied to their own shift. Preserve inherited upgrade tiers separately before bakery purchases.
+  - Test with `node tools/test/progression.mjs index.html` after building. Includes hints for multiple cupcakes and pizzas.
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)

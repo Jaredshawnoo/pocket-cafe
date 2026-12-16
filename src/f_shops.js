@@ -267,7 +267,7 @@ function tapTopG(ti) {
   if (i < 0) i = P.trays.findIndex(p => ok(p) && gNeeds().some(n => n.choice === p.choice && n.tops.includes(tp.id) && fits(p, n)));
   if (i < 0) i = P.trays.findIndex(ok);
   if (i < 0) { wiggle('gtop' + ti); return; }
-  const p = P.trays[i], pl = L.trays[i]; p.tops.push(tp.id); p.tops.sort(); P.sel = i;
+  const p = P.trays[i], pl = L.trays[i]; rememberEdit(i); p.tops.push(tp.id); p.tops.sort(); P.sel = i;
   stS('gtop' + ti).kick(-5); stS('tray' + i).kick(3); sfx.sprinkle(); buzz(8);
   if (g.id === 'taco') {
     const [u, v, w, h, angle] = TACO_PIECES[tp.id][0], k = plateScale(L);
@@ -279,7 +279,7 @@ function tapTopG(ti) {
     });
     return;
   }
-  P.flyers.push({ kind: 'item', draw: (x, y) => topBit(tp.id, x, y, 7, false), x0: L.tops[ti].x, y0: L.tops[ti].y - 10, x1: pl.x, y1: pl.y - 14, t: 0, dur: 0.25 });
+  P.flyers.push({ kind: 'item', topped:p, draw: (x, y) => topBit(tp.id, x, y, 7, false), x0: L.tops[ti].x, y0: L.tops[ti].y - 10, x1: pl.x, y1: pl.y - 14, t: 0, dur: 0.25 });
 }
 function tapTrayG(i) {
   const g = P.g, p = P.trays[i], L = CLG(), pl = L.trays[i];
@@ -337,6 +337,15 @@ function suggestG() {
   const doneO = P.oven.find(o => o && o.st === 'done');
   if (doneO) { const can = doneO.what === 'fill' ? (T3.some(p => p && p.k === 'g' && !p.choice) || freeTray() >= 0) : (freeTray() >= 0 || (doneO.what === 'g' && T3.some(p => p && p.choice && !p.cooked))); if (can) return ring(L.oven, 112); }
   const needs = gNeeds(), used = new Set();
+  // Reserve each order once while its pizza is baking or travelling back to the plate.
+  if (g.mode === 'whole') {
+    const reserve = item => {
+      const j = needs.findIndex((n,k) => !used.has(k) && matchItem(n,{...item,t:'main'}));
+      if (j >= 0) used.add(j);
+    };
+    for (const o of P.oven) if (o?.item && o.st !== 'burnt') reserve(o.item);
+    for (const p of P.trays) if (p?.arriving) reserve(p);
+  }
   // finish what's already on the trays
   for (let i = 0; i < T3.length; i++) {
     const p = T3[i]; if (!p || p.k !== 'g' || (g.mode === 'whole' && p.cooked)) continue;
@@ -350,7 +359,7 @@ function suggestG() {
   { const se = sideSuggest(L, 'empty'); if (se) return se; }
   if (staleTrayG() >= 0) return ring(L.trash, 54);
   // start something new
-  const making = T3.filter(Boolean).length + P.oven.filter(o => o && o.st !== 'burnt').length;
+  const making = P.trays.filter(Boolean).length + P.oven.filter(o => o && o.st !== 'burnt').length;
   if (needs.length > making) {
     if (g.mode === 'base') { if (P.oven.some(o => !o)) return ring(L.base, 52); }
     else if (freeTray() >= 0) return ring(L.base, 52);
@@ -479,7 +488,7 @@ function drawStationsG(L, dim) {
     }
     if (!o || o.st === 'fly') return;
     if (o.what === 'g') ell(sp.x, L.oven.y + 58, 51 * sp.k, 4, 'rgba(70,24,12,.35)', 0);
-    drawPortion(o, sp.x, sp.y, sp.k, 1);
+    drawCookingStage(o,sp);
     if (o.st === 'bake' && g.cooker !== 'oven') cookingDetails(sp, g.cooker === 'pot', o.t + i * 0.2);
     drawCookTimer(o, sp.x, sp.y - (g.cooker === 'oven' ? 50 : 40));
   });

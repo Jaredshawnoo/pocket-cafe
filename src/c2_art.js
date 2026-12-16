@@ -281,9 +281,10 @@ function drawKitchenZones(L) {
 }
 function counterItem(p, k, pulse, scale, foot, width, draw) {
   const y = p.y + 41 * k;
-  const size = k * scale * clamp(pulse, 0.94, 1.04);
+  const bounce=S().reduceMotion ? 1 : clamp(pulse,0.90,1.08);
+  const size=k*scale;
   contactShadow({ x: p.x, y }, 0, width, k);
-  ctx.save(); ctx.translate(p.x, y); ctx.scale(size, size); ctx.translate(0, -foot);
+  ctx.save(); ctx.translate(p.x, y); ctx.rotate((bounce-1)*0.6); ctx.scale(size*(2-bounce), size*bounce); ctx.translate(0, -foot);
   draw(); ctx.restore();
 }
 function drawPress(L, dim) {
@@ -460,12 +461,14 @@ function stickerSprite(st, on) {
 }
 let stickerToasts = [];
 function award(id) {
+  if(screenName==='play' && P?.practice) return;
   if (save.stickers[id]) return;
   const st = STICKERS.find(q => q.id === id); if (!st) return;
   save.stickers[id] = 1; save.newSticker = true; save.coins += 10; persist();
   stickerToasts.push({ st, t: 0 }); later(0.2, () => sfx.star());
 }
 function drawStickerToast(dt) {
+  if(screenName==='town' && opening && T-opening.start<2.4) return;
   const q = stickerToasts[0]; if (!q) return;
   // during a level, new stickers wait for the end-of-level card so they never cover the orders
   if (screenName === 'battle' || (screenName === 'play' && P && !P.free && !P.result && !P.team)) return;

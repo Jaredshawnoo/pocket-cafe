@@ -33,6 +33,7 @@ let saveNoticeTimer;
 function saveNotice(ok, message) {
   const el = document.getElementById('saveStatus');
   clearTimeout(saveNoticeTimer);
+  el.classList.toggle('shift', ok && screenName==='play');
   el.classList.toggle('error', !ok);
   el.textContent = message || (ok ? '✓ Saved' : 'Could not save. Check device storage.');
   saveNoticeTimer = setTimeout(() => { el.textContent = ''; }, ok ? 1300 : 5500);
@@ -85,7 +86,7 @@ function season() {
 const xmas = () => season() === 'xmas';
 // Kids mode: a per-chef switch (parent area) for the littlest chefs: a simple title, the Free Kitchen, Team Cook, spoken hints
 const isKids = () => !!(PROF.list[PROF.cur] || {}).kids;
-const relaxed = () => (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
+const relaxed = () => (typeof P !== 'undefined' && P?.practice) || (save.mode === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
 // Difficulty: Relaxed (no timers) for little kids, then Easy / Normal / Hard (1-3 chili peppers) for grown-ups who want a challenge.
 // pat = patience, gap = time between customers, items = order size change, more = extra customers, burn = seconds before food burns,
 // coin = coin bonus (goals scale with it too), tops = extra chance of each topping, maxTops = most toppings on one dish
@@ -284,7 +285,7 @@ window.addEventListener('blur', cancelGestures);
 ['touchend', 'click'].forEach(ev => document.addEventListener(ev, () => Snd.init(), { passive: true }));
 ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.target === cv) e.preventDefault(); }, { passive: false });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelGestures(); Snd.suspend(); if (screenName === 'play' && P && !P.ended && !P.free && !P.online) P.paused = true; } else Snd.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelGestures(); Snd.suspend(); if (screenName === 'play' && P && !P.ended && !P.free && !P.online && !P.practice) P.paused = true; } else Snd.resume(); });
 window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 /* =====================================================================
