@@ -11164,7 +11164,11 @@ function drawAlbumGoal() {
   shadowOn(8, 4, 0.2); rr(322, 72, 356, 66, 20); fs('#fff8ee', 3.5, '#e0a9bb'); shadowOff();
   ctx.save(); ctx.translate(360, 105); ctx.rotate(-0.08); polaroid(g.shop, g.photo, 0, 0, 0.3, false, true); ctx.restore();
   fittedLabel('Find the mystery dish!', 524, 92, 280, 19, '#ff5a7a');
-  fittedLabel(names.join(' + '), 524, 119, 280, 18, INK, 700);
+  let icons = []; try { icons = albumIcons(g.shop, g.photo); } catch (e) { icons = []; }
+  if (icons.length === names.length) {
+    const step = Math.min(46, 270 / icons.length);
+    icons.forEach((d, j) => { ctx.save(); ctx.translate(524 + (j - (icons.length - 1) / 2) * step, 118); ctx.scale(0.8, 0.8); d(0, 0); ctx.restore(); });
+  } else fittedLabel(names.join(' + '), 524, 119, 280, 18, INK, 700);
   ctx.restore();
 }
 function drawAlbumPop() {
