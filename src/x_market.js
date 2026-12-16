@@ -315,8 +315,9 @@ function drawTownCook(){
     if(j<index)selectionMark(x+19,141);
   });
   const scale=p.shop===1?1.02:1.12;
-  ell(661,330,120,13,'#6a372830',0);
   const cooking=p.wait>0&&p.progress<0.68;
+  const baseWidth=index&&!cooking?[95,38,95,44,55,95,68,95][p.shop]:95;
+  ell(661,328,baseWidth,9,'#6a37282b',0);
   if(index&&!cooking){
     stallDish(p.shop,p.stack,661,332-69*scale,scale,p.folds,false);
     if(p.wait&&[2,4,6,7].includes(p.shop)&&!S().reduceMotion)for(let i=0;i<3;i++){

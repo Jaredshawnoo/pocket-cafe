@@ -2,10 +2,15 @@
    follow the menu in shop order. Ingredients also appear individually on
    order tickets so the picture on the shelf is the one the player taps. */
 function marketPic(n,x,y,w,h){
-  return pic('market'+n,x,y,w,h);
+  const a=ART['market'+n],size=w*RS;
+  let level=0;
+  while(level+1<a.sizes.length && a.sizes[level+1].width>=size*.85)level++;
+  ctx.drawImage(a.sizes[level],x-w/2,y-h/2,w,h);
+  return true;
 }
 function marketFit(n,x,foot,w,h){
-  picFit('market'+n,x,foot,w,h);
+  const a=ART['market'+n],scale=Math.min(w/a.w,h/a.h);
+  marketPic(n,x,foot-a.h*scale/2,a.w*scale,a.h*scale);
 }
 function marketIngredient(shop,i,x,y,k){
   const n=shop*6+i;
@@ -34,6 +39,7 @@ function drawGrillOrder(p,x,y){
   }
   ctx.restore();
 }
+const donutChip=new Path2D('M-5 1 Q-4 -1 0 -6 Q5 -2 5 2 Q0 6 -5 2Z');
 // Dish origins share the same baseline, on counters and in menu previews.
 function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
   if(!artOK('market'+(shop*6),'market63','market'+(64+shop))||
@@ -94,7 +100,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
     rest.forEach((n,j)=>item(n,-34+19*j,-26+(j%2)*6,27,25));
   }else if(shop===4){
     marketPic(first?53:54,0,-1,165,136);
-    const spots=[[-41,-31],[0,-47],[39,-30],[1,-16]];
+    const spots=[[-38,-24],[0,-42],[37,-24],[1,-9]];
     rest.forEach((n,j)=>item(n,...spots[j],50,40));
   }else if(shop===5){
     plate();ell(0,25,72,26,'#723e292d',0);marketPic([55,61,60,62][order[1]||0],0,-6,145,111);
@@ -103,7 +109,12 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
         const a=(j+(n===5?0.5:0))*Math.PI*2/15;
         const u=Math.cos(a)*(43+j%3*5),v=Math.sin(a)*(31+j%3*3)-16;
         if(n===4)line(u-3,v-3,u+3,v+2,4,CONFETTI[j%CONFETTI.length]);
-        else marketPic(35,u,v,13,10);
+        else{
+          ctx.save();ctx.translate(u,v);
+          ctx.fillStyle='#60312b';ctx.fill(donutChip);
+          ctx.strokeStyle='#401f1b';ctx.lineWidth=1.5;ctx.stroke(donutChip);
+          gloss(-1,-1,1.6,1);ctx.restore();
+        }
       }
     }
   }else if(shop===6){

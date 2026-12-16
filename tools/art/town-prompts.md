@@ -1,6 +1,6 @@
-# Town kitchen art
+# Archived Town kitchen art experiments
 
-Generated with the built-in imagegen tool using Food Street Burger Bar and Taco Town gameplay screenshots for style. The game loads the packed WebP sprites from src/town_art.js. The four sheets start at indices 0, 24, 48 and 64. Each runs in reading order. Keep the indices aligned with src/town_kitchen.js when replacing art.
+These prompts produced the earlier, more realistic version. The game now draws the Town sprites directly in `src/town_art.js`. Keep the indices aligned with `src/town_kitchen.js` when changing the drawings.
 
 ## Sheet 1
 

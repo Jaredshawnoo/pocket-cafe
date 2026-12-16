@@ -13,7 +13,7 @@ const ART = {};
     im.src = 'data:image/webp;base64,' + b; ART[n] = { im, w, h };
   }
 }
-const artOK = (...ns) => ns.every(n => { const a = ART[n]; return a && a.im.complete && a.im.naturalWidth > 0; });
+const artOK = (...ns) => ns.every(n => { const a = ART[n]; return a && (a.sizes || (a.im.complete && a.im.naturalWidth > 0)); });
 // draw a picture centred on (x, y), w wide (height keeps the picture's shape)
 function pic(n, x, y, w, h) { if (!artOK(n)) return false; const a = ART[n]; h = h || w * a.h / a.w; ctx.drawImage(a.im, x - w / 2, y - h / 2, w, h); return true; }
 // draw a picture whose bottom sits on y; returns its drawn height
