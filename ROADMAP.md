@@ -3,7 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Not released yet
+## v0.58 release
+
+Released Dec 16 (Jared: "Yes and yes"). The coin balance, the phone check of all 13 shops and Beat a friend's score (below). What's new card `WN_VER` v0.58: Beat a friend's score (not in Kids mode), Clearer orders, Orders pay more. `CACHE` is `pocket-cafe-v0.58`. The six old branches already merged into main were deleted at the same time (`backup/layout-polish-2026-12-15-4152113`, `claude/match-art`, `claude/project-thread-v66ci3`, `claude/review-fixes`, `claude/town-food`, `codex/food-mixture-review`). Kept, because each has a commit that never reached main: `claude/layout-pass`, `claude/project-thread-3dn8ps`, `claude/project-thread-wk6g14`.
+
+## Coins, phone check and Beat a friend's score (v0.58)
 
 - Coin balance after the order size rule. v0.57's smaller orders cut what a level can pay, across all 13 shops: Easy -4%, Normal and Relaxed -16%, Hard -27%. Star goals follow the orders, so stars stayed fair, but saving up got slower. Orders are now worth more per setting (`DIFFS[*].coin`: Easy 1.05, Normal 1.2, Hard 1.35; `RELAXED_COIN` 1.2, through `coinK()`), so each level pays within 2% of v0.56 again. Upgrade check: playing a shop's 20 levels at 3 stars pays for 40–65% of that shop's upgrades and makeovers. This is about the same as v0.56; the bakery moved from 36% to 41%. Prices are unchanged.
 - `tools/test/order-size.mjs` now covers all 13 shops (14,160 orders), not just the first five.

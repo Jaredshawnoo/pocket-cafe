@@ -158,7 +158,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.57', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.58', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -169,7 +169,9 @@ const wnBack = (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 0.5);
 // [title, line, picture, shown in Kids mode]. Kids mode only has the first five shops, so news about
 // Food Street, Online Clash or the leaderboard is left off its card; with nothing left, it skips the card.
 const WN_ITEMS = [
-  ['Easier to read orders', 'Up to 3 things each', (x, y) => wnDish('taco', { choice: 'beef', tops: ['lettuce', 'salsa'] }, x, y + 19, 0.5), true]
+  ['Beat a friend\'s score', 'Share a 7-food code', (x, y) => trophyIcon(x, y + 2, 0.78), false],
+  ['Clearer orders', 'See every patty and filling', (x, y) => { ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.arc(0, 0, 26, 0, TAU); ctx.clip(); partPic('pat_patty', 26, 1.08); ctx.restore(); }, true],
+  ['Orders pay more', 'Smaller orders, same coins', (x, y) => coinIcon(x, y, 20), true]
 ];
 const wnList = () => WN_ITEMS.filter(it => !isKids() || it[3]);
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
