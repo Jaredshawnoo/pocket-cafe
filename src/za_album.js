@@ -38,6 +38,12 @@ function albumSnap(shop, it) {
   persist();
   return true;
 }
+// The critter who first ate each dish peeks into its photo.
+function setAlbumWho(shop, photo, c) {
+  save.albumWho = save.albumWho || {}; const m = save.albumWho[shop] = save.albumWho[shop] || {};
+  m[albumSig(photo)] = { kind: c.kind, col: c.col, acc: c.acc || null }; persist();
+}
+const albumWho = (shop, photo) => save.albumWho?.[shop]?.[albumSig(photo)] || null;
 // The chef's favourite photo in each album, kept by what is in it.
 function albumFav(shop) {
   const sig = save.albumFav && save.albumFav[shop], a = save.album && save.album[shop];
@@ -121,9 +127,10 @@ let albumPop = null;
   stickerServed = function (it) {
     served(it);
     if (!P || P.practice || P.online || !P.shop) return;
-    const was = albumComplete(P.shop);
+    const was = albumComplete(P.shop), who = P.lastFed; P.lastFed = null;
     if (albumSnap(P.shop, it)) {
       albumPop = { shop: P.shop, photo: albumPhoto(P.shop, it), t0: T, n: albumCount(P.shop) };
+      if (who && who.kind) setAlbumWho(P.shop, albumPop.photo, who);
       sfx.shutter(); later(0.35, () => sfx.paper());
       // Kids mode reads the silly new name out loud (the device's own voice, as for hints).
       const said = albumTitle(albumPop.shop, albumPop.photo).join(' ') + '!'; later(0.6, () => Voice.say(said));
@@ -262,6 +269,8 @@ function polaroid(shop, photo, x, y, k = 1, fresh = false, mystery = false) {
     const f = Math.min(116 / pic.w, 100 / pic.h, 1.3), w = pic.w * f, h = pic.h * f;
     ctx.drawImage(pic.c, -w / 2, 40 - h, w, h);
   }
+  const who = !mystery && albumWho(shop, photo);
+  if (who) { ctx.save(); ctx.translate(48, 46); ctx.rotate(-0.18); drawCritter({ ...who, arr: 3, blink: 0, mood: 'happy' }, 0, 0, 19); ctx.restore(); }
   ctx.restore();
   if (mystery) { ctx.globalAlpha *= 2; txt('?', 0, -14, 52, '#ffffff', 'center', 700, true, '#b48a78'); }
   rr(-66, -80, 132, 128, 6); fs(null, 2, 'rgba(120,80,60,.25)');

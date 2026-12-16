@@ -246,7 +246,7 @@ function serveTo(r, fx, fy, drawFn, it) {
   const { c, j } = r, item = c.items[j]; item.pending = true; if (r.close) c.close = true;
   const ic = bubbleLayout(c).icon(j);
   P.flyers.push({ kind: 'item', serving: true, draw: drawFn, x0: fx, y0: fy, x1: ic.x, y1: ic.y, t: 0, dur: 0.38, done: () => {
-    item.done = true; item.pending = false; item.servedAt = P.t; c.hop = 0; c.sq.kick(2.5); sfx.check(); buzz(10); if (!P.practice) stickerServed(item);
+    item.done = true; item.pending = false; item.servedAt = P.t; c.hop = 0; c.sq.kick(2.5); sfx.check(); buzz(10); if (!P.practice) { P.lastFed = c; stickerServed(item); }
     burst(ic.x, ic.y, 8, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#7fd6c2'], speed: 220, g: 200, size: 10, life: 0.6 });
     if (c.state === 'wait' && c.items.every(x => x.done)) payCustomer(c);
   } });

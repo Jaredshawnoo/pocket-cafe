@@ -118,7 +118,8 @@ await pg.waitForTimeout(900);
 // The new-photo card over a kitchen.
 await pg.evaluate(() => { startAny('district4', 2); go('play'); });
 await pg.waitForTimeout(1200);
-await pg.evaluate(() => { P.intro = false; stickerServed({ t: 'main', choice: SHOPS.district4.choices[2].id, tops: SHOPS.district4.tops.map(t => t.id) }); });
+await pg.evaluate(() => { P.intro = false; P.lastFed = { kind: 'bear', col: '#c8915f', acc: null }; stickerServed({ t: 'main', choice: SHOPS.district4.choices[2].id, tops: SHOPS.district4.tops.map(t => t.id) }); });
+if ((await pg.evaluate(() => albumWho('district4', albumPop.photo)))?.kind !== 'bear') fail('the critter who ate a new dish should be in its photo');
 await pg.waitForTimeout(500); await pg.screenshot({ path: `${out}/pop.png` });
 await pg.waitForTimeout(1500); await pg.screenshot({ path: `${out}/pop-land.png` });
 await pg.waitForTimeout(900); await pg.screenshot({ path: `${out}/wall.png` });

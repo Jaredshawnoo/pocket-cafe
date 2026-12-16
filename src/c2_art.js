@@ -503,7 +503,7 @@ function stickerCustomer(c) {
   save.stats.served = (save.stats.served || 0) + 1; if (save.stats.served >= 50) award('smiles'); if (save.stats.served >= 250) award('smiles_250'); persist();
 }
 function onFed(c, it, fancy) {
-  stickerServed(it); award('meet_' + c.kind); if (typeof stickersFreeFed === 'function') stickersFreeFed();
+  P.lastFed = c; stickerServed(it); award('meet_' + c.kind); if (typeof stickersFreeFed === 'function') stickersFreeFed();
   if (it.t === 'raw') award('silly');
   if (it.t === 'cup' && it.tf && new Set(it.tf).size >= 3) award('rainbow');
   seasonSticker();
