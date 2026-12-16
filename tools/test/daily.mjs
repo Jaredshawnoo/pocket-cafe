@@ -32,6 +32,14 @@ try {
       shops.add(d.shop);
     }
     check(shops.size >= 4, 'specials move around the shops: ' + [...shops].join());
+    // a Kids chef never gets a Food Street kitchen, which Kids mode hides
+    { const kid = PROF.list[PROF.cur], was = kid.kids, vil = save.village;
+      save.village = { ...(vil || {}), buildings: {} }; TOWN_IDS.forEach(id => { save.village.buildings[SHOPS[id].index + 5] = 1; levelsOf(id)[0] = 3; });
+      let town = 0; for (let k = 0; k < 40; k++) if (SHOPS[dailyPick(dayNum() + k).shop]?.district) town++;
+      check(town > 0, 'grown-up chefs get Food Street specials once a kitchen is open');
+      kid.kids = true;
+      for (let k = 0; k < 40; k++) check(!SHOPS[dailyPick(dayNum() + k).shop]?.district, 'Kids special stays in the first five shops');
+      kid.kids = was; save.village = vil; TOWN_IDS.forEach(id => delete levelsOf(id)[0]); }
     // today's special, kept all day
     save.daily = null; d = dailyToday(); const again = dailyToday();
     check(d.shop === again.shop && d.flavor === again.flavor, 'same special all day');

@@ -3,21 +3,25 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Dish of the day (not released yet)
+## v0.61 release
+
+Released Dec 16 (Jared: "Yes publish"). Dish of the day, both clash players see the kitchens, and a memory limit for older devices (below). What's new card `WN_VER` v0.61: Dish of the day (also in Kids mode, where the special stays in the first five shops), See both kitchens (not in Kids mode). `CACHE` is `pocket-cafe-v0.61`.
+
+## Dish of the day (v0.61)
 
 - Each day one dish is the special: a shop the chef has open and a choice they've already unlocked there (Pesto pizza, Chocolate cupcake, Yogurt smoothie...). It's picked once a day for each chef and kept all day. It moves around the shops from day to day.
 - The level card in that shop says "Dish of the day!" with the dish. About 4 in 10 customers there want it, and their bubbles get a small gold star. Its Food Street card gets a gently rocking gold star, which turns green with a tick once today's is done.
 - Each special dish served puts +5 coins in the coin jar. The level's own score and stars are unchanged, so leaderboards and codes stay fair. Five in a day gives +25 more, and five days done gives the "Dish of the day" sticker.
-- Works in every mode, Relaxed and Kids included, since it has no timer. It's off in practice, challenges, Team Cook, Kitchen Clash, online games, free play and score codes.
+- Works in every mode, Relaxed and Kids included, since it has no timer. A Kids chef's special is always in the first five shops, as Kids mode hides Food Street. It's off in practice, challenges, Team Cook, Kitchen Clash, online games, free play and score codes.
 - Code in `src/zg_daily.js`. Test: `tools/test/daily.mjs`.
 
-## Speed and memory check for older devices (not released yet)
+## Speed and memory check for older devices (v0.61)
 
 - Measured with the CPU slowed 4× and 6× (a stand-in for older iPads and phones). The game opens in about 3 seconds there, under 1 second normally. Its own code takes under 1 ms a frame; the rest is painting pixels, which real devices do on the graphics chip. The test browser paints in software, so its frame rates are lower than a real device's. The download (5.5 MB, art already in WebP) is cached after the first visit.
 - Found and fixed: the drawing caches had no limit. After visiting all 13 shops and the menus they held about 125 MB of canvases and kept growing, which risks Safari's canvas memory limit on older iPads (drawings go blank when it's hit). Small drawings now keep the most recently used ones within 48 MB (`SPRITE_PX`), and at most four full-screen backgrounds are kept (`BG_KEEP`), in `c_art.js`. No screen has to redraw its cache in steady play.
 - Test: `tools/test/memory.mjs`.
 
-## Both players see the clash kitchens (not released yet)
+## Both players see the clash kitchens (v0.61)
 
 - The online guest's lobby shows the host's choice (Upgraded or Equal kitchens). It comes with the shop preview the host already sends, and changes when the host switches it.
 - During the 3-2-1 countdown, each kitchen shows its boosts under the chef's name, on one iPad and online.

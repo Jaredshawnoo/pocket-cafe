@@ -158,7 +158,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.60', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.61', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -169,8 +169,8 @@ const wnBack = (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 0.5);
 // [title, line, picture, shown in Kids mode]. Kids mode only has the first five shops, so news about
 // Food Street, Online Clash or the leaderboard is left off its card; with nothing left, it skips the card.
 const WN_ITEMS = [
-  ['Clash with your upgrades', 'Or pick Equal kitchens', (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(1.5, 1.5); boostIcon('speed', 0, 0, true); ctx.restore(); }, false],
-  ['Family chefs face off', 'Pick a chef for the top', (x, y) => { drawCritter({ kind: 'bunny', col: '#fff3f6', acc: 'chefhat', mood: 'happy', blink: 0, arr: 1 }, x - 12, y + 6, 15); drawCritter({ kind: 'fox', col: '#ffb070', acc: 'chefhat', mood: 'happy', blink: 0, arr: 2 }, x + 12, y + 6, 15); }, false]
+  ['Dish of the day', 'Gold stars, bonus coins', (x, y) => { drawCupcake({ frost: 'choc', state: 'baked' }, x - 2, y + 12, 0.46); starPath(x + 17, y - 17, 11, 5, 0.5); fs('#ffd23d', 2.5, '#9a6a0a'); }, true],
+  ['See both kitchens', 'Boosts show at 3, 2, 1', (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(1.5, 1.5); boostIcon('slot', 0, 0, true); ctx.restore(); }, false]
 ];
 const wnList = () => WN_ITEMS.filter(it => !isKids() || it[3]);
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);

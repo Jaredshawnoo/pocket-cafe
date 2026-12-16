@@ -7,7 +7,8 @@
    and no timers: the special just waits for whenever the chef plays.
    ===================================================================== */
 const DAILY_EACH = 5, DAILY_GOAL = 5, DAILY_DONE = 25, DAILY_DAYS = 5;
-const dailyShopOpen = id => id === 'bakery' || (SHOPS[id]?.district ? townOpen(SHOPS[id].index + 5) : !!save.open[id]);
+// Kids chefs only see the first five shops, so Food Street kitchens are never their special
+const dailyShopOpen = id => id === 'bakery' || (SHOPS[id]?.district ? !isKids() && townOpen(SHOPS[id].index + 5) : !!save.open[id]);
 // the flavours this chef can already make in a shop (those of the furthest level they can play)
 function dailyFlavours(id) {
   const L = Object.keys(levelsOf(id)).length;
