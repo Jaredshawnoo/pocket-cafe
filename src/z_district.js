@@ -240,7 +240,8 @@ function districtDish(g,o,x,base,k,onTray){
     else extra.push(n);
   }
   if(i===1)coneStand(0,-7,1);
-  stallDish(i,order,0,-foot,1,o.cooked?3:0,false,true,o.cooked);
+  // Skewers stay raw, without grill lines, until they come off the grill.
+  stallDish(i,order,0,-foot,1,o.cooked?3:0,false,true,i===7?!!o.cooked:o.cooked);
   // Keep garnishes clear of the open centre of the donut.
   if(i===5){
     const spots=[[-42,-31,-.45],[38,-37,.51],[23,7,.24],[-25,5,-.14],[0,-53,.3],[46,-11,-.15]];

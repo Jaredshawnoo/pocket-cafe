@@ -56,13 +56,36 @@ const smallCuts={
   26:86,27:83,28:84,29:85,40:86,41:87,43:89,45:88
 };
 function prepPiece(n,x,y,w,angle=0){
-  const cut=smallCuts[n];
-  if(cut && townPicture(cut))n=cut;
-  const a=townPicture(n)||ART['market'+n];
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
-  marketPic(n,0,0,w,Math.min(w*.93,w*a.h/a.w));
+  const bite=dishBites[n];
+  if(bite&&artOK('td_'+bite)){
+    // Keep tall pieces inside the same box as the old cuts.
+    const a=dishArt(bite);
+    dishPic(bite,0,0,Math.min(w,w*.93*a.w/a.h));
+  }else{
+    const cut=smallCuts[n];
+    if(cut && townPicture(cut))n=cut;
+    const a=townPicture(n)||ART['market'+n];
+    marketPic(n,0,0,w,Math.min(w*.93,w*a.h/a.w));
+  }
   ctx.restore();
 }
+// Bold sticker dish layers from src/town_dishes.js: a base for each dish and one
+// piece per ingredient. Pictures keep their own shape unless squashed for perspective.
+const dishArt=n=>ART['td_'+n];
+function dishPic(n,x,y,w,squash=1){
+  const a=dishArt(n);
+  drawMarketArt(a,x,y,w,w*a.h/a.w*squash);
+  return w*a.h/a.w*squash;
+}
+const dishKeys=Object.keys(ART_SRC).filter(n=>n.startsWith('td_'));
+// The bite that goes into a dish for each recipe id.
+const dishBites={
+  2:'salmon',3:'avocado',4:'shrimp',5:'sesame',8:'berry',11:'cherryhalf',14:'egg',15:'bacon',16:'butter',
+  19:'strawberry',20:'mango',21:'kiwi',22:'banana',23:'blueberry',26:'carrot',27:'broccoli',28:'tofu',29:'pepper',
+  34:'sprinkles',35:'chips',37:'cabbage',38:'prawn',39:'chives',40:'carrots',41:'mushroom',
+  43:'chicken',44:'pepperchunk',45:'onion',46:'pineapple',47:'zucchini'
+};
 
 // The same mixture goes into the blender, the finished glass and the ticket.
 // Dark berries carry more colour than banana and milk. Ignore sprinkles.
@@ -137,28 +160,19 @@ function clipPan(x,y,rx,ry){
   ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI);
   ctx.lineTo(x-rx,y-4*ry);ctx.lineTo(x+rx,y-4*ry);ctx.closePath();ctx.clip();
 }
-const wokOpening=new Path2D('M-70 -80 H70 V-19 C70 18 -70 18 -70 -19 Z');
-// Follow two strands in the original 264 x 208 illustration. They sit
-// between the back and front bites, so the vegetables mix into the bowl.
-const noodlesInFront=new Path2D(
-  'M33 102 C55 64 136 69 179 125 L146 130 Q93 79 45 112 Z '+
-  'M112 80 C144 78 158 44 197 40 Q230 38 239 79 Q216 43 175 73 L140 93 Z');
+const wokOpening=new Path2D('M-85 -110 H85 V-33 Q0 43 -85 -33 Z');
 const stirFrySpots=[
   [-39,-31,31,-.4],[23,-41,29,.24],[-10,-18,28,.44],[40,-17,27,-.66],
   [-14,-45,24,-.31],[9,-7,26,-.32],[-45,-13,25,.52],[47,-32,24,.7],
   [4,-32,26,-.47],[-25,-6,23,.23],[27,-19,23,.32],[-21,-29,21,-.29]
 ];
-function stirFry(ids,inBowl,noodles=false){
+function stirFry(ids,inBowl){
   if(!ids.length)return;
   ctx.save();
   if(inBowl)ctx.clip(wokOpening);
   const count=Math.min(stirFrySpots.length,ids.length*3+1);
   const {a,b}=ctx.getTransform(),scale=Math.hypot(a,b);
   for(let j=0;j<count;j++){
-    if(j===Math.ceil(count*.63)&&noodles&&townPicture(53)){
-      ctx.save();ctx.translate(-85,-69);ctx.scale(170/264,136/208);
-      ctx.clip(noodlesInFront);marketPic(53,132,104,264,208);ctx.restore();
-    }
     const [x,y,w,angle]=stirFrySpots[j];
     const n=ids[j%ids.length];
     ctx.save();
@@ -176,13 +190,14 @@ function stirFry(ids,inBowl,noodles=false){
 }
 
 // Keep the rice ring visible and tuck the cut pieces into the opening.
-function makiFilling(ids,roll){
+function makiFilling(ids,roll,rx,ry){
   // Split a large order across rolls so each cut face has readable pieces.
   const all=ids.filter(n=>n!==1&&n!==5);
   const filling=all.length<=3?all:[all[0],all[1+roll],all[1+(roll+1)%(all.length-1)]];
   const count=filling.length;
   if(count){
-    ctx.save();ctx.beginPath();ctx.ellipse(0,0,25,10.5,0,0,TAU);ctx.clip();
+    ctx.save();ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,TAU);ctx.clip();
+    ctx.scale(rx/25,rx/25);
     ell(0,2,22,8,'#98663044',0);
     filling.forEach((n,j)=>{
       const width=count===1?32:count===2?25:j===0?23:19;
@@ -192,7 +207,6 @@ function makiFilling(ids,roll){
     });
     ctx.restore();
   }
-  if(ids.includes(5))marketPic(5,6,5,12,7);
 }
 function dumplingFilling(ids){
   if(!ids.length)return;
@@ -207,10 +221,9 @@ function dumplingFilling(ids){
 // flavour with its existing shading preserves the rim, reflections and straw.
 function smoothieGlass(ids){
   const color=smoothieColor(ids);
-  const art=townPicture(52);
-  if(!art)return marketPic(52,0,-13,112,162);
-  const glass=sprite('stationSmoothie'+color,112,162,()=>{
-    ctx.drawImage(art.im,0,0,112,162);
+  const art=dishArt('smoothie');
+  const glass=sprite('stationDish'+color,100,169,()=>{
+    ctx.drawImage(art.im,0,0,100,169);
     const {width,height}=ctx.canvas;
     const pixels=ctx.getImageData(0,0,width,height),p=pixels.data;
     const tint=hexRGB(color);
@@ -223,35 +236,18 @@ function smoothieGlass(ids){
     }
     ctx.putImageData(pixels,0,0);
   });
-  blit(glass,0,-13,112,162);
+  blit(glass,0,-17,100,169);
 }
 // A slice of each fruit perched on the rim, so every fruit in the blend can be told apart without colour.
 function smoothieGarnish(ids){
   const fruit=[...new Set(ids)].slice(0,4);
-  const seats=[[-40,-38,-.5],[40,-38,.5],[-24,-48,-.25],[24,-48,.25]];
+  const seats=[[-44,-36,-.5],[44,-36,.5],[-30,-42,-.25],[30,-42,.25]];
   fruit.forEach((n,j)=>{const [x,y,a]=seats[j];prepPiece(n,x,y,22,a);});
 }
-// The roll picture with its nori side covered in rice grains, for rolls made before the nori goes on.
-function riceRoll(){
-  return sprite('townRiceRoll',70,66,(cx,cy)=>{
-    marketPic(48,cx,cy,70,66);
-    const {width,height}=ctx.canvas,px=ctx.getImageData(0,0,width,height),p=px.data;
-    const solid=(x,y)=>x>=0&&y>=0&&x<width&&y<height&&p[(y*width+x)*4+3]>140;
-    const edge=Math.max(2,Math.round(width/35));
-    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-      const i=(y*width+x)*4;
-      if(p[i+3]<200||p[i]+p[i+1]+p[i+2]>200)continue;
-      if(!solid(x-edge,y)||!solid(x+edge,y)||!solid(x,y+edge))continue;
-      const h=Math.imul(x>>1,73856093)^Math.imul(y>>1,19349663),grain=(h>>>3)%9===0?-30:(h>>>7)%5===0?-12:0;
-      const shade=lerp(255,214,clamp((x/width-.2)*1.4,0,1))+grain;
-      p[i]=shade;p[i+1]=shade-4;p[i+2]=shade-16;
-    }
-    ctx.putImageData(px,0,0);
-  });
-}
-function grillMarked(n,w,h){
-  return sprite('townGrill'+n+'_'+Math.round(w),w,h,(cx,cy)=>{
-    marketPic(n,cx,cy,w,h);
+function grillMarked(bite,w){
+  const h=w*dishArt(bite).h/dishArt(bite).w;
+  return sprite('dishGrill'+bite+'_'+Math.round(w),w,h,(cx,cy)=>{
+    dishPic(bite,cx,cy,w);
     ctx.globalCompositeOperation='source-atop';
     for(const d of [-.22,.12])line(cx+d*w-6,cy-h*.4,cx+d*w+6,cy+h*.4,Math.max(2.5,w*.09),'#4a2412aa');
     ctx.globalCompositeOperation='source-over';
@@ -260,71 +256,74 @@ function grillMarked(n,w,h){
 const donutChip=new Path2D('M-5 1 Q-4 -1 0 -6 Q5 -2 5 2 Q0 6 -5 2Z');
 // Dish origins share the same baseline, on counters and in menu previews.
 function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooked=true){
-  if(!artOK('market'+(shop*6),'market63','market'+(64+shop))||
-    !order.every(i=>artOK('market'+(shop*6+i)))||
-    !dishPieces[shop].every(n=>artOK('market'+n))){
+  if(!artOK(...dishKeys)||(grilling&&!artOK('market71'))){
     return simpleDish(shop,order,x,y,k,folds,grilling);
   }
   ctx.save();ctx.translate(x,y);ctx.scale(k,k);
   const [first,...rest]=order;
-  const plate=()=>!onPlate&&marketPic(63,0,16,198,104);
-  const item=(n,x,y,w,h)=>marketPic(shop*6+n,x,y,w,h);
+  // A slightly flatter plate matches the low counter view of the other shops.
+  const plate=()=>!onPlate&&dishPic('plate',0,16,198,.8);
   if(shop===0){
     plate();
-    for(const [u,v,roll] of [[0,-23,0],[-37,11,1],[37,11,2]]){
-      ell(u,v+27,33,10,'#563b2933',0);
-      // No nori yet: an inside-out roll, rice on the outside, like a real uramaki.
-      if(order.includes(1))marketPic(48,u,v,70,66);else blit(riceRoll(),u,v,70,66);
-      ctx.save();ctx.translate(u,v-18);makiFilling(rest,roll);ctx.restore();
+    // No nori yet: an inside-out roll, rice on the outside, like a real uramaki.
+    const nori=order.includes(1),roll=nori?'maki':'uramaki',w=74,h=w*dishArt(roll).h/dishArt(roll).w;
+    // Centre and radii of the hollow, as parts of the picture.
+    const [hx,hy,rx,ry]=nori?[.505,.355,.235,.13]:[.5,.355,.255,.165];
+    for(const [u,v,seat] of [[0,-23,0],[-37,11,1],[37,11,2]]){
+      ell(u,v+h/2-3,33,9,'#563b2933',0);
+      dishPic(roll,u,v,w);
+      ctx.save();ctx.translate(u+(hx-.5)*w,v+(hy-.5)*h);
+      makiFilling(rest,seat,rx*w,ry*h);
+      // Sesame coats the rice of an inside-out roll, or dusts the top of a nori roll.
+      if(rest.includes(5)){
+        if(nori)dishPic('sesame',rx*w*.55,-ry*h*.9,15);
+        else{ctx.save();ctx.globalAlpha*=.9;dishPic('sesame',-3,h*.42,44,.8);ctx.restore();}
+      }
+      ctx.restore();
     }
   }else if(shop===1){
-    marketPic(49,0,21,68,94);
+    dishPic('cone',0,21,60);
     if(!onPlate&&k>0.9)coneStand(0,60,1);
-    let top=-27;
+    let top=-38,crown=null;
     // Scoops first, then the fudge over them, then the cherry on top, whatever order they were added.
     for(const n of [...rest.filter(n=>n<4),...rest.filter(n=>n===4),...rest.filter(n=>n>4)]){
       if(n<4){
-        item(n,0,top,88,69);top-=35;
-      }else if(n===4&&townPicture(76)){
-        marketPic(76,0,top+19,85,55);
+        dishPic(['','vanilla','berry','mint'][n],0,top,72);
+        crown=top-35;top-=36;
       }else if(n===4){
-        ctx.beginPath();ctx.moveTo(-35,top+29);ctx.bezierCurveTo(-28,top-6,24,top-9,36,top+29);
-        for(let j=3;j>=-3;j--)ctx.quadraticCurveTo(j*11,top+(j%2?56:32),j*11-5,top+29);
-        fs(vgrad(top,top+38,'#a85732','#51221b'),2,'#642917');gloss(-12,top+12,9,3);
-      }else item(5,0,top-2-(rest.includes(4)?10:0),34,31);
+        const t=crown??-22;
+        dishPic('fudge',0,t+30,76);crown=t-3;
+      }else dishPic('cherry',0,(crown??-22)-12,22);
     }
   }else if(shop===2){
     plate();
     // Eggs and bacon are served beside the stack, as at a real diner. Butter and syrup stay on top.
     const sides=rest.includes(2)||rest.includes(3);
     if(sides){ctx.save();ctx.translate(-26,-4);ctx.scale(.8,.8);}
-    ell(0,29,70,22,'#723e292d',0);marketPic(first?51:50,0,-7,144,106);
-    if(rest.includes(5)){
-      const syrup=new Path2D('M-57 -34 C-63 -53 -14 -60 22 -53 Q68 -47 56 -24 Q49 -20 49 -10 C49 -1 39 4 39 -8 Q39 -20 29 -18 Q22 -14 22 1 C22 18 9 16 10 4 Q12 -13 2 -13 L-20 -15 C-31 -15 -20 5 -32 3 Q-38 3 -38 -15 Q-38 -23 -47 -23 Q-58 -24 -57 -34Z');
-      ctx.fillStyle=vgrad(-54,12,'#ffb539e8','#bf480bea');ctx.fill(syrup);
-      ctx.lineWidth=2;ctx.strokeStyle='#984216';ctx.stroke(syrup);
-      line(14,-7,14,5,3,'#ffe284');gloss(-34,-42,11,4);
-    }
-    if(rest.includes(4))item(4,4,-38,38,28);
+    ell(0,32,64,20,'#723e292d',0);
+    dishPic(first?'waffles':'pancakes',0,-12,132);
+    if(rest.includes(5))dishPic('syrup',0,-42,128);
+    if(rest.includes(4))dishPic('butter',2,-62,42);
     if(sides){
       ctx.restore();
-      if(rest.includes(3))item(3,50,-16,58,44);
-      if(rest.includes(2))item(2,54,16,70,48);
+      if(rest.includes(3))dishPic('bacon',54,-18,56);
+      if(rest.includes(2))dishPic('egg',52,16,70);
     }
   }else if(shop===3){
     const fruit=rest.map(n=>18+n);
     if(cooked){smoothieGlass(fruit);smoothieGarnish(fruit);}
     else openSmoothie(fruit);
   }else if(shop===4){
-    marketPic(first?53:54,0,-1,170,136);
-    stirFry(rest.map(n=>24+n),true,first===1);
+    dishPic(first?'noodles':'ricebowl',0,-1,170);
+    stirFry(rest.map(n=>24+n),true);
   }else if(shop===5){
-    plate();ell(0,25,72,26,'#723e292d',0);marketPic([55,61,60,62][order[1]||0],0,-12,147,121);
+    plate();ell(0,26,70,24,'#723e292d',0);
+    dishPic(['ring','cocoa','pinkglaze','lemon'][order[1]||0],0,-12,144);
     for(const n of order.slice(2)){
       const count=n===4?21:10;
       for(let j=0;j<count;j++){
         const a=(j+(n===5 ? .44 : 0))*TAU/count+.083*Math.sin(j*7+n);
-        const r=46+9*Math.sin(j*4.3+n),u=Math.cos(a)*r,v=Math.sin(a)*r*.71-21;
+        const r=46+9*Math.sin(j*4.3+n),u=Math.cos(a)*r,v=Math.sin(a)*r*.71-24;
         if(n===4){
           const dx=3*Math.cos(2*j),dy=3*Math.sin(2*j);
           line(u-dx,v-dy+1,u+dx,v+dy+1,4.1,'#8c373344');
@@ -340,51 +339,45 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
       }
     }
   }else if(shop===6){
-    marketPic(56,0,-4,188,144);
+    dishPic('steamer',0,-4,188);
     // Stagger six dumplings in three pairs. The three existing pinches
     // close the left, centre and right pairs, without changing the recipe.
     for(const [x,y,angle,pair] of dumplingSeats){
       const sealed=pair<folds;
       ctx.save();ctx.translate(x,y);ctx.rotate(angle);
-      ell(0,4,30,11,'#70341355',0);
+      ell(0,6,28,9,'#70341355',0);
       if(sealed){
-        marketPic(57,0,-9,67,53);
-        // Filling is hidden once the wrapper closes.
-        if(rest.includes(3)&&townPicture(78)&&y>-31){
-          marketPic(78,-4,-14,10,8);marketPic(78,4,-10,8,7);
-        }
+        dishPic('dumpling',0,-12,56);
+        // Filling is hidden once the wrapper closes. Chives are scattered on top.
+        if(rest.includes(3)&&y>-41)dishPic('chives',3,-27,13);
       }else{
-        marketPic(58,0,-2,63,37);
+        dishPic('wrapper',0,-2,62);
         dumplingFilling(rest.map(n=>36+n));
       }
       ctx.restore();
     }
-    // Cover the bottom of the wrappers with the near edge of the steamer.
-    ctx.save();ctx.beginPath();ctx.moveTo(-85,-23);
-    ctx.bezierCurveTo(-80,13,80,13,85,-23);
-    ctx.lineTo(85,64);ctx.lineTo(-85,64);ctx.closePath();ctx.clip();
-    marketPic(56,0,-4,188,144);ctx.restore();
+    // Cover the bottom of the wrappers with the near wall of the steamer.
+    ctx.save();ctx.beginPath();ctx.moveTo(-94,-38);
+    ctx.bezierCurveTo(-86,13,86,13,94,-38);
+    ctx.lineTo(94,74);ctx.lineTo(-94,74);ctx.closePath();ctx.clip();
+    dishPic('steamer',0,-4,188);ctx.restore();
   }else{
     if(grilling)marketPic(71,0,-1,216,138);else plate();
     ctx.save();ctx.translate(0,grilling?-27:onPlate?18:14);ctx.rotate(-0.07);
     for(const row of [-14,14]){
       if(rest.length)ell(0,row+6,Math.min(59,rest.length*15),12,'#73422833',0);
-      line(-71,row,68,row,6,'#683214');line(-71,row-1,68,row-1,3,'#ffc96a');
-      rr(59,row-5,15,10,4);fs(vgrad(row-5,row+5,'#ffd794','#e09639'),2,'#683214');
+      dishPic('stick',-2,row,150);
       const pieces=onPlate&&rest.length===1?[rest[0],rest[0],rest[0]]:
         onPlate&&rest.length&&rest.length<5?[rest[0],...rest.slice(1),rest[0]]:rest;
       const gap=Math.min(31,113/pieces.length);
       pieces.forEach((n,j)=>{
-        ctx.save();ctx.translate(((pieces.length-1)/2-j)*gap,row+1.3*Math.sin(j*3+row));
+        ctx.save();ctx.translate(((pieces.length-1)/2-j)*gap-6,row+1.3*Math.sin(j*3+row));
         ctx.rotate(.19*Math.cos(2*j+row));
-        const chicken=n===1;
-        const raw=chicken&&!cooked&&townPicture(77);
-        // Use a single mushroom, tofu cube or pepper on a mixed skewer.
-        const cut=n<0?smallCuts[42+n]:null;
-        const piece=cut&&townPicture(cut)?cut:42+n;
+        const chicken=n===1,bite=chicken&&!cooked?'rawchicken':dishBites[42+n]||'chicken';
+        const w=Math.min(gap+6,33);
         // Grilled vegetables and fruit get char lines like the chicken art already has.
-        if(cooked&&!chicken)blit(grillMarked(piece,gap+5,30),0,0,gap+5,30);
-        else marketPic(raw?77:piece,0,0,gap+5,chicken?34:30);
+        if(cooked&&!chicken){const g=grillMarked(bite,w);blit(g,0,0,w,g.height/g.width*w);}
+        else dishPic(bite,0,0,w);
         ctx.restore();
       });
     }
@@ -398,7 +391,6 @@ const dumplingSeats=[
   [-49,-21,.23,0],[49,-21,-.23,2],[0,-32,.04,1],
   [0,-10,-.05,1]
 ];
-const dishPieces=[[0,48],[49],[50,51],[52],[53,54],[55,60,61,62,35],[56,57,58],[71]];
 
 // The painted foot of every supply is 37 units below its local origin.
 // Keep the unscaled vessel in the cache. Both shelves use the same drawing.

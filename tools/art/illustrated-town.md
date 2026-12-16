@@ -121,3 +121,24 @@ Row 3: (1) ONE cube of golden grilled chicken, two sear lines. (2) ONE little cu
 Row 4: (1) ONE ripe strawberry half with cut center no leaves, (2) ONE kiwi quarter wedge, (3) ONE golden banana coin, (4) ONE navy blueberry.
 Each piece of food is a single individual chunk, with absolutely no plates or containers other than the two red bowls, no stray marks or unrelated objects.
 ```
+
+## Bold dish layers
+
+The dishes served in all eight kitchens are built from their own layer set: `src/town_dishes.js`, keys `td_<name>`. Shelves, tickets and ingredient icons keep the sprites above. The style follows the first shops' sticker sheets (pizza and taco). Jared approved the bold direction (Figma file `0iXijUPkoTqS0VNJo0Kzfs`, sample node 10:2). Sheets are nodes 11:4 and 11:8 to 11:13, made with Figma `generate_image` (1536 x 1024, transparent). Download each `image.url` with curl as `sushi.png`, `sundae.png`, `diner.png`, `fruit.png`, `wok.png`, `donut.png` and `steam.png`. Then run `python3 tools/art/cut_dishes.py <folder> [preview.png]`. It cuts each cell, clears the faint glow and shortens the two rolls to real maki proportions.
+
+`stallDish` in `src/town_kitchen.js` stacks the layers in real-life order:
+
+- Sushi: plate, roll (`maki` with nori, `uramaki` before the nori, rice outside), then fillings clipped to the hollow. Sesame coats an inside-out roll and dusts the top of a nori roll.
+- Sundae: cone, scoops, fudge over the top scoop, cherry last.
+- Diner: plate, pancake or waffle stack, syrup pool, butter on top. Egg and bacon sit beside the stack.
+- Smoothie: the pink cup is retinted to the blend and fruit slices sit on the rim.
+- Wok: bowl, then bites clipped above the front rim.
+- Donut: plate, ring or glazed ring, then sprinkles and chips.
+- Dumpling: steamer, open wrappers with filling or closed dumplings, then the near wall of the steamer again so it covers their bottoms.
+- Skewer: stick, then raw pieces. Grilled pieces get char lines.
+
+`dishBites` maps every recipe id to its bite, so ingredients borrowed from other shops in Kitchen mode use the same art. `prepPiece` falls back to the older cut pictures for ids that have no bite.
+
+### Shared style words
+
+Each prompt opened with: `Game sprite sheet of 8 separate food sprites for a kids cooking game, in a strict invisible grid of 4 columns and 2 rows, each sprite centered in its own cell with wide empty space between all sprites, nothing touching. Style: very thick dark warm brown outlines, simple chunky rounded shapes, few details, flat bright colors with one soft gradient, one white shine dab at top left, like simple mobile game icons, front three-quarter view, real-life proportions, plain flat light grey background. No text, no shadows on the ground.` The rows came next, in the order listed in `SHEETS` in the cutter. Ask for empty containers and single pieces, such as "one EMPTY golden waffle cone" or "one small cube of orange salmon", so the layers can stack.
