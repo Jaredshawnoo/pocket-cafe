@@ -249,10 +249,10 @@ function cameraBadge(x, y, s = 1) {
     const k = gone != null ? Math.max(0, 1 - gone * 3) : Math.min(1, c.t * 4 + (c.state === 'wait' ? 0 : 1));
     if (k <= 0) return;
     const b = bubbleLayout(c), pulse = S().reduceMotion ? 1 : 1 + 0.06 * Math.sin(T * 4 + c.arr);
-    ctx.save(); ctx.translate(b.bx, b.by + 40); ctx.scale(k, k); ctx.translate(-b.bx, -b.by - 40);
+    ctx.save(); ctx.translate(b.bx, b.top + b.h + 16); ctx.scale(k, k); ctx.translate(-b.bx, -b.top - b.h - 16);
     c.items.forEach((it, i) => {
       if (it.done || it.pending || (it.t !== 'main' && it.t !== 'cup') || !albumNewDish(P.shop, it)) return;
-      const p = b.icon(i); cameraBadge(p.x + p.width / 2 - 6, b.by - b.h / 2 + 2, pulse * Math.min(1, p.width / 60));
+      const p = b.icon(i); cameraBadge(p.x + p.width / 2 - 6, b.top + 2, pulse * Math.min(1, p.width / 60));
     });
     ctx.restore();
   };

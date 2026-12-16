@@ -1923,16 +1923,62 @@ function findCustomer(it, only) {
   if (!P.practice && relaxed() && ((it.t === 'cup' && it.frost) || it.t === 'main')) for (const c of list) { if (c.state !== 'wait') continue; const j = c.items.findIndex(x => !x.done && !x.pending && x.t === 'cup'); if (j >= 0) return { c, j, close: true }; }
   return null;
 }
+// The parts of a dish, as the counter's own containers: a row of these sits under the dish in its
+// order bubble, so small screens can still see which filling and toppings go on.
+function orderParts(it) {
+  const g = P.g;
+  if (it.t === 'main' && g) {
+    const ci = g.choices.findIndex(c => c.id === it.choice), parts = [];
+    if (ci >= 0) parts.push({ spr: () => choiceBinSprite(g, ci), w: 110, h: 120 });
+    g.tops.forEach((t, j) => { if (it.tops?.includes(t.id)) parts.push({ spr: () => topBinSprite(g, j), w: 110, h: 110 }); });
+    return parts;
+  }
+  if (it.t === 'cup' && FROST[it.frost]) {
+    const parts = [{ spr: () => dispenserSprite(it.frost), w: 120, h: 130 }];
+    if (it.spr) parts.push({ spr: sprinkleJarSprite, w: 110, h: 120 });
+    if (it.cherry) parts.push({ spr: cherryBowlSprite, w: 120, h: 100 });
+    return parts;
+  }
+  return [];
+}
+const PART = 33; // one ingredient symbol, in game units
+// Where the picture really sits inside a container sprite (its solid pixels, as fractions of the
+// sprite), measured once, so every symbol can be centred on its own food whatever art it uses.
+const partBoxes = new WeakMap();
+function partBox(c) {
+  let b = partBoxes.get(c); if (b) return b;
+  b = { x: 0, y: 0, w: 1, h: 1 };
+  try {
+    const W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data;
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 120) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 >= 0) b = { x: x0 / W, y: y0 / H, w: (x1 - x0 + 1) / W, h: (y1 - y0 + 1) / H };
+  } catch (e) { /* unreadable art: use the whole sprite */ }
+  partBoxes.set(c, b); return b;
+}
+// Draw one ingredient symbol: the container, zoomed so it fills a little round window of radius r.
+function drawPart(q, x, y, r) {
+  const c = q.spr(), b = partBox(c), bw = b.w * q.w, bh = b.h * q.h;
+  const k = (2 * r * 1.3) / Math.max(bw, bh);
+  // aim a little above the middle: the food is at the top of a bowl or jar
+  const ox = (b.x + b.w / 2 - 0.5) * q.w, oy = (b.y + b.h * 0.42 - 0.5) * q.h;
+  circ(x, y, r, '#fffaf1', 0);
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r - 0.6, 0, Math.PI * 2); ctx.clip();
+  blit(c, x - ox * k, y - oy * k, q.w, q.h, k); ctx.restore();
+  circ(x, y, r, null, 1.6, '#d9b393');
+}
 // Food Street dishes get a wider slot so they can be drawn bigger (easier to see which filling and toppings)
 function bubbleLayout(c) {
   // Give each seat its own column. Serving animations use these same icon centers.
-  const widths = c.items.map(it => it.t === 'main' ? 84 : it.t === 'cup' ? 72 : 58);
+  const widths = c.items.map(it => Math.max(it.t === 'main' ? 84 : it.t === 'cup' ? 72 : 58, orderParts(it).length * PART + 6));
   const total = widths.reduce((a, b) => a + b, 0);
   const gap = 200 * KXf();
   const w = Math.min(total + 28, gap - 14);
   const scale = Math.min(1, (w - 20) / Math.max(1, total));
   const bx = c.x, by = P.online ? 138 : 118;
-  return { bx, by, w, h: 84, scale, icon(i) {
+  // The bubble's top stays put; a row of ingredient symbols makes it taller at the bottom.
+  const parts = c.items.some(it => orderParts(it).length), h = parts ? 84 + 34 * Math.max(0.75, scale) : 84, top = by - 42;
+  return { bx, by, w, h, top, cy: top + h / 2, partY: top + 84 + (h - 84) / 2 - 4, scale, icon(i) {
     let x = bx - total * scale / 2;
     for (let j = 0; j < i; j++) x += widths[j] * scale;
     return { x: x + widths[i] * scale / 2, y: by, width: widths[i] * scale };
@@ -5816,7 +5862,7 @@ screens.play = {
     }
     for (const c of waiting()) {
       const b = bubbleLayout(c);
-      if (!c.items.length || !inBox(s, b.bx, b.by, b.w, b.h)) continue;
+      if (!c.items.length || !inBox(s, b.bx, b.cy, b.w, b.h)) continue;
       const i = c.items.findIndex((_, j) => { const p = b.icon(j); return s.x <= p.x + p.width / 2; });
       const it = c.items[i < 0 ? c.items.length - 1 : i];
       if (!it.done && !it.pending && previous?.it !== it) {
@@ -5925,11 +5971,11 @@ function drawBubble(c) {
   const gone = c.state === 'eat' ? c.t : c.state === 'leave' ? (c.bite != null ? 9 : c.t) : null;
   const b = bubbleLayout(c), n = c.items.length, k = gone != null ? Math.max(0, 1 - gone * 3) : Math.min(1, c.t * 4 + (c.state === 'wait' ? 0 : 1));
   if (k <= 0) return;
-  ctx.save(); ctx.translate(b.bx, b.by + 40); ctx.scale(k, k); ctx.translate(-b.bx, -b.by - 40);
-  blit(sprite('bub|' + b.w, b.w + 40, b.h + 60, (cx, cy) => { shadowOn(10, 6, 0.25); rr(cx - b.w / 2, cy - b.h / 2, b.w, b.h, 26); fs('#ffffff', 4, '#c9a896'); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2 - 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2 - 2); ctx.closePath(); fs('#ffffff', 0); shadowOff(); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2); ctx.lineWidth = 4; ctx.strokeStyle = '#c9a896'; ctx.stroke(); }), b.bx, b.by, b.w + 40, b.h + 60);
+  ctx.save(); ctx.translate(b.bx, b.top + b.h + 16); ctx.scale(k, k); ctx.translate(-b.bx, -b.top - b.h - 16);
+  blit(sprite('bub|' + b.w + '|' + b.h, b.w + 40, b.h + 60, (cx, cy) => { shadowOn(10, 6, 0.25); rr(cx - b.w / 2, cy - b.h / 2, b.w, b.h, 26); fs('#ffffff', 4, '#c9a896'); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2 - 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2 - 2); ctx.closePath(); fs('#ffffff', 0); shadowOff(); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2); ctx.lineWidth = 4; ctx.strokeStyle = '#c9a896'; ctx.stroke(); }), b.bx, b.cy, b.w + 40, b.h + 60);
   c.items.forEach((it, i) => {
     const p = b.icon(i), start = p.x - p.width / 2;
-    if (i) line(start, p.y - 23, start, p.y + 23, 2, '#f2e2d5');
+    if (i) line(start, p.y - 23, start, b.h > 84 ? b.partY + 10 : p.y + 23, 2, '#f2e2d5');
     if (P.orderFocus?.it === it) {
       rr(start + 1, p.y - 36, p.width - 2, 72, 14); fs('#fff0b7', 2, '#ecaa40');
     }
@@ -5942,6 +5988,17 @@ function drawBubble(c) {
       else P.g.draw({ k: 'g', ...it, cooked: true }, p.x, p.y + base, burger ? 0.6 : 0.68);
     } else if (it.t === 'cup') drawCupcake({ ...it, state: 'baked' }, p.x, p.y + 11, 0.48); else if (it.t === 'juice') drawGlass(p.x, p.y + 2, 1, 0.62); else if (SIDES[it.t]) drawSide(it.t, p.x, p.y + 2, 0.66); else drawCookie(p.x, p.y + 2, 0.6);
     ctx.restore();
+    // the ingredient symbols under the dish, matching the containers on the counter
+    const parts = orderParts(it);
+    if (parts.length) {
+      const step = Math.min(PART * b.scale, (p.width - 4) / parts.length), r = step / 2 - 0.5;
+      ctx.save(); ctx.globalAlpha = it.done ? 0.35 : 1;
+      parts.forEach((q, j) => {
+        const u = p.x + (j - (parts.length - 1) / 2) * step;
+        drawPart(q, u, b.partY, r);
+      });
+      ctx.restore();
+    }
     if (it.done) {
       ctx.save(); ctx.translate(p.x, p.y + 16);
       const age = P.t - (it.servedAt ?? -1);
@@ -10960,8 +11017,7 @@ function districtTicket(g,it,p){
   // between the bubble's top and the row of ingredient icons.
   const lift=[3,8,6,10,9,5,8,-7][g.index];
   const scale=[.52,.42,.51,.42,.48,.48,.48,.59][g.index];
-  g.draw({...it,cooked:true},p.x,p.y+lift,scale);
-  districtLabels(g,it,p.x,p.y+23,1);
+  g.draw({...it,cooked:true},p.x,p.y+lift+9,scale*1.08);
 }
 // The ticket keeps the ingredient key visible even after folding or blending.
 function districtLabels(g,it,x,y,k){
@@ -11321,10 +11377,10 @@ function cameraBadge(x, y, s = 1) {
     const k = gone != null ? Math.max(0, 1 - gone * 3) : Math.min(1, c.t * 4 + (c.state === 'wait' ? 0 : 1));
     if (k <= 0) return;
     const b = bubbleLayout(c), pulse = S().reduceMotion ? 1 : 1 + 0.06 * Math.sin(T * 4 + c.arr);
-    ctx.save(); ctx.translate(b.bx, b.by + 40); ctx.scale(k, k); ctx.translate(-b.bx, -b.by - 40);
+    ctx.save(); ctx.translate(b.bx, b.top + b.h + 16); ctx.scale(k, k); ctx.translate(-b.bx, -b.top - b.h - 16);
     c.items.forEach((it, i) => {
       if (it.done || it.pending || (it.t !== 'main' && it.t !== 'cup') || !albumNewDish(P.shop, it)) return;
-      const p = b.icon(i); cameraBadge(p.x + p.width / 2 - 6, b.by - b.h / 2 + 2, pulse * Math.min(1, p.width / 60));
+      const p = b.icon(i); cameraBadge(p.x + p.width / 2 - 6, b.top + 2, pulse * Math.min(1, p.width / 60));
     });
     ctx.restore();
   };

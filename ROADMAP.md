@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Ingredient symbols under each order (not released yet)
+
+Jared: on small screens it's hard to see which toppings an order wants without tapping it. Each order bubble now has a row of little round symbols under the dish: the filling or sauce, then each topping, drawn from the same containers that sit on the counter (bakery cupcakes show frosting, sprinkles and cherry). The bubble grows taller at the bottom only when a symbol row is needed. `orderParts(it)` in `d_game.js` lists the parts. `drawPart` zooms each container into its circle, centred on the sprite's solid pixels (`partBox`, measured once per sprite), so photo art and drawn art both line up. Served items fade their symbols with the dish. Checked on phone (844x390) and iPad (1180x820) in Burger Bar, a kitchen and the bakery.
+
 ## v0.52 release
 
 Released Dec 16 (Jared: "Yes"). Online Clash in the kitchens, the kitchens continuing Food Street's line after Burger Bar, and the old Café Town code removed (all below). New What's new card (`WN_VER` v0.52). `CACHE` is `pocket-cafe-v0.52`.

@@ -334,8 +334,7 @@ function districtTicket(g,it,p){
   // between the bubble's top and the row of ingredient icons.
   const lift=[3,8,6,10,9,5,8,-7][g.index];
   const scale=[.52,.42,.51,.42,.48,.48,.48,.59][g.index];
-  g.draw({...it,cooked:true},p.x,p.y+lift,scale);
-  districtLabels(g,it,p.x,p.y+23,1);
+  g.draw({...it,cooked:true},p.x,p.y+lift+9,scale*1.08);
 }
 // The ticket keeps the ingredient key visible even after folding or blending.
 function districtLabels(g,it,x,y,k){

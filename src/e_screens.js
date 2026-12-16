@@ -828,7 +828,7 @@ screens.play = {
     }
     for (const c of waiting()) {
       const b = bubbleLayout(c);
-      if (!c.items.length || !inBox(s, b.bx, b.by, b.w, b.h)) continue;
+      if (!c.items.length || !inBox(s, b.bx, b.cy, b.w, b.h)) continue;
       const i = c.items.findIndex((_, j) => { const p = b.icon(j); return s.x <= p.x + p.width / 2; });
       const it = c.items[i < 0 ? c.items.length - 1 : i];
       if (!it.done && !it.pending && previous?.it !== it) {
@@ -937,11 +937,11 @@ function drawBubble(c) {
   const gone = c.state === 'eat' ? c.t : c.state === 'leave' ? (c.bite != null ? 9 : c.t) : null;
   const b = bubbleLayout(c), n = c.items.length, k = gone != null ? Math.max(0, 1 - gone * 3) : Math.min(1, c.t * 4 + (c.state === 'wait' ? 0 : 1));
   if (k <= 0) return;
-  ctx.save(); ctx.translate(b.bx, b.by + 40); ctx.scale(k, k); ctx.translate(-b.bx, -b.by - 40);
-  blit(sprite('bub|' + b.w, b.w + 40, b.h + 60, (cx, cy) => { shadowOn(10, 6, 0.25); rr(cx - b.w / 2, cy - b.h / 2, b.w, b.h, 26); fs('#ffffff', 4, '#c9a896'); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2 - 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2 - 2); ctx.closePath(); fs('#ffffff', 0); shadowOff(); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2); ctx.lineWidth = 4; ctx.strokeStyle = '#c9a896'; ctx.stroke(); }), b.bx, b.by, b.w + 40, b.h + 60);
+  ctx.save(); ctx.translate(b.bx, b.top + b.h + 16); ctx.scale(k, k); ctx.translate(-b.bx, -b.top - b.h - 16);
+  blit(sprite('bub|' + b.w + '|' + b.h, b.w + 40, b.h + 60, (cx, cy) => { shadowOn(10, 6, 0.25); rr(cx - b.w / 2, cy - b.h / 2, b.w, b.h, 26); fs('#ffffff', 4, '#c9a896'); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2 - 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2 - 2); ctx.closePath(); fs('#ffffff', 0); shadowOff(); ctx.beginPath(); ctx.moveTo(cx - 14, cy + b.h / 2); ctx.lineTo(cx, cy + b.h / 2 + 18); ctx.lineTo(cx + 14, cy + b.h / 2); ctx.lineWidth = 4; ctx.strokeStyle = '#c9a896'; ctx.stroke(); }), b.bx, b.cy, b.w + 40, b.h + 60);
   c.items.forEach((it, i) => {
     const p = b.icon(i), start = p.x - p.width / 2;
-    if (i) line(start, p.y - 23, start, p.y + 23, 2, '#f2e2d5');
+    if (i) line(start, p.y - 23, start, b.h > 84 ? b.partY + 10 : p.y + 23, 2, '#f2e2d5');
     if (P.orderFocus?.it === it) {
       rr(start + 1, p.y - 36, p.width - 2, 72, 14); fs('#fff0b7', 2, '#ecaa40');
     }
@@ -954,6 +954,17 @@ function drawBubble(c) {
       else P.g.draw({ k: 'g', ...it, cooked: true }, p.x, p.y + base, burger ? 0.6 : 0.68);
     } else if (it.t === 'cup') drawCupcake({ ...it, state: 'baked' }, p.x, p.y + 11, 0.48); else if (it.t === 'juice') drawGlass(p.x, p.y + 2, 1, 0.62); else if (SIDES[it.t]) drawSide(it.t, p.x, p.y + 2, 0.66); else drawCookie(p.x, p.y + 2, 0.6);
     ctx.restore();
+    // the ingredient symbols under the dish, matching the containers on the counter
+    const parts = orderParts(it);
+    if (parts.length) {
+      const step = Math.min(PART * b.scale, (p.width - 4) / parts.length), r = step / 2 - 0.5;
+      ctx.save(); ctx.globalAlpha = it.done ? 0.35 : 1;
+      parts.forEach((q, j) => {
+        const u = p.x + (j - (parts.length - 1) / 2) * step;
+        drawPart(q, u, b.partY, r);
+      });
+      ctx.restore();
+    }
     if (it.done) {
       ctx.save(); ctx.translate(p.x, p.y + 16);
       const age = P.t - (it.servedAt ?? -1);

@@ -176,16 +176,62 @@ function findCustomer(it, only) {
   if (!P.practice && relaxed() && ((it.t === 'cup' && it.frost) || it.t === 'main')) for (const c of list) { if (c.state !== 'wait') continue; const j = c.items.findIndex(x => !x.done && !x.pending && x.t === 'cup'); if (j >= 0) return { c, j, close: true }; }
   return null;
 }
+// The parts of a dish, as the counter's own containers: a row of these sits under the dish in its
+// order bubble, so small screens can still see which filling and toppings go on.
+function orderParts(it) {
+  const g = P.g;
+  if (it.t === 'main' && g) {
+    const ci = g.choices.findIndex(c => c.id === it.choice), parts = [];
+    if (ci >= 0) parts.push({ spr: () => choiceBinSprite(g, ci), w: 110, h: 120 });
+    g.tops.forEach((t, j) => { if (it.tops?.includes(t.id)) parts.push({ spr: () => topBinSprite(g, j), w: 110, h: 110 }); });
+    return parts;
+  }
+  if (it.t === 'cup' && FROST[it.frost]) {
+    const parts = [{ spr: () => dispenserSprite(it.frost), w: 120, h: 130 }];
+    if (it.spr) parts.push({ spr: sprinkleJarSprite, w: 110, h: 120 });
+    if (it.cherry) parts.push({ spr: cherryBowlSprite, w: 120, h: 100 });
+    return parts;
+  }
+  return [];
+}
+const PART = 33; // one ingredient symbol, in game units
+// Where the picture really sits inside a container sprite (its solid pixels, as fractions of the
+// sprite), measured once, so every symbol can be centred on its own food whatever art it uses.
+const partBoxes = new WeakMap();
+function partBox(c) {
+  let b = partBoxes.get(c); if (b) return b;
+  b = { x: 0, y: 0, w: 1, h: 1 };
+  try {
+    const W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data;
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 120) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 >= 0) b = { x: x0 / W, y: y0 / H, w: (x1 - x0 + 1) / W, h: (y1 - y0 + 1) / H };
+  } catch (e) { /* unreadable art: use the whole sprite */ }
+  partBoxes.set(c, b); return b;
+}
+// Draw one ingredient symbol: the container, zoomed so it fills a little round window of radius r.
+function drawPart(q, x, y, r) {
+  const c = q.spr(), b = partBox(c), bw = b.w * q.w, bh = b.h * q.h;
+  const k = (2 * r * 1.3) / Math.max(bw, bh);
+  // aim a little above the middle: the food is at the top of a bowl or jar
+  const ox = (b.x + b.w / 2 - 0.5) * q.w, oy = (b.y + b.h * 0.42 - 0.5) * q.h;
+  circ(x, y, r, '#fffaf1', 0);
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r - 0.6, 0, Math.PI * 2); ctx.clip();
+  blit(c, x - ox * k, y - oy * k, q.w, q.h, k); ctx.restore();
+  circ(x, y, r, null, 1.6, '#d9b393');
+}
 // Food Street dishes get a wider slot so they can be drawn bigger (easier to see which filling and toppings)
 function bubbleLayout(c) {
   // Give each seat its own column. Serving animations use these same icon centers.
-  const widths = c.items.map(it => it.t === 'main' ? 84 : it.t === 'cup' ? 72 : 58);
+  const widths = c.items.map(it => Math.max(it.t === 'main' ? 84 : it.t === 'cup' ? 72 : 58, orderParts(it).length * PART + 6));
   const total = widths.reduce((a, b) => a + b, 0);
   const gap = 200 * KXf();
   const w = Math.min(total + 28, gap - 14);
   const scale = Math.min(1, (w - 20) / Math.max(1, total));
   const bx = c.x, by = P.online ? 138 : 118;
-  return { bx, by, w, h: 84, scale, icon(i) {
+  // The bubble's top stays put; a row of ingredient symbols makes it taller at the bottom.
+  const parts = c.items.some(it => orderParts(it).length), h = parts ? 84 + 34 * Math.max(0.75, scale) : 84, top = by - 42;
+  return { bx, by, w, h, top, cy: top + h / 2, partY: top + 84 + (h - 84) / 2 - 4, scale, icon(i) {
     let x = bx - total * scale / 2;
     for (let j = 0; j < i; j++) x += widths[j] * scale;
     return { x: x + widths[i] * scale / 2, y: by, width: widths[i] * scale };
