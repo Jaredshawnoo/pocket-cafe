@@ -182,7 +182,7 @@ function drawNextBadge(kind, x, y) {
   ctx.save(); ctx.translate(x, y + bob);
   circ(0, 0, 19, '#ffffff', 3, '#c9a896'); ctx.beginPath(); ctx.moveTo(-6, 16); ctx.lineTo(-12, 26); ctx.lineTo(2, 18); ctx.closePath(); fs('#ffffff', 0);
   if (kind === 'batter') { ctx.beginPath(); ctx.moveTo(-12, -2); ctx.quadraticCurveTo(0, 16, 12, -2); ctx.closePath(); fs('#6fb4ff', 2, '#2f5f8f'); ell(0, -2, 12, 4, '#ffe1a0', 1.5, '#2f5f8f'); }
-  else if (kind === 'oven' && P.g?.district) marketFit(64+P.g.index,0,11,31,25);
+  else if (kind === 'oven' && P.g?.district) blit(cookerSprite(P.g), 0, 3, 220, 250, 0.15);
   else if (kind === 'oven') { rr(-12, -11, 24, 22, 5); fs('#7fd6c2', 2, '#2c6f62'); rr(-8, -3, 16, 10, 3); fs('#ffb347', 0); }
   else if (kind === 'serve') { heartPath(0, 2, 11); fs('#ff5a7a', 2, '#9a1a3a'); }
   else if (kind.startsWith('blob:')) { const c = kind.slice(5); ctx.beginPath(); ctx.ellipse(0, 0, 12, 8, 0, 0, TAU); fs(c, 2, shade(c, -0.45)); }

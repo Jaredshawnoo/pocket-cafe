@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Machine pictures match the machines (not released yet)
+
+- The small machine pictures for the Food Street kitchens (the "how to play" strip and the "next step" bubble) are now drawn from each kitchen's real machine. Sundae Bay's pink dome, Pancake Stack's grey griddle, Dumpling Den's red steamer and Skewer Shack's red grill pictures no longer show up next to machines that look different.
+
 ## v0.59 release
 
 Released Dec 16 (Jared: "Yes"). Pancake Stack's griddle, Dumpling Den's steamer and a harder Hard (below). What's new card `WN_VER` v0.59: New kitchen machines, Hard is harder (not in Kids mode). `CACHE` is `pocket-cafe-v0.59`.
@@ -459,7 +463,7 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Town levels page drops its Paint, Decor and Upgrades buttons (the bag opens the same screen, like the first five); Quick play no longer promises the hidden Town Master trophy
   - "So close!" is readable, the New sticker toast clears the results title, the empty album banner clears the photos, and a new chef's leaderboard nickname is saved when picked
 - [ ] **Next ideas**
-  - Players challenge each other (Jared, Dec 16, "eventually"). Online Clash already does invite-by-game-number battles and Team Cook through our relay, off until a parent switches it on. Ideas to grow it: same-device split-screen challenge (fully offline), a "beat my score" challenge code that two players type in at home (no server needed), and a per-shop clash so upgraded shops matter
+  - Players challenge each other (Jared, Dec 16, "eventually"). Done so far: Online Clash (invite by game number, Team Cook, off until a parent switches it on), same-device Team Cook and Kitchen Clash, and Beat a friend's score codes (v0.58, no server). Still open: a clash where upgraded shops matter (being built, see below)
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Emulated phone-to-tablet match passed through the live relay (Dec 16, `tools/test/live-clash.mjs`); a match on two real devices is still pending
   - App Store (see `APP-STORE.md`)
 - [x] **Battle mode mockup** for Jared, due in the morning (Jared's idea, 10:05pm). Done: a design canvas called Kitchen Clash battle mode mockup

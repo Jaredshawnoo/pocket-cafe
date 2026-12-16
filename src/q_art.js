@@ -519,8 +519,8 @@ function finishCooker(type, cx, cy) {
 }
 { const ckA = cookerSprite;
   cookerSprite = function (g) {
-    if(g.district&&g.index===2)return sprite('station|'+g.id,220,250,(x,y)=>{ctx.save();ctx.translate(x,y-20);ctx.scale(1.1/OVEN_K,1.1/OVEN_K);districtMachine(g,3,[null,null,null]);ctx.restore();});
-    if(g.district&&g.index!==2&&g.index!==7)return sprite('station|'+g.id,220,250,(x,y)=>marketFit(64+g.index,x,y+68,204,144));
+    // Food Street icons are drawn from the kitchen's real machine, so they always match it.
+    if(g.district&&g.index!==7)return sprite('station|'+g.id,220,250,(x,y)=>{ctx.save();ctx.translate(x,y-20);ctx.scale(1.1/OVEN_K,1.1/OVEN_K);districtMachine(g,3,[null,null,null]);ctx.restore();});
     if (g.cooker === 'grill' && artOK('ap_grill')) return sprite('cookerA|grill', 220, 250, (cx, cy) => { shadowOn(14, 8, 0.25); const a = ART.ap_grill, w = 204, h = w * a.h / a.w; ctx.drawImage(a.im, cx - w / 2, cy - 76, w, h); shadowOff(); finishCooker('grill',cx,cy); });
     if (g.cooker === 'pot' && artOK('ap_stove')) return sprite('cookerA|pot', 220, 250, (cx, cy) => { // the stove body only: the game draws its own pots on top
       const a = ART.ap_stove, sy = Math.ceil(a.h * 0.35);
