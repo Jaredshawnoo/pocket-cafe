@@ -12752,7 +12752,7 @@ function songSinger(hz) {
           if (lateHour()) { lullaby(met, song); return true; }
           // Finale: the whole choir sings up and back down, hopping as each one sings.
           [...met, ...met.slice(0, -1).reverse()].forEach((k, j) => later(0.9 + j * 0.11, () => {
-            if (singSong !== song || !friendSing || screenName !== 'friends' || friendBig >= 0) return;
+            if (singSong !== song || !friendSing || screenName !== 'friends' || friendBig >= 0 || postOpen >= 0) return;
             const i = KINDS.findIndex(q => q.kind === k), p = friendSpot(i); bS('fr' + k).kick(7); singNote(k, p.x, p.y, null, true); }));
           later(1.3 + met.length * 0.22, () => { if (singSong === song) singSong = null; });
         }
@@ -12805,11 +12805,11 @@ let friendsAsleep = new Set();
 function lullaby(met, song) {
   const down = met.slice().reverse();
   down.forEach((k, j) => later(2.4 + j * 0.42, () => {
-    if (singSong !== song || !friendSing || screenName !== 'friends' || friendBig >= 0) return;
+    if (singSong !== song || !friendSing || screenName !== 'friends' || friendBig >= 0 || postOpen >= 0) return;
     const i = KINDS.findIndex(q => q.kind === k), p = friendSpot(i);
     tone(pnote(10 + SING_ORDER().indexOf(k)) / 2, 0.7, { bus: 'character', type: 'sine', vol: 0.12, attack: 0.08 });
     friendsAsleep.add(k); bS('fr' + k).kick(-3);
-    if (j === down.length - 1) { singSong = null; later(0.6, () => { if (friendsAsleep.size) Voice.say('Good night, friends!'); }); }
+    if (j === down.length - 1) { singSong = null; later(0.6, () => { if (screenName === 'friends' && postOpen < 0 && friendBig < 0 && friendsAsleep.size) Voice.say('Good night, friends!'); }); }
   }));
 }
 function yawn() { tone(520, 0.5, { bus: 'character', type: 'triangle', vol: 0.12, attack: 0.05, slide: 330 }); }
@@ -12848,7 +12848,7 @@ function yawn() { tone(520, 0.5, { bus: 'character', type: 'triangle', vol: 0.12
 const POST_MAX = 12, mailBtn = { x: 190, y: 96, w: 110, h: 56 };
 let postOpen = -1;
 const POST_EXTRA = ['It was so yummy!', 'Come visit me again!', 'You are the best chef!', 'My tummy is so happy!', 'I saved you a hug!'];
-function postPhoto(pc) { const list = save.album && save.album[pc.s]; return pc.p && list ? list.find(ph => albumKey(ph) === pc.p) || null : null; }
+function postPhoto(pc) { if (pc.s !== 'bakery' && !SHOPS[pc.s]) return null; const list = save.album && save.album[pc.s]; return pc.p && list ? list.find(ph => albumKey(ph) === pc.p) || null : null; }
 function postWords(pc) {
   const ph = postPhoto(pc), title = ph ? albumTitle(pc.s, ph) : null, i = KINDS.findIndex(q => q.kind === pc.k);
   return { title, lead: pc.b ? 'Thank you for my birthday' : 'Thank you for the', extra: pc.b ? 'Best birthday ever!' : POST_EXTRA[(pc.d + i) % POST_EXTRA.length] };
@@ -12901,13 +12901,13 @@ function drawPostcard(pc, n, of) {
   const S0 = screens.friends, draw = S0.draw, down = S0.down, enter = S0.enter;
   S0.enter = function () {
     postOpen = -1; const r = enter.apply(this, arguments);
-    if (friendBig < 0 && postUnread()) later(2.6, () => { if (screenName === 'friends' && postOpen < 0 && postUnread()) { bS('frMail').kick(8); Voice.say('You\'ve got mail!'); } });
+    if (friendBig < 0 && postUnread()) later(2.6, () => { if (screenName === 'friends' && postOpen < 0 && friendBig < 0 && !friendSing && postUnread()) { bS('frMail').kick(8); Voice.say('You\'ve got mail!'); } });
     return r;
   };
   S0.draw = function () {
     draw.apply(this, arguments);
     const list = save.postcards || [];
-    if (list.length && friendBig < 0 && postOpen < 0) {
+    if (list.length && friendBig < 0 && postOpen < 0 && !singSong) {
       const un = postUnread(), wob = un && !S().reduceMotion ? Math.sin(T * 5) * 0.06 * (Math.sin(T * 1.3) > 0.6 ? 1 : 0) : 0;
       const k = bS('frMail').v; ctx.save(); ctx.translate(mailBtn.x, mailBtn.y); ctx.rotate(wob); ctx.scale(k, k);
       button(0, 0, mailBtn.w, mailBtn.h, '#7ac6ff');
@@ -12925,7 +12925,7 @@ function drawPostcard(pc, n, of) {
       if (inBox(s, 500, 320, 700, 420)) { postSay(list[postOpen]); sfx.pop(1.2); return true; }
       postOpen = -1; sfx.pop(0.9); return true;
     }
-    if (list.length && friendBig < 0 && inBox(s, mailBtn.x, mailBtn.y, mailBtn.w + 10, mailBtn.h + 10)) {
+    if (list.length && friendBig < 0 && !singSong && inBox(s, mailBtn.x, mailBtn.y, mailBtn.w + 10, mailBtn.h + 10)) {
       postOpen = 0; bS('frMail').kick(-5); sfx.pop(1.3); postSay(list[0]);
       list.forEach(pc => { delete pc.u; }); persist();
       return true;
