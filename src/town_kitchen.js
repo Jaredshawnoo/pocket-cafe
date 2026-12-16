@@ -47,7 +47,8 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
   const item=(n,x,y,w,h)=>marketPic(shop*6+n,x,y,w,h);
   if(shop===0){
     plate();
-    for(const [u,v] of [[0,-20],[-37,20],[37,20]]){
+    for(const [u,v] of [[0,-14],[-36,16],[36,16]]){
+      ell(u,v+23,33,11,'#563b2933',0);
       if(!order.includes(1)){marketPic(0,u,v,67,48);continue;}
       marketPic(48,u,v,68,68);
       const fish=rest.filter(n=>n>1&&n!==5);
@@ -68,7 +69,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
       }else item(5,7,top-3,39,37);
     }
   }else if(shop===2){
-    plate();marketPic(first?51:50,0,-1,140,94);
+    plate();ell(0,29,70,22,'#723e292d',0);marketPic(first?51:50,0,-1,140,94);
     if(rest.includes(5)){
       for(const x of [-43,-21,16,45]){
         ctx.beginPath();ctx.moveTo(x,-30);ctx.quadraticCurveTo(x+11,0,x+3,12+Math.abs(x)%15);
@@ -96,7 +97,7 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
     const spots=[[-41,-31],[0,-47],[39,-30],[1,-16]];
     rest.forEach((n,j)=>item(n,...spots[j],50,40));
   }else if(shop===5){
-    plate();marketPic([55,61,60,62][order[1]||0],0,-6,145,111);
+    plate();ell(0,25,72,26,'#723e292d',0);marketPic([55,61,60,62][order[1]||0],0,-6,145,111);
     for(const n of order.slice(2)){
       for(let j=0;j<15;j++){
         const a=(j+(n===5?0.5:0))*Math.PI*2/15;
@@ -108,15 +109,22 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
   }else if(shop===6){
     marketPic(56,0,-4,188,144);
     // Each pinch seals one wrapper. The open ones still show the chosen filling.
-    [[0,-40],[-38,-9],[38,-9]].forEach(([u,v],j)=>{
+    [[0,-38],[-36,-9],[36,-9]].forEach(([u,v],j)=>{
+      ell(u,v+5,35,12,'#723e2944',0);
       if(j<folds){marketPic(57,u,v-8,76,45);return;}
       marketPic(58,u,v,71,38);
       rest.forEach((n,l)=>item(n,u+(l-(rest.length-1)/2)*12,v-5+(l%2)*5,23,19));
     });
+    // Cover the bottom of the wrappers with the near edge of the steamer.
+    ctx.save();ctx.beginPath();ctx.moveTo(-85,-23);
+    ctx.bezierCurveTo(-80,32,80,32,85,-23);
+    ctx.lineTo(85,64);ctx.lineTo(-85,64);ctx.closePath();ctx.clip();
+    marketPic(56,0,-4,188,144);ctx.restore();
   }else{
     if(grilling)marketPic(71,0,-1,216,138);else plate();
     ctx.save();ctx.translate(0,grilling?-27:21);ctx.rotate(-0.07);
     for(const row of [-14,14]){
+      ell(0,row+6,Math.max(12,rest.length*16),12,'#73422833',0);
       line(-81,row,81,row,6,'#814423');line(-81,row-1,81,row-1,3,'#ffce78');
       rest.forEach((n,j)=>item(n,(rest.length-1)*16-j*32,row,38,32));
     }
@@ -126,34 +134,88 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
 }
 const dishPieces=[[0,48],[49],[50,51],[52],[53,54],[55,60,61,62,35],[56,57,58],[71]];
 
-// Position ingredients behind the lip of a container, then redraw the lip
-// over them. Bottles and stacks stand directly on the wooden prep board.
+// All feet share the same prep board. Food is positioned relative to the
+// inside of each vessel, with its actual painted front lip drawn last.
+const marketVessels={
+  basket:{id:72,height:67,side:-11,front:5},
+  bowl:{id:73,height:67,side:-12,front:4},
+  tray:{id:74,height:49,side:14,front:16}
+};
 function marketBin(shop,i,x,y,lit){
   const n=shop*6+i;
   if(!artOK('market'+n,'market72','market73','market74','market75'))return simpleBin(shop,i,x,y,lit);
   ctx.save();ctx.translate(x,y);
   if(lit){circ(0,-7,57,'#fff7b2aa',5,'#ffcf39');starIcon(43,-48,14,true);}
-  ell(0,35,50,8,'#73422836',0);
-  if([10,17,18,37,42,6].includes(n)){
-    marketFit(n,0,37,91,98);
-    if(n===6)coneStand(0,37,1);
-  }else if([1,2,12,13,15,16,30,36,39,40,46].includes(n)){
+  const shadow=(u,v,r,h)=>ell(u,v,r,h,'#60321938',0);
+  const piece=(u,v,w,h,angle=0)=>{
+    ctx.save();ctx.translate(u,v);ctx.rotate(angle);
+    marketPic(n,0,0,w,h);ctx.restore();
+  };
+  if([6,10,17,18].includes(n)){
+    shadow(0,37,n===10?26:33,5);
+    marketFit(n,0,37,84,89);
+    if(n===6)coneStand(0,34,1);
+  }else if([1,2,12,13,14,15,16,30,36,39,40,42,46].includes(n)){
+    shadow(0,35,49,7);
     marketPic(75,0,17,102,44);
-    marketFit(n,0,22,85,76);
+    const flat=n===42||n===39;
+    shadow(0,flat?14:16,flat?36:40,flat?6:8);
+    ctx.translate(0,4);
+    switch(n){
+      case 1: // layered nori
+        for(let j=0;j<3;j++)piece(0,4-j*5,77,38,(j-1)*0.07);
+        break;
+      case 2: for(let j=0;j<3;j++)piece(j*15-15,-6+j*6,55,32,-0.18);break;
+      case 12: case 13: case 30:
+        for(let j=0;j<2;j++)piece(0,-j*15,83,42);
+        break;
+      case 14: piece(0,1,87,46);break;
+      case 15: piece(-4,-6,74,37);piece(5,6,74,34);break;
+      case 16: piece(-12,-3,61,37);piece(10,5,57,34);break;
+      case 36: piece(0,-4,84,54);break;
+      case 39: piece(0,2,80,41);break;
+      case 40: case 46:
+        piece(-11,-7,61,37);piece(10,5,62,36);break;
+      case 42: piece(0,5,85,32,0.22);break;
+    }
   }else{
-    const basket=[3,11,19,20,21,23,27,41].includes(n);
+    const basket=[3,11,19,20,21,23,27,37,41].includes(n);
     const tray=[7,8,9,28,38,43,44,45,47].includes(n);
-    const bin=basket?72:tray?74:73;
-    const h=tray?49:67;
-    const container=()=>marketPic(bin,0,37-h/2,103,h);
-    container();
-    const many=[4,7,8,9,19,27,38,41,43,44,45,47].includes(n);
-    if(many){
-      for(const [u,v] of [[-21,4],[20,4],[0,-10]])marketFit(n,u,v+(tray?11:1),47,46);
-    }else marketFit(n,0,6,82,67);
-    ctx.save();ctx.beginPath();ctx.moveTo(-54,tray?12:-12);
-    ctx.quadraticCurveTo(0,tray?18:19,54,tray?12:-12);ctx.lineTo(54,40);ctx.lineTo(-54,40);ctx.closePath();ctx.clip();
-    container();ctx.restore();
+    const {id,height,side,front}=marketVessels[basket?'basket':tray?'tray':'bowl'];
+    const vessel=()=>marketPic(id,0,37-height/2,103,height);
+    shadow(0,36,tray?46:37,6);
+    vessel();
+    shadow(0,front-6,40,tray?7:11);
+    if(tray){
+      // Rows of small portions rest inside the tapered corners of the pan.
+      if(n>=7&&n<=9){
+        for(const u of [-24,0,24])piece(u,-5,34,31);
+        for(const u of [-26,0,26])piece(u,5,35,31);
+      }else if(n===28){
+        piece(0,-6,65,38);piece(0,7,77,42);
+      }else{
+        for(const row of [0,1])for(let j=-1;j<=1;j++){
+          piece(j*(row?27:24),row?6:-6,33,32,(row?0.08:-0.09)+j*(n===38||n===43?0.19:0.06));
+        }
+      }
+    }else if(n===37){
+      piece(0,-14,73,63,-0.06);
+    }else if([4,19,27,41].includes(n)){
+      piece(0,-21,40,38);
+      piece(-22,-9,38,39,-0.23);piece(22,-9,38,39,0.26);piece(0,-4,39,37);
+    }else if(n===3||n===21){
+      for(let j=0;j<3;j++)piece((j-1)*12,-18+7*j,56,n===3?32:36,(j-1)*0.14);
+    }else if(n===11){
+      piece(-12,-12,50,53,-0.22);piece(13,-13,53,55,0.17);
+    }else if(n===22||n===23||n===26||n===29){
+      piece(-9,-17,56,37,-0.19);piece(11,-7,57,37,0.19);piece(-9,-1,50,29);
+    }else{
+      const tall=n>=31&&n<=33;
+      piece(0,tall?-16:-13,80,tall?60:50);
+    }
+    ctx.save();ctx.beginPath();ctx.moveTo(-50,side);
+    ctx.quadraticCurveTo(0,2*front-side,50,side);ctx.lineTo(54,39);ctx.lineTo(-54,39);ctx.closePath();ctx.clip();
+    vessel();ctx.restore();
   }
   ctx.restore();
 }
