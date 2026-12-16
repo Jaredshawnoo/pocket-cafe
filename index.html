@@ -12728,7 +12728,7 @@ function songSinger(hz) {
       if (i >= 0 && !singSong.done) { const p = friendSpot(i), pulse = S().reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(T * 6);
         ctx.save(); ctx.globalAlpha = 0.5 + pulse * 0.5; rr(p.x - 86, p.y - 104, 172, 208, 22); fs(null, 7, '#ffd23d'); ctx.restore();
         starPath(p.x + 62, p.y - 84, 14, 5, 0.5); fs('#ffd23d', 2.5, '#9a6a0a'); }
-      for (let j = 0; j < TWINKLE.length; j++) circ(500 + (j - (TWINKLE.length - 1) / 2) * 20, 598, 6, j < singSong.i ? '#ffd23d' : '#efe2ff', 2, '#8a5ae0');
+      for (let j = 0; j < TWINKLE.length; j++) circ(500 + (j - (TWINKLE.length - 1) / 2) * 20, 584, 6, j < singSong.i ? '#ffd23d' : '#efe2ff', 2, '#8a5ae0');
     } else {
       const k = bS('frSong').v; ctx.save(); ctx.translate(songBtn.x, songBtn.y); ctx.scale(k, k);
       button(0, 0, songBtn.w, songBtn.h, '#ffb02e'); fittedLabel('Play a song!', 0, -1, 260, 22, '#ffffff'); ctx.restore();
