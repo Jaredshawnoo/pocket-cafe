@@ -1134,38 +1134,75 @@ function hudButtons() {
   return [];
 }
 // sticker book: a purple book with a star sticker on the cover
-function bookIcon(x, y) {
-  ctx.save(); ctx.translate(x, y); rr(-22, -26, 44, 52, 7); fs('#ffffff', 3.5); rr(-22, -26, 9, 52, 4); fs('#e2d6ff', 0); line(-13, -24, -13, 24, 2.5, 'rgba(74,42,34,.35)');
-  ctx.save(); ctx.translate(5, -2); ctx.rotate(-0.15); circ(0, 0, 13, '#ffffff', 2, '#d8c0b4'); starPath(0, 0, 9); fs('#ffd23d', 2, '#9a6a0a'); ctx.restore();
-  rr(-8, 13, 24, 5, 2.5); fs('#ff8fb3', 0); ctx.restore();
+/* ---------- corner buttons: home, sticker book and shop ---------- */
+// Full-colour glyphs, drawn around (0,0) in a ~70 unit box.
+function cotHome() {
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  heartPath(19,-35,7); fs('#ff8fb3',2.5,INK);
+  rr(11,-29,11,18,3); fs('#e8987a',3,INK);
+  rr(-22,-7,44,34,7); fs(vgrad(-7,27,'#fffaf0','#ffe2c4'),3.5,INK);
+  ctx.beginPath(); ctx.moveTo(-32,-1); ctx.lineTo(0,-30); ctx.lineTo(32,-1); ctx.quadraticCurveTo(32,5,26,3); ctx.lineTo(0,-20); ctx.lineTo(-26,3); ctx.quadraticCurveTo(-32,5,-32,-1); ctx.closePath();
+  fs(vgrad(-30,4,'#ff8a8a','#e24b5b'),3.5,INK);
+  rr(3,5,14,22,7); fs('#c98a5a',3,INK); circ(13,17,1.8,'#ffe08a',0);
+  circ(-10,9,6.5,'#a8e4ff',3,INK); line(-10,3,-10,15,2,INK); line(-16,9,-4,9,2,INK);
 }
-// home: a little cottage with a red roof, a round window and a heart puffing from the chimney
-function homeIcon(x, y, col, k = 1) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  heartPath(17, -33, 7); fs('#ffb3c6', 2.5, INK);
-  rr(10, -27, 11, 17, 3); fs('#e8987a', 3, INK);
-  ell(0, 27, 30, 5, '#8fd67a', 2.5, '#4f9a45');
-  rr(-21, -7, 42, 33, 6); fs(vgrad(-7, 26, '#fffaf0', '#ffe6c9'), 3.5, INK);
-  ctx.beginPath(); ctx.moveTo(-31, -2); ctx.quadraticCurveTo(-27, 2, -22, -1); ctx.lineTo(0, -28); ctx.lineTo(22, -1); ctx.quadraticCurveTo(27, 2, 31, -2); ctx.lineTo(0, -32); ctx.closePath();
-  fs(vgrad(-32, 2, '#ff8a8a', '#e8505e'), 3.5, INK);
-  line(-14, -12, -4, -21, 3, 'rgba(255,255,255,.6)');
-  rr(2, 5, 14, 21, 7); fs('#c98a5a', 3, INK); circ(12, 16, 1.8, '#ffe08a', 0);
-  circ(-10, 8, 6.5, '#a8e4ff', 3, INK); line(-10, 2, -10, 14, 2, INK); line(-16, 8, -4, 8, 2, INK);
-  ctx.restore();
+function cotBook() {
+  ctx.lineJoin='round';
+  rr(-21,-27,46,56,8); fs('#fff6ea',3.5,INK); // pages
+  for (const y of [-18,-8,2,12,22]) line(20,y,22,y,1.5,'#d8c0b4');
+  rr(-25,-29,42,56,8); fs(vgrad(-29,27,'#c9a6ff','#9a72e0'),3.5,INK);
+  rr(-25,-29,10,56,5); fs('#7d56c4',3,INK);
+  ctx.beginPath(); ctx.moveTo(8,-29); ctx.lineTo(8,-11); ctx.lineTo(12,-15); ctx.lineTo(16,-11); ctx.lineTo(16,-29); ctx.closePath(); fs('#ff7aa0',2.5,INK);
+  circ(2,2,13,'#fff6ea',3,INK); starPath(2,3,9,5,0.5); fs('#ffd23d',2.5,'#9a6a0a');
+  rr(-8,19,20,4,2); fs('#fff6ea',0);
 }
-// shop: a mint shopping bag tied with a pink bow, a gold coin on the front and a sparkle
-function shopIcon(x, y, col, k = 1) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(0, -12, 12, Math.PI, 0); ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-22, -12); ctx.lineTo(22, -12); ctx.lineTo(26, 25); ctx.quadraticCurveTo(26, 30, 21, 30); ctx.lineTo(-21, 30); ctx.quadraticCurveTo(-26, 30, -26, 25); ctx.closePath();
-  fs(vgrad(-12, 30, '#a6ecdc', '#5cc6ad'), 3.5, INK);
-  ctx.beginPath(); ctx.moveTo(-22, -12); ctx.lineTo(22, -12); ctx.lineTo(22.8, -4); ctx.lineTo(-22.8, -4); ctx.closePath(); fs('#3fa58c', 0);
-  line(-18, 0, -19.5, 22, 3, 'rgba(255,255,255,.45)');
-  for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, -8); ctx.quadraticCurveTo(d * 13, -19, d * 12, -4); ctx.closePath(); fs('#ff8fb3', 2.5, INK); }
-  circ(0, -8, 3.5, '#ff5a8a', 2.5, INK);
-  coinIcon(0, 13, 11);
-  starPath(19, -22, 7, 4, 0.35, 0); fs('#fff6b0', 2, '#c99a1a');
-  ctx.restore();
+function cotBag() {
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  ctx.beginPath(); ctx.arc(0,-12,12,Math.PI,0); ctx.lineWidth=9; ctx.strokeStyle=INK; ctx.stroke(); ctx.lineWidth=4.5; ctx.strokeStyle='#ffe6a0'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-23,-12); ctx.lineTo(23,-12); ctx.lineTo(27,25); ctx.quadraticCurveTo(27,30,22,30); ctx.lineTo(-22,30); ctx.quadraticCurveTo(-27,30,-27,25); ctx.closePath();
+  fs(vgrad(-12,30,'#ffa8c4','#ff6f9a'),3.5,INK);
+  ctx.beginPath(); ctx.moveTo(-23,-12); ctx.lineTo(23,-12); ctx.lineTo(23.8,-4); ctx.lineTo(-23.8,-4); ctx.closePath(); fs('#e0507e',0);
+  coinIcon(0,13,12);
+  starPath(21,-23,7,4,0.35,0); fs('#fff6b0',2,'#c99a1a');
+}
+// Simple white glyphs for tile buttons.
+function glyphHome(){ ctx.lineJoin='round'; ctx.lineCap='round';
+  const roof=()=>{ctx.beginPath();ctx.moveTo(-28,0);ctx.lineTo(0,-26);ctx.lineTo(28,0);};
+  roof(); ctx.lineWidth=14; ctx.strokeStyle=INK; ctx.stroke(); roof(); ctx.lineWidth=7; ctx.strokeStyle='#fff'; ctx.stroke();
+  rr(-18,-4,36,30,7); fs('#fff',3.5,INK); rr(-6,8,12,18,6); fs('#ff8a6a',3,INK); heartPath(0,-6,5); fs('#ff5a7a',0); }
+function glyphBook(){ rr(-22,-26,44,52,8); fs('#fff',3.5,INK); line(-12,-24,-12,24,3,'#c9b8ee'); starPath(6,-2,13,5,0.5); fs('#ffd23d',3,INK); }
+function glyphBag(){ ctx.lineCap='round'; ctx.beginPath(); ctx.arc(0,-12,11,Math.PI,0); ctx.lineWidth=9; ctx.strokeStyle=INK; ctx.stroke(); ctx.lineWidth=4.5; ctx.strokeStyle='#fff'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-22,-12); ctx.lineTo(22,-12); ctx.lineTo(25,27); ctx.lineTo(-25,27); ctx.closePath(); fs('#fff',3.5,INK); coinIcon(0,9,11); }
+
+const at = (f, x, y, k = 1) => { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); f(); ctx.restore(); };
+function bookIcon(x, y, k = 1) { at(cotBook, x, y, k); }
+function homeIcon(x, y, col, k = 1) { at(cotHome, x, y, k); }
+function shopIcon(x, y, col, k = 1) { at(cotBag, x, y, k); }
+// Which look the three corner buttons use: 'A' sticker, 'B' chunky tile, 'C' cream badge.
+const HUD_LOOK = 'A';
+const HUD_ART = { home: [cotHome, glyphHome, '#ff8a6a'], book: [cotBook, glyphBook, '#b18cf0'], shop: [cotBag, glyphBag, '#ffc23d'] };
+const stickerCache = new Map();
+// A die-cut sticker: the picture with a thick white edge and a soft shadow, drawn once and kept.
+function stickerArt(id) {
+  const key = id + '|' + RS.toFixed(2); if (stickerCache.has(key)) return stickerCache.get(key);
+  const N = 120, z = Math.max(2, Math.ceil(RS * 1.5)), c = document.createElement('canvas'); c.width = c.height = N * z;
+  const o = c.getContext('2d'), keep = ctx; ctx = o; o.scale(z, z); o.translate(N / 2, N / 2);
+  const art = document.createElement('canvas'); art.width = art.height = N * z; const a = art.getContext('2d');
+  ctx = a; a.scale(z, z); a.translate(N / 2, N / 2); HUD_ART[id][0](); ctx = o;
+  const sil = document.createElement('canvas'); sil.width = sil.height = N * z; const s = sil.getContext('2d');
+  s.drawImage(art, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = '#ffffff'; s.fillRect(0, 0, N * z, N * z);
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  o.shadowColor = 'rgba(80,35,25,.32)'; o.shadowBlur = 5 * z; o.shadowOffsetY = 3 * z; o.drawImage(sil, 0, 0); o.shadowColor = 'transparent';
+  for (let i = 0; i < 24; i++) o.drawImage(sil, Math.cos(i / 24 * TAU) * 7.5 * z, Math.sin(i / 24 * TAU) * 7.5 * z);
+  o.drawImage(art, 0, 0); ctx = keep;
+  const out = { c, N }; stickerCache.set(key, out); return out;
+}
+function hudLook(id) {
+  const [art, glyph, col] = HUD_ART[id];
+  if (HUD_LOOK === 'A') { const { c, N } = stickerArt(id), k = 1.4; ctx.drawImage(c, -N / 2 * k, -N / 2 * k, N * k, N * k); return; }
+  if (HUD_LOOK === 'B') { rr(-46, -40, 92, 90, 26); fs(shade(col, -0.35), 0); rr(-46, -46, 92, 88, 26); fs(vgrad(-46, 42, shade(col, 0.3), col), 4.5, shade(col, -0.5)); gloss(-16, -32, 22, 7, 0.5); at(glyph, 0, -2, 0.93); return; }
+  circ(0, 5, 47, 'rgba(120,70,50,.25)', 0); circ(0, 0, 47, col, 4, shade(col, -0.45)); circ(0, 0, 37, vgrad(-37, 37, '#fffdf8', '#fff0e0'), 3, shade(col, -0.25));
+  ctx.setLineDash([5, 5]); circ(0, 0, 42, null, 2, 'rgba(255,255,255,.8)'); ctx.setLineDash([]); at(art, 0, 0, 0.74);
 }
 function drawHud(dt) {
   for (const b of hudButtons()) {
@@ -1176,6 +1213,11 @@ function drawHud(dt) {
     if (b.id === 'retryPractice') { circ(0,0,45,'#ffce62',4,INK);retryIcon(0,0,45);ctx.restore();continue; }
     if (b.id === 'board') { circ(0,0,45,glow(0,0,45,'#fff5e7'),4,'#ac6f51'); trophyIcon(0,-3,1.24); ctx.restore(); continue; }
     if (b.id === 'gear') { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ctx.restore(); ctx.globalAlpha = 1; continue; }
+    if (HUD_ART[b.id]) { hudLook(b.id);
+      const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6;
+      if (b.id === 'book' && save.newSticker) circ(34, -34 + bb, 14, '#ff5a5a', 4, '#ffffff');
+      if (b.id === 'shop' && (screenName==='plaza' ? districtAffordable(plaza.shop) : anyAffordable())) { circ(34, -34 + bb, 16, '#ff5a5a', 4, '#ffffff'); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); }
+      ctx.restore(); continue; }
     const col = { street: '#ff8a6a', book: '#c3a2f2', home: '#7fd6c2', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
     circ(0, 4, 46, shade(col, -0.35), 0); circ(0, 0, 46, glow(0, 0, 46, col), 4.5, shade(col, -0.5)); gloss(-14, -22, 18, 8, 0.45);
     if (b.id === 'book') { bookIcon(0, 0); if (save.newSticker) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 14, '#ff5a5a', 4, '#ffffff'); } }
