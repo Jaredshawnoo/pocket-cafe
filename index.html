@@ -282,9 +282,13 @@ const relaxed = () => (typeof P !== 'undefined' && (P?.practice || P?.coop)) || 
 // bonus = extra coins at the end of a level, on top of what was earned: the harder the setting, the bigger the bonus.
 // It doesn't move the star goals, so it is only ever a reward. Relaxed has no bonus (and no timers).
 const DIFFS = {
-  easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 1, tops: -0.08, maxTops: 2, bonus: 0.1 },
-  normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 1, tops: 0,     maxTops: 3, bonus: 0.25 },
-  hard:   { pat: 0.78, gap: 0.8,  items: 1,  more: 2, burn: 5,  coin: 1, tops: 0.14,  maxTops: 4, bonus: 0.5 } };
+  easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 1.05, tops: -0.08, maxTops: 2, bonus: 0.1 },
+  normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 1.2, tops: 0,     maxTops: 3, bonus: 0.25 },
+  hard:   { pat: 0.78, gap: 0.8,  items: 1,  more: 2, burn: 5,  coin: 1.35, tops: 0.14,  maxTops: 4, bonus: 0.5 } };
+// Order value per setting. Since v0.57 a customer orders at most 3 things (fitOrder), which cut the coins
+// a level can pay by about 4% on Easy, 16% on Normal and Relaxed and 27% on Hard; these put them back.
+const RELAXED_COIN = 1.2;
+const coinK = () => (relaxed() ? RELAXED_COIN : D().coin);
 const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[save.mode] || DIFFS.normal); // battles are always Normal, so it's fair
 // The end-of-level coin bonus for the chef's setting (none in Relaxed, practice, Team Cook or battles).
 const diffBonus = () => (relaxed() || (typeof BATTLE !== 'undefined' && BATTLE.on) ? 0 : D().bonus || 0);
@@ -1822,7 +1826,7 @@ const whisks = () => 3 - save.up.mixer, bowlServ = () => 3 + save.up.bigBowl, fr
 const ING = ['flour', 'egg', 'sugar', 'milk', 'chips'];
 function startLevel(i) {
   const sp = levelSpec(i), q = genCustomers(sp), u = save.up;
-  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * (relaxed() ? 1 : D().coin);
+  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * coinK();
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
     oven: Array(2 + u.ovenSlot).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
@@ -2064,7 +2068,7 @@ function payCustomer(c) {
     P.served=1; c.state='eat'; c.t=0; c.bite=-1; c.mood='giggle'; sfx.star();
     scheduleFinish(0.9); return;
   }
-  const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * (relaxed() ? 1 : D().coin) * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
+  const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * coinK() * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
   const tip = Math.round(base * 0.5 * (relaxed() ? 1 : frac) * (1 + 0.25 * upLv('tips')) * (c.close ? 0.6 : 1) * (c.vip ? 2 : c.critic ? 3 : 1));
   let bonus = 0;
   if (!relaxed()) { P.combo = P.t - P.lastPay < comboWindow() ? P.combo + 1 : 0; P.lastPay = P.t; if (P.combo > 0) { bonus = P.combo * 3; later(0.25, () => { popup(500, 200, `Combo ×${P.combo + 1}!`, '#ffd23d', 44); sfx.combo(P.combo); }); } }
@@ -2768,7 +2772,7 @@ function genCustomersG(sp) {
 }
 function startLevelG(shop, i) {
   const sp = levelSpecG(shop, i), q = genCustomersG(sp), u = save.up;
-  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + (it.t === 'main' ? SHOPS[shop].price + 2 * it.tops.length : itemPrice(it)), 0), 0) * 1.45 * (relaxed() ? 1 : D().coin);
+  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + (it.t === 'main' ? SHOPS[shop].price + 2 * it.tops.length : itemPrice(it)), 0), 0) * 1.45 * coinK();
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { shop, g: SHOPS[shop], lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
     oven: Array(2 + upLv('ovenSlot', shop)).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,

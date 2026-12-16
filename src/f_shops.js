@@ -205,7 +205,7 @@ function genCustomersG(sp) {
 }
 function startLevelG(shop, i) {
   const sp = levelSpecG(shop, i), q = genCustomersG(sp), u = save.up;
-  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + (it.t === 'main' ? SHOPS[shop].price + 2 * it.tops.length : itemPrice(it)), 0), 0) * 1.45 * (relaxed() ? 1 : D().coin);
+  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + (it.t === 'main' ? SHOPS[shop].price + 2 * it.tops.length : itemPrice(it)), 0), 0) * 1.45 * coinK();
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { shop, g: SHOPS[shop], lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
     oven: Array(2 + upLv('ovenSlot', shop)).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,

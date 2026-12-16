@@ -3,6 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Not released yet
+
+- Coin balance after the order size rule. v0.57's smaller orders cut what a level can pay, across all 13 shops: Easy -4%, Normal and Relaxed -16%, Hard -27%. Star goals follow the orders, so stars stayed fair, but saving up got slower. Orders are now worth more per setting (`DIFFS[*].coin`: Easy 1.05, Normal 1.2, Hard 1.35; `RELAXED_COIN` 1.2, through `coinK()`), so each level pays within 2% of v0.56 again. Upgrade check: playing a shop's 20 levels at 3 stars pays for 40–65% of that shop's upgrades and makeovers. This is about the same as v0.56; the bakery moved from 36% to 41%. Prices are unchanged.
+- `tools/test/order-size.mjs` now covers all 13 shops (14,160 orders), not just the first five.
+
 ## v0.57 release
 
 Released Dec 16 (Jared: "Yes"). The order size rule (below). What's new card `WN_VER` v0.57: one item, Easier to read orders, shown in Kids mode too because the rule covers the first five shops. `CACHE` is `pocket-cafe-v0.57`.

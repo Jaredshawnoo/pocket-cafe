@@ -74,7 +74,7 @@ const whisks = () => 3 - save.up.mixer, bowlServ = () => 3 + save.up.bigBowl, fr
 const ING = ['flour', 'egg', 'sugar', 'milk', 'chips'];
 function startLevel(i) {
   const sp = levelSpec(i), q = genCustomers(sp), u = save.up;
-  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * (relaxed() ? 1 : D().coin);
+  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * coinK();
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
     oven: Array(2 + u.ovenSlot).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
@@ -316,7 +316,7 @@ function payCustomer(c) {
     P.served=1; c.state='eat'; c.t=0; c.bite=-1; c.mood='giggle'; sfx.star();
     scheduleFinish(0.9); return;
   }
-  const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * (relaxed() ? 1 : D().coin) * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
+  const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * coinK() * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
   const tip = Math.round(base * 0.5 * (relaxed() ? 1 : frac) * (1 + 0.25 * upLv('tips')) * (c.close ? 0.6 : 1) * (c.vip ? 2 : c.critic ? 3 : 1));
   let bonus = 0;
   if (!relaxed()) { P.combo = P.t - P.lastPay < comboWindow() ? P.combo + 1 : 0; P.lastPay = P.t; if (P.combo > 0) { bonus = P.combo * 3; later(0.25, () => { popup(500, 200, `Combo ×${P.combo + 1}!`, '#ffd23d', 44); sfx.combo(P.combo); }); } }

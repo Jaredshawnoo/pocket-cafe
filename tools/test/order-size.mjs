@@ -25,7 +25,8 @@ try {
     };
     for (const mode of ['relaxed', 'easy', 'normal', 'hard']) {
       save.mode = mode;
-      for (const shop of SHOP_LIST) for (let i = 0; i < LEVEL_N; i++) {
+      // The first five shops and the eight Food Street kitchens.
+      for (const shop of [...SHOP_LIST, ...Array.from({ length: 8 }, (_, i) => districtId(i))]) for (let i = 0; i < LEVEL_N; i++) {
         startAny(shop, i);
         P.queue.forEach((c, k) => look(c, mode + ' ' + shop + ' ' + (i + 1) + ' #' + k));
         // Regulars and golden guests change their order as they arrive.
