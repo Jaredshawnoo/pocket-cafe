@@ -44,7 +44,7 @@ function genCustomers(sp) {
         items.push({ t, frost, spr, cherry });
       } else items.push({ t });
     }
-    list.push({ kind: kd.kind, col: kd.cols[(r() * 2) | 0], acc: pk(ACCS), items });
+    list.push({ kind: kd.kind, col: kd.cols[(r() * 2) | 0], acc: pk(ACCS), items: fitOrder(items, null) });
   }
   if (sp.i >= 2) list[1 + ((r() * (list.length - 1)) | 0)].vip = true;
   specialGuests(list, sp);
@@ -179,8 +179,7 @@ function findCustomer(it, only) {
 // The toppings of a dish as little round labels, one piece on each (like the labels on the pasta
 // sauce pots), in a row under the dish in its order bubble so small screens can see them.
 // Pieces are sticker pictures in the same style as the dishes; the drawn piece is the fallback.
-function orderParts(it) {
-  const g = P.g;
+function orderParts(it, g = P?.g) {
   if (it.t === 'main' && g) {
     const parts = [];
     // Taco fillings are hard to tell apart in the small taco picture, so the filling gets a label too (first).
@@ -230,7 +229,18 @@ const PART_S = { cheese: 0.6, pepperoni: 0.72, mushroom: 0.66, pmushroom: 0.66, 
   meatball: 0.7, basil: 0.78, peas: 0.95, parmesan: 0.9, bcheese: 0.72, btomato: 0.78, pickle: 0.92, onion: 0.92 };
 const PART = 33; // one ingredient label, in game units
 // Food Street labels are a little bigger: their small pieces are hard to tell apart on phones.
-const partSize = () => P.g?.district ? 39 : PART;
+const partSize = (g = P?.g) => g?.district ? 39 : PART;
+// Order size rule (Jared, Dec 16): a customer asks for at most 3 things, and the whole order has to fit
+// its bubble at 80% size or more on the narrowest screen (166 game units at full size), so the food and
+// its labels stay big enough to read. An extra item that doesn't fit is left off; the first always stays.
+const ORDER_MAX = 3, ORDER_ROOM = 166 / 0.8;
+const orderWidth = (it, g) => Math.max(it.t === 'main' ? 84 : it.t === 'cup' ? 72 : 58, orderParts(it, g).length * partSize(g) + 6);
+const orderFits = (items, g) => items.length <= ORDER_MAX && items.reduce((a, it) => a + orderWidth(it, g), 0) <= ORDER_ROOM;
+function fitOrder(items, g) {
+  const out = items.slice(0, 1);
+  for (const it of items.slice(1)) if (orderFits([...out, it], g)) out.push(it);
+  return out;
+}
 // One ingredient label: a cream sticker with a soft shadow and a warm double rim, one piece on it.
 function drawPart(q, x, y, r) {
   shadowOn(3, 1.5, 0.22); circ(x, y, r, '#fff8f0', 0); shadowOff();
@@ -240,7 +250,7 @@ function drawPart(q, x, y, r) {
 // Food Street dishes get a wider slot so they can be drawn bigger (easier to see which filling and toppings)
 function bubbleLayout(c) {
   // Give each seat its own column. Serving animations use these same icon centers.
-  const widths = c.items.map(it => Math.max(it.t === 'main' ? 84 : it.t === 'cup' ? 72 : 58, orderParts(it).length * partSize() + 6));
+  const widths = c.items.map(it => orderWidth(it, P.g));
   const total = widths.reduce((a, b) => a + b, 0);
   const gap = 200 * KXf();
   const w = Math.min(total + 28, gap - 14);

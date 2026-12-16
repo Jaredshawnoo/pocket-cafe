@@ -226,6 +226,7 @@ Playwright scripts in the repo (`tools/test/`, run with `NODE_PATH=/opt/node22/l
 - `shift.mjs <html> <shop> <w> <h> <touch|mouse> <secs> [left]`: plays a real shift following the hint.
 - `cap2.mjs <html> <outdir> [size]`: the same seeded busy kitchen and every overlay, for before/after pictures.
 - `zones.mjs <html> <out> <w> <h>`: draws every tap area over the kitchen.
+- `order-size.mjs <html>`: every order in every shop, level and difficulty has at most 3 things and fits its bubble at 80% or more.
 
 Scripts live outside the repo, in the dev box's `test3/`:
 - `campaign.py MODE PACE` (bakery) and `campaignG.py MODE PACE SHOP` play all 15 levels at 3× speed, buy upgrades and print stars, served, lost and errors.
@@ -319,6 +320,7 @@ The shop's levels, unlocks, customers, hints, Free Kitchen, Chef Challenge, Team
 New shops get the same feel as the old ones by reusing these, not by tuning their own:
 - Unlocks: `unlockList()` (choice 1 + topping 1, drink, then one new thing per level, side at 9, dessert at 12). On a new item's level, every other customer orders it.
 - Level curve: `NCUST`, `patienceOf`, `gapOf`, `itemsOf`; difficulty only through `DIFFS`.
+- Order size (Jared, Dec 16): a customer asks for at most 3 things, and the whole order fits its bubble at 80% size or more on the narrowest screen (`ORDER_MAX`, `ORDER_ROOM`, `fitOrder()` in `d_game.js`). An extra item that doesn't fit is left off and the first always stays; twins drop toppings until both copies fit. Every way of making or changing an order (level queues, challenges, battles, critics, twins, regulars, golden guests) goes through it. A new kind of label counts toward the width through `orderParts()`. Test: `tools/test/order-size.mjs`.
 - Upgrades (base prices, written as `coinCosts(...)` so they go up by `PRICE_K`, 1.3): cooker speed `[60, 140, 260]`, bigger cooker `[150]`, drink speed `[50, 120, 240]`, drink shelf `[120]`. Makeovers step up by about 50 coins from the shop before. Every shop also gets its own Warming lamp, Guests tab (music, tip jar, snack bowl, order bell, lucky cat) and Decor tab from `OWN_UP_LIST`.
 - Dish price 9–11 coins; sides and desserts 6.
 - Layout: same kitchen map as section 4 (cooker far left, row 1 base + 3 choices + 2 toppings + juicer, row 2 plates + 3 toppings). Don't move stations for one shop.

@@ -197,7 +197,7 @@ function genCustomersG(sp) {
       while (tops.length > (relaxed() ? 3 : D().maxTops)) tops.splice((r() * tops.length) | 0, 1);
       items.push({ t: 'main', choice, tops: tops.sort() });
     }
-    list.push({ kind: kd.kind, col: kd.cols[(r() * 2) | 0], acc: pk(ACCS), items });
+    list.push({ kind: kd.kind, col: kd.cols[(r() * 2) | 0], acc: pk(ACCS), items: fitOrder(items, g) });
   }
   if (sp.i >= 2) list[1 + ((r() * (list.length - 1)) | 0)].vip = true;
   specialGuests(list, sp);

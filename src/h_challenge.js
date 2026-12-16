@@ -148,8 +148,12 @@ function specialGuests(list, sp) {
   if (sp.i >= 6 && list.length > 3) { let i = list.length - 2; while (i > 0 && !free(i)) i--; if (i > 0 && free(i)) { const c = list[i]; c.critic = true; c.acc = 'none';
     const it = c.items.find(x => x.t === 'main' || x.t === 'cup');
     if (it && it.t === 'main') { const g = SHOPS[sp.shop], have = g.tops.filter(t => sp.have.includes(t.id)).map(t => t.id); it.tops = have.slice(0, Math.min(have.length, relaxed() ? 3 : D().maxTops + (sp.i >= MAIN_N ? 1 : 0), 4)).sort(); }
-    else if (it && it.t === 'cup') { if (sp.have.includes('spr')) it.spr = true; if (sp.have.includes('cherry')) it.cherry = true; } } }
-  if (sp.i >= 4 && list.length > 4) { const i = 2; if (free(i)) { const c = list[i], it = c.items.find(x => x.t !== 'juice') || c.items[0]; c.twin = true; c.acc = 'none'; c.items = [{ ...it }, { ...it }]; } }
+    else if (it && it.t === 'cup') { if (sp.have.includes('spr')) it.spr = true; if (sp.have.includes('cherry')) it.cherry = true; }
+    // The critic's dish leads the order, and the rest still has to fit the bubble.
+    if (it) c.items = fitOrder([it, ...c.items.filter(x => x !== it)], SHOPS[sp.shop] || null); } }
+  if (sp.i >= 4 && list.length > 4) { const i = 2; if (free(i)) { const c = list[i], it = c.items.find(x => x.t !== 'juice') || c.items[0]; c.twin = true; c.acc = 'none'; c.items = [{ ...it }, { ...it }];
+    // Twins order the same dish twice, so it loses toppings until both fit the bubble.
+    while (!orderFits(c.items, SHOPS[sp.shop] || null) && c.items[0].tops?.length) { const tops = c.items[0].tops.slice(0, -1); c.items = c.items.map(x => ({ ...x, tops })); } } }
 }
 STICKERS.push(
   { id: 'critic', name: 'Food critic', how: 'Serve a food critic', bg: '#ece0ff', draw: r => drawCritter({ kind: 'cat', col: '#cfcfd8', acc: 'none', mood: 'happy', blink: 0, critic: true }, 0, 8, r * 0.5) },

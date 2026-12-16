@@ -224,8 +224,9 @@ function welcomeGuest(c) {
     if(P.g) favourite.tops=favourite.tops.filter(has);
     else favourite.spr=has('spr');
     c.items[0]=favourite;
+    c.items=fitOrder(c.items,P.g||null);
     c.regular=true;
-  } else if(P.lvl>=4 && (P.lvl+guestIndex)%2===0 && c.arr===3 && c.items.length<4 && has('juice') && !c.vip) {
+  } else if(P.lvl>=4 && (P.lvl+guestIndex)%2===0 && c.arr===3 && orderFits([...c.items,{t:'juice'}],P.g||null) && has('juice') && !c.vip) {
     c.golden=true; c.patMax*=1.3;
     c.items.push({t:'juice'});
   }
