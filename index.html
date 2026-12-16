@@ -6227,6 +6227,11 @@ function hudButtons() {
   if (screenName === 'town') return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }, { id: 'book', x: Rx - B - 12, y: Ty, w: B, h: B, tap: () => go('book') }, { id: 'shop', x: Rx, y: Ty, w: B, h: B, tap: () => go('shop') }];
   if (screenName === 'map') return [{ id: 'street', x: Lx, y: Ty, w: B, h: B, tap: () => go('town') }, { id: 'book', x: Rx - B - 12, y: Ty, w: B, h: B, tap: () => go('book') }, { id: 'shop', x: Rx, y: Ty, w: B, h: B, tap: () => go('shop') }];
   if (screenName === 'book') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(backTo) }];
+  // Every menu screen leaves by the same round Back button, top left.
+  if (screenName === 'recipes') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(recipeBook.from) }];
+  if (screenName === 'boutique') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: decorBack }];
+  if (screenName === 'studio') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: studioBack }];
+  if (screenName === 'wardrobe') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go('chefs') }];
   if (screenName === 'shop') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => (townUps ? backDistrict(SHOPS[townUps].index) : go(backTo)) }];
   if (screenName === 'online') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { if (ONLINE.st === 'join') { ONLINE.st = 'menu'; ONLINE.err = ''; } else { onlineClose(); ONLINE.st = 'menu'; go('duo'); } } }];
   if(screenName==='plaza' && !plaza.confirm) {
@@ -8184,7 +8189,6 @@ screens.recipes={
   draw() {
     drawMapBg(false);
     const {shop,page}=recipeBook, card=currentRecipe(), parts=recipeParts(shop,card.item);
-    cafeButton(106,68,142,'Back','#9868b1');
     txt('Recipe book',500,66,40,'#b63758');
     bookTabs().forEach(({id,x,y,w,h})=>{
       const active=id===shop;
@@ -8216,8 +8220,7 @@ screens.recipes={
   },
   down({s}) {
     const r=recipeBook;
-    if(inBox(s,106,68,150,80)) go(r.from);
-    else if(inBox(s,500,553,348,84)) {startPractice();go('play');}
+    if(inBox(s,500,553,348,84)) {startPractice();go('play');}
     else if(s.y>100 && s.y<196) {
       const tab=bookTabs().find(t=>inBox(s,t.x,t.y,t.w+12,t.h+6));
       if(!tab) return false;
@@ -8444,11 +8447,10 @@ screens.wardrobe={
         if(active)selectionMark(x+step/2-9,y-23);
       });
     });
-    cafeButton(343,548,238,'Cancel','#a171b3');cafeButton(657,548,238,'Wear it');
+    cafeButton(500,548,280,'Wear it');
   },
   down({s}) {
-    if(inBox(s,343,548,252,86))go('chefs');
-    else if(inBox(s,657,548,252,86)) {
+    if(inBox(s,500,548,294,86)) {
       // An in-flight leaderboard removal may have finished while dressing.
       const dressed={...PROF.list[PROF.cur]};
       for(const [,key] of outfitRows()) dressed[key]=outfit[key];
@@ -8898,6 +8900,8 @@ function studioSwatch(room,row,value){
   room[row]=value;
   if(room.length>5)for(const i of [[5],[3,4],[8]][row])room[5+i]=0;
 }
+// Leaving the studio (the round Back button drops unsaved colours, like the old Cancel)
+function studioBack(){ const id=studio.id; SHOPS[id]?.district&&townUps!==id?backDistrict(SHOPS[id].index):go('shop'); }
 screens.studio={
   enter(){roomDrafts={};editRoom(mkShop);},
   draw(){
@@ -8924,14 +8928,12 @@ screens.studio={
         if(!override && room[row]===i) selectionMark(x+17,y-3);
       });
     });
-    cafeButton(164,562,213,'Cancel','#9671be',60);
-    cafeButton(500,562,312,'Original colours','#ac7459',60);
-    cafeButton(836,562,213,'Save all','#268865',60);
+    cafeButton(330,562,312,'Original colours','#ac7459',60);
+    cafeButton(670,562,312,'Save all','#268865',60);
   },
   down({s}){
     const {id,room}=studio;
-    if(inBox(s,164,562,220,71)) SHOPS[id]?.district&&townUps!==id?backDistrict(SHOPS[id].index):go('shop');
-    else if(inBox(s,836,562,220,71)){
+    if(inBox(s,670,562,320,71)){
       const next={...save,rooms:{...save.rooms},fitted:{...save.fitted}};
       for(const [shop,draft] of Object.entries(roomDrafts)){
         next.rooms[shop]=draft.slice(0,3);
@@ -8939,8 +8941,8 @@ screens.studio={
       }
       if(!writeVerified(SAVE_KEY,next)){saveNotice(false);return true;}
       save=next;saveNotice(true);
-      bgCache.clear();SHOPS[id]?.district&&townUps!==id?backDistrict(SHOPS[id].index):go('shop');
-    } else if(inBox(s,500,562,320,71)) [0,1,2].forEach(row=>studioSwatch(room,row,0));
+      bgCache.clear();studioBack();
+    } else if(inBox(s,330,562,320,71)) [0,1,2].forEach(row=>studioSwatch(room,row,0));
     else if(!SHOPS[id]?.district&&inBox(s,500,131,854,66)){
       const shop=SHOP_LIST[Math.round((s.x-156)/172)];
       if(shop && shop!==id) editRoom(shop);
@@ -9229,7 +9231,6 @@ function decorThumb(c,i,x,y){
   pieceArt(c,i,x,y+[ -18,23,-25,0,-10,0,-11,0,0,0,0 ][i],scale);
 }
 function decorHeading(label){
-  cafeButton(119,55,152,'Back','#9462b8',60);
   pill(258,23,484,62,'#fff9ed');
   fittedLabel(label,500,55,455,31,'#b64a48');
   coinPill(765,25,196);
@@ -9267,6 +9268,15 @@ function decorConfirm(c){
 function selectDecor(changes){
   Object.assign(decorStore,{current:false,full:false,confirm:false},changes);
   sfx.pop();
+}
+// The round Back button: closes what's open first, then leaves for the shop screen (or the kitchen's page).
+function decorBack(){
+  const d=decorStore,id=d.id;
+  if(d.zoom)d.zoom=false;
+  else if(d.confirm)d.confirm=false;
+  else if(d.book)d.book=false;
+  else if(SHOPS[id]?.district&&townUps!==id)backDistrict(SHOPS[id].index);
+  else go('shop');
 }
 screens.boutique={
   enter(){
@@ -9330,7 +9340,6 @@ screens.boutique={
       if(inBox(s,631,466,250,70))decorCommit(save.coins>=pieceCost(c,slot)?'buy':'pin');
       return true;
     }
-    if(inBox(s,119,55,165,72)){if(d.book)d.book=false;else if(SHOPS[id]?.district&&townUps!==id)backDistrict(SHOPS[id].index);else go('shop');return true;}
     if(d.book){
       for(let i=0;i<12;i++)if(inBox(s,158+(i%4)*228,164+Math.floor(i/4)*143,216,132))
         selectDecor({set:d.page*12+i,book:false,full:true,slot:0});

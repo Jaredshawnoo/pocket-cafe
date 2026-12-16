@@ -31,7 +31,7 @@ try {
     // Decor tab -> studio -> back returns here
     shopTab = 1; step(2); screens.shop.down({ s: { x: 335, y: 563 } }); step();
     out.studio = [screenName, mkShop];
-    screens.studio.down({ s: { x: 164, y: 562 } }); step();
+    studioBack(); step(); // the round Back button
     out.back = [screenName, mkShop];
     // back button goes to the kitchen's levels page
     hudButtons().find(b => b.id === 'back').tap(); step(40);

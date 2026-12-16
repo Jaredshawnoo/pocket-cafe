@@ -86,7 +86,6 @@ screens.recipes={
   draw() {
     drawMapBg(false);
     const {shop,page}=recipeBook, card=currentRecipe(), parts=recipeParts(shop,card.item);
-    cafeButton(106,68,142,'Back','#9868b1');
     txt('Recipe book',500,66,40,'#b63758');
     bookTabs().forEach(({id,x,y,w,h})=>{
       const active=id===shop;
@@ -118,8 +117,7 @@ screens.recipes={
   },
   down({s}) {
     const r=recipeBook;
-    if(inBox(s,106,68,150,80)) go(r.from);
-    else if(inBox(s,500,553,348,84)) {startPractice();go('play');}
+    if(inBox(s,500,553,348,84)) {startPractice();go('play');}
     else if(s.y>100 && s.y<196) {
       const tab=bookTabs().find(t=>inBox(s,t.x,t.y,t.w+12,t.h+6));
       if(!tab) return false;
@@ -346,11 +344,10 @@ screens.wardrobe={
         if(active)selectionMark(x+step/2-9,y-23);
       });
     });
-    cafeButton(343,548,238,'Cancel','#a171b3');cafeButton(657,548,238,'Wear it');
+    cafeButton(500,548,280,'Wear it');
   },
   down({s}) {
-    if(inBox(s,343,548,252,86))go('chefs');
-    else if(inBox(s,657,548,252,86)) {
+    if(inBox(s,500,548,294,86)) {
       // An in-flight leaderboard removal may have finished while dressing.
       const dressed={...PROF.list[PROF.cur]};
       for(const [,key] of outfitRows()) dressed[key]=outfit[key];

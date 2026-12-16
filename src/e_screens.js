@@ -1195,6 +1195,11 @@ function hudButtons() {
   if (screenName === 'town') return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => go('title') }, { id: 'book', x: Rx - B - 12, y: Ty, w: B, h: B, tap: () => go('book') }, { id: 'shop', x: Rx, y: Ty, w: B, h: B, tap: () => go('shop') }];
   if (screenName === 'map') return [{ id: 'street', x: Lx, y: Ty, w: B, h: B, tap: () => go('town') }, { id: 'book', x: Rx - B - 12, y: Ty, w: B, h: B, tap: () => go('book') }, { id: 'shop', x: Rx, y: Ty, w: B, h: B, tap: () => go('shop') }];
   if (screenName === 'book') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(backTo) }];
+  // Every menu screen leaves by the same round Back button, top left.
+  if (screenName === 'recipes') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(recipeBook.from) }];
+  if (screenName === 'boutique') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: decorBack }];
+  if (screenName === 'studio') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: studioBack }];
+  if (screenName === 'wardrobe') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go('chefs') }];
   if (screenName === 'shop') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => (townUps ? backDistrict(SHOPS[townUps].index) : go(backTo)) }];
   if (screenName === 'online') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { if (ONLINE.st === 'join') { ONLINE.st = 'menu'; ONLINE.err = ''; } else { onlineClose(); ONLINE.st = 'menu'; go('duo'); } } }];
   if(screenName==='plaza' && !plaza.confirm) {

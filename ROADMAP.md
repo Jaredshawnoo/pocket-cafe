@@ -8,6 +8,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 Jared (Dec 16): "Let's do those and also let's fix up the buttons a little" (Back/Cancel buttons, menu buttons' look, in-game buttons), plus the next ideas list.
 
 - Sauce pots: the little round picture labels on the pizza and pasta sauce pots are gone (Jared: "can we take those out?"). The order bubbles' topping labels do that job now, and the sauces still differ by colour and texture. `sauceLabel` removed.
+- Back buttons: every menu screen now leaves by the same round purple Back arrow, top left (`hudButtons` in `e_screens.js`). The recipe book and Decor collections lose their text "Back" pill; the wardrobe and shop studio lose Cancel (the arrow drops unsaved changes, as Cancel did), so "Wear it" sits alone and the studio has "Original colours" and "Save all". Decor collections' arrow closes a zoom, the buy card or the set book first. `decorBack` and `studioBack`.
 - Relay: the old town server code is removed (see Next ideas for the deploy).
 
 ## v0.53 release
@@ -386,7 +387,6 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - "So close!" is readable, the New sticker toast clears the results title, the empty album banner clears the photos, and a new chef's leaderboard nickname is saved when picked
 - [ ] **Next ideas**
   - Sundae Bay and Donut Dock share almost the same pink machine; give one its own cooker
-  - Back buttons differ: Decor collections and the recipe book use a text Back, the studio and wardrobe only Cancel
   - Relay: the old town server code (`server/town.js`: friends, races, weekly cups) is removed on the branch (Dec 16), and the relay drops the unused `events`, `towns` and `pals` tables on start. Needs `fly deploy --ha=false` from `server/` to go live; the game doesn't depend on it
   - Players challenge each other (Jared, Dec 16, "eventually"). Online Clash already does invite-by-game-number battles and Team Cook through our relay, off until a parent switches it on. Ideas to grow it: same-device split-screen challenge (fully offline), a "beat my score" challenge code that two players type in at home (no server needed), and a per-shop clash so upgraded shops matter
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending

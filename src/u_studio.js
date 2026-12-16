@@ -52,6 +52,8 @@ function studioSwatch(room,row,value){
   room[row]=value;
   if(room.length>5)for(const i of [[5],[3,4],[8]][row])room[5+i]=0;
 }
+// Leaving the studio (the round Back button drops unsaved colours, like the old Cancel)
+function studioBack(){ const id=studio.id; SHOPS[id]?.district&&townUps!==id?backDistrict(SHOPS[id].index):go('shop'); }
 screens.studio={
   enter(){roomDrafts={};editRoom(mkShop);},
   draw(){
@@ -78,14 +80,12 @@ screens.studio={
         if(!override && room[row]===i) selectionMark(x+17,y-3);
       });
     });
-    cafeButton(164,562,213,'Cancel','#9671be',60);
-    cafeButton(500,562,312,'Original colours','#ac7459',60);
-    cafeButton(836,562,213,'Save all','#268865',60);
+    cafeButton(330,562,312,'Original colours','#ac7459',60);
+    cafeButton(670,562,312,'Save all','#268865',60);
   },
   down({s}){
     const {id,room}=studio;
-    if(inBox(s,164,562,220,71)) SHOPS[id]?.district&&townUps!==id?backDistrict(SHOPS[id].index):go('shop');
-    else if(inBox(s,836,562,220,71)){
+    if(inBox(s,670,562,320,71)){
       const next={...save,rooms:{...save.rooms},fitted:{...save.fitted}};
       for(const [shop,draft] of Object.entries(roomDrafts)){
         next.rooms[shop]=draft.slice(0,3);
@@ -93,8 +93,8 @@ screens.studio={
       }
       if(!writeVerified(SAVE_KEY,next)){saveNotice(false);return true;}
       save=next;saveNotice(true);
-      bgCache.clear();SHOPS[id]?.district&&townUps!==id?backDistrict(SHOPS[id].index):go('shop');
-    } else if(inBox(s,500,562,320,71)) [0,1,2].forEach(row=>studioSwatch(room,row,0));
+      bgCache.clear();studioBack();
+    } else if(inBox(s,330,562,320,71)) [0,1,2].forEach(row=>studioSwatch(room,row,0));
     else if(!SHOPS[id]?.district&&inBox(s,500,131,854,66)){
       const shop=SHOP_LIST[Math.round((s.x-156)/172)];
       if(shop && shop!==id) editRoom(shop);

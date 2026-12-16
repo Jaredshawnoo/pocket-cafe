@@ -46,7 +46,7 @@ try {
     tap({x:500,y:544});advance(16);
     check(screenName==='wardrobe','Wardrobe entry');
     tap({x:650,y:185});tap({x:730,y:265});tap({x:650,y:345});tap({x:740,y:425});
-    tap({x:657,y:548});advance(16);
+    tap({x:500,y:548});advance(16);
     const look=loadProfiles().list[3];
     check(look.hat===1 && look.pattern===1 && look.apron===1 && look.col==='#ffbfcf','Wardrobe persistence');
     check(!loadProfiles().list[0].apron,'Chef isolation');

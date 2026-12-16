@@ -47,7 +47,7 @@ try {
     await tap(a,594+61*2,452);
   }
   await shot(a,'44-studio');
-  await tap(a,836,562);
+  await tap(a,670,562);
   await a.waitForFunction("screenName==='shop' && !trans");
   assert(await a.evaluate("SHOP_LIST.every((id,i)=>loadSave().rooms[id][0]===i+1)"));
   for(const p of [a,b]) await p.evaluate("screenName='online';duoShop='burger'");

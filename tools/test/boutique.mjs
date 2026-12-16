@@ -91,7 +91,7 @@ try {
   assert(await run("addChef('bear','#ffffff') && collectionSize()===0 && shopRoom('pizza').length===5 && switchChef(0) && collectionSize()===240"));
   await run("screenName='studio';mkShop='pizza';screens.studio.enter();trans=null");
   await tap(655,258);
-  await tap(836,562);
+  await tap(670,562);
   await p.waitForFunction("screenName==='shop' && !trans");
   assert(await run("shopRoom('pizza')[10]===0 && shopRoom('pizza')[13]===24 && collectionSize()===240"));
   assert.deepEqual(errors,[]);

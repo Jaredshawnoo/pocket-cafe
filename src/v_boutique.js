@@ -274,7 +274,6 @@ function decorThumb(c,i,x,y){
   pieceArt(c,i,x,y+[ -18,23,-25,0,-10,0,-11,0,0,0,0 ][i],scale);
 }
 function decorHeading(label){
-  cafeButton(119,55,152,'Back','#9462b8',60);
   pill(258,23,484,62,'#fff9ed');
   fittedLabel(label,500,55,455,31,'#b64a48');
   coinPill(765,25,196);
@@ -312,6 +311,15 @@ function decorConfirm(c){
 function selectDecor(changes){
   Object.assign(decorStore,{current:false,full:false,confirm:false},changes);
   sfx.pop();
+}
+// The round Back button: closes what's open first, then leaves for the shop screen (or the kitchen's page).
+function decorBack(){
+  const d=decorStore,id=d.id;
+  if(d.zoom)d.zoom=false;
+  else if(d.confirm)d.confirm=false;
+  else if(d.book)d.book=false;
+  else if(SHOPS[id]?.district&&townUps!==id)backDistrict(SHOPS[id].index);
+  else go('shop');
 }
 screens.boutique={
   enter(){
@@ -375,7 +383,6 @@ screens.boutique={
       if(inBox(s,631,466,250,70))decorCommit(save.coins>=pieceCost(c,slot)?'buy':'pin');
       return true;
     }
-    if(inBox(s,119,55,165,72)){if(d.book)d.book=false;else if(SHOPS[id]?.district&&townUps!==id)backDistrict(SHOPS[id].index);else go('shop');return true;}
     if(d.book){
       for(let i=0;i<12;i++)if(inBox(s,158+(i%4)*228,164+Math.floor(i/4)*143,216,132))
         selectDecor({set:d.page*12+i,book:false,full:true,slot:0});
