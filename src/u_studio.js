@@ -15,6 +15,10 @@ function shopRoom(id) {
   v[4]=tierOf(id)|0;
   v.length=5;
   const styles=fittedPieces(id);
+  if(goldShop(id)){
+    for(const i of [0,3,4,7,8])if(!styles[i])styles[i]=2;
+    v[4]=3;
+  }
   if(styles.some(Boolean)) v.push(...styles);
   return v;
 }

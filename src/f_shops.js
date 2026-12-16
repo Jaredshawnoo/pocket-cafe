@@ -574,9 +574,11 @@ function drawShopFront(id, t = tierOf(id)) {
     for (const [bx, by] of [[150, 120], [850, 120]]) [[-22, 0, '#ff7aa0'], [0, -20, '#7fd6c2'], [22, 0, '#ffd23d']].forEach(([dx, dy, col]) => { line(bx + dx, by + dy + 30, bx, by + 90, 2, '#8a7a74'); ell(bx + dx, by + dy, 22, 28, glow(bx + dx, by + dy, 24, col), 3, shade(col, -0.45)); gloss(bx + dx - 7, by + dy - 10, 5, 8, 0.6); }); }
 }
 function shopMini(id, t = tierOf(id)) {
-  return sprite('shopMini|' + id + t, 300, 230, (cx, cy) => {
+  return sprite('shopMini|' + id + t + (goldShop(id)?'gold':''), 300, 230, (cx, cy) => {
     ctx.save(); ctx.translate(cx, cy + 10); ctx.scale(0.4, 0.4); ctx.translate(-500, -320);
-    rr(40, 30, 920, 520, 40); fs(vgrad(30, 486, '#bfe8ff', '#eef9ff'), 0); ctx.save(); rr(40, 30, 920, 520, 40); ctx.clip(); ctx.fillStyle = '#c9c2cf'; ctx.fillRect(40, 486, 920, 80); drawShopFront(id, t); ctx.restore();
+    rr(40, 30, 920, 520, 40); fs(vgrad(30, 486, '#bfe8ff', '#eef9ff'), 0); ctx.save(); rr(40, 30, 920, 520, 40); ctx.clip(); ctx.fillStyle = '#c9c2cf'; ctx.fillRect(40, 486, 920, 80); drawShopFront(id, t);
+    if(goldShop(id)){rr(174,142,652,355,22);fs(null,18,'#ffc42b');starIcon(782,195,56,true);}
+    ctx.restore();
     rr(40, 30, 920, 520, 40); fs(null, 8, '#c98b6a');
     // the shop's sign
     rr(250, 52, 500, 110, 40); fs('#fff8ee', 6, id === 'bakery' ? '#8a3a2e' : SHOPS[id].pal.edge);

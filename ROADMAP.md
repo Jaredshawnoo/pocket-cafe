@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.46 local build
+
+Café Town adds 60 quick-order levels, daily goals, festivals, mystery orders, survival, weekly cups, town visits, cosmetic purchases, kitchen presets, prestige, leagues, four-chef races and cooperative banquets. Release the updated relay before the web client.
+
 ## Done
 - v0.12: Food Street (bakery, pizza, taco, pasta), 60 levels, more plates as levels go up, home-screen icon, offline play
 - v0.13 Challenge update (Dec 14, ~10:40pm). Combined the planned v0.13, v0.14 and v0.15 into one release:

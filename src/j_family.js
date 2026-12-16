@@ -48,7 +48,7 @@ screens.chefs = {
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
       if (pr) {
         shadowOn(12, 6, 0.25); rr(-90, -130, 180, 260, 30); fs(on ? '#fff1c8' : '#ffffff', on ? 6 : 4, on ? '#ffb020' : '#c98b6a'); shadowOff();
-        dressedChef(pr,0,-22,57);
+        if(on)couture(0,-22,57);else dressedChef(pr,0,-22,57);
         starIcon(-22, 76, 13, true); txt(String(chefStars(pr)), 14, 77, 24, INK, 'center', 700);
         if (on) { rr(-56, 98, 112, 34, 17); fs('#ffb020', 0); txt('Playing', 0, 115, 18, '#ffffff', 'center', 700); }
       } else if (i === PROF.list.length) {
@@ -155,17 +155,17 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.45', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.46', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 const WN_ITEMS = [
-  ['Decor collections', 'Find 240 pieces in Decor', (x,y)=>emblem(collections[0],x,y,23)],
-  ['Try a look', 'Preview all 24 sets', (x,y)=>emblem(collections[21],x,y,23)],
-  ['Saving up?', 'Pin a goal for your coins', (x,y)=>coinIcon(x,y,23)],
-  ['Bonus clocks', 'Collect all 10 in a set', (x,y)=>pieceArt(collections[23],10,x,y,0.8)],
-  ['Shop studio', 'Pick colours for each shop', (x,y)=>pieceArt(collections[3],3,x,y,0.72)],
-  ['Mix and match', 'Use pieces in every shop', (x,y)=>emblem(collections[8],x,y,24)]
+  ['Café Town','Find it on Food Street',(x,y)=>emblem(collections[8],x,y,23)],
+  ['Six restaurants','60 new shifts',(x,y)=>stallDish(5,[0,2,4],x,y,0.28)],
+  ['Daily rewards','Three goals every day',(x,y)=>coinIcon(x,y,23)],
+  ['Pets and outfits','Make your chef unique',(x,y)=>drawPet(1,x,y,25)],
+  ['New game modes','Mystery and survival',(x,y)=>emblem(collections[21],x,y,23)],
+  ['Trophy cabinet','Unlock golden shops',(x,y)=>trophyIcon(x,y,0.9)]
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, wnT * 3));

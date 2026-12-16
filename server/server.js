@@ -4,6 +4,7 @@
 // Rooms live in memory only and are thrown away when a player leaves or after a time limit.
 const { randomBytes } = require('crypto');
 const board = require('./board');
+const town = require('./town');
 function tryBoard(action) {
   try { return action(); }
   catch { console.warn('Leaderboard unavailable'); return null; }
@@ -128,6 +129,8 @@ wss.on('connection', ws => {
   ws.on('message', raw => {
     const now = Date.now(); if (now - ws.sec > 1000) { ws.sec = now; ws.n = 0; } if (++ws.n > MAX_PER_SEC) return;
     let m; try { m = JSON.parse(raw); } catch (e) { return; } if (!m || typeof m.t !== 'string') return;
+    if(m.t==='race'&&!ws.room)return town.race(ws,m,send);
+    if(ws.race)return;
     if (m.t === 'board' && !ws.room) {
       if (ws.lastBoard && now-ws.lastBoard < 250) return send(ws,{t:'board',error:true});
       ws.lastBoard = now;
@@ -157,6 +160,12 @@ wss.on('connection', ws => {
     }
     if (m.t === 'msg' && ws.room && ws.room.guest) {
       const r = ws.room, other = ws === r.host ? r.guest : r.host;
+      if(m.d?.k==='reaction'){
+        if(Number.isInteger(m.d.i)&&m.d.i>=0&&m.d.i<4&&now-(ws.reacted||0)>=2500){
+          ws.reacted=now;send(other,{t:'msg',d:{k:'reaction',i:m.d.i}});
+        }
+        return;
+      }
       if (r.group) {
         m.d=rankedAction(m.d,ws===r.host);
         if (!m.d) return;
@@ -176,7 +185,7 @@ wss.on('connection', ws => {
     }
     if (m.t === 'leave' && ws.room) { close(ws.room, ws); ws.room = null; }
   });
-  ws.on('close', () => disconnect(ws));
+  ws.on('close', () => {town.leave(ws,send);disconnect(ws);});
   ws.on('error', () => {});
 });
 

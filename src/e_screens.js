@@ -59,7 +59,7 @@ screens.title = {
     // the chef waves from the door window
     ctx.save(); ctx.beginPath(); rr(622, 306, 120, 90, 14); ctx.clip();
     const cy = 401 + (S().reduceMotion ? 0 : Math.abs(Math.sin(T * 2.2)) * -8);
-    dressedChef(PROF.list[PROF.cur],682,cy-41,26);
+    couture(682,cy-41,26);
     ctx.restore();
     this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 6 + (w.hopT > 0 ? Math.sin(w.hopT / 0.5 * Math.PI) * 40 : 0); ell(w.x, 524, 18, 5, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, 500 - hop, 22); });
     drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 60, 3.2);
@@ -390,9 +390,11 @@ screens.town = {
       }
       ctx.restore();
     });
+    if(!townFree&&!isKids())cafeButton(819,167,246,'Café Town','#278872',55);
     openingRibbon(); drawParts();
   },
   down(p) {
+    if(!townFree&&!isKids()&&inBox(p.s,819,167,250,61)){go('plaza');return true;}
     if (townFree && inBox(p.s,819,96,228,80)) {openRecipes('town'); return true;}
     if (!townFree) for (let i = 0; i < SHOP_LIST.length; i++) { const id = SHOP_LIST[i], q = townPos(i);
       if (save.open[id] && inBox(p.s, q.x, q.y + 216, 176, 70)) { bS('c' + id).kick(-5); buzz();
@@ -483,7 +485,7 @@ screens.play = {
   draw() {
     if (!P) return;
     const L = CL();
-    drawWallBg(); if (season()) { ctx.save(); rr(392, 60, 216, 150, 18); ctx.clip(); drawSeasonFx(392, 60, 216, 150, 26, 2.4); ctx.restore(); } drawSeasonSill(); drawDecor(); drawLamps(); furnishings(false);
+    drawWallBg(); if (season()) { ctx.save(); rr(392, 60, 216, 150, 18); ctx.clip(); drawSeasonFx(392, 60, 216, 150, 26, 2.4); ctx.restore(); } drawSeasonSill(); drawDecor(); drawLamps(); furnishings(false); shopPet();
     for (const c of P.slots) if (c) { const hop = c.hop < 1 ? -Math.sin(c.hop * Math.PI) * 22 : 0, bob = S().reduceMotion ? 0 : Math.sin(T * 2 + c.arr) * 2; drawCritter(c, c.x, c.y + hop + bob, c.r, c.sq.v); guestBadge(c); if (c.twin) drawCritter({ ...c, acc: 'none', vip: false, critic: false, arr: c.arr + 7 }, c.x + (L.spots[c.slot].x > 500 ? -1 : 1) * c.r * 0.8, c.y + c.r * 0.49 + hop * 0.7 - bob, c.r * 0.49, c.sq.v); if (c.state === 'eat') {
         drawEating(c);
         if (c.perfect && c.t<0.85) {
@@ -880,6 +882,7 @@ function scheduleFinish(delay) {
 }
 function finishLevel() {
   if (P.practice) { P.result = {t:0,practice:true}; return; }
+  noteShift(P.served,P.coins,!P.lost);
   recordShift();
   if (P.team) return finishTeam();
   if (P.chal) return finishChallenge();
@@ -1114,6 +1117,7 @@ function clearReset() {
   document.getElementById('resetMsg').textContent = '';
 }
 function openParent() {
+  clearPalPanel();
   document.getElementById('optOnline').checked = !!S().online;
   optKids.checked = isKids();
   optBoard.checked = !!boardProfile(); optTie.checked=!!boardChef().ties; boardOptions();
@@ -1212,6 +1216,10 @@ document.getElementById('doneBtn').addEventListener('click', () => {
   const saved = persist();
   setBoardOption();
   if (!saveProfiles() || !saved) saveNotice(false, 'Settings only apply for now. Check storage.');
+  if(screenName==='plaza' && !pr.kids) {
+    if(plaza.page==='friends')loadTownBoard('friends');
+    if(!onlineOK())closeRace();
+  }
   if (pr.kids !== was && screenName !== 'title') go('title');
   Snd.setVolumes(); bgCache.clear(); playTime = 0; nudged = false; parentEl.classList.add('hidden');
 });

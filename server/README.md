@@ -1,9 +1,9 @@
 # Battle relay
 
-A tiny Node server that links two devices for an online Kitchen Clash.
+Node relay for two-chef games, four-chef races, optional rankings and town visits.
 
 - A player makes a code (4 food pictures), the other types it in, and the server passes small game messages between them: hearts, scores and Rush attacks.
-- There are no accounts, names or chat. Only opt-in leaderboard records persist. Rooms live in memory and are thrown away when someone leaves, after 10 minutes unjoined, or 3 hours linked.
+- There are no accounts, names or chat. Opt-in scores, friend links, hearts and shared town appearance persist. Two-player rooms live in memory and are thrown away when someone leaves, after 10 minutes unjoined, or 3 hours linked.
 - When both clients opt into recovery, each receives its own temporary reconnect key. Unexpected disconnections reserve that seat for 30 seconds. Leaving explicitly closes the room immediately. Earlier clients continue using the original protocol.
 - Deploy this relay before publishing v0.41 so both clients can resume a match. Run `node tools/test/recovery.mjs index.html` from the repository root with Playwright and server dependencies installed to exercise two browser sessions against a local relay.
 - Only connections from the game's own site are accepted (`ALLOWED_ORIGINS`).
@@ -13,7 +13,7 @@ A tiny Node server that links two devices for an online Kitchen Clash.
 
 Use Node 22.13 or later. The relay uses built-in SQLite. Local runs write `server/leaderboard.sqlite` by default. Set `BOARD_DB=:memory:` for temporary tests. Production uses the mounted file in `fly.toml`.
 
-- The server stores a hash of the chef key, an integer nickname choice, a chef number and three scores. The private key stays out of save codes and opponent messages. No free text is displayed.
+- The server stores a hash of the chef key, an integer nickname choice, a chef number and campaign, challenge and battle scores. Town events store weekly bests and survival records. These scores also rely on local saves. The private key stays out of save codes and opponent messages. No free text is displayed.
 - Stars and Chef Challenge bests come from local saves. Range checks cannot verify offline play. A win requires a linked round, a host result and a guest acknowledgement. Older guests cannot confirm wins. A pair of cooperating clients could still submit false results.
 - Removing a chef deletes their record including wins. A failed removal stays pending on the device. Retry from Parent area while connected before clearing browser data.
 - Run `node tools/test/leaderboard.mjs index.html` from the repository root with Playwright and relay dependencies installed.
@@ -28,7 +28,7 @@ Run `node tools/test/visits.mjs index.html` to check both modes against a local 
 
 ## Deploy (Fly.io)
 
-Before publishing the v0.45 client, attach one persistent volume to the existing single machine. Check `fly volumes list` before creating it. Keep the volume across deployments. Verify the relay and retained scores before publishing the client.
+Before publishing the v0.46 client, attach one persistent volume to the existing single machine. Check `fly volumes list` before creating it. Keep the volume across deployments. Verify the relay and retained scores before publishing the client.
 
 ```
 cd server
@@ -39,3 +39,11 @@ fly deploy --ha=false
 If the app name is taken, use another one and change `app` in `fly.toml` and `ONLINE_HOST` in `src/m_online.js`.
 
 Run locally: `npm install`, then `PORT=10555 ALLOWED_ORIGINS=http://localhost:8000 node server.js`.
+
+## Town checks
+
+Deploy the relay before the client. Keep one instance because room state and one-use codes are held in memory. Four-seat races expire after ten minutes or end on disconnect. The relay checks ingredient order. It cannot establish whether a human tapped each button.
+
+Friend codes expire after ten minutes. A code creates a request. Both sides must approve before visiting or sending a heart. Town snapshots contain 63 numeric choices. Removing a leaderboard record deletes linked event scores, town, hearts and friendships.
+
+From the repository root run `node tools/test/town-records.cjs` for SQLite checks and `node tools/test/town.mjs index.html` with Playwright and relay dependencies installed for the browser checks.

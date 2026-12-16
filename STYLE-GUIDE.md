@@ -202,3 +202,7 @@ Scripts live outside the repo, in the dev box's `test3/`:
 ## Decor collections
 
 Keep collection IDs and piece order stable for old saves. Append new designs and update the allowed IDs on the relay. Each chef stores an ownership bit mask per set and eleven equipped IDs per decorated shop. A zero ID restores the base appearance. The first ten slots are purchases, and the last is the completion clock. Keep decor cosmetic and clear of food targets. Use the same art functions in previews and play.
+
+## Café Town
+
+Use the shared town header, cards and fitted labels. Keep the six ingredient buttons in the same order during a dish. Register hit areas while drawing each page and clear them before drawing a modal. Check the restaurant district on a phone and multiplayer results on a tablet. Food should clear both the heading and the button shadow. Show reactions above the result card with the in-game score bar hidden.

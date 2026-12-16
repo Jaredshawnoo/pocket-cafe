@@ -143,7 +143,7 @@ const Snd = (() => {
   function setMood(m) { mood = m; }
   function musicTick() {
     if (!ready() || S().music <= 0.001) return;
-    const beat = mood === 'rush' ? 0.3 : mood === 'menu' ? 0.36 : 0.4;
+    const beat = [0,0.34,0.43,0.38,0.29,0.42][townTrack()] || (mood === 'rush' ? 0.3 : mood === 'menu' ? 0.36 : 0.4);
     if (nextT < ac.currentTime) nextT = ac.currentTime + 0.05;
     while (nextT < ac.currentTime + 0.25) { sched(nextT, step++, beat); nextT += beat; }
   }
@@ -152,8 +152,8 @@ const Snd = (() => {
     taco: { tr: 0.891, mel: 'sawtooth', mv: 0.035, lp: 1300, maraca: true }, pasta: { tr: 1.059, mel: 'sine', mv: 0.1, vib: 5.5, waltz: true },
     burger: { tr: 1.189, mel: 'square', mv: 0.03, lp: 2400, clap: true } };
   function sched(t, i, beat) {
-    const st = STY[typeof musicShop === 'function' ? musicShop() : 'bakery'] || STY.bakery, pn = n => pnote(n) * st.tr, bl = st.waltz ? 6 : 8;
-    const bar = ((i / bl) | 0) % 4, ch = CHORDS[bar];
+    const track=townTrack(), st = STY[SHOP_LIST[track-1] || musicShop()] || STY.bakery, pn = n => pnote(n) * st.tr, bl = st.waltz ? 6 : 8;
+    const bar = ((i / bl) | 0) % 4, ch = CHORDS[track?[0,2,3,1][(bar+track)%4]:bar];
     if (i % bl === 0) tone(pn(ch[0] - 5), beat * (bl - 0.5), { type: 'triangle', vol: 0.17, attack: 0.02, at: t, bus: 'music' });
     if (st.waltz ? i % 3 !== 0 && i % 3 === 1 : i % 4 === 2) { ch.forEach(n => tone(pn(n + 5), beat * 0.9, { type: 'sine', vol: 0.04, at: t, bus: 'music' })); }
     if (i % 2 === 0 || Math.random() < 0.3) { mel = clamp(mel + pick([-2, -1, 1, 1, 2]), 4, 13); if (Math.random() < 0.8) { const o = { type: st.mel, vol: st.mv, at: t, bus: 'music', lp: st.lp, vib: st.vib, vibAmt: st.vib ? 4 : undefined };

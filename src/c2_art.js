@@ -472,7 +472,7 @@ function award(id) {
   stickerToasts.push({ st, t: 0 }); later(0.2, () => sfx.star());
 }
 function drawStickerToast(dt) {
-  if (['rival','board','studio','boutique'].includes(screenName)) return;
+  if (['rival','board','studio','boutique','plaza'].includes(screenName)) return;
   if(screenName==='town' && opening && T-opening.start<2.4) return;
   const q = stickerToasts[0]; if (!q) return;
   // during a level, new stickers wait for the end-of-level card so they never cover the orders
