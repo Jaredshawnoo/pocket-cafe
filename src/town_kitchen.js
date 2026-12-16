@@ -416,6 +416,9 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
     if(fruit.length&&loadedOK('dnf'))loadedTops('dnf',fruit,0,-12,144);
   }else if(shop===6){
     dishPic('steamer',0,-4,188);
+    // Broccoli is steamed alongside, tucked between the dumplings.
+    if(folds&&rest.includes(-9))for(const [u,v,a] of dumplingGreens)prepPiece(-9+36,u,v,24,a);
+    let seat=0;
     // Stagger six dumplings in three pairs. The three existing pinches
     // close the left, centre and right pairs, without changing the recipe.
     for(const [x,y,angle,pair] of dumplingSeats){
@@ -423,9 +426,8 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
       ctx.save();ctx.translate(x,y);ctx.rotate(angle);
       ell(0,6,28,9,'#70341355',0);
       if(sealed){
-        dishPic('dumpling',0,-12,56);
-        // Filling is hidden once the wrapper closes. Chives are scattered on top.
-        if(rest.includes(3)&&y>-41)dishPic('chives',3,-27,13);
+        sealedDumpling(rest.find(n=>dumplingTint[n]));
+        dumplingGarnish(rest,seat++);
       }else{
         dishPic('wrapper',0,-2,62);
         dumplingFilling(rest.map(n=>36+n));
@@ -486,6 +488,34 @@ function waffleToppings(tops){
   ctx.save();ctx.translate(0,cy+8);ctx.scale(k,k);ctx.translate(0,-cy);
   for(const k of ['strawberry','blueberry','banana','chips','butter'])if(tops.includes(k))loadedPic('din',k,0,-12,132);
   ctx.restore();
+}
+// Cooked dumplings still show what went in: the filling shows faintly through
+// the thin wrapper, and each crown topping gets its own dumplings, in turn.
+const dumplingTint={1:'#86c94a',2:'#ff8a66',5:'#c79a62'};
+function sealedDumpling(fill){
+  const a=dishArt('dumpling'),w=56,h=w*a.h/a.w,tint=dumplingTint[fill];
+  if(!tint){dishPic('dumpling',0,-12,w);return;}
+  // Cached three times larger so the outline stays crisp on big screens.
+  const pic=sprite('dumplingFill'+fill,w*3,h*3,(cx,cy)=>{
+    dishPic('dumpling',cx,cy,w*3);
+    ctx.globalCompositeOperation='source-atop';
+    const g=ctx.createRadialGradient(cx,cy+h*.6,3,cx,cy+h*.6,w*1.2);
+    g.addColorStop(0,tint+'70');g.addColorStop(.6,tint+'38');g.addColorStop(1,tint+'00');
+    ctx.fillStyle=g;ctx.fillRect(0,0,w*3,h*3);
+  });
+  blit(pic,0,-12,w,h);
+}
+// Sesame lands on the shoulders, around the pinched top.
+const dumplingSeeds=[[-8,-20,.6],[-14,-13,.2],[12,-21,-.5],[16,-13,-.2],[-3,-15,1.2],[7,-14,-1]];
+const dumplingGreens=[[-60,-62,-.4],[60,-62,.4],[0,-70,0]];
+function dumplingGarnish(rest,seat){
+  if(rest.includes(-31))for(const [u,v,a] of dumplingSeeds){
+    ctx.save();ctx.translate(u,v);ctx.rotate(a);ell(0,0,2.2,1.2,'#fffaf0',.9,'#a07a45');ctx.restore();
+  }
+  const crown=[[3,'chives',13],[4,'carrots',14],[9,'onion',14]].filter(([n])=>rest.includes(n));
+  if(!crown.length)return;
+  const [,pic,w]=crown[seat%crown.length];
+  dishPic(pic,3,-27,w);
 }
 const dumplingSeats=[
   [-30,-51,-.14,0],[30,-51,.14,2],
