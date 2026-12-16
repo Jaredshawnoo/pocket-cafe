@@ -37,6 +37,7 @@ try {
   await tap(a,819,167);
   await a.waitForFunction("screenName==='plaza'&&!trans");
   async function click(x,y){await a.waitForFunction("plaza.actions.length && T>=(plaza.lock||0)");await tap(a,x,y);}
+  await a.waitForFunction(()=>Array.from({length:76},(_,i)=>artOK('market'+i)).every(Boolean));
   await click(195,246);await click(192,291);await click(192,358);
   await a.waitForFunction("plaza.page==='cook'");
   async function hud(id){
@@ -50,8 +51,9 @@ try {
   await click(646,435);
   await a.waitForFunction('!shiftTown.paused');
   for(let i=0;i<3;i++){
-    for(const n of await a.evaluate('shiftTown.recipe'))await click(112+155*n,532);
-    await click(500,396);
+    for(const n of await a.evaluate('shiftTown.recipe'))await click(306+122*n,427);
+    if(i===1)await click(133,479);
+    else await click(610,553);
     await a.waitForFunction(i=>shiftTown.score===i,i+1);
   }
   assert(await a.evaluate("village().levels[0]===1 && shiftTown.ended && save.coins>5000"));
@@ -61,15 +63,15 @@ try {
     assert(await a.evaluate(i=>townOpen(i+5),shop));
     await click(146+236*(shop%4),537);await click(192,358);
     await a.waitForFunction(i=>plaza.page==='cook'&&shiftTown.shop===i,shop);
-    for(const n of await a.evaluate('shiftTown.recipe'))await click(112+155*n,532);
+    for(const n of await a.evaluate('shiftTown.recipe'))await click(306+122*n,427);
     if(shop===6){
-      for(const x of [400,500,600])await click(x,411);
+      for(const x of [490,610,730])await click(x,564);
       assert.equal(await a.evaluate('shiftTown.folds'),3);
-      await click(500,396);
+      await click(610,553);
     }else{
       await a.evaluate('S().reduceMotion=true');
       await a.waitForTimeout(100);
-      await click(500,414);
+      await click(610,568);
       assert.equal(await a.evaluate('shiftTown.bonus'),10);
     }
     await a.waitForFunction('shiftTown.score===1');

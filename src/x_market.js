@@ -19,7 +19,7 @@ const foodTints=[
  ['#fff1ca','#98ce6f','#ffa078','#339860','#ff8c37','#b67b54'],
  ['#e7b777','#e69149','#e54d42','#bd74b0','#ffce3d','#60a950']
 ];
-function townIngredient(shop,i,x,y,k=1){
+function simpleIngredient(shop,i,x,y,k=1){
   ctx.save();ctx.translate(x,y);ctx.scale(k,k);
   const col=foodTints[shop][i],edge=shade(col,-0.53);
   if(shop===6){
@@ -85,7 +85,7 @@ function townIngredient(shop,i,x,y,k=1){
   }
   ctx.restore();
 }
-function stallDish(shop,order,x,y,k=1,folds=3,grilling=false){
+function simpleDish(shop,order,x,y,k=1,folds=3,grilling=false){
   const colors=foodTints[shop],base='#985338';
   ctx.save();ctx.translate(x,y);ctx.scale(k,k);
   ell(0,49,96,19,'#75432e28',0);
@@ -249,7 +249,7 @@ function stallRoom(p,guest){
     drawFrontBg();drawPaws(guest,355,256,66);
   }finally{P=previous;}
 }
-function marketBin(shop,i,x,y,lit){
+function simpleBin(shop,i,x,y,lit){
   const edge='#926044',col=foodTints[shop][i];
   ctx.save();ctx.translate(x,y);
   ell(0,36,57,10,'#763b283d',0);
@@ -275,6 +275,12 @@ function marketBin(shop,i,x,y,lit){
     gloss(-29,26,8,3);
   }
   ctx.restore();
+}
+function grillPosition(p){return S().reduceMotion?0.5:1-Math.abs(1-(p.heat*(0.75+0.05*p.level))%2);}
+function turnSkewers(p){
+  const pos=grillPosition(p);
+  if(pos>=0.32&&pos<=0.68){p.bonus=(p.bonus||0)+10;townNote('Perfect turn! +10 coins');}
+  p.wait=0.8;
 }
 function drawTownCook(){
   const p=shiftTown,g=stalls[p.shop],m=p.mode;
@@ -308,55 +314,83 @@ function drawTownCook(){
     townIngredient(p.shop,n,x,120,1.05);
     if(j<index)selectionMark(x+19,141);
   });
-  const scale=p.shop===1?0.91:1.12;
+  const scale=p.shop===1?1.02:1.12;
   ell(661,330,120,13,'#6a372830',0);
-  if(index){
-    stallDish(p.shop,p.stack,661,332-69*scale,scale,p.folds,p.shop===7&&ready);
+  const cooking=p.wait>0&&p.progress<0.68;
+  if(index&&!cooking){
+    stallDish(p.shop,p.stack,661,332-69*scale,scale,p.folds,false);
     if(p.wait&&[2,4,6,7].includes(p.shop)&&!S().reduceMotion)for(let i=0;i<3;i++){
       const h=193-30*((T*1.8+i/3)%1);
       ctx.beginPath();ctx.moveTo(625+i*36,h);ctx.bezierCurveTo(600+i*36,h-15,645+i*36,h-24,620+i*36,h-40);fs(null,5,'#ffffffcc');
     }
-  }else{
-    ell(661,306,109,30,'#d5e3ec',3,'#6f889b');ell(661,300,109,29,'#fffefa',3,'#6f889b');
-    ell(661,300,88,21,'#eef4f8',2,'#c6d6df');
+  }else if(artOK('market63'))marketPic(63,661,288,216,88);
+  else ell(661,299,104,33,'#fffbf2',3,'#729bad');
+  // Put the appliance on the working side of the counter.
+  const appliance=64+p.shop;
+  if(artOK('market'+appliance)){
+    const lift=p.wait&&!S().reduceMotion?Math.sin(T*32)*2:0;
+    ell(133,566,97,13,'#75392044',0);
+    shadowOn(8,5,0.21);marketFit(appliance,133,568+lift,208,196);shadowOff();
+    if(cooking){
+      // Match each appliance's working surface and keep food above its front lip.
+      if(p.shop===7)drawGrillOrder(p,133,466);
+      else if(p.shop===1)marketPic(6+p.recipe[1],133,440,72,55);
+      else if(p.shop===3){
+        rr(97,451,57,39,9);fs(foodTints[3][p.recipe.at(-1)]+'ce',0);
+        p.recipe.slice(1).forEach((n,j)=>marketPic(18+n,106+j*13,451+(S().reduceMotion?0:Math.sin(j+T*8)*6),23,18));
+      }else if(p.shop===4){
+        marketPic(24+p.recipe[0],110,450,132,62);
+        p.recipe.slice(1).forEach((n,j)=>marketPic(24+n,67+j*28,443,38,33));
+      }else if(p.shop===6){
+        for(const x of [96,132,168])ell(x,359+(S().reduceMotion?0:Math.sin(x+T*6)*4),8,13,'#ffffffba',0);
+      }
+      else if(p.shop===0)marketPic(48,133,498,67,70);
+      else if(p.shop===2)marketPic(p.recipe[0]?13:12,133,468,95,43);
+      else{
+        const glaze=[55,61,60,62][p.recipe[1]];
+        marketPic(glaze,133,476,86,39);
+        for(const x of [99,133,167])line(x,448,x,470,5,foodTints[5][p.recipe[1]]);
+      }
+    }
+    townAction(133,479,208,208,()=>{
+      if(p.wait)return;
+      if(ready&&p.shop===7)turnSkewers(p);
+      else if(ready&&(p.shop!==6||p.folds===3))p.wait=0.8;
+      else p.helpUntil=T+3;
+    });
   }
-  if(festival)fittedLabel(festivalNames[p.seed],160,399,255,23);
-  else fittedLabel(p.score+' served',154,399,235,27);
-  if(m==='endless'||m==='weekly')fittedLabel(m==='endless'?Math.ceil(p.left)+'s left':'Weekly cup',826,394,245,26);
-  else if(wearing('pet'))drawPet(wearing('pet'),820,390,34);
+  if(wearing('pet'))drawPet(wearing('pet'),866,292,32);
+  const status=festival?festivalNames[p.seed]:m==='endless'?Math.ceil(p.left)+'s left':m==='weekly'?'Weekly cup':p.score+' served';
+  fittedLabel(status,133,597,217,21);
   if(p.wait>0){
-    rr(335,371,330,45,19);fs('#fff5e3',0);rr(335,371,Math.max(24,p.progress*330),45,19);fs('#5fc491',0);
-  }else if(index===p.recipe.length&&p.shop===6&&p.folds<3){
-    fittedLabel('Pinch the three folds',500,367,365,22);
+    rr(402,535,414,46,21);fs('#fff5e3',3,'#974e30');rr(406,539,Math.max(30,p.progress*406),38,17);fs('#5fc491',0);
+  }else if(ready&&p.shop===6&&p.folds<3){
+    fittedLabel('Pinch the three folds',610,514,360,21);
     for(let j=0;j<3;j++){
-      const x=400+100*j;
-      if(j<p.folds)selectionMark(x,411);
-      else townBtn(x,411,85,String(j+1),()=>{
+      const x=490+120*j;
+      if(j<p.folds)selectionMark(x,564);
+      else townBtn(x,564,103,String(j+1),()=>{
         if(j!==p.folds)return townNote('Pinch from left to right');
         p.folds++;sfx.tap(j);
-      },j===p.folds?'#24835b':'#9667ad',50);
+      },j===p.folds?'#24835b':'#9667ad',60);
     }
-  }else if(index===p.recipe.length&&p.shop===7){
-    const pos=S().reduceMotion?0.5:1-Math.abs(1-(p.heat*(0.75+0.05*p.level))%2);
-    const perfect=pos>=0.32&&pos<=0.68;
-    rr(350,352,300,19,9);fs('#ffe4a4',2,'#80432b');
-    rr(446,352,108,19,6);fs('#309165',0);
-    circ(350+300*pos,361,11,'#fff',3,'#80432b');
-    townBtn(500,414,350,'Turn in green for +10',()=>{
-      if(perfect){p.bonus=(p.bonus||0)+10;townNote('Perfect turn! +10 coins');}
-      p.wait=0.8;
-    },'#b55535',55);
-  }else if(index===p.recipe.length)townBtn(500,396,325,g.verb+' & serve',()=>p.wait=0.8,'#24835b',70);
-  else {
-    pill(298,368,404,59,'#fff9eb');
-    fittedLabel(T<p.warnUntil?p.warning:help?'Tap '+g.foods[p.recipe[index]]:m==='mystery'?'Solve the clue':'Choose ingredients in order',500,398,375,24);
+  }else if(ready&&p.shop===7){
+    const pos=grillPosition(p);
+    rr(460,506,300,19,9);fs('#ffe4a4',2,'#80432b');
+    rr(556,506,108,19,6);fs('#309165',0);
+    circ(460+300*pos,515,11,'#fff',3,'#80432b');
+    townBtn(610,568,350,'Turn in green for +10',()=>turnSkewers(p),'#b55535',58);
+  }else if(ready)townBtn(610,553,325,g.verb+' & serve',()=>p.wait=0.8,'#24835b',74);
+  else{
+    const message=T<p.warnUntil?p.warning:help?'Tap '+g.foods[p.recipe[index]]:m==='mystery'?'Solve the clue':'Choose ingredients in order';
+    pill(396,520,428,65,'#fff9eb');fittedLabel(message,610,554,392,24);
   }
-  prepBoard(112,887,561,1.28);
+  prepBoard(306,916,457,1.14);
   g.foods.forEach((name,i)=>{
-    const x=112+i*155;
-    marketBin(p.shop,i,x,513,help&&i===p.recipe[index]);
-    fittedLabel(name,x,601,145,22);
-    townAction(x,532,151,164,()=>{
+    const x=306+i*122;
+    marketBin(p.shop,i,x,411,help&&i===p.recipe[index]);
+    fittedLabel(name,x,489,117,19);
+    townAction(x,427,121,142,()=>{
       if(p.wait||index===p.recipe.length)return;
       if(i!==p.recipe[index])townMistake();
       else{p.stack.push(i);p.warnUntil=0;p.helpUntil=0;sfx.tap(index);}
