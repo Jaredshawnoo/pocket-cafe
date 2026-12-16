@@ -39,6 +39,13 @@ if (kept !== 6) fail(`album not kept after reload (${kept})`);
 for (const s of shops) {
   await pg.evaluate(s => { openAlbum(s); }, s); await pg.waitForTimeout(800);
   await pg.mouse.click(200, 262); await pg.waitForTimeout(300);
+  if (s === 'district2') {
+    // the heart on the big view picks the photo for the kitchen wall, and a second tap takes it back
+    const by = await pg.evaluate(() => { const h = 112 + albumNames(albumShop, save.album[albumShop][albumBig]).length * 38; return 322 - h / 2 + h + 46; });
+    await pg.mouse.click(762, by); await pg.waitForTimeout(400);
+    const fav = await pg.evaluate(() => !!albumFav('district2') && albumFav('district2') === save.album.district2[albumBig]);
+    if (!fav) fail('heart did not pick a favourite');
+  }
   if (s === 'district2' || s === 'pizza') await pg.screenshot({ path: `${out}/${s}-big.png` });
   await pg.mouse.click(200, 262); await pg.waitForTimeout(100);
   if (s === 'district2' || s === 'pizza' || s === 'bakery') await pg.screenshot({ path: `${out}/${s}.png` });
@@ -65,6 +72,10 @@ if (!tb) fail('no album button on the title screen'); else {
     if (await pg.evaluate(() => screenName) !== 'albums') fail('back from an album should return to the shelf');
   }
 }
+// The favourite hangs on the wall instead of the newest photo.
+const favWall = await pg.evaluate(() => { startAny('district2', 0); screenName = 'play'; const w = wallLatest('district2'); const ok = w === albumFav('district2') && w !== save.album.district2.at(-1); go('title'); return ok; });
+if (!favWall) fail('the favourite should hang on the kitchen wall');
+await pg.waitForTimeout(900);
 // The new-photo card over a kitchen.
 await pg.evaluate(() => { startAny('district4', 2); go('play'); });
 await pg.waitForTimeout(1200);

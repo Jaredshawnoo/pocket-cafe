@@ -11003,6 +11003,18 @@ function albumSnap(shop, it) {
   persist();
   return true;
 }
+// The chef's favourite photo in each album, kept by what is in it.
+function albumFav(shop) {
+  const sig = save.albumFav && save.albumFav[shop], a = save.album && save.album[shop];
+  return sig && Array.isArray(a) ? a.find(p => albumSig(p) === sig) || null : null;
+}
+function setAlbumFav(shop, photo) {
+  if (!save.albumFav || typeof save.albumFav !== 'object') save.albumFav = {};
+  const sig = albumSig(photo);
+  if (save.albumFav[shop] === sig) delete save.albumFav[shop]; else save.albumFav[shop] = sig;
+  persist();
+  return save.albumFav[shop] === sig;
+}
 // Stars for each album, and stickers for filling them.
 const ALBUM_STARS = [5, 10, 25, 50];
 function albumStickers(shop) {
@@ -11041,6 +11053,9 @@ function wallLatest(shop) {
   if (screenName !== 'play' || !P || !shop || P.shop !== shop && !(shop === 'bakery' && !P.g)) return null;
   const a = save.album && save.album[shop];
   if (!Array.isArray(a) || !a.length) return null;
+  // A favourite the chef picked in the album hangs instead of the newest photo.
+  const fav = albumFav(shop);
+  if (fav) return fav;
   // While a new photo is still flying over, the frame keeps the one before it.
   const flying = albumPop && albumPop.shop === shop && T - albumPop.t0 < 2.15 && albumSig(albumPop.photo) === albumSig(a[a.length - 1]);
   return flying ? a[a.length - 2] || null : a[a.length - 1];
@@ -11208,6 +11223,7 @@ screens.album = {
       ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a);
       if (n < list.length) {
         polaroid(albumShop, list[n], 0, 0, 1);
+        if (albumFav(albumShop) === list[n]) heartIcon(56, -80, 15, true);
         const [a, b] = albumTitle(albumShop, list[n]);
         fittedLabel(a, 0, 62, 140, 17, '#c2456e', 700); fittedLabel(b, 0, 80, 140, 16, '#9a7262', 700);
       } else {
@@ -11235,12 +11251,26 @@ screens.album = {
       fittedLabel(a, 762, top + 34, 270, 26, '#ff5a7a'); fittedLabel(b, 762, top + 66, 270, 24, '#c2456e');
       line(652, top + 90, 872, top + 90, 2, 'rgba(201,139,106,.4)');
       names.forEach((nm, j) => fittedLabel(nm, 762, top + 118 + j * 38, 270, 22, INK));
+      // Hang this one on the kitchen wall.
+      const fav = albumFav(albumShop) === list[albumBig], by = top + h + 46, k = bS('albFav').v;
+      ctx.save(); ctx.translate(762, by); ctx.scale(k, k);
+      button(0, 0, 250, 64, fav ? '#ff6f93' : '#ffffff'); if (fav) { heartPath(-84, 0, 17); fs('#ffffff', 2.5, '#9a1a3a'); } else heartIcon(-84, 0, 17, false);
+      fittedLabel(fav ? 'On the wall!' : 'Hang on wall', 18, 0, 160, 22, fav ? '#ffffff' : '#c2456e');
+      ctx.restore();
     }
     drawParts();
   },
   down({ s }) {
     const list = save.album?.[albumShop] || [], pages = Math.max(1, Math.ceil(list.length / ALBUM_PAGE));
-    if (albumBig >= 0) { albumBig = -1; sfx.pop(0.9); return true; }
+    if (albumBig >= 0) {
+      const names = albumNames(albumShop, list[albumBig]), h = 112 + names.length * 38, by = 322 - h / 2 + h + 46;
+      if (albumBig < list.length && inBox(s, 762, by, 260, 84)) {
+        const on = setAlbumFav(albumShop, list[albumBig]); bS('albFav').kick(on ? 7 : -4);
+        if (on) { sfx.star(); burst(s.x, s.y, 12, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6', '#ffffff'], speed: 260, g: 300, size: 11, life: 0.7 }); } else sfx.pop(0.9);
+        return true;
+      }
+      albumBig = -1; sfx.pop(0.9); return true;
+    }
     if (pages > 1 && inBox(s, 310, 570, 130, 84)) { albumPage = (albumPage + pages - 1) % pages; sfx.pop(); return true; }
     if (pages > 1 && inBox(s, 690, 570, 130, 84)) { albumPage = (albumPage + 1) % pages; sfx.pop(); return true; }
     for (let i = 0; i < ALBUM_PAGE; i++) {
@@ -11298,7 +11328,7 @@ function albumCover(shop, x, y) {
   shadowOn(8, 4, 0.2); rr(-74, -64, 148, 118, 14); fs(vgrad(-64, 54, shade(wall, 0.42), shade(wall, 0.12)), 3.5, shade(wall, -0.45)); shadowOff();
   rr(-74, -64, 20, 118, 10); fs(shade(wall, -0.08), 0); line(-54, -60, -54, 50, 2.5, shade(wall, -0.35));
   if (n) {
-    const list = save.album[shop]; ctx.save(); ctx.translate(10, -6); ctx.rotate(-0.05); polaroid(shop, list[list.length - 1], 0, 0, 0.5); ctx.restore();
+    const list = save.album[shop]; ctx.save(); ctx.translate(10, -6); ctx.rotate(-0.05); polaroid(shop, albumFav(shop) || list[list.length - 1], 0, 0, 0.5); ctx.restore();
     circ(60, -54, 19, '#ffd23d', 3, '#a8740a'); fittedLabel(String(n), 60, -53, 30, 18, '#7a4a00');
   } else txt('?', 10, -2, 50, shade(wall, -0.3), 'center', 700);
   ctx.restore();
