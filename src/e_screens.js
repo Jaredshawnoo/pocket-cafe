@@ -442,8 +442,28 @@ function streetHeader() {
   drawRankBadge(170);
 }
 // Town kitchens open with coins straight from their card, like the Food Street shops.
+// Opening a shop takes coins and stars: the shop before it needs a few stars first (the first five
+// shops in order, then the Food Street kitchens in order). Whatever is already open stays open.
+const OPEN_STARS = 9, KITCHEN_STARS = 6;
+function starGate(id) {
+  const d = SHOPS[id]?.district, n = d ? SHOPS[id].index : SHOP_LIST.indexOf(id);
+  if (n <= 0) return { prev: null, prevOpen: true, need: 0 };
+  const prev = d ? districtId(n - 1) : SHOP_LIST[n - 1], prevOpen = d ? townOpen(n + 4) : !!save.open[prev];
+  return { prev, prevOpen, need: Math.max(0, (d ? KITCHEN_STARS : OPEN_STARS) - shopStars(prev)) };
+}
+const shopCost = id => SHOPS[id]?.district ? 250 * SHOPS[id].index : SHOP_COST[id];
+const isOpen = id => SHOPS[id]?.district ? townOpen(SHOPS[id].index + 5) : !!save.open[id];
+// the next shop and next kitchen the player can buy right now
+const openableNow = () => SHOP_LIST.concat(isKids() ? [] : TOWN_IDS).filter(id => { const g = starGate(id); return !isOpen(id) && g.prevOpen && !g.need && save.coins >= shopCost(id); });
+function lockedCard(id, gate) {
+  if (!gate.prevOpen) { txt('Unlock after', 0, 85, 19, '#805344', 'center', 600); }
+  else { txt(`Earn ${gate.need} more`, -12, 85, 19, '#805344', 'center', 600); ctx.font = `600 19px ${FONT}`; starIcon(ctx.measureText(`Earn ${gate.need} more`).width / 2 + 2, 84, 10, true); }
+  pill(-85, 108, 170, 54, '#fff8ee');
+  fittedLabel((gate.prevOpen ? 'in ' : '') + SHOP_NAME(gate.prev), 0, 135, 148, 22);
+}
 function openTownShop(n, q) {
-  const cost = 250 * n;
+  const cost = 250 * n, gate = starGate(districtId(n));
+  if (!gate.prevOpen || gate.need) { sfx.no(); popup(q.x, q.y - 120, gate.prevOpen ? `Earn ${gate.need} more stars in ${SHOP_NAME(gate.prev)}` : `Open ${SHOP_NAME(gate.prev)} first`, '#ffffff', 22); return; }
   if (save.coins < cost) { sfx.no(); popup(q.x, q.y - 120, `Need ${cost - save.coins} more coins`, '#ffffff', 22); return; }
   if (!villageWrite({ ...village(), buildings: { ...village().buildings, [n + 5]: true } }, -cost)) { sfx.no(); return; }
   sfx.fanfare(); spriteCache.clear(); bgCache.clear();
@@ -477,7 +497,8 @@ function drawStreetCard(id, i) {
       const st = shopStars(id); starIcon(-24, 88, 12, st > 0); txt(st + '/' + districtCount * 3, 12, 89, 20, INK, 'center', 700);
       button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
       chalButton(id);
-    } else { const cost = 250 * n, can = save.coins >= cost; txt('Open for', 0, 88, 18, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(cost), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
+    } else if (starGate(id).prevOpen && !starGate(id).need || n === 0) { const cost = 250 * n, can = save.coins >= cost; txt('Open for', 0, 88, 18, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(cost), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
+    else lockedCard(id, starGate(id));
     ctx.restore(); return;
   }
   const open = townFree || save.open[id], prevOpen = i === 0 || save.open[SHOP_LIST[i - 1]];
@@ -492,12 +513,8 @@ function drawStreetCard(id, i) {
     button(0, 128, 150, 64, '#ff8fb3'); heartPath(-40, 128, 12); fs('#ffffff', 0); txt('Play!', 12, 125, 28, '#ffffff', 'center', 700, true, '#9a2a4a'); }
   else if (open) { const st = shopStars(id); starIcon(-24, 88, 12, st > 0); txt(`${st}/${LEVEL_N * 3}`, 12, 89, 20, INK, 'center', 700); button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
     chalButton(id); }
-  else if (prevOpen) { const can = save.coins >= SHOP_COST[id]; txt('Open for', 0, 88, 18, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(SHOP_COST[id]), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
-  else {
-    txt('Unlock after', 0, 85, 19, '#805344', 'center', 600);
-    pill(-85, 108, 170, 54, '#fff8ee');
-    fittedLabel(SHOP_NAME(SHOP_LIST[i - 1]), 0, 135, 148, 22);
-  }
+  else if (prevOpen && !starGate(id).need) { const can = save.coins >= SHOP_COST[id]; txt('Open for', 0, 88, 18, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(SHOP_COST[id]), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
+  else lockedCard(id, starGate(id));
   ctx.restore();
 }
 // A tap lands when the finger lifts without sliding the strip.
@@ -519,7 +536,8 @@ function streetTap(s) {
       bS('t' + id).kick(-5); buzz();
       if (townFree) { sfx.pop(1.1); later(0.15, () => { startFree(id); go('play', q.x, q.y); }); return true; }
       if (save.open[id]) { sfx.pop(1.1); curShop = id; save.shop = id; persist(); later(0.15, () => go('map')); return true; }
-      const prevOpen = i === 0 || save.open[SHOP_LIST[i - 1]];
+      const gate = starGate(id), prevOpen = gate.prevOpen;
+      if (gate.need) { sfx.no(); popup(q.x, q.y - 120, `Earn ${gate.need} more stars in ${SHOP_NAME(gate.prev)}`, '#ffffff', 22); return true; }
       if (prevOpen && save.coins >= SHOP_COST[id]) {
         save.coins -= SHOP_COST[id]; save.open[id] = true; persist(); sfx.fanfare(); award('open_' + id); if (SHOP_LIST.every(s => save.open[s])) award('street_star');
         burst(q.x, q.y, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 420, size: 13, life: 1.6 }); opening={id,start:T}; if(!S().reduceMotion) for (const x of [122,878]) burst(x,168,26,{shape:'star',colors:CONFETTI,speed:270,g:170,size:14,life:1.4});
@@ -1047,8 +1065,11 @@ function finishLevel() {
   if (stars > prev && boardProfile()) refreshBoard();
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up
-  const nextShop = SHOP_LIST.find((id, i) => !save.open[id] && (i === 0 || save.open[SHOP_LIST[i - 1]]));
-  const unlock = P.g?.district ? (stars && !prev && districtCleared(P.g.index) ? P.g.name+' complete!' : null) : stars > 0 && !prev && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!' : stars > 0 && !prev && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' : nextShop && save.coins >= SHOP_COST[nextShop] ? `You can open ${SHOP_NAME(nextShop)}!` : null;
+  const nextShop = openableNow()[0], fresh = stars > 0 && !prev;
+  const unlock = P.g?.district && fresh && districtCleared(P.g.index) ? P.g.name + ' complete!'
+    : fresh && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!'
+    : !P.g?.district && fresh && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!'
+    : nextShop ? `You can open ${SHOP_NAME(nextShop)}!` : null;
   P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock, bonus, mode: save.mode };
   stickersExpert();
   if (stars > 0) { sfx.fanfare(); burst(500, 100, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); } else sfx.aww();

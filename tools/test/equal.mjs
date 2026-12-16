@@ -17,7 +17,7 @@ try {
     wnShow = false; save.mode = 'relaxed'; save.coins = 1000;
     // stickers: one to open each bought kitchen, one to finish each kitchen's 10 levels
     out.count = STICKERS.filter(s => /^(open|champ)_district/.test(s.id)).length;
-    openTownShop(2, { x: 500, y: 300 }); out.open = [!!save.stickers.open_district2, !save.stickers.open_district0];
+    levelsOf('district0')[0] = levelsOf('district0')[1] = 3; openTownShop(1, { x: 500, y: 300 }); levelsOf('district1')[0] = levelsOf('district1')[1] = 3; openTownShop(2, { x: 500, y: 300 }); out.open = [!!save.stickers.open_district2, !save.stickers.open_district0];
     for (let k = 0; k < 9; k++) levelsOf('district2')[k] = 2;
     startAny('district2', 9); go('play'); step(); P.intro = false; P.served = 3; P.coins = 60; finishLevel();
     out.champ = !!save.stickers.champ_district2;

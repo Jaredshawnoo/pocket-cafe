@@ -14,6 +14,7 @@ Jared asked for the eight Food Street kitchens to match the first five shops (De
 - Chef Challenge: each kitchen card on Food Street has the Challenge button (after level 5), in place of Quick play, which stays on the kitchen's levels page. A kitchen's best counts toward the leaderboard's challenge score
 - Team Cook and Kitchen Clash: the shop picker pages through the kitchens after the first five, and each kitchen has an arena twist. Online hosts still pick from the first five (see Next ideas)
 - Test: `node tools/test/equal.mjs index.html`
+- Stars to open shops (Jared, Dec 16, "Yes"): coins are no longer enough on their own. The next of the first five shops needs 9 stars in the shop before it, and the kitchens open in order, each needing 6 stars in the kitchen before it. The locked card says how many more stars and where ("Earn 4 more ★ in Pocket Café"), and the results card says when a shop can be opened. Anything already open stays open. Numbers are `OPEN_STARS` and `KITCHEN_STARS` in `e_screens.js`. Test: `node tools/test/gates.mjs index.html`
 
 ## v0.50 release
 
