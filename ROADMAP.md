@@ -5,7 +5,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 
 ## v0.58 release
 
-Released Dec 16 (Jared: "Yes and yes"). The coin balance, the phone check of all 13 shops and Beat a friend's score (below). What's new card `WN_VER` v0.58: Beat a friend's score (not in Kids mode), Clearer orders, Orders pay more. `CACHE` is `pocket-cafe-v0.58`. The six old branches already merged into main were deleted at the same time (`backup/layout-polish-2026-12-15-4152113`, `claude/match-art`, `claude/project-thread-v66ci3`, `claude/review-fixes`, `claude/town-food`, `codex/food-mixture-review`). Kept, because each has a commit that never reached main: `claude/layout-pass`, `claude/project-thread-3dn8ps`, `claude/project-thread-wk6g14`.
+Released Dec 16 (Jared: "Yes and yes"). The coin balance, the phone check of all 13 shops and Beat a friend's score (below). What's new card `WN_VER` v0.58: Beat a friend's score (not in Kids mode), Clearer orders, Orders pay more. `CACHE` is `pocket-cafe-v0.58`. Jared approved deleting the six old branches already merged into main. This session isn't allowed to delete GitHub branches (the proxy refuses), so Jared deletes them on GitHub or from his PC (`backup/layout-polish-2026-12-15-4152113`, `claude/match-art`, `claude/project-thread-v66ci3`, `claude/review-fixes`, `claude/town-food`, `codex/food-mixture-review`). Kept, because each has a commit that never reached main: `claude/layout-pass`, `claude/project-thread-3dn8ps`, `claude/project-thread-wk6g14`.
 
 ## Coins, phone check and Beat a friend's score (v0.58)
 
