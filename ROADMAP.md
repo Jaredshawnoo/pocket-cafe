@@ -3,15 +3,19 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Kitchens continue Food Street's line (not released yet)
+## v0.52 release
+
+Released Dec 16 (Jared: "Yes"). Online Clash in the kitchens, the kitchens continuing Food Street's line after Burger Bar, and the old Café Town code removed (all below). New What's new card (`WN_VER` v0.52). `CACHE` is `pocket-cafe-v0.52`.
+
+## Kitchens continue Food Street's line
 
 Jared (Dec 16): Sushi Cove started as if it were the first shop, and the kitchens should fit in with the first five. All 13 shops now open in one line: Pocket Café, Pizza Place, Taco Town, Pasta Palace, Burger Bar, then Sushi Cove through Skewer Shack. Each needs 9 stars in the shop before it plus coins. Kitchen prices continue the first five's steps: 1600, 2000, 2400, 2800, 3200, 3600, 4000, 4400 (`KITCHEN_COST` in `e_screens.js`; they were 0 to 1750). Sushi Cove gets an opening sticker like the rest. Old saves that played Sushi Cove while it was free, or bought any kitchen, keep it open (`moveKitchens`, save flag `up5`). Test: `node tools/test/gates.mjs index.html`
 
-## Old Café Town code removed (not released yet)
+## Old Café Town code removed
 
 Jared (Dec 16): remove the hidden town hub code. `w_plaza.js`, `x_market.js` and `y_social.js` are gone, and so are `tools/test/town.mjs` and the parent area's "Town friends" codes (they only showed the hidden town). What the game still uses moved to `src/w_town.js`: the screen that hosts each kitchen's levels, recipes and Quick play, the kitchen menus and dish art, the online reactions, and the chef outfits, pets and shop music older saves bought in the hub. Save fields are untouched, so nothing a player owns is lost. Quick play is the only town shift mode left. Old PR #1 (v0.34 layout pass) closed. About 540 fewer lines of game code.
 
-## Online Clash in the kitchens (not released yet)
+## Online Clash in the kitchens
 
 Jared: "The online clash could use more shops" (Dec 16). Online hosts can now pick any of the eight Food Street kitchens for Battle, Team Cook or Banquet, with arrows paging through them after the first five. The guest's game says it can play them (`kitchens:true` on its `teamReady` message); a guest on v0.51 or older never says so, and its host keeps the first five shops, so nobody is left waiting. No relay change. Test: `node tools/test/online-kitchens.mjs index.html`
 

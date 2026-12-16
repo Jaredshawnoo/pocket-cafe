@@ -158,22 +158,18 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.51', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.52', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
 const wnUp = id => (x, y) => { ctx.save(); ctx.translate(x, y + 2); ctx.scale(0.6, 0.6); upIcon(id, 0, 0); ctx.restore(); };
-const wnKitchenDish = (x, y) => { const g = SHOPS.district0, saved = P; P = { g };
-  try { g.draw({ k: 'g', choice: g.choices[0].id, tops: g.tops.slice(0, 2).map(t => t.id), cooked: true }, x, y + 14, 0.3); } finally { P = saved; } };
 const WN_ITEMS = [
-  ['Stars open shops','Earn stars to open the next',(x,y)=>{ starIcon(x - 10, y + 6, 14, true); starIcon(x + 13, y - 10, 10, true); }],
-  ['Kitchen challenges','Now in every kitchen',(x,y)=>trophyIcon(x, y + 2, 0.85)],
-  ['Kitchen recipes','Practice any kitchen dish',wnKitchenDish],
-  ['Team Cook & Clash','Play them in every kitchen',(x,y)=>{ heartIcon(x - 9, y - 4, 12, true); heartIcon(x + 11, y + 8, 10, true); }],
-  ['New stickers','Open and finish each kitchen',(x,y)=>blit(shopMini('district1'), x, y + 2, 300, 230, 0.17)],
-  ['Kitchen records','Your best in every kitchen',(x,y)=>chefHat(x, y + 6, 0.95)]
+  ['Online kitchens','Battle a friend in any kitchen',(x,y)=>trophyIcon(x, y + 2, 0.85)],
+  ['Cook together','Team Cook online, any kitchen',(x,y)=>{ heartIcon(x - 9, y - 4, 12, true); heartIcon(x + 11, y + 8, 10, true); }],
+  ['One Food Street','Kitchens open after Burger Bar',(x,y)=>blit(shopMini('district0'), x, y + 2, 300, 230, 0.17)],
+  ['New sticker','Open Sushi Cove to earn it',(x,y)=>{ starIcon(x - 10, y + 6, 14, true); starIcon(x + 13, y - 10, 10, true); }]
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, wnT * 3));
@@ -181,7 +177,7 @@ function drawWhatsNew() {
   ctx.save(); ctx.translate(500, 322); ctx.scale(k, k); ctx.translate(-500, -322);
   drawCard(800, 490);
   txt("What's new!", 500, 140, 42, '#ff5a7a', 'center', 700, true, '#8a3a2e');
-  WN_ITEMS.forEach(([t, d, draw], i) => { const x = i % 2 ? 516 : 136, y = 216 + ((i / 2) | 0) * 92;
+  WN_ITEMS.forEach(([t, d, draw], i) => { const x = i % 2 ? 516 : 136, y = 216 + (3 - Math.ceil(WN_ITEMS.length / 2)) * 46 + ((i / 2) | 0) * 92;
     circ(x + 34, y, 34, '#ffffff', 3, '#e8d0c0'); draw(x + 34, y);
     txt(t, x + 84, y - 12, 22, INK, 'left', 700); txt(d, x + 84, y + 18, 19, '#815244', 'left', 600); });
   button(500, 510, 260, 70, '#4fcf7a'); txt("Let's cook!", 500, 506, 32, '#ffffff', 'center', 700, true, '#1f7a3e');
