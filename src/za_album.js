@@ -103,7 +103,7 @@ let albumPop = null;
     if (!P || P.practice || P.online || !P.shop) return;
     if (albumSnap(P.shop, it)) {
       albumPop = { shop: P.shop, photo: albumPhoto(P.shop, it), t0: T, n: albumCount(P.shop) };
-      later(0.35, () => { if (sfx.paper) sfx.paper(); else sfx.pop(1.3); });
+      sfx.shutter(); later(0.35, () => sfx.paper());
     }
   };
 }
@@ -117,6 +117,8 @@ function drawAlbumPop() {
   ctx.save(); ctx.globalAlpha *= 1 - clamp((t - 2.15) / 0.15, 0, 1);
   ctx.translate(x, y); ctx.scale(k, k); ctx.rotate(-0.06);
   polaroid(albumPop.shop, albumPop.photo, 0, 0, 1, true);
+  // a soft camera flash on the photo itself, never the whole screen
+  if (!still && t < 0.4) { rr(-78, -92, 156, 184, 10); fs(`rgba(255,255,255,${(0.85 * (1 - t / 0.4)).toFixed(3)})`, 0); }
   ctx.restore();
   if (t < 1.7) {
     ctx.save(); ctx.globalAlpha *= clamp(t / 0.3, 0, 1) * clamp((1.7 - t) / 0.3, 0, 1);

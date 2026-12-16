@@ -201,6 +201,7 @@ const sfx = {
   combo: n => [0, 2, 4, 7].slice(0, 2 + Math.min(2, n)).forEach((k, j) => tone(pnote(15 + k + n), 0.18, { type: 'square', lp: 3000, vol: 0.08, delay: j * 0.06 })),
   star: () => [0, 2, 4, 7].forEach((k, j) => tone(pnote(14 + k), 0.3, { vol: 0.13, delay: j * 0.07, type: 'triangle' })),
   fanfare: () => [0, 2, 4, 7, 9, 12].forEach((k, j) => tone(pnote(12 + k), 0.35, { type: 'square', lp: 2500, vol: 0.08, delay: j * 0.09 })),
+  shutter: () => { noise(0.035, { f: 3200, q: 2.5, vol: 0.16 }); noise(0.05, { f: 1900, q: 2.5, vol: 0.12, delay: 0.075 }); tone(pnote(18), 0.1, { type: 'triangle', vol: 0.06, delay: 0.16 }); },
   paper: () => { noise(0.1, { f: 2500, f2: 4000, q: 1, vol: 0.1 }); tone(pnote(16), 0.08, { type: 'triangle', vol: 0.1 }); },
   munch: (i = 0) => { noise(0.07, { bus: 'character', f: 700 + i * 60, f2: 1500, q: 2, vol: 0.16 }); tone(240 + i * 20, 0.06, { bus: 'character', slide: 160, vol: 0.12 }); },
   bell: () => { tone(988, 0.25, { vol: 0.14 }); tone(1318, 0.4, { vol: 0.1, delay: 0.1 }); },
