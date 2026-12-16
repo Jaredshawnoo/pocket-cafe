@@ -50,12 +50,14 @@ function backDistrict(shop){
 }
 // Before the split, either mode advanced village.levels. Preserve that access
 // without inventing stars or Quick wins for old saves.
-const districtCount=10;
+// 20 levels like the first five shops: 15, then an Expert row (16-20) that opens after level 15.
+const districtCount=LEVEL_N;
 const legacyAccess=shop=>village().levels?.[shop]||0;
 const quickWon=(shop,i)=>!!((village().quickWins?.[shop]||0)&(1<<i));
-function districtCleared(shop){
+// Cleared means the 15 main levels, as for the first five shops' champion stickers.
+function districtCleared(shop,n=MAIN_N){
   const levels=levelsOf(districtId(shop));
-  for(let i=0;i<districtCount;i++){
+  for(let i=0;i<n;i++){
     if(!levels[i])return false;
   }
   return true;
@@ -63,17 +65,10 @@ function districtCleared(shop){
 function districtOpen(shop,i,quick=false){
   return i<=legacyAccess(shop)||(quick?quickWon(shop,i-1):unlocked(i,districtId(shop)));
 }
-function districtMastered(shop){
-  // Keep credit for pre-split shifts, including partial runs toward the trophy.
-  for(let i=legacyAccess(shop);i<districtCount;i++){
-    if(!quickWon(shop,i)&&!levelsOf(districtId(shop))[i])return false;
-  }
-  return true;
-}
 
 function districtLevels(){
   const {shop,quick}=plaza,g=SHOPS[districtId(shop)];
-  levelMapBackground(g.id,districtCount,274);
+  levelMapBackground(g.id);
   drawSeasonFx(VX0,VY0,VX1-VX0,VY1-VY0,40,2.6);
   const w=levelRibbon(g.id);
   townAction(500,sectionY,w+10,68,()=>townPage('recipes',{shop,quick}));
@@ -85,14 +80,18 @@ function districtLevels(){
     });
   }else{
     pill(379,headerY-28,364,56,'#fff8ee');
-    fittedLabel('Quick play',561,headerY,334,26);
+    fittedLabel('One order at a time',561,headerY,334,24);
   }
-  let next=true,wins=0;
+  // Kitchen and Quick play sit either side of the shop's ribbon, on the map's top edge.
+  const tab=(x,label,on,col,fn)=>{townBtn(x,sectionY,176,label,fn,on?col:'#ac8570',50);};
+  const room=Math.max(0,(w-262)/2);
+  tab(190-room*0.4,'Kitchen',!quick,'#278872',()=>plaza.quick=false);
+  tab(810+room*0.4,'Quick play',quick,'#e38333',()=>plaza.quick=true);
+  let next=true;
   for(let i=0;i<districtCount;i++){
     const p=nodePos(i),open=districtOpen(shop,i,quick);
     const score=quick?Number(quickWon(shop,i)):levelsOf(g.id)[i]||0;
-    drawLevelNode(g.id,i,p,open,score,open&&!score&&next,false,quick);
-    wins+=score;
+    drawLevelNode(g.id,i,p,open,score,open&&!score&&next,i>=MAIN_N,quick);
     if(!score)next=false;
     townAction(p.x,p.y,101,101,()=>{
       if(!open)return sfx.no();
@@ -100,11 +99,6 @@ function districtLevels(){
       startAny(g.id,i);go('play');
     });
   }
-  pill(66,448,868,74,'#fff8ee');
-  townBtn(175,485,192,'Kitchen',()=>plaza.quick=false,quick?'#ac8570':'#278872');
-  townBtn(380,485,192,'Quick play',()=>plaza.quick=true,quick?'#e38333':'#ac8570');
-  if(!quick)starIcon(538,485,18,wins>0);
-  fittedLabel(quick?wins+' / 10   •   One order at a time':wins+' / 30   •   Serve customers',quick?702:732,485,quick?394:347,23);
   // Upgrades, the shop studio and decor are behind the bag button, as in the first five shops.
 }
 function districtMenu(){

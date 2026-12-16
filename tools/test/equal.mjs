@@ -22,8 +22,8 @@ try {
     const stars = id => { for (let k = 0; k < 3; k++) levelsOf(id)[k] = 3; };
     stars('burger'); openTownShop(0, { x: 500, y: 300 }); stars('district0'); openTownShop(1, { x: 500, y: 300 }); stars('district1'); openTownShop(2, { x: 500, y: 300 });
     out.open = [!!save.stickers.open_district0, !!save.stickers.open_district2, !save.stickers.open_district3];
-    for (let k = 0; k < 9; k++) levelsOf('district2')[k] = 2;
-    startAny('district2', 9); go('play'); step(); P.intro = false; P.served = 3; P.coins = 60; finishLevel();
+    for (let k = 0; k < MAIN_N - 1; k++) levelsOf('district2')[k] = 2;
+    startAny('district2', MAIN_N - 1); go('play'); step(); P.intro = false; P.served = 3; P.coins = 60; finishLevel();
     out.champ = !!save.stickers.champ_district2;
     // chef ranks count every shop's stars
     const before = totalStars(); levelsOf('district4')[5] = 3; out.ranks = totalStars() - before;
@@ -70,7 +70,7 @@ try {
   assert.equal(r.free, 13);
   assert.equal(r.tabs, 13);
   assert.deepEqual(r.practice, [1, 1, 1, 1, 1, 1]);
-  assert.deepEqual(r.chal, ['play', 'district2', 9]);
+  assert.deepEqual(r.chal, ['play', 'district2', 15]); // the highest open level, now past the 15 main levels
   assert.equal(r.best, 9);
   assert.equal(r.back, 'town');
   assert.equal(r.duo, 13);

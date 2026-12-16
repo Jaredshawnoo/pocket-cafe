@@ -1078,9 +1078,9 @@ function finishLevel() {
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up
   const nextShop = openableNow()[0], fresh = stars > 0 && !prev;
-  const unlock = P.g?.district && fresh && districtCleared(P.g.index) ? P.g.name + ' complete!'
+  const unlock = P.g?.district && fresh && districtCleared(P.g.index, LEVEL_N) ? P.g.name + ' complete!'
     : fresh && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!'
-    : !P.g?.district && fresh && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!'
+    : fresh && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!'
     : nextShop ? `You can open ${SHOP_NAME(nextShop)}!` : null;
   P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock, bonus, mode: save.mode };
   stickersExpert();
@@ -1090,7 +1090,7 @@ function finishLevel() {
 function resultButtons() {
   const a = [{ id: 'map', c: '#c3a2f2' }, { id: 'retry', c: '#ffc23d' }];
   if (P.chal || P.team) { a.forEach((b, i) => { b.x = 500 + (i - 0.5) * 140; b.y = 476; }); return a; }
-  if (P.lvl < (P.g?.district ? 9 : LEVEL_N - 1) && unlocked(P.lvl + 1, P.shop || 'bakery')) a.push({ id: 'next', c: '#4fcf7a' });
+  if (P.lvl < LEVEL_N - 1 && unlocked(P.lvl + 1, P.shop || 'bakery')) a.push({ id: 'next', c: '#4fcf7a' });
   if (P.g?.district ? !plaza.quick && districtAffordable(P.g.index) : anyAffordable()) a.splice(1, 0, { id: 'shop', c: '#ff9ab5' });
   a.forEach((b, i) => { b.x = 500 + (i - (a.length - 1) / 2) * 140; b.y = 484; });
   return a;

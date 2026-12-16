@@ -6115,9 +6115,9 @@ function finishLevel() {
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up
   const nextShop = openableNow()[0], fresh = stars > 0 && !prev;
-  const unlock = P.g?.district && fresh && districtCleared(P.g.index) ? P.g.name + ' complete!'
+  const unlock = P.g?.district && fresh && districtCleared(P.g.index, LEVEL_N) ? P.g.name + ' complete!'
     : fresh && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!'
-    : !P.g?.district && fresh && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!'
+    : fresh && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!'
     : nextShop ? `You can open ${SHOP_NAME(nextShop)}!` : null;
   P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock, bonus, mode: save.mode };
   stickersExpert();
@@ -6127,7 +6127,7 @@ function finishLevel() {
 function resultButtons() {
   const a = [{ id: 'map', c: '#c3a2f2' }, { id: 'retry', c: '#ffc23d' }];
   if (P.chal || P.team) { a.forEach((b, i) => { b.x = 500 + (i - 0.5) * 140; b.y = 476; }); return a; }
-  if (P.lvl < (P.g?.district ? 9 : LEVEL_N - 1) && unlocked(P.lvl + 1, P.shop || 'bakery')) a.push({ id: 'next', c: '#4fcf7a' });
+  if (P.lvl < LEVEL_N - 1 && unlocked(P.lvl + 1, P.shop || 'bakery')) a.push({ id: 'next', c: '#4fcf7a' });
   if (P.g?.district ? !plaza.quick && districtAffordable(P.g.index) : anyAffordable()) a.splice(1, 0, { id: 'shop', c: '#ff9ab5' });
   a.forEach((b, i) => { b.x = 500 + (i - (a.length - 1) / 2) * 140; b.y = 484; });
   return a;
@@ -10754,12 +10754,14 @@ function backDistrict(shop){
 }
 // Before the split, either mode advanced village.levels. Preserve that access
 // without inventing stars or Quick wins for old saves.
-const districtCount=10;
+// 20 levels like the first five shops: 15, then an Expert row (16-20) that opens after level 15.
+const districtCount=LEVEL_N;
 const legacyAccess=shop=>village().levels?.[shop]||0;
 const quickWon=(shop,i)=>!!((village().quickWins?.[shop]||0)&(1<<i));
-function districtCleared(shop){
+// Cleared means the 15 main levels, as for the first five shops' champion stickers.
+function districtCleared(shop,n=MAIN_N){
   const levels=levelsOf(districtId(shop));
-  for(let i=0;i<districtCount;i++){
+  for(let i=0;i<n;i++){
     if(!levels[i])return false;
   }
   return true;
@@ -10767,17 +10769,10 @@ function districtCleared(shop){
 function districtOpen(shop,i,quick=false){
   return i<=legacyAccess(shop)||(quick?quickWon(shop,i-1):unlocked(i,districtId(shop)));
 }
-function districtMastered(shop){
-  // Keep credit for pre-split shifts, including partial runs toward the trophy.
-  for(let i=legacyAccess(shop);i<districtCount;i++){
-    if(!quickWon(shop,i)&&!levelsOf(districtId(shop))[i])return false;
-  }
-  return true;
-}
 
 function districtLevels(){
   const {shop,quick}=plaza,g=SHOPS[districtId(shop)];
-  levelMapBackground(g.id,districtCount,274);
+  levelMapBackground(g.id);
   drawSeasonFx(VX0,VY0,VX1-VX0,VY1-VY0,40,2.6);
   const w=levelRibbon(g.id);
   townAction(500,sectionY,w+10,68,()=>townPage('recipes',{shop,quick}));
@@ -10789,14 +10784,18 @@ function districtLevels(){
     });
   }else{
     pill(379,headerY-28,364,56,'#fff8ee');
-    fittedLabel('Quick play',561,headerY,334,26);
+    fittedLabel('One order at a time',561,headerY,334,24);
   }
-  let next=true,wins=0;
+  // Kitchen and Quick play sit either side of the shop's ribbon, on the map's top edge.
+  const tab=(x,label,on,col,fn)=>{townBtn(x,sectionY,176,label,fn,on?col:'#ac8570',50);};
+  const room=Math.max(0,(w-262)/2);
+  tab(190-room*0.4,'Kitchen',!quick,'#278872',()=>plaza.quick=false);
+  tab(810+room*0.4,'Quick play',quick,'#e38333',()=>plaza.quick=true);
+  let next=true;
   for(let i=0;i<districtCount;i++){
     const p=nodePos(i),open=districtOpen(shop,i,quick);
     const score=quick?Number(quickWon(shop,i)):levelsOf(g.id)[i]||0;
-    drawLevelNode(g.id,i,p,open,score,open&&!score&&next,false,quick);
-    wins+=score;
+    drawLevelNode(g.id,i,p,open,score,open&&!score&&next,i>=MAIN_N,quick);
     if(!score)next=false;
     townAction(p.x,p.y,101,101,()=>{
       if(!open)return sfx.no();
@@ -10804,11 +10803,6 @@ function districtLevels(){
       startAny(g.id,i);go('play');
     });
   }
-  pill(66,448,868,74,'#fff8ee');
-  townBtn(175,485,192,'Kitchen',()=>plaza.quick=false,quick?'#ac8570':'#278872');
-  townBtn(380,485,192,'Quick play',()=>plaza.quick=true,quick?'#e38333':'#ac8570');
-  if(!quick)starIcon(538,485,18,wins>0);
-  fittedLabel(quick?wins+' / 10   •   One order at a time':wins+' / 30   •   Serve customers',quick?702:732,485,quick?394:347,23);
   // Upgrades, the shop studio and decor are behind the bag button, as in the first five shops.
 }
 function districtMenu(){
@@ -13207,7 +13201,7 @@ const stkTownDish = (d, tops = 2) => r => {
 STICKERS.push(
   ...TOWN_IDS.map(d => ({ id: 'open_' + d, name: SHOPS[d].name, how: 'Open ' + SHOPS[d].name, bg: shade(stalls[SHOPS[d].index].col, 0.72),
     draw: r => blit(shopMini(d), 0, 4, 300, 230, r / 150) })),
-  ...TOWN_IDS.map(d => ({ id: 'champ_' + d, name: SHOPS[d].name.split(' ')[0] + ' champion', how: 'Finish all 10 ' + SHOPS[d].name + ' levels', bg: shade(stalls[SHOPS[d].index].col, 0.8),
+  ...TOWN_IDS.map(d => ({ id: 'champ_' + d, name: SHOPS[d].name.split(' ')[0] + ' champion', how: 'Finish all 15 ' + SHOPS[d].name + ' levels', bg: shade(stalls[SHOPS[d].index].col, 0.8),
     draw: stkTownDish(d, 3) }))
 );
 // Sushi Cove is open from the start (like the bakery), so it has no opening sticker.
@@ -13236,9 +13230,9 @@ function drawTownRecords() {
     let stars = 0, hard = 0, quick = 0;
     for (let k = 0; k < districtCount; k++) { stars += lv[k] || 0; if (save.hard[d + ':' + k]) hard++; if (quickWon(i, k)) quick++; }
     txt(`${dish[d] || 0} dishes`, 420, y + 1, 16, '#8a5a4a', 'left', 600);
-    starIcon(530, y, 12, stars > 0); txt(`${stars}/30`, 570, y + 1, 18, INK, 'center', 700);
+    starIcon(530, y, 12, stars > 0); txt(`${stars}/${districtCount * 3}`, 570, y + 1, 18, INK, 'center', 700);
     drawChili(624, y, 0.6, hard ? '#ff4a3a' : '#f0c0b8'); txt(String(hard), 650, y + 1, 18, INK, 'center', 700);
-    circ(696, y, 11, quick ? '#ffb02e' : '#f3e4d8', 2.5, quick ? '#9a5a0a' : '#d8c0b0'); txt(`${quick}/10`, 740, y + 1, 18, INK, 'center', 700);
+    circ(696, y, 11, quick ? '#ffb02e' : '#f3e4d8', 2.5, quick ? '#9a5a0a' : '#d8c0b0'); txt(`${quick}/${districtCount}`, 740, y + 1, 18, INK, 'center', 700);
     trophyIcon(794, y, 0.42); txt(String(save.chal?.[d] || 0), 830, y + 1, 18, INK, 'center', 700);
   });
   txt('Stars · Hard wins · Quick play · Challenge best', 500, 606, 16, '#a07a6a', 'center', 600);

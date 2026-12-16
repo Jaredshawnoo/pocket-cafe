@@ -13,6 +13,7 @@ Jared (Dec 16): "Let's do those and also let's fix up the buttons a little" (Bac
 - In-game buttons: the pause card, the results card and the Kitchen Clash pause card now have a short white label inside each square button (Map, Shop, Again, Next, Keep going, Home) under a slightly smaller icon (`cardIcon` in `e_screens.js`). The pause card's old pale labels under the buttons are gone and its buttons sit a little further apart (x 368, 500, 632). The practice Retry button in the corner matches the other round buttons.
 - Taco filling label: Jared found the taco meat hard to tell apart, so taco orders show the filling as the first label, using the raw filling stickers that match the counter trays (`CHOICE_PIC`: `rawf_beef`, `rawf_chicken`, `rawf_beans`).
 - Relay: the old town server code is removed (see Next ideas for the deploy).
+- Kitchens get 20 levels: the eight Food Street kitchens now have 20 levels like the first five shops, 15 main levels and an Expert row (16-20) that opens after level 15, with the same patience, gaps and order sizes (`districtCount` is `LEVEL_N`). Kitchen and Quick play moved from the bar under the map to two buttons either side of the shop ribbon, so the map can show four rows; Quick play also has 20 levels. Totals read /60 stars and /20 Quick wins on the street cards and Chef records. The champion sticker needs the 15 main levels (as for the first five shops); finishing all 20 shows "<kitchen> complete!". Old saves keep their stars and carry on where they left off (level 11 after all ten). The old unused `districtMastered` is gone. Kitchen stars still stay off the 300-star leaderboard.
 
 ## v0.53 release
 
@@ -47,7 +48,7 @@ Released Dec 16 (Jared: "Yes publish"). The Food Street kitchens on equal footin
 ## Food Street kitchens on equal footing
 
 Jared asked for the eight Food Street kitchens to match the first five shops (Dec 16, "Yes"):
-- Stickers: one for opening each kitchen and one for finishing its 10 levels (15 new, `src/ze_equal.js`)
+- Stickers: one for opening each kitchen and one for finishing its levels (15 new; since the 20-level change, its 15 main levels; `src/ze_equal.js`)
 - Chef ranks count every kitchen's stars. The online leaderboard still counts only the first five (the 300-star board)
 - Chef records has a Food Street kitchens page: dishes, stars, hard wins, Quick play and Challenge best
 - Free Kitchen shows all 13 shops (Kids mode keeps the first five)

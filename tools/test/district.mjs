@@ -35,19 +35,18 @@ try {
     check(screenName==='plaza'&&plaza.page==='levels'&&plaza.shop===6,'back to levels');
     save.village={...village(),levels:[2,0,0,0,0,0,0,10]};
     check(districtOpen(0,2)&&districtOpen(0,2,true)&&!districtOpen(0,3),'legacy access');
-    check(!quickWon(0,1)&&!shopStars('district0')&&districtMastered(7),'legacy awards');
-    save.village.levels[1]=9;
-    save.village.quickWins={1:1<<9};
-    check(districtMastered(1)&&!districtCleared(1)&&!quickWon(1,0),'partial legacy trophy');
+    check(!quickWon(0,1)&&!shopStars('district0')&&!districtCleared(7),'legacy awards');
+    save.village.quickWins={1:1<<19};
+    check(quickWon(1,19)&&!quickWon(1,0)&&districtOpen(1,20,true)&&!districtOpen(1,19,true),'quick wins reach level 20');
     delete save.village.quickWins;
     delete save.village.levels;
     click(150,222);
     check(screenName==='play'&&P.oven.length===3,'kitchen entry');
     let count=0;
-    for(let s=0;s<8;s++)for(let i=0;i<10;i++){
+    for(let s=0;s<8;s++)for(let i=0;i<LEVEL_N;i++){
       timers.length=0;trans=null;screenName='play';
       startAny(districtId(s),i);
-      if(!i||i===9)screen().draw();
+      if(!i||i===MAIN_N||i===LEVEL_N-1)screen().draw();
       P.intro=false;
       for(let guard=0;guard<150&&!P.result;guard++){
         advance(10);
@@ -61,7 +60,7 @@ try {
           for(const top of it.tops)tapTopG(P.g.tops.findIndex(a=>a.id===top));
           tapTrayG(tray);advance(95);
           check(P.oven[0]?.st==='done','cook');
-          if(!P.served&&i===9)screen().draw();
+          if(!P.served&&i===LEVEL_N-1)screen().draw();
           tapOven(0);advance(8);
           tapTrayG(P.trays.findIndex(a=>a?.cooked));
         }else if(it.t==='juice'){
@@ -74,12 +73,14 @@ try {
         advance(10);
       }
       check(P.served===P.sp.n && P.result?.stars===3,'served '+P.served+'/'+P.sp.n+' '+JSON.stringify(waiting()[0]?.items));
-      check(resultButtons().some(b=>b.id==='next')===(i<9),'next');
+      check(resultButtons().some(b=>b.id==='next')===(i<LEVEL_N-1),'next');
+      if(i===MAIN_N-1)check(P.result.unlock==='Expert levels unlocked!'&&districtCleared(s)&&!districtCleared(s,LEVEL_N)&&save.stickers['champ_'+P.g.id],'expert opens '+P.result.unlock);
+      if(i===LEVEL_N-1)check(P.result.unlock===P.g.name+' complete!','complete '+P.result.unlock);
       count+=P.served;
     }
     check(SHOP_LIST.length===5 && SHOP_LIST.every(shop=>!shopStars(shop)),'campaign stats');
     const saved=loadSave();
-    check(stalls.every((s,i)=>districtMastered(i)&&!districtOpen(i,1,true)&&Object.values(saved.lv[districtId(i)]).reduce((a,b)=>a+b,0)===30),'reload');
+    check(stalls.every((s,i)=>districtCleared(i,LEVEL_N)&&!districtOpen(i,1,true)&&Object.values(saved.lv[districtId(i)]).reduce((a,b)=>a+b,0)===LEVEL_N*3),'reload');
     function tap({x,y}){
       const s=toScreen(x,y);
       for(const name of ['pointerdown','pointerup'])
@@ -99,7 +100,7 @@ try {
       tap(cookerSlot(L,0,P.oven.length));
       tap(L.trays[0]);advance(25);
       check(P.served===1,'touch serving');
-      startAny(districtId(i),9);
+      startAny(districtId(i),LEVEL_N-1);
       const g=P.g;
       for(const choice of g.choices){
         const dish={choice:choice.id,tops:g.tops.map(a=>a.id)};
@@ -110,5 +111,5 @@ try {
     return count;
   });
   assert.deepEqual(errors,[]);
-  console.log('All 80 kitchens passed in Relaxed mode, '+count+' customers served. Timed touch orders passed in both hand modes.');
+  console.log('All 160 kitchen levels passed in Relaxed mode, '+count+' customers served. Timed touch orders passed in both hand modes.');
 } finally { await browser.close(); }

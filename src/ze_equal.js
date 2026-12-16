@@ -13,7 +13,7 @@ const stkTownDish = (d, tops = 2) => r => {
 STICKERS.push(
   ...TOWN_IDS.map(d => ({ id: 'open_' + d, name: SHOPS[d].name, how: 'Open ' + SHOPS[d].name, bg: shade(stalls[SHOPS[d].index].col, 0.72),
     draw: r => blit(shopMini(d), 0, 4, 300, 230, r / 150) })),
-  ...TOWN_IDS.map(d => ({ id: 'champ_' + d, name: SHOPS[d].name.split(' ')[0] + ' champion', how: 'Finish all 10 ' + SHOPS[d].name + ' levels', bg: shade(stalls[SHOPS[d].index].col, 0.8),
+  ...TOWN_IDS.map(d => ({ id: 'champ_' + d, name: SHOPS[d].name.split(' ')[0] + ' champion', how: 'Finish all 15 ' + SHOPS[d].name + ' levels', bg: shade(stalls[SHOPS[d].index].col, 0.8),
     draw: stkTownDish(d, 3) }))
 );
 // Sushi Cove is open from the start (like the bakery), so it has no opening sticker.
@@ -42,9 +42,9 @@ function drawTownRecords() {
     let stars = 0, hard = 0, quick = 0;
     for (let k = 0; k < districtCount; k++) { stars += lv[k] || 0; if (save.hard[d + ':' + k]) hard++; if (quickWon(i, k)) quick++; }
     txt(`${dish[d] || 0} dishes`, 420, y + 1, 16, '#8a5a4a', 'left', 600);
-    starIcon(530, y, 12, stars > 0); txt(`${stars}/30`, 570, y + 1, 18, INK, 'center', 700);
+    starIcon(530, y, 12, stars > 0); txt(`${stars}/${districtCount * 3}`, 570, y + 1, 18, INK, 'center', 700);
     drawChili(624, y, 0.6, hard ? '#ff4a3a' : '#f0c0b8'); txt(String(hard), 650, y + 1, 18, INK, 'center', 700);
-    circ(696, y, 11, quick ? '#ffb02e' : '#f3e4d8', 2.5, quick ? '#9a5a0a' : '#d8c0b0'); txt(`${quick}/10`, 740, y + 1, 18, INK, 'center', 700);
+    circ(696, y, 11, quick ? '#ffb02e' : '#f3e4d8', 2.5, quick ? '#9a5a0a' : '#d8c0b0'); txt(`${quick}/${districtCount}`, 740, y + 1, 18, INK, 'center', 700);
     trophyIcon(794, y, 0.42); txt(String(save.chal?.[d] || 0), 830, y + 1, 18, INK, 'center', 700);
   });
   txt('Stars · Hard wins · Quick play · Challenge best', 500, 606, 16, '#a07a6a', 'center', 600);

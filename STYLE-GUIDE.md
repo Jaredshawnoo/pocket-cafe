@@ -52,7 +52,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 - It runs in the browser on iPhone and iPad first, then Android. Landscape only.
 - The browser game draws on Canvas 2D using embedded images and code-drawn art. Solo kitchens work offline.
 - The first page of Food Street holds the five campaign shops. Pocket Café (bakery), Pizza Place, Taco Town, Pasta Palace and Burger Bar share the 300-star leaderboard.
-- Café Town adds eight restaurants with ten levels each. Kitchen uses the Food Street layout. Quick keeps the six-ingredient order builder.
+- Café Town adds eight restaurants with 20 levels each (15 and an Expert row, like the first five shops). Kitchen uses the Food Street layout. Quick keeps the six-ingredient order builder.
 - Each shop has 20 levels (100 in all), plus Free Kitchen and a Chef Challenge.
 - The title has 3 buttons: Play, Free Kitchen and 2 Players (Team Cook or the Kitchen Clash battle).
 - Kids mode is a per-chef switch in the parent area (`PROF.list[i].kids`, read with `isKids()`). A kids chef's title shows 3 giant buttons: Snack Time (`n_snack.js`, a no-fail feeding game for ages 1-3), Free Kitchen and Team Cook. Hints come by themselves after 6 quiet seconds and are read out loud.
