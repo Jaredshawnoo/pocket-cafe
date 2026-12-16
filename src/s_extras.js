@@ -22,7 +22,7 @@ function recipes(shop) {
 function recipeParts(shop,it) {
   const g = SHOPS[shop];
   if (it.t==='main') return [g.baseName,g.choices.find(c=>c.id===it.choice).name,...g.tops.filter(t=>it.tops.includes(t.id)).map(t=>t.name)];
-  if (it.t==='juice') return [{bakery:'Orange',pizza:'Lemon',taco:'Lime',burger:'Strawberries',pasta:'Grapes'}[shop], 'Load the press','Squeeze until full','Serve the glass'];
+  if (it.t==='juice') return [{bakery:'Orange',pizza:'Lemon',taco:'Lime',burger:'Strawberries',pasta:'Grapes'}[g?.pattern||shop], 'Load the press','Squeeze until full','Serve the glass'];
   if (SIDES[it.t]) return [SIDES[it.t].name,'Tap the side station','Wait for the count','Tap again to serve'];
   const parts=['Flour + egg + sugar',it.t==='cup'?'Milk':'Chocolate chips','Mix, portion and bake'];
   if (it.t==='cup') parts.push(FROST[it.frost].name+' frosting', [it.spr?'Sprinkles':'',it.cherry?'Cherry':''].filter(Boolean).join(' + '));
@@ -67,9 +67,17 @@ function recipeArt(shop,it,x,y,k) {
   } else if (SIDES[it.t]) drawSide(it.t,x,y,k);
   else drawCookie(x,y,k);
 }
+// The first five shops on one row; outside Kids mode the eight Food Street kitchens sit on a second.
+function bookTabs() {
+  if(isKids()) return SHOP_LIST.map((id,i)=>({id,x:144+i*178,y:146,w:164,h:61}));
+  return [...SHOP_LIST.map((id,i)=>({id,x:144+i*178,y:126,w:164,h:44})),
+    ...TOWN_IDS.map((id,i)=>({id,x:500+(i-3.5)*112,y:176,w:104,h:40}))];
+}
+const regularOf=shop=>regulars[SHOPS[shop]?.district ? SHOPS[shop].index%regulars.length : SHOP_LIST.indexOf(shop)];
 function openRecipes(from) {
   recipeBook.from=from;
   recipeBook.shop=from==='menu'?curShop:'bakery';
+  if(!bookTabs().some(t=>t.id===recipeBook.shop)) recipeBook.shop='bakery';
   recipeBook.page=0; go('recipes');
 }
 function currentRecipe() { return recipes(recipeBook.shop)[recipeBook.page]; }
@@ -80,10 +88,10 @@ screens.recipes={
     const {shop,page}=recipeBook, card=currentRecipe(), parts=recipeParts(shop,card.item);
     cafeButton(106,68,142,'Back','#9868b1');
     txt('Recipe book',500,66,40,'#b63758');
-    SHOP_LIST.forEach((id,i)=>{
-      const x=144+i*178, active=id===shop;
-      rr(x-82,116,164,61,22);fs(active?'#ffe7a3':'#fffaf0',3,active?'#c47638':'#d6ac92');
-      fittedLabel(id==='bakery'?'Bakery':SHOPS[id].main,x,146,150,24);
+    bookTabs().forEach(({id,x,y,w,h})=>{
+      const active=id===shop;
+      rr(x-w/2,y-h/2,w,h,h*0.36);fs(active?'#ffe7a3':'#fffaf0',3,active?'#c47638':'#d6ac92');
+      fittedLabel(id==='bakery'?'Bakery':SHOPS[id].main,x,y,w-14,h>50?24:20);
     });
     rr(106,200,788,292,32);fs('#fff9ef',4,'#b37956');
     rr(121,215,336,262,23);fs('#ffe5d3',0);stitch(130,224,318,244,18);
@@ -99,7 +107,7 @@ screens.recipes={
       fittedLabel(label,739,y,250,23);
     });
     if(page===0) {
-      const [name,kind,acc]=regulars[SHOP_LIST.indexOf(shop)];
+      const [name,kind,acc]=regularOf(shop);
       drawCritter({kind,acc,col:KINDS.find(k=>k.kind===kind).cols[0],mood:'happy',blink:0},155,534,22);
       fittedLabel(name+"'s favourite",155,580,237,22,'#973452');
     }
@@ -112,9 +120,10 @@ screens.recipes={
     const r=recipeBook;
     if(inBox(s,106,68,150,80)) go(r.from);
     else if(inBox(s,500,553,348,84)) {startPractice();go('play');}
-    else if(Math.abs(s.y-146)<37) {
-      const i=Math.round((s.x-144)/178);
-      if(SHOP_LIST[i]) {r.shop=SHOP_LIST[i];r.page=0;}
+    else if(s.y>100 && s.y<196) {
+      const tab=bookTabs().find(t=>inBox(s,t.x,t.y,t.w+12,t.h+6));
+      if(!tab) return false;
+      r.shop=tab.id;r.page=0;
     } else if(Math.abs(s.y-344)<64 && (s.x<100 || s.x>900)) {
       const n=recipes(r.shop).length;
       r.page=(r.page+n+(s.x<500?-1:1))%n;

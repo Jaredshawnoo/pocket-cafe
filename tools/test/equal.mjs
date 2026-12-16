@@ -29,6 +29,14 @@ try {
     townFree = true; out.free = streetIds().length;
     for (const d of TOWN_IDS) { startFree(d); for (let i = 0; i < 60; i++) { T += .05; screens.play.update(.05); } screens.play.draw(); if (!P.free || P.shop !== d || !P.slots.some(Boolean)) throw Error('free ' + d); }
     townFree = false;
+    // The recipe book has a tab for every kitchen, and practice works there
+    out.tabs = bookTabs().length;
+    recipeBook.shop = 'district5'; out.practice = recipes('district5').map((r, p) => {
+      recipeBook.page = p; startPractice(); go('play'); step(20);
+      for (let k = 0; k < 400 && !P.served; k++) { const sg = practiceStep(); if (sg) screens.play.targets().find(t => t.id === sg.id)?.tap(); step(3); }
+      return P.served;
+    });
+    go('recipes'); step(); screen().draw();
     return out;
   });
   assert.equal(r.count, 15);
@@ -37,6 +45,8 @@ try {
   assert.equal(r.ranks, 3);
   assert.equal(r.records, true);
   assert.equal(r.free, 13);
+  assert.equal(r.tabs, 13);
+  assert.deepEqual(r.practice, [1, 1, 1, 1, 1, 1]);
   assert.deepEqual(errors, []);
-  console.log('Food Street on equal footing: open and champion stickers, ranks count kitchen stars, kitchen records page, Free Kitchen in all 13 shops');
+  console.log('Food Street on equal footing: open and champion stickers, ranks count kitchen stars, kitchen records page, Free Kitchen in all 13 shops, recipe book and practice for every kitchen');
 } finally { await browser.close(); }
