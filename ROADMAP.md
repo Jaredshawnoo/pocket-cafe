@@ -3,9 +3,13 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Food Street kitchens on equal footing (not released yet)
+## v0.51 release
 
-Jared asked for the eight Food Street kitchens to match the first five shops (Dec 16, "Yes"). On the branch, not on main:
+Released Dec 16 (Jared: "Yes publish"). The Food Street kitchens on equal footing and stars to open shops (below). New What's new card (`WN_VER` v0.51). `CACHE` is `pocket-cafe-v0.51`.
+
+## Food Street kitchens on equal footing
+
+Jared asked for the eight Food Street kitchens to match the first five shops (Dec 16, "Yes"):
 - Stickers: one for opening each kitchen and one for finishing its 10 levels (15 new, `src/ze_equal.js`)
 - Chef ranks count every kitchen's stars. The online leaderboard still counts only the first five (the 300-star board)
 - Chef records has a Food Street kitchens page: dishes, stars, hard wins, Quick play and Challenge best

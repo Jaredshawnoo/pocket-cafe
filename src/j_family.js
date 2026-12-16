@@ -158,20 +158,22 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.49', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.51', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   if (seen !== WN_VER) { if (played) wnShow = true; else localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
 const wnUp = id => (x, y) => { ctx.save(); ctx.translate(x, y + 2); ctx.scale(0.6, 0.6); upIcon(id, 0, 0); ctx.restore(); };
+const wnKitchenDish = (x, y) => { const g = SHOPS.district0, saved = P; P = { g };
+  try { g.draw({ k: 'g', choice: g.choices[0].id, tops: g.tops.slice(0, 2).map(t => t.id), cooked: true }, x, y + 14, 0.3); } finally { P = saved; } };
 const WN_ITEMS = [
-  ['Difficulty bonus','Harder levels pay more',(x,y)=>{ coinIcon(x - 6, y + 5, 17); starIcon(x + 14, y - 12, 10, true); }],
-  ['Every shop upgrades','Its own music, tips and decor',wnUp('patience')],
-  ['Lucky cat','Sometimes a guest pays double',wnUp('lucky')],
-  ['Snack bowl','Guests wait a little longer',wnUp('snack')],
-  ['Order bell','More time for combos',wnUp('bell')],
-  ['Warming lamp','Food burns slower',wnUp('warmer')]
+  ['Stars open shops','Earn stars to open the next',(x,y)=>{ starIcon(x - 10, y + 6, 14, true); starIcon(x + 13, y - 10, 10, true); }],
+  ['Kitchen challenges','Now in every kitchen',(x,y)=>trophyIcon(x, y + 2, 0.85)],
+  ['Kitchen recipes','Practice any kitchen dish',wnKitchenDish],
+  ['Team Cook & Clash','Play them in every kitchen',(x,y)=>{ heartIcon(x - 9, y - 4, 12, true); heartIcon(x + 11, y + 8, 10, true); }],
+  ['New stickers','Open and finish each kitchen',(x,y)=>blit(shopMini('district1'), x, y + 2, 300, 230, 0.17)],
+  ['Kitchen records','Your best in every kitchen',(x,y)=>chefHat(x, y + 6, 0.95)]
 ];
 function drawWhatsNew() {
   wnT += 1 / 60; const k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, wnT * 3));
