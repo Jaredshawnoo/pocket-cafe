@@ -177,6 +177,19 @@ await pg.mouse.click(196, 96); await pg.waitForTimeout(1200);
   await pg.waitForTimeout(200); await pg.screenshot({ path: `${out}/critter-giggle.png` });
   if (hop[0] < 0 || !hop[1]) fail(`tapping the critter in a big photo should make it giggle and keep the photo open: ${hop}`);
 }
+// Critter friends: a book on the shelf, a card per critter met, and a sticker for meeting all ten.
+{
+  await pg.evaluate(() => { albumBig = -1; go('albums'); }); await pg.waitForTimeout(1000);
+  await pg.mouse.click(...await pg.evaluate(() => { const p = shelfSpot(ALBUM_SHOPS().length); return [p.x, p.y]; })); await pg.waitForTimeout(1000);
+  const fr = await pg.evaluate(() => { const d = friendsMemo, i = KINDS.findIndex(q => d[q.kind]); const p = friendSpot(i); screens.friends.down({ s: p }); return [screenName, friendsMet(d), friendBig === i, d.bear && d.bear.n]; });
+  await pg.waitForTimeout(400); await pg.screenshot({ path: `${out}/friends-big.png` });
+  if (fr[0] !== 'friends' || fr[1] < 2 || !fr[2] || !fr[3]) fail(`the Critter friends book should list the critters met: ${fr}`);
+  const all = await pg.evaluate(() => { startAny('district5', 2); screenName = 'play'; P.intro = false; const G = SHOPS.district5;
+    KINDS.forEach((q, i) => { P.lastFed = { kind: q.kind, col: q.cols[0] }; stickerServed({ t: 'main', choice: G.choices[i % G.choices.length].id, tops: G.tops.filter((t, j) => (i + 3) >> j & 1).map(t => t.id) }); });
+    return [friendsMet(friendsData()), !!save.stickers.album_friends]; });
+  if (all[0] !== 10 || !all[1]) fail(`meeting every critter should give the Best friends sticker: ${all}`);
+  await pg.evaluate(() => { friendBig = -1; go('friends'); }); await pg.waitForTimeout(1000); await pg.screenshot({ path: `${out}/friends.png` });
+}
 if (errs.length) fail(errs.join('\n'));
 console.log(process.exitCode ? 'Album test failed' : `Album passed: ${shops.length} shops, 6 photos each, kept after reload, practice skipped. Screens in ${out}/`);
 await b.close();

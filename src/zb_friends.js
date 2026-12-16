@@ -1,0 +1,174 @@
+// Critter friends: a page for every kind of critter, from the album's notes of who tasted each dish first.
+// Met critters show how many dishes they tried first and those photos; the rest wait as shadows.
+const friendName = k => k[0].toUpperCase() + k.slice(1);
+let friendsMemo = null, friendBig = -1, friendHop = -9, friendReturn = -1;
+function friendsData() {
+  const out = {};
+  for (const shop of ALBUM_SHOPS()) {
+    const m = save.albumWho?.[shop], list = save.album?.[shop];
+    if (!m || !Array.isArray(list)) continue;
+    for (const ph of list) {
+      const w = m[albumKey(ph)]; if (!Array.isArray(w) || !w[0]) continue;
+      const f = out[w[0]] = out[w[0]] || { n: 0, who: null, photos: [] };
+      f.n++; f.who = { kind: w[0], col: w[1], acc: w[2] || null }; f.photos.push([shop, ph]);
+    }
+  }
+  return out;
+}
+const friendsMet = d => KINDS.filter(k => d[k.kind]).length;
+// A critter facing the chef, drawn once and kept.
+function friendPic(who, size, mood = 'happy') {
+  return sprite('friend|' + who.kind + '|' + who.col + '|' + (who.acc || '') + '|' + size + '|' + mood, size, size * 1.1, (cx, cy) => {
+    const look = LOOK; LOOK = { x: cx, y: cy + size }; // looking out at the chef
+    try { drawCritter({ ...who, arr: 2, blink: 0, mood }, cx, cy + size * 0.12, size * 0.33); } finally { LOOK = look; }
+  });
+}
+// A shadow for a critter not met yet.
+function friendShadow(kind, size) {
+  return sprite('friendSh|' + kind + '|' + size, size, size * 1.1, (cx, cy) => {
+    const look = LOOK; LOOK = { x: cx, y: cy + size };
+    try { drawCritter({ kind, col: '#d8c4b8', acc: null, arr: 2, blink: 0, mood: 'idle' }, cx, cy + size * 0.12, size * 0.33); } finally { LOOK = look; }
+    ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = '#d9c3b5'; ctx.fillRect(0, 0, size, size * 1.1); ctx.globalCompositeOperation = 'source-over';
+  });
+}
+const friendSpot = i => ({ x: 500 + (i % 5 - 2) * 178, y: 262 + ((i / 5) | 0) * 214 });
+
+// The shelf gets one more book, after the shop albums.
+function friendsCover(x, y) {
+  const d = friendsMemo || (friendsMemo = friendsData()), met = friendsMet(d), col = '#b48be8';
+  ctx.save(); ctx.translate(x, y); const k = bS('albFriends').v; ctx.scale(k, k);
+  if (!met) ctx.globalAlpha *= 0.5;
+  shadowOn(8, 4, 0.2); rr(-74, -64, 148, 118, 14); fs(vgrad(-64, 54, shade(col, 0.42), shade(col, 0.12)), 3.5, shade(col, -0.45)); shadowOff();
+  rr(-74, -64, 20, 118, 10); fs(shade(col, -0.08), 0); line(-54, -60, -54, 50, 2.5, shade(col, -0.35));
+  circ(10, -6, 42, '#fff8ee', 3, shade(col, -0.35));
+  const first = KINDS.map(q => d[q.kind]).filter(Boolean).sort((a, b) => b.n - a.n)[0];
+  if (first) blit(friendPic(first.who, 120), 10, -4, 74, 81);
+  else txt('?', 10, -4, 50, shade(col, -0.3), 'center', 700);
+  heartIcon(-34, 34, 9, true); heartIcon(54, 30, 7, true);
+  circ(60, -54, 19, '#ffd23d', 3, '#a8740a'); fittedLabel(met + '/' + KINDS.length, 60, -53, 30, 15, '#7a4a00');
+  ctx.restore();
+  fittedLabel('Critter friends', x, y + 72, 172, 19, met ? INK : '#a58a7e');
+}
+{
+  // Make room for the friends book and draw it after the covers.
+  const drawShelf = screens.albums.draw, downShelf = screens.albums.down, enterShelf = screens.albums.enter;
+  screens.albums.enter = function () { friendsMemo = null; return enterShelf.apply(this, arguments); };
+  screens.albums.draw = function () {
+    drawShelf.apply(this, arguments);
+    const p = shelfSpot(ALBUM_SHOPS().length); friendsCover(p.x, p.y);
+  };
+  screens.albums.down = function (e) {
+    const p = shelfSpot(ALBUM_SHOPS().length);
+    if (inBox(e.s, p.x, p.y - 4, 170, 150)) {
+      const met = friendsMet(friendsMemo || (friendsMemo = friendsData()));
+      if (met) { bS('albFriends').kick(5); sfx.pop(1.1); go('friends'); } else { bS('albFriends').kick(-4); sfx.tap(0); }
+      return true;
+    }
+    return downShelf.apply(this, arguments);
+  };
+}
+
+screens.friends = {
+  enter() { Snd.setMood('menu'); friendsMemo = friendsData(); friendBig = friendReturn; friendReturn = -1; },
+  update() {},
+  draw() {
+    drawMapBg(false);
+    const d = friendsMemo || (friendsMemo = friendsData()), met = friendsMet(d), mo = S().reduceMotion;
+    pill(280, 66, 440, 58, '#fff8ee');
+    fittedLabel('Critter friends', 460, 96, 280, 30, '#8a5ae0');
+    fittedLabel(met + '/' + KINDS.length, 650, 96, 70, 24, INK);
+    KINDS.forEach((q, i) => {
+      const p = friendSpot(i), f = d[q.kind], k = bS('fr' + q.kind).v, bob = mo ? 0 : Math.sin(T * 2 + i) * 2;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
+      shadowOn(8, 4, 0.18); rr(-80, -98, 160, 196, 18); fs(f ? '#fff8ee' : 'rgba(255,248,238,.6)', 3.5, f ? '#c98b6a' : '#dcc4b6'); shadowOff();
+      if (f) {
+        circ(0, -26, 58, '#ffe9f0', 0);
+        blit(friendPic(f.who, 120), 0, -26 + bob, 120, 132);
+        fittedLabel(friendName(q.kind), 0, 54, 140, 24, '#c2456e');
+        const words = f.n === 1 ? '1 dish' : f.n + ' dishes'; ctx.font = `700 18px ${FONT}`; const tw = Math.min(110, ctx.measureText(words).width);
+        heartIcon(-tw / 2 - 4, 80, 10, true); fittedLabel(words, 12, 80, 110, 18, INK);
+      } else {
+        blit(friendShadow(q.kind, 120), 0, -26, 120, 132);
+        txt('?', 0, -22, 40, '#ffffff', 'center', 700, true, '#b9a092');
+        fittedLabel('Not met yet', 0, 66, 140, 18, '#a58a7e');
+      }
+      ctx.restore();
+    });
+    fittedLabel('Each critter who tastes a new dish first becomes your friend!', 500, 592, 760, 20, '#8a6a5a');
+    if (friendBig >= 0) this.drawBig(d);
+    drawParts();
+  },
+  // One friend up close, with the dishes they tasted first.
+  drawBig(d) {
+    const q = KINDS[friendBig], f = d[q.kind]; if (!f) return;
+    ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
+    shadowOn(12, 6, 0.22); rr(110, 120, 780, 420, 30); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
+    const hk = Math.max(0, 1 - (T - friendHop) / 0.9), jump = hk && !S().reduceMotion ? Math.abs(Math.sin((1 - hk) * Math.PI * 2)) * 18 * hk : 0;
+    circ(270, 300, 112, '#ffe9f0', 0);
+    blit(friendPic(f.who, 240, hk ? 'giggle' : 'happy'), 270, 300 - jump, 240, 264);
+    fittedLabel(friendName(q.kind), 270, 452, 260, 34, '#c2456e');
+    fittedLabel(f.n === 1 ? 'Tasted 1 new dish first!' : 'Tasted ' + f.n + ' new dishes first!', 270, 492, 300, 20, INK);
+    const ph = f.photos.slice(-6);
+    ph.forEach(([shop, photo], j) => {
+      const x = 520 + (j % 3) * 124, y = 236 + ((j / 3) | 0) * 168;
+      ctx.save(); ctx.translate(x, y); ctx.rotate((j % 2 ? 1 : -1) * 0.04); polaroid(shop, photo, 0, 0, 0.66); ctx.restore();
+    });
+    if (f.photos.length > 6) fittedLabel('and ' + (f.photos.length - 6) + ' more!', 644, 508, 300, 18, '#8a6a5a');
+  },
+  down({ s }) {
+    const d = friendsMemo || (friendsMemo = friendsData());
+    if (friendBig >= 0) {
+      const f = d[KINDS[friendBig].kind];
+      if (f && Math.hypot(s.x - 270, s.y - 300) < 110) {
+        if (T - friendHop > 0.5) { friendHop = T; sfx.giggle(1 + Math.random() * 0.2); burst(270, 210, 7, { shape: 'heart', colors: ['#ff6f93', '#ffb3c6'], speed: 180, g: -60, size: 12, life: 0.8 }); Voice.say(pick(['Hello, chef!', 'Yum yum!', 'Hee hee!', 'Cook me something new!'])); }
+        return true;
+      }
+      // A photo opens its album, right at that dish.
+      const ph = f ? f.photos.slice(-6) : [];
+      for (let j = 0; j < ph.length; j++) {
+        const x = 520 + (j % 3) * 124, y = 236 + ((j / 3) | 0) * 168;
+        if (!inBox(s, x, y, 110, 128)) continue;
+        const [shop, photo] = ph[j], list = save.album[shop], n = list.indexOf(photo), back = friendBig;
+        if (n < 0) break;
+        openAlbum(shop, () => { friendReturn = back; go('friends'); });
+        albumPage = Math.floor(n / ALBUM_PAGE); albumBig = n;
+        return true;
+      }
+      friendBig = -1; sfx.pop(0.9); return true;
+    }
+    for (let i = 0; i < KINDS.length; i++) {
+      const p = friendSpot(i);
+      if (!inBox(s, p.x, p.y, 160, 196)) continue;
+      const f = d[KINDS[i].kind];
+      if (f) { bS('fr' + KINDS[i].kind).kick(5); friendBig = i; friendHop = -9; sfx.pop(1.2); Voice.say(friendName(KINDS[i].kind) + (f.n === 1 ? ' tasted 1 new dish!' : ' tasted ' + f.n + ' new dishes!')); }
+      else { bS('fr' + KINDS[i].kind).kick(-4); sfx.tap(i); Voice.say('Not met yet! Serve a new dish to meet more friends.'); }
+      return true;
+    }
+    return false;
+  },
+  hint() {}
+};
+{
+  const hud = hudButtons;
+  hudButtons = function () {
+    if (screenName === 'friends') {
+      const B = hudB(), m = 14;
+      return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => { if (friendBig >= 0) { friendBig = -1; sfx.pop(0.9); } else go('albums'); } }];
+    }
+    return hud();
+  };
+}
+// A sticker for meeting every critter.
+STICKERS.push({ id: 'album_friends', name: 'Best friends', how: 'Meet all 10 critter friends', bg: '#efe2ff', draw: r => {
+  heartIcon(0, r * 0.06, r * 0.42, true); heartIcon(-r * 0.46, -r * 0.3, r * 0.18, true); heartIcon(r * 0.48, -r * 0.24, r * 0.2, true);
+  circ(-r * 0.12, -r * 0.02, r * 0.05, INK, 0); circ(r * 0.12, -r * 0.02, r * 0.05, INK, 0);
+  ctx.beginPath(); ctx.arc(0, r * 0.06, r * 0.1, 0.2, Math.PI - 0.2); ctx.lineWidth = Math.max(2, r * 0.04); ctx.strokeStyle = INK; ctx.stroke(); } });
+{
+  const served = stickerServed;
+  stickerServed = function (it) {
+    served(it);
+    if (!P || P.practice || P.online || !P.shop || save.stickers?.album_friends) return;
+    const kinds = new Set(Object.values(save.albumWho || {}).flatMap(m => Object.values(m || {}).map(w => w && w[0])));
+    if (KINDS.every(q => kinds.has(q.kind))) award('album_friends');
+  };
+}

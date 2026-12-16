@@ -703,7 +703,7 @@ function albumButton(x, y, shop) {
 // show the newest one; the rest wait, faded, for the chef's first dish there.
 const ALBUM_SHOPS = () => ['bakery', 'pizza', 'taco', 'pasta', 'burger', ...[0, 1, 2, 3, 4, 5, 6, 7].map(districtId)].filter(s => s === 'bakery' || SHOPS[s]);
 const anyAlbum = () => ALBUM_SHOPS().some(s => albumCount(s) > 0);
-const shelfSpot = i => { const row = (i / 5) | 0, n = Math.min(5, ALBUM_SHOPS().length - row * 5); return { x: 500 + (i % 5 - (n - 1) / 2) * 184, y: 200 + row * 157 }; };
+const shelfSpot = i => { const row = (i / 5) | 0, n = Math.min(5, ALBUM_SHOPS().length + 1 - row * 5); return { x: 500 + (i % 5 - (n - 1) / 2) * 184, y: 200 + row * 157 }; };
 function albumCover(shop, x, y) {
   const n = albumCount(shop), wall = shop === 'bakery' ? '#f59ab4' : SHOPS[shop].pal.wains[0];
   ctx.save(); ctx.translate(x, y); const k = bS('alb' + shop).v; ctx.scale(k, k);
