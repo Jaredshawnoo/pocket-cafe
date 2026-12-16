@@ -142,3 +142,31 @@ The dishes served in all eight kitchens are built from their own layer set: `src
 ### Shared style words
 
 Each prompt opened with: `Game sprite sheet of 8 separate food sprites for a kids cooking game, in a strict invisible grid of 4 columns and 2 rows, each sprite centered in its own cell with wide empty space between all sprites, nothing touching. Style: very thick dark warm brown outlines, simple chunky rounded shapes, few details, flat bright colors with one soft gradient, one white shine dab at top left, like simple mobile game icons, front three-quarter view, real-life proportions, plain flat light grey background. No text, no shadows on the ground.` The rows came next, in the order listed in `SHEETS` in the cutter. Ask for empty containers and single pieces, such as "one EMPTY golden waffle cone" or "one small cube of orange salmon", so the layers can stack.
+
+## Loaded dishes
+
+Toppings drawn one by one and stacked looked pasted on, so the dishes with toppings in a bowl or on a plate are drawn whole first. Each finished drawing is cut into a plain base plus one layer per topping. A topping keeps its place in the drawing, so it sits in the food at the size, angle and outline weight the artist gave it. Toppings go in neat sections, like a poke bowl.
+
+| File | Figma node | What it is |
+|---|---|---|
+| `wok.png` | 12:2 | noodle bowl with all eight Kitchen toppings in sections |
+| `noodles.png` | 12:4 | plain noodle bowl, warped into the loaded bowl for the base |
+| `rice.png` | 12:5 | plain rice bowl (only its grain colours are used) |
+| `ricebowl.png` | 14:2 | rice bowl with broccoli, pepper, carrot and tofu |
+| `diner2.png` | 13:2 | pancake stack with syrup, butter and fruit, bacon and egg beside it |
+| `sundae.png` | 15:2 | scoop with fudge, sprinkles, chips, blueberries and a cherry |
+| `donut.png` | 15:3 | pink donut with cherry halves, strawberry slices and blueberries |
+
+Prompts follow the shared style words above, ask for "neat separate groups well INSIDE the edge", and say no plate, no table and no shadow. Download each `image.url` into one folder, then run, from `tools/art/loaded`:
+
+```
+for f in wok_layers diner_layers rice_layers sd_layers; do python3 $f.py <images> <layers>; done
+python3 pack_loaded.py <layers>
+```
+
+That writes `src/town_loaded.js` (keys `tl_<set>_<layer>`, with `loadedBoxes`). The cutters need `opencv-python-headless` and `scipy`. The pile outlines (`ZONES`) are hand-placed for these exact drawings; a new drawing needs new zones.
+
+- Bowls: the cutter warps the plain noodles into the bowl for the base. Rice pile spots are refilled with rice bumps, and the back rim the broccoli hid is rebuilt from the clean rim on each side.
+- Pancakes: the bare top is a smooth golden gradient with one shine dab. The syrup pool is refilled smoothly where fruit sat. Waffles have no drawing of their own, so `waffleToppings` lays the syrup (kept inside the rim) and butter on the waffle top.
+- Sundae and donut: only the toppings are used (the base box is a reference, marked `!` in `pack_loaded.py`). They sit on the top scoop, over the fudge and under the cherry, and on the donut glaze over the sprinkles.
+- `stallDish` falls back to the older bites for any ingredient without a layer.

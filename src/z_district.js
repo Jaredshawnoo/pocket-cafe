@@ -241,8 +241,10 @@ function districtDish(g,o,x,base,k,onTray){
   }
   if(i===1)coneStand(0,-7,1);
   // Skewers stay raw, without grill lines, until they come off the grill.
-  stallDish(i,order,0,-foot,1,o.cooked?3:0,false,true,i===7?!!o.cooked:o.cooked);
+  stallDish(i,order,0,-foot,1,o.cooked?3:0,false,true,i===7?!!o.cooked:o.cooked,[1,2,5].includes(i)?extra:[]);
   // Keep garnishes clear of the open centre of the donut.
+  const drawn=n=>(i===5&&loadedOK('dnf')&&donutFruit[n])||(i===1&&loadedOK('sdt')&&scoopToppings[n]);
+  for(let j=extra.length-1;j>=0;j--)if(drawn(extra[j]))extra.splice(j,1);
   if(i===5){
     const spots=[[-42,-31,-.45],[38,-37,.51],[23,7,.24],[-25,5,-.14],[0,-53,.3],[46,-11,-.15]];
     for(let j=0;j<extra.length*2;j++){
@@ -265,7 +267,7 @@ function districtDish(g,o,x,base,k,onTray){
       const u=[-24,23,-9,9][j];
       prepPiece(berries[j%berries.length],u,top-27+u*u*.022,16,j%2?.27:-.31);
     }
-  }else if(i===2){
+  }else if(i===2&&!loadedOK('din')){
     // Leave the yolk and butter visible even on a fully loaded stack.
     const spots=order.includes(2)?[[32,-36],[13,-23],[-36,-20],[43,-20]]:
       order.includes(3)?[[-31,-39],[-10,-25],[3,-46],[39,-21]]:

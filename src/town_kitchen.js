@@ -79,6 +79,29 @@ function dishPic(n,x,y,w,squash=1){
   return w*a.h/a.w*squash;
 }
 const dishKeys=Object.keys(ART_SRC).filter(n=>n.startsWith('td_'));
+// Loaded dishes: one finished drawing cut into a plain base and its toppings.
+// Each layer keeps its place in that drawing, so a topping sits in the food
+// where the artist put it. width is the base's width; x,y its centre.
+const loadedOK=set=>artOK(...Object.keys(loadedBoxes[set]).map(k=>'tl_'+set+'_'+k).filter(k=>ART_SRC[k]));
+function loadedPic(set,layer,x,y,width){
+  const b=loadedBoxes[set],[u,v,w,h]=b[layer];
+  const left=x-width/2,top=y-width*b.h/2;
+  drawMarketArt(ART['tl_'+set+'_'+layer],left+(u+w/2)*width,top+(v+h/2)*width,w*width,h*width);
+}
+// Draw the base, then every topping the order holds, back to front as drawn.
+function loadedDish(set,names,x,y,width){
+  loadedPic(set,'base',x,y,width);
+  for(const k of Object.keys(loadedBoxes[set]))if(k!=='base'&&k!=='h'&&names.includes(k))loadedPic(set,k,x,y,width);
+}
+// Toppings only, over a scoop or donut the game draws itself.
+function loadedTops(set,names,x,y,width){
+  for(const k of Object.keys(loadedBoxes[set]))if(k!=='base'&&k!=='h'&&names.includes(k))loadedPic(set,k,x,y,width);
+}
+// Recipe ids to the piles of the loaded wok bowls and the pancake stack.
+const wokPiles={26:'carrot',27:'broccoli',28:'tofu',29:'pepper',39:'chives',41:'mushroom',43:'chicken',45:'onion'};
+const stackToppings={16:'butter',17:'syrup',19:'strawberry',22:'banana',23:'blueberry',35:'chips'};
+const scoopToppings={34:'sprinkles',35:'chips',23:'blueberry'};
+const donutFruit={11:'cherry',19:'strawberry',23:'blueberry'};
 // The bite that goes into a dish for each recipe id.
 const dishBites={
   2:'salmon',3:'avocado',4:'shrimp',5:'sesame',8:'berry',11:'cherryhalf',14:'egg',15:'bacon',16:'butter',
@@ -255,7 +278,7 @@ function grillMarked(bite,w){
 }
 const donutChip=new Path2D('M-5 1 Q-4 -1 0 -6 Q5 -2 5 2 Q0 6 -5 2Z');
 // Dish origins share the same baseline, on counters and in menu previews.
-function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooked=true){
+function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooked=true,extras=[]){
   if(!artOK(...dishKeys)||(grilling&&!artOK('market71'))){
     return simpleDish(shop,order,x,y,k,folds,grilling);
   }
@@ -284,38 +307,64 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
   }else if(shop===1){
     dishPic('cone',0,21,60);
     if(!onPlate&&k>0.9)coneStand(0,60,1);
-    let top=-38,crown=null;
+    let top=-38,crown=null,scoop=null;
+    const tops=extras.map(n=>scoopToppings[n]).filter(Boolean);
+    const dressed=()=>{
+      // Sprinkles, chips and berries lie on the top scoop, over the fudge and under the cherry.
+      if(!tops.length||!loadedOK('sdt'))return;
+      if(scoop!==null)loadedTops('sdt',tops,0,scoop+5,72);
+      else loadedTops('sdt',tops,0,4,56);
+      tops.length=0;
+    };
     // Scoops first, then the fudge over them, then the cherry on top, whatever order they were added.
     for(const n of [...rest.filter(n=>n<4),...rest.filter(n=>n===4),...rest.filter(n=>n>4)]){
       if(n<4){
         dishPic(['','vanilla','berry','mint'][n],0,top,72);
-        crown=top-35;top-=36;
+        scoop=top;crown=top-35;top-=36;
       }else if(n===4){
         const t=crown??-22;
         dishPic('fudge',0,t+30,76);crown=t-3;
-      }else dishPic('cherry',0,(crown??-22)-12,22);
+      }else{dressed();dishPic('cherry',0,(crown??-22)-12,22);}
     }
+    dressed();
   }else if(shop===2){
     plate();
     // Eggs and bacon are served beside the stack, as at a real diner. Butter and syrup stay on top.
     const sides=rest.includes(2)||rest.includes(3);
+    const tops=[...rest.map(n=>12+n),...extras].map(n=>stackToppings[n]).filter(Boolean);
+    const loaded=!first&&loadedOK('din');
     if(sides){ctx.save();ctx.translate(-26,-4);ctx.scale(.8,.8);}
     ell(0,32,64,20,'#723e292d',0);
-    dishPic(first?'waffles':'pancakes',0,-12,132);
-    if(rest.includes(5))dishPic('syrup',0,-42,128);
-    if(rest.includes(4))dishPic('butter',2,-62,42);
+    if(loaded)loadedDish('din',tops,0,-12,132);
+    else{
+      dishPic(first?'waffles':'pancakes',0,-12,132);
+      if(first&&loadedOK('din'))waffleToppings(tops);
+      else{
+        if(rest.includes(5))dishPic('syrup',0,-42,128);
+        if(rest.includes(4))dishPic('butter',2,-62,42);
+      }
+    }
     if(sides){
       ctx.restore();
-      if(rest.includes(3))dishPic('bacon',54,-18,56);
-      if(rest.includes(2))dishPic('egg',52,16,70);
+      const own=loadedOK('dbacon')&&loadedOK('degg');
+      if(rest.includes(3)){if(own)loadedPic('dbacon','base',54,-18,56);else dishPic('bacon',54,-18,56);}
+      if(rest.includes(2)){if(own)loadedPic('degg','base',52,16,70);else dishPic('egg',52,16,70);}
     }
   }else if(shop===3){
     const fruit=rest.map(n=>18+n);
     if(cooked){smoothieGlass(fruit);smoothieGarnish(fruit);}
     else openSmoothie(fruit);
   }else if(shop===4){
-    dishPic(first?'noodles':'ricebowl',0,-1,170);
-    stirFry(rest.map(n=>24+n),true);
+    const set=first?'wokn':'wokr',ids=rest.map(n=>24+n);
+    if(loadedOK(set)){
+      // Each topping has its own patch of the bowl, like a poke bowl.
+      const own=ids.filter(n=>loadedBoxes[set][wokPiles[n]]);
+      loadedDish(set,own.map(n=>wokPiles[n]),0,-1,170);
+      stirFry(ids.filter(n=>n>25&&!own.includes(n)),true);
+    }else{
+      dishPic(first?'noodles':'ricebowl',0,-1,170);
+      stirFry(ids,true);
+    }
   }else if(shop===5){
     plate();ell(0,26,70,24,'#723e292d',0);
     dishPic(['ring','cocoa','pinkglaze','lemon'][order[1]||0],0,-12,144);
@@ -338,6 +387,9 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
         }
       }
     }
+    // Fruit lies on the glaze in its own groups, as drawn on a finished donut.
+    const fruit=extras.map(n=>donutFruit[n]).filter(Boolean);
+    if(fruit.length&&loadedOK('dnf'))loadedTops('dnf',fruit,0,-12,144);
   }else if(shop===6){
     dishPic('steamer',0,-4,188);
     // Stagger six dumplings in three pairs. The three existing pinches
@@ -386,6 +438,20 @@ function stallDish(shop,order,x,y,k=1,folds=3,grilling=false,onPlate=false,cooke
   ctx.restore();
 }
 // Centre of each wrapper, tilt and pinch group, from back to front.
+// Waffles have no loaded drawing of their own: the pancake toppings are laid
+// onto the waffle's top, a touch smaller. Syrup stays inside its rim and runs into the squares.
+function waffleToppings(tops){
+  const [cy,k,rx,ry]=[-44,.88,54,27];
+  ctx.save();ctx.translate(0,cy);ctx.scale(k,k);ctx.translate(0,-cy);
+  if(tops.includes('syrup')){
+    ctx.save();ctx.translate(0,cy);ctx.scale(1/k,1/k);
+    ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,TAU);ctx.restore();ctx.clip();
+    ctx.globalAlpha*=.9;loadedPic('din','syrup',0,-12,132);ctx.restore();
+    ctx.save();ctx.translate(0,cy);ctx.scale(k,k);ctx.translate(0,-cy);
+  }
+  for(const k of ['strawberry','blueberry','banana','chips','butter'])if(tops.includes(k))loadedPic('din',k,0,-12,132);
+  ctx.restore();
+}
 const dumplingSeats=[
   [-30,-51,-.14,0],[30,-51,.14,2],
   [-49,-21,.23,0],[49,-21,-.23,2],[0,-32,.04,1],
