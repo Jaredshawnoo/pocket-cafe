@@ -11178,6 +11178,32 @@ let albumPop = null;
     }
   };
 }
+// An order for a dish the chef has no photo of yet wears a little camera badge.
+const albumNewDish = (shop, it) => { const p = albumPhoto(shop, it.t === 'cup' ? { ...it, tiers: 3 } : it), list = save.album?.[shop]; if (!p) return false; const sig = albumSig(p); return !list || !list.some(q => albumSig(q) === sig); };
+function cameraBadge(x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  circ(0, 0, 12, '#ff5a7a', 2.5, '#ffffff');
+  rr(-7.5, -4, 15, 10, 2.5); fs('#ffffff', 0); rr(-3.5, -7, 7, 4, 1.5); fs('#ffffff', 0);
+  circ(0, 1, 3.2, '#ff5a7a', 0); circ(0, 1, 1.2, '#ffffff', 0);
+  ctx.restore();
+}
+{
+  const draw = drawBubble;
+  drawBubble = function (c) {
+    draw(c);
+    if (!c.items.length || !P || P.practice || P.online || P.battle || !P.shop) return;
+    const gone = c.state === 'eat' ? c.t : c.state === 'leave' ? (c.bite != null ? 9 : c.t) : null;
+    const k = gone != null ? Math.max(0, 1 - gone * 3) : Math.min(1, c.t * 4 + (c.state === 'wait' ? 0 : 1));
+    if (k <= 0) return;
+    const b = bubbleLayout(c), pulse = S().reduceMotion ? 1 : 1 + 0.06 * Math.sin(T * 4 + c.arr);
+    ctx.save(); ctx.translate(b.bx, b.by + 40); ctx.scale(k, k); ctx.translate(-b.bx, -b.by - 40);
+    c.items.forEach((it, i) => {
+      if (it.done || it.pending || (it.t !== 'main' && it.t !== 'cup') || !albumNewDish(P.shop, it)) return;
+      const p = b.icon(i); cameraBadge(p.x + p.width / 2 - 6, b.by - b.h / 2 + 2, pulse * Math.min(1, p.width / 60));
+    });
+    ctx.restore();
+  };
+}
 // "Cook it!" on a mystery card opens that shop's Free Kitchen, with the dish to find pinned up top.
 let albumGoal = null;
 const sayList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];

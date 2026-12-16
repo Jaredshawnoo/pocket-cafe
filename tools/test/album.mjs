@@ -144,6 +144,11 @@ for (const shop of ['pizza', 'district4', 'bakery']) {
   }
   if (!solved) fail(`${shop}: following the hints should cook the mystery dish`);
 }
+// Orders for dishes with no photo yet wear a camera badge; a photographed dish doesn't.
+{
+  const nd = await pg.evaluate(() => [albumNewDish('bakery', { t: 'cup', frost: 'choc', spr: true, cherry: true }), albumNewDish('district2', save.album.district2[0])]);
+  if (nd[0] || nd[1]) fail(`photographed dishes should not wear the new-dish badge: ${nd}`);
+}
 // Making every cupcake completes the bakery album: a sticker, a gold ribbon and a cheer.
 {
   const done = await pg.evaluate(() => {
