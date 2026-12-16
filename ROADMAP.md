@@ -239,6 +239,13 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Preview an item or a full set, enlarge the kitchen, confirm spending, or pin a savings goal. Level replays, Chef Challenge and Team Cook report progress toward the goal.
   - Existing shop colours and upgrades still work. Online guests see the equipped pieces. Deploy the relay update before the client so tie battles also show collections.
   - Run `node tools/test/boutique.mjs index.html` and `node tools/test/visits.mjs index.html` after building.
+- [x] **Overnight, Dec 15–16: town food art and the Dish album** (branch `claude/stoic-johnson-ab6mit`, separate from PR #4 and PR #5; no version bump, so it can sit on top of v0.47)
+  - Town food art: toppings are drawn into each finished dish and cut into layers, so combined dishes look made, not pasted. Wok piles in neat sections with tofu cubes, smoothie fruit under the dome, waffle syrup pool, cooked dumplings tinted by their filling with garnishes on the crowns. Commands are in `tools/art/illustrated-town.md`
+  - Dish album: every new mix a chef serves becomes a polaroid with a fun name ("Super Cheesy Tomato Pizza"). One album per shop, a shelf from the title screen, stars at 5/10/25/50 photos, five stickers
+  - The newest (or favourite) photo hangs in the kitchen wall frame; a new photo flashes, clicks and flies there
+  - Mystery dishes fill empty slots as silhouettes. Cook it! opens that shop's Free Kitchen with the dish pinned up top; making it says Mystery solved!
+  - Swipe between album pages, New! ribbons on unseen photos, and Kids mode reads names and mystery hints aloud with the device's offline voice
+  - Test with `node tools/test/album.mjs $PWD/index.html <outdir>` after building
 - [ ] **Next ideas**
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Physical phone-to-tablet match still pending
   - App Store (see `APP-STORE.md`)
