@@ -426,7 +426,7 @@ function bgLayer(key, draw) {
 }
 function fillView(c) { ctx.fillStyle = c; ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, VY1 - VY0 + 4); }
 // Painted once into the wall layer. Muted outlines separate decor from tap targets.
-function drawPantryShelf(x, shop, left) {
+function drawPantryShelf(x, shop, left, stall) {
   const id = shop ? shop.id : 'bakery', edge = '#87553d';
   ctx.save(); ctx.translate(x, 183); ctx.globalAlpha = 0.8;
   for (const dx of [-56, 56]) {
@@ -439,7 +439,8 @@ function drawPantryShelf(x, shop, left) {
   const sign = left ? 30 : -30;
   rr(sign - 37, -62, 74, 62, 8); fs('#d5945b', 3, edge);
   rr(sign - 32, -57, 64, 52, 5); fs('#fff5da', 2, edge);
-  if (shop) {
+  if(stall!=null)stallDish(stall,stalls[stall].sample,sign,-30,0.31);
+  else if (shop) {
     const choice = shop.choices[left ? 0 : 2].id;
     shop.draw({ k: 'g', cooked: true, choice, tops: shop.tops.slice(left ? 0 : 2, left ? 2 : 4).map(t => t.id) },
       sign, id === 'pizza' ? -30 : id === 'burger' ? -11 : -16, id === 'burger' ? 0.42 : 0.52);
@@ -530,14 +531,14 @@ function cafeWall(id, wall) {
   ctx.fillStyle = vgrad(175,255,'rgba(255,255,255,0)','rgba(138,69,30,.09)');
   ctx.fillRect(VX0,175,VX1-VX0,80);
 }
-function drawWallBg() {
+function drawWallBg(stall) {
   const room=roomStyle(), wall=pieceAt(5), curtain=pieceAt(3), paint=wall?.pale || wallPaint[room[0]], mint=!paint && roomDecor().wallpaper, cl=CAFE[room[4]];
   const xm = xmas();
   const gp = typeof P !== 'undefined' && P && P.g && (screenName === 'play' || previewRoom) ? P.g.pal : null;
   // the window shows the time of day: morning (levels 1-5), afternoon, sunset, then a starry night for the Expert row
-  const tod = typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : 1;
-  bgLayer('wall' + room.join('-') + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod, () => {
-    cafeWall(gp ? P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
+  const tod = stall!=null?1:typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : 1;
+  bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod, () => {
+    cafeWall(stall!=null?['pizza','burger','taco','pasta'][stall%4]:gp ? P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
     if(wall) boutiqueWall(wall);
     const trim = curtain?.a || fabrics[room[1]] || (gp ? gp.awn[0] : cl.awn[0]);
     shadowOn(9, 5, 0.2); rr(382,50,236,170,23); fs('#ad7051',3,'#945438'); shadowOff();
@@ -576,8 +577,8 @@ function drawWallBg() {
     }
     if(pieceAt(10)) pieceArt(pieceAt(10),10,303,151);
     // Keep the bakery's working shelf clear for the microwave and cocoa.
-    for (const sx of gp ? [120, 880] : [880]) {
-      drawPantryShelf(500 + (lx(sx) - 500) * (previewRoom ? 1 : KXf()), gp ? P.g : null, sx === 120);
+    for (const sx of gp||stall!=null ? [120, 880] : [880]) {
+      drawPantryShelf(500 + (lx(sx) - 500) * (previewRoom ? 1 : KXf()), gp ? P.g : null, sx === 120,stall);
     }
     // wainscot
     rr(VX0 - 10, 255, VX1 - VX0 + 20, 80, 0); fs(paint ? vgrad(255,335,paint,shade(paint,-0.18)) : mint ? vgrad(255, 335, '#9fdcc8', '#7fc8b0') : gp ? vgrad(255, 335, gp.wains[0], gp.wains[1]) : vgrad(255, 335, cl.wains[0], cl.wains[1]), 0);

@@ -39,6 +39,16 @@ try {
   async function click(x,y){await a.waitForFunction("plaza.actions.length && T>=(plaza.lock||0)");await tap(a,x,y);}
   await click(195,246);await click(192,291);await click(192,358);
   await a.waitForFunction("plaza.page==='cook'");
+  async function hud(id){
+    const pt=await a.evaluate(id=>{const b=hudButtons().find(b=>b.id===id);return [b.x+b.w/2,b.y+b.h/2];},id);
+    await a.touchscreen.tap(...pt);
+  }
+  await hud('help');
+  assert(await a.evaluate('shiftTown.helpUntil>T'));
+  await hud('pause');
+  await a.waitForFunction('shiftTown.paused');
+  await click(646,435);
+  await a.waitForFunction('!shiftTown.paused');
   for(let i=0;i<3;i++){
     for(const n of await a.evaluate('shiftTown.recipe'))await click(112+155*n,532);
     await click(500,396);

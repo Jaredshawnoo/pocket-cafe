@@ -1011,6 +1011,9 @@ function hudButtons() {
   if (screenName === 'book') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(backTo) }];
   if (screenName === 'shop') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(backTo) }];
   if (screenName === 'online') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { if (ONLINE.st === 'join') { ONLINE.st = 'menu'; ONLINE.err = ''; } else { onlineClose(); ONLINE.st = 'menu'; go('duo'); } } }];
+  if(screenName==='plaza'&&plaza.page==='cook'&&!shiftTown.paused&&!shiftTown.ended)
+    return [{id:'pause',x:Lx,y:Ty,w:B,h:B,tap:()=>shiftTown.paused=true},
+      {id:'help',x:Rx,y:Ty,w:B,h:B,tap:()=>shiftTown.helpUntil=T+3}];
   if (screenName === 'play' && P?.practice && !P.ended) return [{id:'back',x:Lx,y:Ty,w:B,h:B,tap:()=>go('recipes')},{id:'retryPractice',x:Rx,y:Ty,w:B,h:B,tap:startPractice}];
   if (screenName === 'play' && P?.ended) return [];
   if (screenName === 'play' && P && P.online) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: requestOnlineExit }];
