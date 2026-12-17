@@ -13,8 +13,8 @@
      their set's feat (PRESTIGE in v_boutique.js), never bought. Owned items stay owned.
    - What the chef wears lives on the chef's profile (wh hat, wl clip, wf face, wb blush, wn pin, wi held, wk card), next to
      the old hat number, which old saves map across (lookOf) and Wear it keeps up to date for the first five hats.
-   - Art hangs off each picture's anchor points (chPicHead in zr_chars.js: top of head, head width, eye line, chin, hand),
-     so a piece fits every picture. The chef is always a chef picture: with the toque its own, with another hat the hatless
+   - Art hangs off each picture's own fit points (chPicHead(...).fit in zr_chars.js, the FIT table in tools/charpics.py,
+     fitted by eye per character: hat seat and tilt, top of the skull, ear sides, clip, cheeks, the neckerchief's knot, the paw). The chef is always a chef picture: with the toque its own, with another hat the hatless
      one (chefb-<kind>). Kitchens draw the chef from a cached sprite (chefFace) with no soft shadows.
    ===================================================================== */
 // [id, slot, name, price, unlock]. unlock: { lv } Chef Level, { st, how } a sticker, { pre } a prestige set's feat (earned).
@@ -280,7 +280,7 @@ function wardHeld(id, H, R) {
   else if (id === 'lollipop') { line(0, R * 0.24, 0, -R * 0.48, lw * 1.8, '#8a6a5a'); line(0, R * 0.24, 0, -R * 0.48, lw * 0.9, '#ffffff'); circ(0, -R * 0.68, R * 0.27, '#ff8fb3', lw, '#a8284a'); ctx.beginPath(); for (let a = 0; a < 9; a += 0.25) ctx.lineTo(Math.cos(a) * a * R * 0.029, -R * 0.68 + Math.sin(a) * a * R * 0.029); ctx.lineWidth = lw; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
   else if (id === 'flowerheld') { line(0, R * 0.24, 0, -R * 0.45, lw * 1.4, '#3f8a3a'); leafPath(R * 0.09, -R * 0.2, R * 0.16, 0.9); fs('#6fc25c', lw * 0.7, '#2f7a2a'); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; circ(Math.cos(a) * R * 0.14, -R * 0.62 + Math.sin(a) * R * 0.14, R * 0.12, '#ff8fb3', lw * 0.8, '#a8284a'); } circ(0, -R * 0.62, R * 0.085, '#ffd23d', lw * 0.8, '#a8760a'); }
   else if (id === 'balloon') { // (it floats out to the side, clear of the face)
-    const bx = R * 0.55; ctx.beginPath(); ctx.moveTo(0, R * 0.02); ctx.bezierCurveTo(R * 0.1, -R * 0.3, bx - R * 0.2, -R * 0.55, bx, -R * 0.96); ctx.lineWidth = Math.max(1, lw * 0.6); ctx.strokeStyle = '#8a6a5a'; ctx.stroke();
+    const bx = R * 0.7; ctx.beginPath(); ctx.moveTo(0, R * 0.02); ctx.bezierCurveTo(R * 0.1, -R * 0.3, bx - R * 0.2, -R * 0.55, bx, -R * 0.96); ctx.lineWidth = Math.max(1, lw * 0.6); ctx.strokeStyle = '#8a6a5a'; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bx, -R * 0.94); ctx.lineTo(bx - R * 0.06, -R * 0.86); ctx.lineTo(bx + R * 0.06, -R * 0.86); ctx.closePath(); fs('#5fc2ae', lw * 0.6, '#2a7a6a');
     ell(bx, -R * 1.4, R * 0.4, R * 0.48, glow(bx - R * 0.12, -R * 1.52, R * 0.46, '#7fd6c2'), lw, '#2a7a6a'); ell(bx - R * 0.15, -R * 1.58, R * 0.1, R * 0.06, 'rgba(255,255,255,.7)', 0); }
   ctx.restore();
@@ -353,7 +353,8 @@ function wardThumb(it, L, w, h) {
       if (it.slot === 'card') { wardCard(it.id, cx - w * 0.3, cy - h * 0.42, w * 0.6, h * 0.84, 10); return; }
       if (it.slot === 'held') { drawChefLook({ ...base, held: it.id }, cx - w * 0.08, cy - h * 0.06, h * 0.3); return; }
       const one = { ...base }; one[it.slot] = it.id;
-      drawChefLook(one, cx, cy + r * (it.slot === 'hat' || it.slot === 'clip' ? 0.3 : it.slot === 'neck' ? -0.12 : 0.12), r * (it.slot === 'hat' || it.slot === 'clip' ? 0.92 : 1), { full: false });
+      const tall = it.slot === 'hat' && (WARD_HAT_UP[it.id] ?? 0.25) >= 0.5; // (a tall hat, its head a little lower and smaller so the hat fits the tile)
+      drawChefLook(one, cx, cy + r * (tall ? 0.5 : it.slot === 'hat' || it.slot === 'clip' ? 0.36 : it.slot === 'neck' ? -0.12 : 0.12), r * (tall ? 0.76 : it.slot === 'hat' || it.slot === 'clip' ? 0.88 : 1), { full: false });
     } finally { T = T0; }
   });
 }
@@ -612,7 +613,7 @@ function drawChefIn(L, x0, y0, bw, bh) {
   let bal = 0;
   if (L.held !== 'nohold' && WARD_HELD_UP[L.held] && A.gp) { // a held item above the head or beside the picture
     const up = A.gp[1] * h * k - WARD_HELD_UP[L.held] * hw / 2; room = Math.max(room, -up);
-    if (L.held === 'balloon') bal = Math.max(0, (A.gp[0] * w * k + (Math.sin(A.gp[2] * Math.PI / 180) * 1.4 + 0.55 + 0.42) * hw / 2) - w * k);
+    if (L.held === 'balloon') bal = Math.max(0, (A.gp[0] * w * k + (Math.sin(A.gp[2] * Math.PI / 180) * 1.4 + 0.7 + 0.42) * hw / 2) - w * k);
   }
   const tall = A.foot * h * k + room, wide = w * k + bal;
   const r = Math.min(bh / tall, bw / wide), imgTop = y0 + (bh - tall * r) / 2 + room * r;
