@@ -24,14 +24,15 @@ const OLD_PROF = { cur: 0, list: [{ id: 0, kind: 'cat', col: '#cfcfd8', hat: 2, 
 async function device({ prof = null, test = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 625 } });
   const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message));
-  await page.addInitScript(([prof, test]) => {
-    if (sessionStorage.getItem('seeded')) return;
-    sessionStorage.setItem('seeded', 1);
+  // Seed storage once, after a first load, then load again. (An init script that touches localStorage at the start of a
+  // reloaded file:// page can get a fresh, empty storage area and seed it again: see savesync.mjs.)
+  await page.goto(url);
+  await page.evaluate(([prof, test]) => {
     if (test) localStorage.setItem('pocketcafe.synctest', '1');
     localStorage.setItem('pocketcafe.whatsnew', 'v9');
     if (prof) { localStorage.setItem('pocketcafe.profiles', JSON.stringify(prof)); localStorage.setItem('pocketcafe.v1', JSON.stringify({ coins: 0, open: { bakery: true }, levels: { 0: 3 } })); }
   }, [prof, test]);
-  await page.goto(url);
+  await page.reload();
   await page.waitForFunction("typeof screens!=='undefined' && screens.wardrobe && typeof WARD==='object'", null, { polling: 50 });
   await page.evaluate(() => { wnShow = false; S().reduceMotion = true; window.TAP = (q) => { const p = toScreen(q.x, q.y); return p; }; });
   return page;
