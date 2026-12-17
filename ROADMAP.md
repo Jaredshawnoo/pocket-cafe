@@ -3,6 +3,16 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Daily and weekly goals (not released yet)
+
+- Jared approved (Dec 17): daily and weekly goals, a reason to come back each day.
+- **Daily:** 3 small goals, new at local midnight. **Weekly:** 3 bigger goals, new on Monday. Picked by a seeded random from the date and the chef, kept in the chef's save (Save & Sync carries them).
+- **Only goals the chef can do:** opened shops only, Hard after a Hard win, the Chef Challenge once open, nothing timed on Relaxed. Kids mode has its own gentle goals (Snack Time, Free Kitchen, Team Cook) in their own list.
+- **Rewards:** coins sized against a shift's pay (a full day is about one early shift at Lv 1, a third of a late shift at Lv 34), growing ×1 to ×2 with Chef Level. All three weeklies pay a bonus, and the first time the Goal getter sticker (kept out of Diamond). Chef Level is unchanged.
+- **Gentle:** no streaks, countdowns, notifications or network. A finished goal not collected before the day or week ends is paid anyway ("Kept for you!"). "Goal done!" shows on the results card or the next menu, never in a kitchen.
+- **Where:** a round teal Goals button under the title's gear (with "!" when a reward is ready), and the Goals screen with Today and This week tabs, progress bars and Collect.
+- Test: `goals.mjs`, plus the goals screens in `layout-lint.mjs`. Review: `docs/review/daily-goals/` (goal list, amounts and how they were sized).
+
 ## Save & Sync: family key (not released yet)
 
 - Jared picked the family key (Dec 17): no email and no accounts. This is stage 2 of Save & Sync: a real cloud on our own relay.
