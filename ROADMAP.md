@@ -3,6 +3,15 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## In-game polish (not released yet)
+
+- Jared (Dec 17): "Go through the app and fix anything you find off… make sure the app looks amazing and nothing gets broken." Every in-game screen was photographed on iPhone 14 Pro Max (932x430, 3x), iPad (1180x820, 2x) and a 568x320 phone, both hands for the kitchens and Kids mode too: shifts, hints, pause, level intro, results, shift report, challenge code, level maps, Food Street and Free Kitchen, Team Cook, Kitchen Clash, Knockout, Online Clash screens, albums, sticker book, leaderboard, dish of the day and beat-a-score. What looked off is fixed:
+  - **Knockout score bar** is the same height as an ordinary shift's goal bar (it was 26 units taller), so it no longer covers the tops of the order bubbles and their photo badges. The countdown shade starts under the new bar.
+  - **Knockout standings cards** (after each round and at the end) spread their rows over the card instead of bunching at the top over a big empty gap. Rows are a little taller and easier to read.
+  - **Pause and hint buttons step aside** while a Knockout standings card is up, and Home and hint step aside on the Team Cook results card (they sat bright on top of the dimmed card, Home over its edge on small phones). Each card has its own Done / Next round buttons, as after a solo shift.
+  - **Level intro:** the "+25% coins" difficulty tag sat squeezed against the card's left edge over the stitching. It's now a small tab centred on the card's top edge, clear of the title.
+- No rules, timing, prices or saves changed. Before/after pictures: `docs/review/polish/`.
+
 ## A save that can't be opened is kept (not released yet)
 
 - Jared (Dec 17) said his game reset. While looking for causes: if a stored save ever failed to open (broken JSON, or a shape `normalizeSave` can't read), `loadSave` started a fresh save, and its first write replaced the old one with no copy. Now the unreadable save is kept as a recovery copy first ("A save that could not be opened" in Save & Sync, Recovery copies). Checked with a broken save and with `null`.
