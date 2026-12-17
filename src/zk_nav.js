@@ -40,7 +40,7 @@ function wifiIcon(x, y, k = 1, col = '#ffffff') {
       ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k); BTN_DOWN = bS(b.id).v < 0.97; button(0, 0, b.w, b.h, b.col); BTN_DOWN = false;
       const ix = -b.w / 2 + 44;
       glyph({ mPlay: 'play', mCafe: 'home', mShop: 'shop', mOnline: 'wifi' }[b.id], ix, -4, TITLE_GLYPH, b.col);
-      if (b.id === 'mOnline' && !onlineOK()) { ctx.save(); ctx.translate(ix + 20, 16); lockIcon(0, 0, 0.55); ctx.restore(); }
+      if (b.id === 'mOnline' && !onlineOK()) { ctx.save(); ctx.translate(ix + 20, 16); soft(() => lockIcon(0, 0, 0.55), b.col); ctx.restore(); }
       fittedLabel(b.label, 30, -4, b.w - 108, 36, '#ffffff', 700, oc);
       ctx.restore();
     });
@@ -96,17 +96,13 @@ function drawNavCard() {
       if (t.id === 'done') return navBtn(t);
       ctx.save(); ctx.translate(t.x, t.y);
       if (t.id === 'family') {
-        button(0, 0, t.w, t.h, '#9a6ad8'); lockIcon(-t.w / 2 + 46, 4, 0.9);
+        button(0, 0, t.w, t.h, '#9a6ad8'); soft(() => lockIcon(-t.w / 2 + 46, 4, 0.9), '#9a6ad8');
         fittedLabel('Family Settings', 24, -14, t.w - 120, 30, '#ffffff', 700, '#4a2a8a');
         fittedLabel('For grown-ups', 24, 20, t.w - 120, TY.min, '#f3e8ff', 700);
       } else {
         button(0, 0, t.w, t.h, t.on ? '#4fcf7a' : '#cdbfb8');
         const ix = -t.w / 2 + 40;
-        soft(() => {
-        if (t.id === 'tmusic') { circ(ix - 6, 12, 10, '#ffffff', 3, INK); line(ix + 3, 12, ix + 3, -18, 4, INK); line(ix + 3, -18, ix + 16, -12, 4, INK); }
-        else if (t.id === 'tsfx') { rr(ix - 16, -8, 12, 18, 3); fs('#ffffff', 3); ctx.beginPath(); ctx.moveTo(ix - 4, -8); ctx.lineTo(ix + 8, -18); ctx.lineTo(ix + 8, 20); ctx.lineTo(ix - 4, 10); ctx.closePath(); fs('#ffffff', 3); if (t.on) { ctx.beginPath(); ctx.arc(ix + 10, 1, 14, -0.8, 0.8); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke(); } }
-        else { ctx.save(); ctx.translate(ix, -26); ctx.scale(-0.5, 0.5); drawGlove(0, 0, 0); ctx.restore(); }
-        }, t.on ? '#4fcf7a' : '#cdbfb8');
+        glyph({ tmusic: 'music', tsfx: 'sound' }[t.id] || 'hand', ix + 2, 0, 38, t.on ? '#4fcf7a' : '#cdbfb8');
         fittedLabel(t.label, 22, -14, t.w - 80, 24, '#ffffff', 700, t.on ? '#1f7a3e' : '#6a5a54');
         fittedLabel(t.on ? 'On' : 'Off', 22, 18, t.w - 80, 22, '#ffffff', 700, t.on ? '#1f7a3e' : '#6a5a54');
       }
@@ -444,7 +440,7 @@ function navResultGo(id, r) {
 { const ci = cardIcon;
   cardIcon = function (id, x, y, col, label) {
     if (id === 'try') { starIcon(x, y - 13, 22, true); return fittedLabel('Try it', x, y + 25, 98, 18, '#ffffff', 700, shade(col, -0.5)); }
-    if (id === 'get') { shopIcon(x, y - 13, col, 0.72); return fittedLabel('Get it', x, y + 25, 112, TY.min, '#ffffff', 700, shade(col, -0.5)); }
+    if (id === 'get') { glyph('shop', x, y - 13, CARD_GLYPH, col); return fittedLabel('Get it', x, y + 25, 112, TY.min, '#ffffff', 700, shade(col, -0.5)); }
     return ci(id, x, y, col, id === 'next' && label === 'Next' ? 'Next shift' : label);
   };
 }

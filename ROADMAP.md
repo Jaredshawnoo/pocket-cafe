@@ -16,6 +16,17 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Fixed a flaky check in `savesync.mjs` (about 1 run in 4 here, the whole save gone after a reload): the test's Playwright init script touched localStorage at the very start of the reloaded file:// page, which sometimes swapped in a fresh, empty storage area. The game wasn't at fault. The init script now only runs on the first load.
 - Save & Sync's buttons and note are centred on the chef card (layout pass, commit d5e1fc2), and the screen joins the menu layout system (commit f0ae35b); both ship with the family key.
 - Test: `savesync.mjs` (pretend cloud and a local relay), `backup-server.mjs`.
+## v0.82 release
+
+- New icons: simple solid symbols, white on the coloured buttons (Jared picked style D)
+
+## Simple icons (v0.82)
+
+- Jared (Dec 17): "Redesign the icons as I don't like the looks of them." Four styles were drawn (Sticker, Bold cartoon, Glossy candy, Simple glyphs), then B and D in the game; Jared: "D looks the best."
+- **Simple glyphs** (`zp_icons.js`): one-colour symbols, white on coloured buttons and brown on light ones and the menu background, with details cut out in the button colour. Coin, star, heart and trophy keep their colour with a thin darker rim so they read on yellow and orange buttons. New music, sound and hand glyphs in Settings.
+- Cut-outs are sturdier at 568x320 (map slits, book spine, keyhole, bulb). Brown glyphs on the light Settings and Leaderboard buttons are 5.2:1 to 5.8:1 contrast. Kitchen art keeps its own icons.
+- Review: `docs/review/icons-v2/` (the four mockups) and `docs/review/icons-v2/final/` (before and after).
+
 ## v0.81 release
 
 - Cleaner Soft buttons and redrawn icons across the menus (kitchens unchanged), HUD corner buttons 16 px from the side
