@@ -21,7 +21,7 @@ function recipes(shop) {
   })) : Object.keys(FROST).map((f,i) => ({
     name:FROST[f].name+' cupcake', item:{t:'cup',frost:f,spr:i!==1,cherry:i!==0}
   }));
-  if (!g) mains.push({name:'Chocolate chip cookie',item:{t:'cookie'}});
+  if (!g) mains.push({name:cookieName(),item:{t:'cookie'}});
   return [...mains,{name:(g?.fruit || ORANGE_FRUIT).name,item:{t:'juice'}},
     ...SIDE_OF[shop].map(t=>({name:SIDES[t].name,item:{t}}))];
 }
@@ -241,7 +241,7 @@ function orderName(it) {
   if(it.t==='main') return mainName(P.g,P.g.choices.find(c=>c.id===it.choice).name);
   if(it.t==='cup') return FROST[it.frost].name+' cupcake';
   if(it.t==='juice') return FRUIT().name;
-  return SIDES[it.t]?.name || 'Chocolate chip cookie';
+  return SIDES[it.t]?.name || cookieName();
 }
 function serviceBonus(c) {
   if(P.battle) return 0;

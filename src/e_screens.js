@@ -918,7 +918,7 @@ function drawOrderDetails(it) {
     if (it.cherry) parts.push(['Cherry', (x, y) => blit(cherryBowlSprite(), x, y, 120, 100, 0.7)]);
   } else if (SIDES[it.t]) parts.push([SIDES[it.t].name, (x, y) => drawSide(it.t, x, y, 0.92)]);
   else if (it.t === 'juice') parts.push([FRUIT().name, (x, y) => drawGlass(x, y, 1, 0.85)]);
-  else parts.push(['Chocolate chip cookie', (x, y) => drawCookie(x, y, 0.85)]);
+  else parts.push([cookieName(), (x, y) => drawCookie(x, y, 0.85)]);
   const step = Math.min(parts.length === 1 ? 256 : 164, 510 / parts.length);
   const w = step * parts.length + 20, left = 500 - w / 2;
   ctx.save(); shadowOn(10, 5, 0.23);
@@ -1023,7 +1023,7 @@ function drawIntro() {
     txt('New!', 580, 252, 36, '#ff5a7a', 'center', 700); txt(newInfo(ni), 580, 294, 26, INK, 'center', 600);
   }
   else if (recipe) {
-    txt(recipe === 'cup' ? 'Make cupcakes, step by step!' : recipe === 'cookie' ? 'New! Chocolate chip cookies' : 'New! Fresh orange juice', 500, 210, 28, recipe === 'cup' ? INK : '#ff5a7a', 'center', 700);
+    txt(recipe === 'cup' ? 'Make cupcakes, step by step!' : recipe === 'cookie' ? 'New! ' + cookieName() + 's' : 'New! Fresh orange juice', 500, 210, 28, recipe === 'cup' ? INK : '#ff5a7a', 'center', 700);
     drawRecipeStrip(recipe, 500, 263);
   } else if (ni) {
     const t = ni, cx = 400;

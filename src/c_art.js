@@ -123,6 +123,7 @@ function cupcakeSprite(o, k = 1) {
   return sprite(key, 110, 150, (cx, cy) => { shadowOn(6, 4, 0.22); drawCupcakeArt(cx, cy + 22, o); shadowOff(); });
 }
 function drawCupcake(o, x, y, k = 1) { blit(cupcakeSprite(o), x, y - 22 * k, 110, 150, k); }
+const cookieName = () => (xmas() ? 'Gingerbread cookie' : 'Chocolate chip cookie'); // gingerbread in the Christmas look (zh_advent.js)
 function drawCookie(x, y, k = 1) {
   blit(sprite('cookie', 90, 90, (cx, cy) => { shadowOn(6, 4, 0.22); circ(cx, cy, 34, glow(cx, cy, 34, '#e1a45e'), 3.5, '#8a5428'); shadowOff();
     [[-14, -10], [10, -16], [16, 8], [-6, 12], [-18, 10], [4, -2]].forEach(p => ell(cx + p[0], cy + p[1], 5, 4, '#5b3322', 0)); gloss(cx - 12, cy - 16, 10, 5, 0.4); }), x, y, 90, 90, k);

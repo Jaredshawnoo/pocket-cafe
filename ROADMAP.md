@@ -3,6 +3,16 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Christmas: advent calendar and gingerbread (not released yet)
+
+- Jared (Dec 17): yes to a Christmas event. The Christmas look already reached all 13 kitchens (snowy window, garland, snowman, Santa hats, candy-cane sprinkles), so this adds things to do rather than more decoration.
+- **Advent calendar.** In December a present sits on the café sidewalk, with a red "!" when a door is waiting. It opens a calendar of 25 doors, one per day from Dec 1. Each opened door shows a little picture (star, present, gingerbread, candy cane, bauble, snowflake) and pays +20 coins, +50 on every fifth door and +100 on the 25th (700 in all). Doors for later days stay shut and say when they open. Missed doors can be opened any time until New Year, so nobody loses out for not playing.
+- Stickers: "Merry Christmas" for door 25, "Advent calendar" for all 25.
+- It follows the Christmas look: a parent who switches the season off, or picks another one, hides it. It's in Kids mode too, with spoken "Yay! A present!". Each chef has their own calendar, and it starts fresh next December.
+- **Gingerbread.** In the Christmas look the bakery's cookies are gingerbread men (oven, trays, orders, menu book, practice, Snack Time). Still made with the chocolate chips bag, so the recipe doesn't change, and the names say "Gingerbread cookie".
+- I'd first suggested holiday dishes such as a peppermint shake. Adding a dish to a shop means another bowl or pot on the counter, which would break the matched kitchen layouts, so the cookie became gingerbread instead.
+- Code in `src/zh_advent.js`. Test: `tools/test/advent.mjs`.
+
 ## v0.61 release
 
 Released Dec 16 (Jared: "Yes publish"). Dish of the day, both clash players see the kitchens, and a memory limit for older devices (below). What's new card `WN_VER` v0.61: Dish of the day (also in Kids mode, where the special stays in the first five shops), See both kitchens (not in Kids mode). `CACHE` is `pocket-cafe-v0.61`.
