@@ -127,7 +127,9 @@ function updatePin() {
   // a short tip the first few shifts after buying it, so the rail is found
   if (P.railTip || P.free || relaxed() || !playUp('ticketRail') || !waiting().length) return;
   P.railTip = true; const st = save.stats;
-  if ((st.railTip || 0) < 3) { st.railTip = (st.railTip || 0) + 1; later(1.2, () => popup(500, 300, 'Tap a guest to pin their order', '#ffffff', 26)); }
+  if ((st.railTip || 0) < 3) { st.railTip = (st.railTip || 0) + 1; // wait for other popups (like "Pip is back!") to clear first, so the two never sit on each other
+    const tip = (n = 0) => { if (screenName !== 'play') return; if (popups.length && n < 12) return later(0.4, () => tip(n + 1)); popup(500, 300, 'Tap a guest to pin their order', '#ffffff', 26); };
+    later(1.2, tip); }
 }
 // the pinned order: a red pushpin and a paper ticket edge on the bubble's top-left corner
 function drawPin(c) {
