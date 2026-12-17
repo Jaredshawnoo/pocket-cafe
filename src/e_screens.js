@@ -99,38 +99,9 @@ function levelRibbon(curShop) {
 }
 // Stars under a level are for the chosen difficulty, which is what the Easy, Normal and Hard leaderboards count.
 // Relaxed shows the best from any difficulty. Hard wins from before v0.55 count one star.
-// Stars kept from before stars were recorded per setting (save.oldStars) show on every setting.
+// Stars from before stars were kept per setting, whose setting can't be told (save.oldStars, zj_stars.js), show on every setting.
 const modeStarsAt = (shop, i, best) => save.mode === 'relaxed' ? best
   : Math.min(best, Math.max(save.ms?.[save.mode]?.[shop]?.[i] || 0, save.mode === 'hard' && save.hard[shop + ':' + i] ? 1 : 0, save.oldStars?.[shop]?.[i] || 0));
-// Stars won before v0.55 were never recorded per setting, so from v0.56 the map drew them faint
-// ("60/60" on the card, 1 or 0 stars on each level). Which setting they were won on can't be known,
-// and a level replayed since on one setting hides its old stars on the others, so once per save every
-// level's best stars so far are kept in save.oldStars and show on every setting (the generous choice).
-// Stars won from now on count per setting as before. Nothing else changes and nothing goes down;
-// the leaderboards still count only save.ms (and old Hard wins as one star).
-function keepOldStars(s) {
-  if (!s || s.stars1) return s;
-  s.stars1 = 1;
-  const old = {};
-  const look = (shop, lv) => { if (!lv || typeof lv !== 'object') return;
-    for (const i of Object.keys(lv)) { const best = +lv[i] || 0; if (best > 0) (old[shop] ||= {})[i] = best; } };
-  look('bakery', s.levels);
-  if (s.lv && typeof s.lv === 'object') for (const shop of Object.keys(s.lv)) look(shop, s.lv[shop]);
-  if (Object.keys(old).length) {
-    const prev = s.oldStars && typeof s.oldStars === 'object' ? s.oldStars : {};
-    for (const shop of Object.keys(old)) { const p = prev[shop] || {}; for (const i of Object.keys(old[shop])) old[shop][i] = Math.max(old[shop][i], +p[i] || 0); old[shop] = { ...p, ...old[shop] }; }
-    s.oldStars = { ...prev, ...old };
-  }
-  return s;
-}
-{
-  const ns = normalizeSave;
-  normalizeSave = function (s) { return keepOldStars(ns(s)); };
-  // The chef already loaded before this file ran (its recovery copy was taken by backupBeforeFixes).
-  const had = !!save.stars1;
-  keepOldStars(save);
-  if (!had) persist();
-}
 function drawLevelNode(curShop, i, p, open, st, isNext, ex, quick = false) {
   const available = open && !isNext && !st;
   const k = NODE_K * bS('n' + i).v * (isNext && !S().reduceMotion ? 1 + Math.sin(T * 4) * 0.05 : 1);
