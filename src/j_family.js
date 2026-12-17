@@ -198,7 +198,7 @@ function drawWhatsNew() {
 { const op = openParent; openParent = function () { op.apply(this, arguments); const el = document.getElementById('verLine');
   if (!el) return; const r = cv.getBoundingClientRect(), vv = window.visualViewport, n = v => Math.round(v * 10) / 10;
   // the canvas's real pixels, the size it's shown at, and the window: if the first isn't 3x the second, the picture is stretched
-  el.textContent = 'Version ' + WN_VER + ' · drawing at ' + DPR + 'x (screen ' + (window.devicePixelRatio || 1) + 'x) · picture ' + cv.width + '×' + cv.height +
+  el.textContent = 'Version ' + WN_VER + ' · sharp screen ' + (cv.fresh ? 'on' : 'off') + ' · drawing at ' + DPR + 'x (screen ' + (window.devicePixelRatio || 1) + 'x) · picture ' + cv.width + '×' + cv.height +
     ' shown at ' + n(r.width) + '×' + n(r.height) + ' · window ' + innerWidth + '×' + innerHeight + (vv ? ' · zoom ' + n(vv.scale) : ''); }; }
 
 // Sharpness test (Family Settings): draws on the game's own screen, in its real conditions, the same marks
@@ -262,8 +262,11 @@ screens.sharptest = {
     txt('Stage text', 690, 120, 54, '#ffffff', 'center', 800, true);
     drawCupcake({ frost: 'straw', state: 'baked', tops: ['sprinkle'] }, 600, 300, 1.1);
     if (typeof pic === 'function') pic('bin_cheese', 800, 300, 150);
-    fittedLabel(cv.width + '×' + cv.height + ' · ' + DPR + 'x · tap to go back', 500, 590, 900, 22, '#8a5a4a', 600);
+    fittedLabel(cv.width + '×' + cv.height + ' · ' + DPR + 'x · sharp screen ' + (cv.fresh ? 'on' : 'off') + ' · tap to go back', 500, 590, 900, 22, '#8a5a4a', 600);
   },
   down() { sharpOverlay(false); go('title'); }
 };
 document.getElementById('sharpTest').addEventListener('click', () => { parentEl.classList.add('hidden'); go('sharptest'); });
+// Sharp screen (test): draw the game on a fresh canvas (see swapCanvas in b_core.js). Reloads to switch.
+{ const b = document.getElementById('sharpMode'); const label = () => { b.textContent = 'Sharp screen: ' + (freshCanvasOn() ? 'on' : 'off'); }; label();
+  b.addEventListener('click', () => { try { localStorage.setItem('pocketcafe.freshcv', freshCanvasOn() ? '0' : '1'); } catch (e) {} label(); location.reload(); }); }
