@@ -21,7 +21,7 @@ Use Node 22.13 or later. The relay uses built-in SQLite. Local runs write `serve
 
 ## Hosted kitchens and tie challenges
 
-A food-code host sends a shop id and five base cosmetic numbers, optionally followed by eleven equipped collection IDs (0 to 32 since v0.55; older games show sets past 24 as plain). Coins, ownership and savings goals stay on the device. The guest previews the kitchen and uses it for that round. Team Cook combines served counts and awards no battle wins.
+A food-code host sends a shop id and five base cosmetic numbers, optionally followed by eleven equipped collection IDs (0 to 35; Chef Levels adds 33 to 35 in v0.81; older games show sets they lack as plain). Ranked tie rounds pass the same ids, capped at 35 (`node tools/test/ranked-room.mjs`). Coins, ownership and savings goals stay on the device. The guest previews the kitchen and uses it for that round. Team Cook combines served counts and awards no battle wins.
 
 Tie challenges use a separate 60-second queue. The game requires parent opt-in for global scores, online play and tie searches. Both chefs must search on the same board with the same positive score and tie count. There is no player directory for invitations or free-text messaging. The first chef hosts one bakery round. The server checks the tie again before crediting a confirmed win. A new personal best clears tie wins for that score. On the wins board the battle win itself separates players.
 

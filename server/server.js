@@ -77,7 +77,7 @@ function rankedAction(d,host) {
   switch(d?.k) {
     case 'start':
       if(host && !d.coop && d.shop==='bakery')
-        return {k:'start',shop:'bakery',room:[5,5,5,63,3,...Array(11).fill(24)].map((max,i)=>number(d.room?.[i],max)|0)};
+        return {k:'start',shop:'bakery',room:[5,5,5,63,3,...Array(11).fill(35)].map((max,i)=>number(d.room?.[i],max)|0)};
       break;
     case 'st': return {k:'st',hp:number(d.hp,5),served:number(d.served),rush:number(d.rush,1),best:number(d.best),sent:number(d.sent)};
     case 'rush':
