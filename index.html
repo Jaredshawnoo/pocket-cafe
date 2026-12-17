@@ -20672,7 +20672,7 @@ function wardNeck(id, A, r) {
     else { ctx.save(); ctx.translate(0, y + r * 0.26); ctx.rotate(Math.PI / 4); rr(-r * 0.055, -r * 0.055, r * 0.11, r * 0.11, 2); fs('#8fdcff', 1.5, '#2a7ab0'); ctx.restore(); }
   }
 }
-function wardHeld(id, A, L, r) {
+function wardHeld(id, A, L, r, paw = true) {
   if (id === 'nohold') return;
   const hx = A.hand.x * r, hy = A.hand.y * r, lw = Math.max(2, r * 0.045);
   ctx.save(); ctx.translate(hx, hy); ctx.rotate(0.35);
@@ -20685,12 +20685,13 @@ function wardHeld(id, A, L, r) {
   else if (id === 'flowerheld') { line(0, r * 0.16, 0, -r * 0.3, lw * 1.4, '#3f8a3a'); leafPath(r * 0.08, -r * 0.08, r * 0.14, 0.9); fs('#6fc25c', lw * 0.7, '#2f7a2a'); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; circ(Math.cos(a) * r * 0.12, -r * 0.42 + Math.sin(a) * r * 0.12, r * 0.1, '#ff8fb3', lw * 0.8, '#a8284a'); } circ(0, -r * 0.42, r * 0.07, '#ffd23d', lw * 0.8, '#a8760a'); }
   else if (id === 'balloon') { ctx.beginPath(); ctx.moveTo(0, r * 0.1); ctx.quadraticCurveTo(r * 0.12, -r * 0.3, 0, -r * 0.62); ctx.lineWidth = lw * 0.7; ctx.strokeStyle = '#8a6a5a'; ctx.stroke(); ell(0, -r * 0.86, r * 0.22, r * 0.27, glow(-r * 0.06, -r * 0.94, r * 0.26, '#7fd6c2'), lw, '#2a7a6a'); ell(-r * 0.08, -r * 0.95, r * 0.06, r * 0.04, 'rgba(255,255,255,.7)', 0); }
   ctx.restore();
-  // the paw holding it, in the chef's fur colour
-  ell(hx, hy + r * 0.08, r * 0.16, r * 0.11, glow(hx, hy + r * 0.05, r * 0.17, L.col), lw, shade(L.col, -0.52));
+  // the paw holding it, in the chef's fur colour (the pictures have their own hands)
+  if (paw) ell(hx, hy + r * 0.08, r * 0.16, r * 0.11, glow(hx, hy + r * 0.05, r * 0.17, L.col), lw, shade(L.col, -0.52));
 }
 const wardBlush = L => WARD_BY[L.blush]?.col || '#ff7896';
 // The chef: the head with its hat, face and blush, and (full) the outfit, neck piece and something held. look: a lookOf().
 function drawChefLook(L, x, y, r, o = {}) {
+  if (wardPics()) return picChefLook(L, x, y, r, o);
   const A = chefAnchors(L.kind), full = o.full !== false;
   drawCritter({ kind: L.kind, col: L.col, acc: 'none', mood: o.mood || 'happy', arr: 0, blink: o.blink || 0, blush: wardBlush(L) }, x, y, r);
   ctx.save(); ctx.translate(x, y);
@@ -20705,7 +20706,7 @@ function dressedChef(pr, x, y, r) { drawChefLook(lookOf(pr), x, y, r, { noHat: p
 function chefHead(pr, x, y, r, mood) { drawChefLook(lookOf(pr), x, y, r, { full: false, mood }); }
 // Kitchens: the playing chef's head from a cached sprite, so a shift draws no critter or pieces every frame.
 function chefFace(pr, x, y, r, mood = 'happy') {
-  const L = lookOf(pr), key = 'chefFace|' + [L.kind, L.col, L.hat, L.clip, L.face, L.blush, L.neck, mood, r].join('|');
+  const L = lookOf(pr), key = 'chefFace|' + wardPicKey() + [L.kind, L.col, L.hat, L.clip, L.face, L.blush, L.neck, mood, r].join('|');
   blit(sprite(key, r * 3.2, r * 3.4, (cx, cy) => { const T0 = T; T = 0; try { drawChefLook(L, cx, cy + r * 0.2, r, { full: false, mood }); } finally { T = T0; } }), x, y - r * 0.2, r * 3.2, r * 3.4);
 }
 // The chef card's background.
@@ -20752,7 +20753,7 @@ function wardGrid(mode) {
 }
 // what an item's tile shows, as a cached picture (the chef's animal, colour and fabric go into the key)
 function wardThumb(it, L, w, h) {
-  const key = 'wthumb|' + [it.id, L.kind, L.col, w, h].join('|');
+  const key = 'wthumb|' + wardPicKey() + [it.id, L.kind, L.col, w, h].join('|');
   return sprite(key, w, h, (cx, cy) => {
     const T0 = T; T = 0;
     try {
@@ -20804,9 +20805,11 @@ function wardDraw(mode) {
   // the live preview
   const ph = B.b - B.t, act = wardAction(mode);
   wardCard(WD.draft.card, B.px, B.t, B.pw, ph);
-  const room = ph - 88 - SP.m - SP.s, r = Math.min(76, room / 3.1), cy = B.t + SP.s + room / 2 + r * 0.1;
-  ell(B.px + B.pw / 2, cy + r * 1.5, r * 1.1, r * 0.16, 'rgba(160,100,70,.18)', 0);
-  drawChefLook(WD.draft, B.px + B.pw / 2 - r * 0.08, cy, r);
+  const room = ph - 88 - SP.m - SP.s;
+  if (wardPics()) { const r = (room - SP.m) / 2.5; drawChefLook(WD.draft, B.px + B.pw / 2, B.t + SP.m + r * 1.02, r); } // the picture has its own shadow
+  else { const r = Math.min(76, room / 3.1), cy = B.t + SP.s + room / 2 + r * 0.1;
+    ell(B.px + B.pw / 2, cy + r * 1.5, r * 1.1, r * 0.16, 'rgba(160,100,70,.18)', 0);
+    drawChefLook(WD.draft, B.px + B.pw / 2 - r * 0.08, cy, r); }
   ctx.save(); ctx.translate(act.x, act.y);
   button(0, 0, act.w, 72, act.col);
   if (act.kind === 'buy') { coinIcon(-act.w / 2 + 40, -4, 15); fittedLabel(act.label, 16, -4, act.w - 72, 26, '#ffffff', 700, shade(act.col, -0.5)); }
@@ -20905,8 +20908,10 @@ function chefPanel() {
   const pr = PROF.list[PROF.cur], L = lookOf(pr), kids = isKids(), C = cpBox(), CP = C, CP_CARD = C.card, CP_COL = C.col;
   rr(CP.x, CP.y, CP.w, CP.h, 30); fs('#fff9ee', 4, '#bc805c');
   wardCard(L.card, CP_CARD.x, CP_CARD.y, CP_CARD.w, CP_CARD.h);
-  ell(CP_CARD.x + CP_CARD.w / 2, CP_CARD.y + CP_CARD.h - 40, 70, 11, 'rgba(160,100,70,.18)', 0);
-  drawChefLook(L, CP_CARD.x + CP_CARD.w / 2 - 6, CP_CARD.y + 150, 64);
+  if (!wardPics()) ell(CP_CARD.x + CP_CARD.w / 2, CP_CARD.y + CP_CARD.h - 40, 70, 11, 'rgba(160,100,70,.18)', 0);
+  // (a standing picture runs from y - r to y + 1.45r: as tall as the card allows; the drawn critter keeps its size)
+  if (wardPics()) { const r = (CP_CARD.h - 2 * SP.l) / 2.45; drawChefLook(L, CP_CARD.x + CP_CARD.w / 2, CP_CARD.y + SP.l + r, r); }
+  else drawChefLook(L, CP_CARD.x + CP_CARD.w / 2 - 6, CP_CARD.y + 150, 64);
   // Chef Level: the medal, the level and title, and the bar to the next level
   const g = lvProgress(), x0 = CP_COL.x, w = CP_COL.w;
   let y = CP_CARD.y + 40;
@@ -20983,6 +20988,62 @@ function chefPanel() {
 // The name card is HTML: while it's open over the chef screen, the panel shows the saved name as soon as it's kept.
 // Kitchens and the title show the dressed chef (the HUD's face, Team Cook's and the clashes' bars: see e_screens.js,
 // zj_teamcook.js, m_online.js and l_battle.js).
+
+/* ---- the picture characters (zr_chars.js, ?chars=pic): every piece placed from the picture's own points ----
+   chPicHead(c, x, y, r) gives the head centre, its width, the top of the head, the eye line, the chin and the hand in stage
+   units. The pieces keep their head-radius drawings: the head frame is centred half a head-width under the top, so a hat
+   sits on the top of the head; face pieces go on the eye line, blush on the cheeks, pins at the chin, held items at the
+   hand (the pictures have their own hands, so no paw). The chef wears the chef picture (its toque and neckerchief are
+   painted on) with the toque, and the animal's own picture with any other hat. Guests' hats, glasses and bows (their acc)
+   go on their mood pictures the same way. Everything moves with the picture's breathing, sway and squash. */
+const wardPics = () => typeof CH_PICS !== 'undefined' && !!CH_PICS && typeof chPicHead === 'function';
+// sprites with a character in them (thumbnails, the kitchens' chef face) are kept apart until every picture has loaded
+const wardPicKey = () => { if (!wardPics()) return ''; for (const n in CH_PIC_ART) { const a = CH_PIC_ART[n]; if (!(a.im.complete && a.im.naturalWidth)) return 'pl|'; } return 'p|'; };
+const PIC_EYE_DX = 0.42, PIC_LENS = 0.26; // in half head-widths: the pictures' eyes sit a little apart from the middle
+function picAnchors(H) {
+  const R = H.w / 2, oy = H.top + R, ey = (H.eye - oy) / R;
+  return { R, ox: H.x, oy, A: { head: { x: 0, y: 0, r: 1 }, eye: { y: ey, dx: PIC_EYE_DX, lens: PIC_LENS }, cheek: { dx: PIC_EYE_DX + 0.22, y: ey + 0.3 },
+    neck: { y: (H.chin - oy) / R + 0.08, w: 0.5 }, hand: { x: (H.hand.x - H.x) / R, y: (H.hand.y - oy) / R } } };
+}
+// the transform picCritter draws the picture with (breathing, sway, squash, the bounce on a new mood)
+function picFrame(c, x, y, r, sq, H) {
+  const mo = S().reduceMotion, seed = c.arr || 0, breathe = mo ? 1 : 1 + Math.sin(T * 2.2 + seed) * 0.012, sway = mo ? 0 : Math.sin(T * 1.6 + seed * 1.3) * 0.018, sv = clamp(sq, 0.7, 1.4);
+  const bt = c._pmT === undefined || mo ? 1 : (T - c._pmT) / 0.35, bounce = bt < 1 ? 1 + Math.sin(bt * Math.PI) * 0.07 : 1;
+  const px = x, py = H.layout === 'counter' ? y + r : H.base;
+  ctx.translate(px, py); if (sway) ctx.rotate(sway); ctx.scale(sv / breathe * bounce, breathe / sv * bounce); ctx.translate(-px, -py);
+}
+function picPieces(L, H, o = {}) {
+  const P = picAnchors(H), A = P.A, R = P.R;
+  ctx.save(); ctx.translate(P.ox, P.oy);
+  if (L.blush && L.blush !== 'blushPink') for (const sg of [-1, 1]) { const cx = sg * A.cheek.dx * R, cy = A.cheek.y * R, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.2); g.addColorStop(0, hexA(wardBlush(L), 0.55)); g.addColorStop(1, hexA(wardBlush(L), 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, R * 0.2, R * 0.13, 0, 0, TAU); ctx.fill(); }
+  if (L.neck) wardNeck(L.neck, A, R);
+  if (L.face) wardFace(L.face, A, R);
+  if (L.hat && !o.noHat) wardHat(L.hat, A, R);
+  if (L.clip) wardClip(L.clip, A, R);
+  if (L.held && H.layout === 'stand') wardHeld(L.held, A, L, R, false);
+  ctx.restore();
+}
+function picChefLook(L, x, y, r, o = {}) {
+  const toque = L.hat === 'toque' && !o.noHat, full = o.full !== false;
+  const c = { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: toque, full, window: full && screenName === 'title' };
+  WARD_PIC_RAW(c, x, y, r);
+  const H = chPicHead(c, x, y, r); if (!H) return;
+  ctx.save(); picFrame(c, x, y, r, 1, H); picPieces({ ...L, hat: toque ? 'nohat' : L.hat }, H, o); ctx.restore();
+}
+// guests' accessories (acc) on their pictures: the ones that are wardrobe pieces
+const PIC_ACC = { glasses: ['face', 'glasses'], shades: ['face', 'shades'], bow: ['hat', 'bow'], flower: ['hat', 'flower'], beanie: ['hat', 'beanie'], phones: ['hat', 'phones'],
+  santa: ['hat', 'santa'], witch: ['hat', 'witch'], flowercrown: ['hat', 'flowercrown'], sunhat: ['hat', 'sunhat'], hearts: ['hat', 'hearts'], partyhat: ['hat', 'partyhat'], nightcap: ['hat', 'nightcap'] };
+let WARD_PIC_RAW = null;
+if (wardPics()) {
+  WARD_PIC_RAW = drawCritter;
+  drawCritter = function (c, x, y, r, sq = 1) {
+    WARD_PIC_RAW(c, x, y, r, sq);
+    const m = c && !c.critic && !c.vip && PIC_ACC[c.acc]; if (!m) return;
+    const H = chPicHead(c, x, y, r); if (!H) return;
+    ctx.save(); picFrame(c, x, y, r, sq, H); picPieces({ [m[0]]: m[1] }, H); ctx.restore();
+  };
+  dressedChef = function (pr, x, y, r) { drawChefLook(lookOf(pr), x, y, r, { noHat: pr.capOn }); };
+}
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>

@@ -16,7 +16,7 @@ import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
-const url = pathToFileURL(resolve(process.argv[2] || 'index.html')).href;
+const url = pathToFileURL(resolve(process.argv[2] || 'index.html')).href + (process.argv[3] || ''); // e.g. ?chars=pic
 const browser = await chromium.launch();
 const errors = [];
 let checks = 0; const ok = (c, msg) => { assert.ok(c, msg); checks++; }, eq = (a, b, msg) => { assert.deepEqual(a, b, msg); checks++; };
