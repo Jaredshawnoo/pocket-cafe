@@ -79,6 +79,8 @@ const LIST = [
   ['level-card', `startAny('bakery', 3); at('play'); P.intro = true; P.introT = 1`, 'overlay'],
   ['pause', `startAny('bakery', 3); at('play'); P.intro = false; P.paused = true`, 'overlay'],
   ['results', `save.mode = 'normal'; startAny('bakery', 3); at('play'); P.intro = false; P.served = 6; P.coins = 60; P.lost = 0; finishLevel(); P.result.t = 3; step(20)`, 'overlay'],
+  // (layout audit) a Relaxed replay with every line on: New best, Replay pay and the unlock pill over the buttons
+  ['results-unlock', `save.mode = 'relaxed'; startAny('bakery', 3); at('play'); P.intro = false; P.served = 5; P.coins = 30; P.lost = 0; finishLevel(); Object.assign(P.result, { stars: 3, coins: 30, newBest: true, replay: true, unlock: '9 more stars to open Pizza Place', t: 3 }); step(20)`, 'overlay'],
   // a replay of a 3-starred level: "Replay pay" beside the guests served (with lost guests, the widest row) and the bonus
   ['results-replay', `save.mode = 'normal'; ((save.ms ||= {}).normal ||= {}).bakery = { 3: 3 }; startAny('bakery', 3); at('play'); P.intro = false; P.served = 6; P.score = 60; P.coins = 60; P.lost = 2; finishLevel(); P.result.t = 3; step(20)`, 'overlay'],
   ['level-up', `at('title'); save.chefLv = 1; lvCheck(true); lvCard.t = 2`, 'overlay'],

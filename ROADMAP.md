@@ -11,7 +11,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Decor collections: the shop chips span the panels; the set book stays centred and on the iPad's screen. New `rowFit()` (r_ui.js) narrows a row instead of sliding it off centre.
 - Grown-up cards keep 8 px from the screen's edge (Family Settings and sign-up touched the top). Goals: Collect and Not yet one height, the two tabs one height. Save & Sync's Account and Family key pages: one column, shared edges, even gaps. The title's Save & Sync label clears the sign. The New Year garland sits inside its card, the join keypad's code row is on the keypad's columns, the Online-is-off card's notes clear its buttons.
 - `layout-lint.mjs` checks rows and columns of buttons now (one height, even gaps, nothing poking out of its panel, rows centred over their panels) and measures the five screens above, a leaderboard page and the Family key page.
-- My Café Rewards: the cards keep SP.m from the panel's top. Not changed (other builders' screens, reported in FINDINGS): the studio's chip row, the results card's tab.
+- Results card: the unlock pill ("9 more stars to open ...") keeps SP.m above the buttons on every size (it overlapped them on 568x320). - My Café Rewards: the cards keep SP.m from the panel's top. Not changed (other builders' screens, reported in FINDINGS): the studio's chip row, the results card's tab.
 
 ## Coin balance (not released yet)
 

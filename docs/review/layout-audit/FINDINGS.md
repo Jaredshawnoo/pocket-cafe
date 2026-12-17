@@ -119,6 +119,12 @@ the iPhone and 4 px on 568 x 320.
     Knockout shop): these follow the style guide (badges sit outside the box, top right). No change.
 22. **2 Players / Play hub**: the footnote floats 50–65 px under the cards. Minor.
 
+23. **Results card, unlock pill** (from the manager, Dec 17): on a Relaxed replay with New best and Replay pay, the
+    "9 more stars to open Pizza Place" pill overlapped the top of Map / Get it / Again / Next shift on 568 x 320.
+    **Fixed**: the buttons sit SP.m under the pill and SP.xl above the card's bottom (stage 472, was 460), their taps
+    are 96 tall (the buttons are 92) and the Shift report tab moves to 580, so the taps stay SP.m apart. The card
+    didn't need to grow. ![](before-after-results.png)
+
 ## Scope: seen, reported, not changed
 
 - **My Café** (merged into claude/stoic-johnson-ab6mit, Dec 17; in scope after that): Rewards cards touching the panel's top: **fixed** (16 from the edge now). Equipment's empty band: already gone on the merged tidy (row and button centred in the panel). Inventory's right column: left as it is.
