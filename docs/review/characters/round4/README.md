@@ -1,57 +1,71 @@
 # Characters, round 4: little full bodies (mockups)
 
-Jared, asked what was off with the looks so far, picked "just round balls", "don't match the kitchen" and "too babyish". He wants **little full bodies**: cute animals with a real little body, arms and legs, standing at the counter in outfits, like small plush toys. The manager turned that into two Figma concept sheets (`docs/review/figma-characters` on `claude/stoic-johnson-ab6mit`, commit e047a45). Round 4 draws them in canvas as closely as canvas allows.
+Jared, asked what was off with the looks so far, picked "just round balls", "don't match the kitchen" and "too babyish". He wants **little full bodies**: cute animals with a real little body, arms and legs, standing at the counter in outfits, like small plush toys. The manager turned that into two Figma concept sheets (`docs/review/figma-characters` on `claude/stoic-johnson-ab6mit`, commit e047a45). Round 4 draws them in canvas, fitted to the sheets by drawing over them at 30% (`tools/test/char-overlay.mjs`).
 
-There are three proportions: `?chars=b1` (plush), `?chars=b2` (storybook) and `?chars=b3` (in between, the closest to the sheets).
+There is one version, `?chars=b3`. Earlier tries are in git history: b1/b2 at 0bf96dd, and the P1/P2 painted heads at 670684f.
 
-**Mockups only:** without `?chars=` the game is unchanged. The earlier round 4 tries are still there behind `?chars=p1|p2` (painted heads with paws, painted chibis); their pictures are in git at 670684f.
+**Mockups only:** without `?chars=` the game is unchanged.
 
-## The look
-- **Body:**
-  - About two heads tall (the sheets' figures measure about 2, though their notes say 2.5).
-  - A real torso, short rounded arms with mitten hands, and short legs with rounded brown shoes.
-  - The frog wears yellow boots; the penguin has orange feet.
-  - A soft shadow under the feet.
-  - Ears and tails sized to the animal: the fox's bushy tail with a white tip, the tabby's striped tail, the bunny's puff, Biscuit's little tail.
+## The look (measured from the sheets)
+- **Head:**
+  - A matte bun, about 1.2 times wider than tall and about 46% of the figure's height.
+  - Domed on top and fullest at the cheeks.
+  - The ears are set into the outline.
+- **Fur:**
+  - Matte: a soft radial, light at the top left with a warm darker rim at the bottom, a crown tuft and cheek strokes.
+  - No gloss on fur. Gloss is only on the eyes, nose, buttons and shoes.
+- **Outlines:** thin, in a warm brown of each part's own hue.
 - **Faces:**
-  - Snouts and muzzles: the bear's and Biscuit's muzzles, the cat's white muzzle and pink nose, the fox's white cheeks.
-  - Beaks for the chick and penguin, and a wide mouth for the frog.
-  - Tiny brows, big glossy brown eyes with one big highlight and a small one, and rosy cheeks.
-  - Each silhouette is its own: tall ears, round ears, pointed ears, a spiky mane, floppy ears, the frog's eye bumps, the cloud's puffs.
-- **Painted like the kitchen:**
-  - The props' soft 3D gradient fills, the jars' gloss band, and warm outlines in each part's own hue (never black).
-  - A soft shade under the head on the torso, and fur strokes at the cheeks.
+  - Eyes about 17% of the head's width each, their centres about 40% of the head's width apart, about 52–55% down the head.
+  - A dark upper lid line, one big highlight and a tiny one.
+  - Short soft brows, and blush just outside and below the eyes.
+  - Cream muzzles on the bear, cat and Biscuit; the fox's white face mask; the bunny's white cheeks; the panda's tilted teardrop patches.
+  - Beaks for the chick and penguin.
+  - The frog's big eye bumps on top, with an open smile.
+- **Body:**
+  - A chubby pear, hips wider than shoulders, with the head over the shoulders (no neck).
+  - Short tapered arms with round mittens.
+  - Short legs and rounded brown shoes, with a soft shadow under the feet.
 - **Chefs:**
-  - A white jacket with two gold buttons.
-  - A coloured neckerchief with a knot, and an apron with a pocket and ties, in the chef's apron colour (patterns too).
-  - A tall toque, sized so the ears show beside it.
-- **Customers:**
-  - As on the sheet: the cat's striped sweater and satchel, the frog's raincoat with its hood and boots, the penguin's red scarf and book, the hedgehog's jacket and bag, Biscuit's blue bandana with a paw print, the cloud's cocoa held in both hands.
-  - The others: a knitted vest for the bear, overalls for the panda, a pinafore for the bunny, a bow tie for the chick and a hoodie for the fox, in varied colours.
-  - Today's accessories (bow, glasses, beanie, flower, headphones, the critic's beret, the star guest's crown) still go on the head. The scarf becomes a real neck scarf.
-- **Poses by mood:**
-  - happy: one arm waves (moving; still with Reduce motion)
+  - A cream-white jacket shading to a cool grey-blue, with a fold line and its own cloth edge, and two gold buttons.
+  - A neckerchief knot with two tails.
+  - An apron on the lower half with a pocket and a side tie.
+  - A toque with a puffy top and a band.
+- **Customers, as on the sheet:**
+  - the tabby's striped sweater and satchel
+  - the frog's raincoat, boots and backpack
+  - the penguin's long red scarf and book
+  - the hedgehog's jacket and bag, with a cream face and spines round the back and top
+  - Biscuit's bandana
+  - the lumpy cloud holding its cocoa
+  - Not on the sheets: a vest for the bear, overalls for the panda, a pinafore for the bunny, a bow tie for the chick and a hoodie for the fox.
+  - Today's head accessories still fit, and the scarf becomes a real neck scarf.
+- **Poses:**
+  - standing at rest: hands on the hips, elbows out
+  - happy: a wave
   - wow: both arms up
   - upset: hands to the cheeks, with a tear
-  - waiting: tapping together
+  - waiting: tapping
   - eating: hands to the mouth
-- **Where each layout shows:**
-  - **At the counter** (kitchen guests): a bigger head and the upper body above the counter edge, with the hands resting on it. The counter hides the legs.
-  - **Standing:** the chef picker, Save & Sync and anything that draws the chef with `dressedChef`, the title's walking guests, and Biscuit.
-  - **From the waist up:** the chef in the title's door window, and small badges and avatars (r ≤ 30: the title's chef button, the clash avatars).
-  - The chef page and wardrobe preview live on `claude/chef-wardrobe`; they draw through `dressedChef`, so they get the standing figure.
+- **Layouts:**
+  - **Kitchen guests** stand behind the counter, showing the upper body with the hands on the counter edge.
+  - **Standing full-length:** the chef picker, Save & Sync and everything else drawn through `dressedChef` (so the chef page and wardrobe preview on `claude/chef-wardrobe` too), the title's walking guests, and Biscuit.
+  - **From the waist up:** the title's door-window chef, and small badges and avatars (r ≤ 30).
 
 ## Pictures
-- `lineup-vs-figma-b1.png`, `-b2.png`, `-b3.png`: the concept sheets on the left, and the same chefs and customers drawn by the game on the right.
-- `compare-cast.png`: today, b1, b2 and b3 (single sheets: `<v>-cast.png`). Each sheet has:
+- `lineup-vs-figma-b3.png`: for each sheet, three panels:
+  1. the concept
+  2. the game's drawing at the same positions and figure height
+  3. the drawing over the concept at 30%
+- `compare-cast.png`: today and b3 (single sheets: `now-cast.png`, `b3-cast.png`). Each has:
   - the chef, six customers in three moods, Biscuit and a chef in an outfit
   - a large size
   - "On the counter", showing the poses behind a counter edge
-- `compare-screens.png`: the title, the bakery, a Food Street kitchen and the chef picker (iPhone); one row per option.
-- `screens-b1.png`, `-b2.png`, `-b3.png`: the title and the bakery at 568x320 (top) and on iPad (bottom).
-- `small-kitchen-crops.png`, `small-kitchen-street-crops.png`: the customers' strip at 568x320, one row per option. The eyes and moods read.
-- `bakery-closeup.png`: the bakery counter on iPad next to the sprinkle jar, cherry bowl and oven: today, b1, b2, b3.
-- `anchors-b3.png`: the anchor points drawn over a standing bunny and a bear at the counter.
+- `compare-screens.png`: the title, the bakery, a Food Street kitchen and the chef picker (iPhone), today and b3.
+- `screens-b3.png`: the title and the bakery at 568x320 (top) and on iPad (bottom).
+- `small-kitchen-crops.png`, `small-kitchen-street-crops.png`: the customers' strip at 568x320. The eyes and moods read.
+- `bakery-closeup.png`: the bakery counter on iPad next to the sprinkle jar, cherry bowl and oven, today and b3.
+- `anchors-b3.png`: the anchor points over a standing bunny and a bear at the counter.
 
 ## Anchors (for the wardrobe on claude/chef-wardrobe)
 - `chAnchor(kind, 'stand' | 'counter')` gives each point in units of `r`, from the point passed to `drawCritter` (y down):
@@ -66,33 +80,34 @@ There are three proportions: `?chars=b1` (plush), `?chars=b2` (storybook) and `?
   - `waist`: where an apron ties
   - `hands [[l], [r]]`: resting
   - `feet [[l], [r]]`: standing only
-- `CH_ANCHOR.body` holds the variant's shape (`shape`, `geo(kind)`, `at`).
-- The figure is drawn from the same numbers, so the points always match it (see `anchors-b3.png`).
-- `zs_wardrobe.js` uses its own `chefAnchors()` today. Switching it to `chAnchor()` lets an apron, coat, overalls or sweater wrap the torso instead of sitting under a ball.
+- `CH_ANCHOR.body` holds the shape.
+- The figure is drawn from the same numbers, so the points always match.
+- `zs_wardrobe.js` uses its own `chefAnchors()` today. Switching it to `chAnchor()` lets an apron, coat, overalls or sweater wrap the torso.
 
 ## Speed
-Each figure is drawn once into a cached picture, per kind, colour, accessory, outfit, mood, blink, layout, size, glance and screen density. The pictures live in round 4's fixed pool of 80 canvases, made the first time a character is drawn; old pictures are redrawn into recycled canvases. A frame copies one picture per character, applies breathing and squash, and draws only the waving arm live. Kitchens use no `shadowBlur` for them.
+Each figure is drawn once into a cached picture, per kind, colour, accessory, outfit, mood, blink, layout, size, glance and screen density. The pictures live in a fixed pool of 80 canvases, made the first time a character is drawn. A frame copies one picture per character, applies breathing and squash, and draws only the waving arm live. Kitchens use no `shadowBlur` for them. The smooth.mjs numbers are below under Checks.
 
-smooth.mjs, iPhone 14 Pro Max, per frame, shapes / gradients (today = this branch's default build):
+## Checks
+**smooth.mjs** with b3 forced on, iPhone 14 Pro Max, per frame, shapes / gradients (today = this branch's default build, from earlier runs on the same machine):
 
 | | title | bakery | Food Street | Team Cook | Kitchen Clash |
 |---|---|---|---|---|---|
 | today | 265 / 48 | 207 / 45 | 187 / 40 | 229 / 55 | 340 / 79 |
-| b1, b2, b3 (each) | 157 / 14 | 174 / 30 | 154 / 29 | 165 / 28 | 250 / 49 |
+| b3 | 153 / 14 | 172 / 30 | 152 / 29 | 163 / 28 | 248 / 49 |
 
 - No new soft shadows, and no canvases made in steady frames.
-- Paint p50 in the bakery is 20 to 21.5 ms against 23.3 ms today, measured on a busy machine.
-- smooth.mjs still exits 1 on this branch because of the corner buttons' soft shadows (title 10, map 12, bakery 5), the same with the characters on or off. `claude/soft-shadow-cache` (b04c4d5) fixes that.
+- Paint p50 in the bakery: 17.5 ms (23.3 ms today).
+- smooth.mjs still exits 1 on this branch, with the characters on or off, because of the corner buttons' soft shadows (title 10, map 12, bakery 5). `claude/soft-shadow-cache` (b04c4d5) fixes that.
 
-## Checks
-- **kitchen-style with the switch off,** against the round 4 head (670684f):
-  - 1000x625: all 13 kitchens identical.
-  - 568x320: identical apart from `district5` and `district7`, which differ between two runs of the same build too.
-- **With b1, b2 and b3 forced on:** kitchen-style passes its layout checks in all 13 shops at 1000x625. In all of them the figures sit under their order bubbles, clear of the patience rings and stations.
-- **navigation** and **my-cafe** with b1 and with b3 forced on: pass, no page errors.
+**kitchen-style:**
+- With the switch off, at 1000x625: all 13 kitchens are identical to the round 4 head (670684f).
+- With b3 forced on, at 1000x625 and 568x320: the layout checks pass in all 13 shops. The figures sit under their order bubbles, clear of the patience rings and stations.
+
+**navigation** and **my-cafe** with b3 forced on: pass, no page errors.
 
 ## Differences from the sheets that remain
-- The sheets' chefs rest their hands on their hips. In the game a happy character waves, so the lineup shows waves.
-- The sheets' heads are a touch bigger and their fur more textured.
-- The frog's backpack and the hedgehog's bag badge are left out.
-- The penguin's scarf is shorter.
+- The cloud's white arms barely show against its white body.
+- The fur has less texture than the paintings.
+- Biscuit's ears are shorter.
+- The bunny and fox have no eyelashes.
+- In the game a happy character waves where the sheet's chefs pose.
