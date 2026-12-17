@@ -1,10 +1,17 @@
 // node tools/test/savesync.mjs index.html [screenshot folder]
-// Save & Sync against the pretend cloud: an old guest save survives (with a recovery copy taken before the
-// one-time fixes), two devices back up and continue a café, offline progress syncs when the cloud is back,
-// a conflict can be settled either way with the other kept as a copy, and a new account never sees the old one's cafés.
+// Save & Sync with a family key. Against the pretend cloud: an old guest save survives (with a recovery copy taken
+// before the one-time fixes), a grown-up makes a family key and backs up, a second device types the key (messy
+// typing is fine) and continues the café, offline progress syncs when the cloud is back, a conflict can be settled
+// either way with the other kept as a copy, forgetting the key keeps every café, another key sees nothing of the
+// first, and deleting the backup removes it everywhere. Then against a local relay (never the live one): the real
+// endpoint gets only a lookup id and encrypted data, two devices sync through it, and a relay without the backup
+// endpoint (or no internet) fails gently and keeps trying.
+// With a screenshot folder, also draws the screens on an iPhone (932x430 at 3x) and an iPad (1180x820).
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
 import assert from 'node:assert/strict';
 const url = pathToFileURL(resolve(process.argv[2] || 'index.html')).href, shots = process.argv[3];
 const browser = await chromium.launch();
@@ -13,13 +20,23 @@ const errors = [];
 const OLD = { settings: { music: 0.2, sfx: 0.5, reduceMotion: false, leftHand: true, sleepyMin: 0 }, mode: 'normal', coins: 437,
   levels: { 0: 3, 1: 3, 2: 2, 3: 3, 4: 1, 5: 2, 6: 3, 7: 3, 8: 2 }, lv: { pizza: { 0: 3, 1: 2, 2: 3, 3: 1 }, taco: { 0: 2 } },
   open: { bakery: true, pizza: true, taco: true }, up: { ovenSpeed: 1, patience: 2, drinkSpeed: 3 }, stickers: { first: 1 }, stats: { served: 210 } };
-async function device(seed) {
-  const ctx = await browser.newContext({ viewport: { width: 1000, height: 625 } });
+// opts: seed (a save), test (the pretend cloud), server (a local relay's ws:// address), size
+async function device({ seed = null, test = true, server = null, size = { width: 1000, height: 625 }, scale = 1 } = {}) {
+  const ctx = await browser.newContext({ viewport: size, deviceScaleFactor: scale });
   const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message));
-  if (seed !== 'released') await page.addInitScript(() => localStorage.setItem('pocketcafe.synctest', '1'));
-  if (seed && seed !== 'released') await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('pocketcafe.v1', s); sessionStorage.setItem('seeded', 1); } }, JSON.stringify(seed));
+  // Touch localStorage only on the first load. A Playwright init script that reads or writes localStorage at the
+  // very start of a reloaded file:// page sometimes gets a fresh, empty storage area that then replaces the stored
+  // one, so the whole save vanished after A.reload() (savesync.mjs used to fail there about 1 run in 4).
+  await page.addInitScript(([s, test, server]) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', 1);
+    if (test) localStorage.setItem('pocketcafe.synctest', '1');
+    if (server) localStorage.setItem('pocketcafe.devserver', server);
+    if (s) localStorage.setItem('pocketcafe.v1', s);
+  }, [seed ? JSON.stringify(seed) : null, test, server]);
   await page.goto(url);
   await page.waitForFunction("typeof screens!=='undefined' && screens.sync && typeof syncStatus==='function'", null, { polling: 50 });
+  await page.evaluate(() => { wnShow = false; });
   return page;
 }
 const shot = (page, name) => shots ? page.screenshot({ path: resolve(shots, name + '.png') }) : null;
@@ -29,16 +46,48 @@ async function passGate(page) {
   const n = String(await page.evaluate(() => gateNum));
   for (const d of n) await page.click(`#keys button:text-is("${d}")`);
 }
-const signIn = (page, email) => page.evaluate(async e => { await SY.cloud.requestCode(e); await syncSignedIn(await SY.cloud.verify(e, SY.cloud.testCode)); }, email);
+// Put a family key on the device without the card (the card itself is tested in steps 2 and 3).
+const useKey = (page, key) => page.evaluate(k => syncUseKey(k), key);
 const shareCloud = async (from, to) => { const j = await from.evaluate(() => SY.cloud.export()); await to.evaluate(j => SY.cloud.import(j), j); };
 const settle = page => page.evaluate(() => syncQ);
+const openSync = async page => { await page.evaluate(() => go('title')); await page.waitForTimeout(900); await page.evaluate(() => go('sync')); await page.waitForTimeout(900); };
 try {
-  /* 0. The released game, before the family-key cloud exists: only recovery copies, no pretend backup. */
-  { const R = await device('released');
-    const r = await R.evaluate(() => { go('sync'); return syncMainButtons().map(b => b[0]).join(','); });
-    assert.equal(r, 'Recovery copies', 'no pretend backup in the released game'); await R.context().close(); }
+  /* 0. The released game uses the real cloud: Back up and Continue show, and nothing is sent until a grown-up acts. */
+  { const R = await device({ test: false }); const sent = [];
+    R.on('request', q => { if (!q.url().startsWith('file:')) sent.push(q.url()); });
+    const r = await R.evaluate(() => { go('sync'); return [SY.cloud.test, syncMainButtons().map(b => b[0]).join(',')]; });
+    assert.deepEqual(r, [false, 'Back up this café,Continue my café,Recovery copies'], 'the full screen in the released game');
+    await R.waitForTimeout(1500); assert.deepEqual(sent, [], 'no network calls before a grown-up backs up'); await R.context().close(); }
+
+  /* The family key itself */
+  { const K = await device();
+    const r = await K.evaluate(() => {
+      const keys = Array.from({ length: 300 }, makeFamilyKey);
+      return { words: FK_WORDS.length, uniq: new Set(FK_WORDS).size, close: FK_WORDS.filter((a, i) => FK_WORDS.some((b, j) => j !== i && editDist1(a, b))),
+        ok: keys.every(k => /^([a-z]{3,7} ){5}[1-9]\d\d$/.test(k) && readFamilyKey(k).key === k), distinct: new Set(keys).size,
+        messy: readFamilyKey('  Apple,TIGR - cloud  kiet moon483 ').key ?? readFamilyKey('  Apple,TIGR - cloud  kiet moon483 ').err,
+        swapped: readFamilyKey('apple tiger cloud kite mono 483').key, example: readFamilyKey('Apple Tiger Cloud Kite Moon 482').err,
+        short: readFamilyKey('apple tiger cloud 482').err, nonum: readFamilyKey('apple tiger cloud kite moon').err,
+        wrong: readFamilyKey('apple tiger xyzzy kite moon 482').err, zero: readFamilyKey('apple tiger cloud kite moon 048').err };
+    });
+    assert.equal(r.words, 256); assert.equal(r.uniq, 256); assert.deepEqual(r.close, [], 'no two words a typo apart');
+    assert.equal(r.ok, true); assert.equal(r.distinct, 300);
+    assert.equal(r.messy, 'apple tiger cloud kite moon 483', 'capitals, commas, dashes, a missing or swapped letter');
+    assert.equal(r.swapped, 'apple tiger cloud kite moon 483'); assert.match(r.example, /That's the example/, 'the example key is refused');
+    assert.match(r.short, /5 words and then a number/); assert.match(r.nonum, /5 words and then a number/); assert.match(r.zero, /5 words and then a number/);
+    assert.equal(r.wrong, "Word 3 doesn't look right. Check its spelling.");
+    // the same key gives the same lookup id and encryption key on every device; another key gives others
+    const p = await K.evaluate(async () => [await familyKeyParts('apple tiger cloud kite moon 482'), await familyKeyParts('apple tiger cloud kite moon 483')]);
+    assert.match(p[0].lid, /^[0-9a-f]{64}$/); assert.notEqual(p[0].lid, p[1].lid); assert.notEqual(p[0].ek, p[1].ek);
+    assert.equal(p[0].ek.length, 44); assert.equal(p[0].lid.includes(Buffer.from(p[0].ek, 'base64').toString('hex').slice(0, 16)), false);
+    assert.equal((await K.evaluate(() => familyKeyParts('apple tiger cloud kite moon 482'))).lid, p[0].lid);
+    // no free text leaves the device
+    const s = await K.evaluate(() => syncPart({ settings: { music: 1 }, coins: 5, good: ['a1', '#ffcc00', '{"t":"cup","x":[1,2]}'], note: 'Hello my name is Sam', 'two words': 1, emoji: 'é' }));
+    assert.deepEqual(s, { coins: 5, good: ['a1', '#ffcc00', '{"t":"cup","x":[1,2]}'] });
+    await K.context().close(); }
+
   /* 1. An old guest save loads, keeps its progress, and was copied before the fixes ran. */
-  const A = await device(OLD);
+  const A = await device({ seed: OLD });
   let r = await A.evaluate(() => ({ coins: save.coins, taco: !!save.open.taco, left: S().leftHand, stars: cafeSum(save).stars, sum: cafeSum(save), status: syncStatus(),
     copies: readBackups().map(b => ({ why: b.why, key: b.key, coins: JSON.parse(b.raw).coins, flags: !!JSON.parse(b.raw).up4 })), flags: [save.menu2, save.up2, save.up3, save.up4, save.up5] }));
   assert.equal(r.coins >= 437, true, 'coins kept (a refund for the old drink level may add some)');
@@ -52,53 +101,79 @@ try {
   assert.equal(await A.evaluate(() => readBackups().length), 1);
   const coinsA = await A.evaluate(() => save.coins);
 
-  /* 2. Guest screen, then "Back up this café" through the gate and the sign-in card. */
-  await A.evaluate(() => go('sync')); await A.waitForTimeout(900);
+  /* 2. Guest screen, then "Back up this café" through the gate: the device makes a family key to write down. */
+  await A.evaluate(() => { wnShow = false; go('sync'); }); await A.waitForTimeout(900);
   assert.equal(await A.evaluate(() => SY.page + '|' + syncState()), 'main|guest');
   await shot(A, 'guest');
   await tap(A, 735, 214); await passGate(A);
-  await A.waitForSelector('#syncSign:not(.hidden)');
-  await A.fill('#signEmail', 'Mom@Example.com'); await A.click('#signSend');
-  await A.waitForSelector('#signStep2:not(.hidden)');
-  assert.match(await A.textContent('#signMsg'), /Test mode: the code is 123456/);
-  await A.fill('#signCode', '000000'); await A.click('#signGo'); await A.waitForTimeout(150);
-  assert.match(await A.textContent('#signMsg'), /doesn't match/);
-  await A.fill('#signCode', '123456'); await A.click('#signGo');
-  await A.waitForFunction("syncState()==='synced'", null, { polling: 50, timeout: 4000 });
-  r = await A.evaluate(() => ({ label: syncStatus(), acct: SY.meta.acct.label, link: chefLink(), json: localStorage.getItem('pocketcafe.sync') }));
-  assert.equal(r.label, 'Synced'); assert.equal(r.acct, 'm•••@example.com');
-  assert.equal(r.link.base, 1); assert.doesNotMatch(r.json, /mom@example/i, 'the email itself is not kept on the device');
+  await A.waitForSelector('#syncKey:not(.hidden) #fkShow:not(.hidden)');
+  const key = (await A.textContent('#fkWords')).trim();
+  assert.match(key, /^([a-z]{3,7} ){5}[1-9]\d\d$/);
+  assert.equal(await A.textContent('#fkTitle'), 'Your new family key'); assert.equal(await A.isVisible('#fkHave'), true);
+  await A.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await A.click('#fkCopy'); await A.waitForTimeout(100);
+  assert.match(await A.textContent('#fkMsg'), /Copied/);
+  await shot(A, 'new-key');
+  await A.click('#fkDone');
+  await A.waitForFunction("syncState()==='synced'", null, { polling: 50, timeout: 6000 });
+  r = await A.evaluate(() => ({ label: syncStatus(), acct: SY.meta.acct, link: chefLink(), cloud: SY.cloud.export(), hidden: keyEl.classList.contains('hidden') }));
+  assert.equal(r.label, 'Synced'); assert.equal(r.acct.key, key); assert.equal(r.link.base, 1); assert.equal(r.hidden, true);
+  assert.match(r.link.slot, /^[0-9a-f]{12}$/);
+  // what the cloud holds: the lookup id and encrypted data, nothing readable
+  { const rows = JSON.parse(r.cloud); assert.deepEqual(Object.keys(rows), [r.acct.lid]);
+    const text = JSON.stringify(rows);
+    for (const plain of ['coins', 'taco', 'bunny', 'kind', key.split(' ')[0] + ' ', String(coinsA), r.acct.ek]) assert.equal(text.includes(plain), false, 'the cloud cannot read ' + plain); }
   await A.waitForTimeout(400); await shot(A, 'backup');
   // only after the gate: a second visit asks again
-  await A.evaluate(() => { go('title'); }); await A.waitForTimeout(900); await A.evaluate(() => go('sync')); await A.waitForTimeout(900);
+  await openSync(A);
   await tap(A, 735, 386); assert.equal(await A.evaluate(() => !gateEl.classList.contains('hidden')), true, 'grown-up actions ask the gate again');
   await A.click('#gclose');
 
-  /* 3. A second device with its own guest chef continues the café as a new chef; its own chef is untouched. */
-  const B = await device({ ...OLD, settings: { ...OLD.settings, music: 0.6, leftHand: false }, coins: 12, levels: { 0: 1 }, lv: {}, open: { bakery: true }, up4: 1, up2: 1, up3: 1, up5: 1, menu2: 1 });
+  /* 3. A second device with its own guest chef types the key (messily) and continues the café as a new chef. */
+  const B = await device({ seed: { ...OLD, settings: { ...OLD.settings, music: 0.6, leftHand: false }, coins: 12, levels: { 0: 1 }, lv: {}, open: { bakery: true }, up4: 1, up2: 1, up3: 1, up5: 1, menu2: 1 } });
   const bOwn = await B.evaluate(() => localStorage.getItem('pocketcafe.v1'));
   await shareCloud(A, B);
-  await B.evaluate(() => go('sync')); await B.waitForTimeout(900);
+  await openSync(B);
   await tap(B, 735, 300); await passGate(B);
-  await B.fill('#signEmail', 'mom@example.com'); await B.click('#signSend'); await B.waitForSelector('#signStep2:not(.hidden)');
-  await B.fill('#signCode', '123456'); await B.click('#signGo');
-  await B.waitForFunction("SY.page==='list' && SY.list && SY.list.length===1", null, { polling: 50, timeout: 4000 });
+  await B.waitForSelector('#syncKey:not(.hidden) #fkType:not(.hidden)');
+  assert.equal(await B.evaluate(() => document.activeElement.id), 'fkInput');
+  await B.fill('#fkInput', 'apple tiger'); await B.click('#fkGo');
+  assert.match(await B.textContent('#fkMsg'), /5 words and then a number/);
+  await shot(B, 'type-key');
+  // capitals, commas and a dash, and one word with a letter missing (the first word where that still reads as one word)
+  const messy = await B.evaluate(key => { const w = key.split(' ');
+    for (let i = 0; i < 5; i++) { const t = [...w]; t[i] = t[i].slice(0, 1).toUpperCase() + t[i].slice(2); const s = t.slice(0, 5).join(', ') + ' - ' + t[5]; if (readFamilyKey(s).key === key) return s; }
+    return key.toUpperCase(); }, key);
+  await B.fill('#fkInput', messy); await B.press('#fkInput', 'Enter');
+  await B.waitForFunction("SY.page==='list' && SY.list && SY.list.length===1", null, { polling: 50, timeout: 6000 });
+  assert.equal(await B.evaluate(() => SY.meta.acct.key), key);
   await B.waitForTimeout(300); await shot(B, 'restore');
   await tap(B, 500, 360);
-  await B.waitForFunction("PROF.list.length===2 && PROF.cur===1 && syncState()==='synced'", null, { polling: 50, timeout: 4000 });
+  await B.waitForFunction("PROF.list.length===2 && PROF.cur===1 && syncState()==='synced'", null, { polling: 50, timeout: 6000 });
   r = await B.evaluate(() => ({ coins: save.coins, taco: !!save.open.taco, left: S().leftHand, own: localStorage.getItem('pocketcafe.v1'), copies: readBackups().length }));
   assert.equal(r.coins, coinsA); assert.equal(r.taco, true); assert.equal(r.left, false);
   { const was = JSON.parse(bOwn), now = JSON.parse(r.own); // written again (tidied) by the chef switch, same progress
     assert.deepEqual([now.coins, now.levels, now.open, now.stickers], [was.coins, was.levels, was.open, was.stickers], "the device's own chef is not overwritten"); }
   // sound and controls stay per device: B's settings came from B, not from the backup
   assert.equal(await B.evaluate(() => S().music), 0.6);
+  // "We already have a family key" from Back up: a key with no backups is refused, so a typo can't start a new one
+  { const C = await device(); await shareCloud(A, C); await openSync(C);
+    await tap(C, 735, 214); await passGate(C); await C.waitForSelector('#fkHave'); await C.click('#fkHave');
+    await C.waitForSelector('#fkType:not(.hidden)');
+    await C.fill('#fkInput', 'apple tiger cloud kite moon 483'); await C.click('#fkGo');
+    await C.waitForFunction("/No cafés are backed up with this key/.test(fkMsg.textContent)", null, { polling: 50, timeout: 6000 });
+    assert.equal(await C.evaluate(() => SY.meta.acct), null);
+    await C.fill('#fkInput', key); await C.click('#fkGo');
+    await C.waitForFunction("syncState()==='synced' && SY.meta.acct", null, { polling: 50, timeout: 6000 });
+    assert.equal(await C.evaluate(() => SY.cloud.list(SY.meta.acct).then(l => l.length)), 2, "this café joins the family's key");
+    await C.context().close(); }
 
   /* 4. Offline: progress keeps saving here, shows Sync pending, and syncs when the cloud is back. */
   await B.evaluate(() => { SY.cloud.online = false; save.coins += 50; persist(); });
   await B.waitForTimeout(1900); await settle(B);
   r = await B.evaluate(() => ({ label: syncStatus(), err: chefLink().err, stored: JSON.parse(localStorage.getItem(SAVE_KEY)).coins }));
   assert.equal(r.label, 'Saved on this device · Sync pending'); assert.equal(r.err, 'offline'); assert.equal(r.stored, coinsA + 50);
-  await B.waitForTimeout(400); await shot(B, 'sync-pending');
+  await B.evaluate(() => go('sync')); await B.waitForTimeout(900); await shot(B, 'sync-pending');
   await B.evaluate(() => { SY.cloud.online = true; window.dispatchEvent(new Event('online')); });
   await B.waitForFunction("syncStatus()==='Synced'", null, { polling: 50, timeout: 4000 });
   assert.equal(await B.evaluate(() => chefLink().base), 2);
@@ -118,7 +193,7 @@ try {
   await shareCloud(A, B); await B.evaluate(() => { SY.cloud.online = true; });
   r = await B.evaluate(async () => [await syncPush(), syncState(), syncStatus()]);
   assert.deepEqual(r, ['conflict', 'conflict', 'Saved on this device · Pick a save'], 'B cannot overwrite the newer backup');
-  await B.evaluate(() => go('title')); await B.waitForTimeout(900); await B.evaluate(() => go('sync')); await B.waitForTimeout(900);
+  await openSync(B);
   await tap(B, 735, 214); await passGate(B);
   await B.waitForFunction("SY.page==='conflict'", null, { polling: 50, timeout: 4000 });
   r = await B.evaluate(() => [SY.cf.local.sum.coins, SY.cf.cloud.sum.coins, typeof SY.cf.local.at, SY.cf.cloud.sum.cafe]);
@@ -140,32 +215,125 @@ try {
   assert.equal(await A.evaluate(() => syncCheck()), 'conflict');
   r = await A.evaluate(async () => { await syncOpenConflict(); return [await syncResolve('device'), save.coins, syncStatus(), chefCopies()[0].why, JSON.parse(chefCopies()[0].raw).coins, JSON.parse(chefCopies()[0].raw).settings.music]; });
   assert.deepEqual(r, ['synced', 555, 'Synced', 'choice', 7, 0.2]);
-  assert.equal(await A.evaluate(() => SY.cloud.pull(SY.meta.acct.token, chefLink().slot).then(c => c.data.coins)), 555);
+  assert.equal(await A.evaluate(() => SY.cloud.pull(SY.meta.acct, chefLink().slot).then(c => c.data.coins)), 555);
 
-  /* 7. Switching accounts: a warning about unsynced progress, saves kept, and the next account sees nothing of the last. */
+  /* 7. Forget this key: a warning about unsynced progress, saves kept, and another key sees nothing of the first. */
   await A.evaluate(() => { SY.cloud.online = false; save.coins = 600; persist(); }); await A.waitForTimeout(1900); await settle(A);
-  await A.evaluate(() => go('sync')); await A.waitForTimeout(900);
+  await openSync(A);
+  r = await A.evaluate(() => syncMainButtons().map(b => b[0]));
+  assert.deepEqual(r, ['Sync now', 'Continue my café', 'Recovery copies', 'Family key']);
   await tap(A, 735, 472); await passGate(A);
+  assert.equal(await A.evaluate(() => SY.page), 'key'); await A.waitForTimeout(300); await shot(A, 'family-key');
+  await tap(A, 500, 262); await A.waitForSelector('#syncKey:not(.hidden)');
+  assert.equal((await A.textContent('#fkWords')).trim(), key, 'the key can be looked up again here'); assert.equal(await A.isVisible('#fkHave'), false);
+  await A.click('#fkDone'); assert.equal(await A.isVisible('#syncKey'), false);
+  await tap(A, 500, 362);
   r = await A.evaluate(() => SY.ask && [SY.ask.title, SY.ask.text, SY.ask.yes]);
-  assert.equal(r[0], 'Sign out?'); assert.match(r[1], /hasn't reached the cloud yet/); assert.equal(r[2], 'Sign out anyway');
+  assert.equal(r[0], 'Forget this key here?'); assert.match(r[1], /hasn't reached the backup yet/); assert.equal(r[2], 'Forget anyway');
   await tap(A, 620, 430);
-  r = await A.evaluate(() => [SY.meta.acct, syncStatus(), save.coins, SY.list, localStorage.getItem('pocketcafe.sync').includes('"token"')]);
-  assert.deepEqual(r, [null, 'Saved on this device', 600, null, false], 'signed out, café kept, no token left');
+  r = await A.evaluate(() => [SY.meta.acct, syncStatus(), save.coins, SY.list, SY.page, localStorage.getItem('pocketcafe.sync')]);
+  assert.deepEqual(r.slice(0, 5), [null, 'Saved on this device', 600, null, 'main'], 'key forgotten, café kept');
+  assert.equal(r[5].includes(key) || r[5].includes('"ek"'), false, 'no key left on the device');
   await A.evaluate(() => { SY.cloud.online = true; });
-  await signIn(A, 'dad@example.com');
+  const other = 'zebra zipper jade gold green 777';
+  await useKey(A, other);
   r = await A.evaluate(async () => [await syncLoadList(), syncStatus(), chefLink(), await syncBackUp()]);
-  assert.deepEqual(r.slice(0, 3), [[], 'Saved on this device', null], "dad's account shows none of mom's cafés");
+  assert.deepEqual(r.slice(0, 3), [[], 'Saved on this device', null], "another key shows none of the first one's cafés");
   assert.equal(r[3], 'synced');
   assert.equal(await A.evaluate(() => syncLoadList().then(l => l.length)), 1);
-  // mom again: her link is still there and her café is untouched by dad's backup
-  await A.evaluate(() => syncSignOut()); await signIn(A, 'mom@example.com');
+  // the first key again: its cafés are untouched by the other key's backup
+  await A.evaluate(() => syncForget()); await useKey(A, key);
   r = await A.evaluate(async () => (await syncLoadList()).map(c => c.sum.coins));
   assert.deepEqual(r, [555]);
-  // Kids mode: the grown-up gate still guards every action
+
+  /* 8. Delete this backup: gone from the cloud, kept on the devices; B finds its link gone and stays a guest café. */
+  await shareCloud(A, B); const firstId = await A.evaluate(() => SY.meta.acct.id);
+  await openSync(A); await tap(A, 735, 472); await passGate(A); await tap(A, 500, 462);
+  r = await A.evaluate(() => SY.ask && [SY.ask.title, SY.ask.yes]); assert.deepEqual(r, ['Delete this backup?', 'Delete it']);
+  await A.waitForTimeout(300); await shot(A, 'delete');
+  await tap(A, 620, 430);
+  await A.waitForFunction("SY.meta.acct===null && SY.page==='main'", null, { polling: 50, timeout: 4000 });
+  r = await A.evaluate(id => [syncStatus(), save.coins, Object.values(SY.meta.chefs).some(m => m.link && m.link.acct === id), JSON.parse(SY.cloud.export())], firstId);
+  assert.equal(r[0], 'Saved on this device'); assert.equal(r[1], 600); assert.equal(r[2], false);
+  assert.equal(Object.keys(r[3]).some(k => Object.keys(r[3][k]).length), true, "the other key's backup is untouched");
+  await shareCloud(A, B);
+  r = await B.evaluate(async () => [await syncCheck(), syncStatus(), chefLink(), save.coins, SY.note]);
+  assert.deepEqual(r, ['gone', 'Saved on this device', null, 7, "This café's backup was deleted. It's saved on this device."], 'deleted means deleted: B does not make it again');
+  assert.equal(await B.evaluate(() => syncPush()), 'guest');
+
+  /* 9. Kids mode: the grown-up gate still guards every action */
   await A.evaluate(() => { PROF.list[PROF.cur].kids = true; go('title'); }); await A.waitForTimeout(900);
   await A.evaluate(() => go('sync')); await A.waitForTimeout(900);
   await tap(A, 735, 214); assert.equal(await A.evaluate(() => !gateEl.classList.contains('hidden')), true);
+  await A.context().close(); await B.context().close();
+
+  /* 10. A local relay: the real endpoint. */
+  const port = 19800 + Math.floor(Math.random() * 150), ws = 'ws://127.0.0.1:' + port;
+  const relay = spawn(process.execPath, ['server/server.js'], { env: { ...process.env, BOARD_DB: ':memory:', BACKUP_DB: ':memory:', BACKUP_RATE: '1000', PORT: port, ALLOWED_ORIGINS: 'null' }, stdio: ['ignore', 'ignore', 'inherit'] });
+  // an old relay: no /backup yet (what the game meets until the new relay is deployed)
+  const old = createServer((q, s) => { s.writeHead(404); s.end(); }); await new Promise(r => old.listen(0, '127.0.0.1', r));
+  try {
+    for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${port}/healthz`); break; } catch (e) { await new Promise(r => setTimeout(r, 100)); } }
+    const sent = [];
+    const R1 = await device({ seed: { ...OLD, up2: 1, up3: 1, up4: 1, up5: 1, menu2: 1 }, test: false, server: 'ws://127.0.0.1:' + old.address().port });
+    R1.on('request', q => { if (q.url().includes('/backup')) sent.push(q.postDataJSON()); });
+    await openSync(R1); await tap(R1, 735, 214); await passGate(R1); await R1.waitForSelector('#fkShow:not(.hidden)');
+    const realKey = (await R1.textContent('#fkWords')).trim();
+    await R1.click('#fkDone');
+    await R1.waitForFunction("SY.note && /Can't reach the cloud/.test(SY.note)", null, { polling: 50, timeout: 8000 });
+    r = await R1.evaluate(() => [SY.note, syncStatus(), chefLink().err, !!SY.meta.acct]);
+    assert.deepEqual(r, ["Can't reach the cloud. Saved here, and it will keep trying.", 'Saved on this device · Sync pending', 'offline', true], 'an old relay fails gently');
+    await R1.waitForTimeout(300); await shot(R1, 'cant-reach');
+    // the relay is updated: the next try lands
+    await R1.evaluate(ws => { localStorage.setItem('pocketcafe.devserver', ws); window.dispatchEvent(new Event('online')); }, ws);
+    await R1.waitForFunction("syncStatus()==='Synced'", null, { polling: 50, timeout: 8000 });
+    // what reached the server: only a lookup id, a random slot, a version and encrypted text
+    const lid = await R1.evaluate(() => SY.meta.acct.lid), ek = await R1.evaluate(() => SY.meta.acct.ek);
+    assert.ok(sent.length >= 2);
+    for (const m of sent) {
+      assert.deepEqual(Object.keys(m).filter(k => !['op', 'id', 'slot', 'base', 'head', 'body'].includes(k)), []);
+      assert.equal(m.id, lid); const t = JSON.stringify(m);
+      for (const plain of ['coins', 'taco', 'kind', realKey.split(' ')[0], ek]) assert.equal(t.includes(plain), false, 'sent in the clear: ' + plain);
+    }
+    // a second device continues through the relay
+    const R2 = await device({ test: false, server: ws });
+    await openSync(R2); await tap(R2, 735, 300); await passGate(R2); await R2.waitForSelector('#fkType:not(.hidden)');
+    await R2.fill('#fkInput', realKey.toUpperCase()); await R2.click('#fkGo');
+    await R2.waitForFunction("SY.page==='list' && SY.list && SY.list.length===1", null, { polling: 50, timeout: 8000 });
+    await tap(R2, 500, 360);
+    await R2.waitForFunction("PROF.list.length===2 && syncState()==='synced'", null, { polling: 50, timeout: 8000 });
+    const c1 = await R1.evaluate(() => save.coins); assert.equal(await R2.evaluate(() => save.coins), c1);
+    // R2 plays; R1 brings it in. Then both change: the relay refuses the older one and R1 picks.
+    await R2.evaluate(() => { save.coins += 9; persist(); }); await R2.waitForFunction("syncStatus()==='Synced' && !SY.busy", null, { polling: 50, timeout: 8000 });
+    await R1.evaluate(() => go('title')); await R1.waitForTimeout(900);
+    assert.deepEqual(await R1.evaluate(async () => [await syncCheck(), save.coins]), ['pulled', c1 + 9]);
+    await R2.evaluate(() => { save.coins = 1; persist(); }); await R2.waitForFunction("syncStatus()==='Synced' && !SY.busy", null, { polling: 50, timeout: 8000 });
+    await R1.evaluate(() => { localStorage.setItem('pocketcafe.devserver', 'ws://127.0.0.1:1'); save.coins = 2; persist(); }); await R1.waitForTimeout(1900); await settle(R1);
+    assert.equal(await R1.evaluate(() => syncStatus()), 'Saved on this device · Sync pending', 'no internet');
+    await R1.evaluate(ws => localStorage.setItem('pocketcafe.devserver', ws), ws);
+    assert.equal(await R1.evaluate(() => syncPush()), 'conflict');
+    assert.deepEqual(await R1.evaluate(async () => { await syncOpenConflict(); return [await syncResolve('device'), save.coins, syncStatus()]; }), ['synced', 2, 'Synced']);
+    // delete through the relay
+    assert.equal(await R1.evaluate(() => syncDelete()), 'deleted');
+    const left = await (await fetch(`http://127.0.0.1:${port}/backup`, { method: 'POST', headers: { Origin: 'null' }, body: JSON.stringify({ op: 'list', id: lid }) })).json();
+    assert.deepEqual(left, { slots: [] }, 'nothing left on the relay');
+    assert.equal(await R2.evaluate(() => syncCheck()), 'gone');
+    await R1.context().close(); await R2.context().close();
+  } finally { relay.kill(); old.close(); }
+
+  /* Screenshots for review: iPhone 932x430 at 3x, iPad 1180x820 */
+  if (shots) for (const [name, size, scale] of [['iphone', { width: 932, height: 430 }, 3], ['ipad', { width: 1180, height: 820 }, 2]]) {
+    const D = await device({ seed: { ...OLD, up2: 1, up3: 1, up4: 1, up5: 1, menu2: 1 }, size, scale });
+    await openSync(D); await shot(D, name + '-1-guest');
+    await tap(D, 735, 214); await passGate(D); await D.waitForSelector('#fkShow:not(.hidden)'); await D.waitForTimeout(200); await shot(D, name + '-2-new-key');
+    await D.click('#fkDone'); await D.waitForFunction("syncState()==='synced'", null, { polling: 50, timeout: 6000 }); await D.waitForTimeout(500); await shot(D, name + '-3-synced');
+    await tap(D, 735, 472); await D.waitForTimeout(300); await shot(D, name + '-4-family-key');
+    await tap(D, 500, 462); await D.waitForTimeout(300); await shot(D, name + '-5-delete');
+    await tap(D, 380, 430); await D.evaluate(() => { SY.page = 'main'; syncForget(); SY.adult = false; }); await D.waitForTimeout(300);
+    await tap(D, 735, 300); await passGate(D); await D.waitForSelector('#fkType:not(.hidden)'); await D.fill('#fkInput', 'apple tiger'); await D.click('#fkGo'); await D.waitForTimeout(200); await shot(D, name + '-6-type-key');
+    await D.context().close();
+  }
 
   assert.deepEqual(errors, []);
-  console.log('Save & Sync passed: old guest save kept with a recovery copy, two devices back up and continue, offline syncs later, conflicts settle either way, accounts stay apart');
+  console.log('Save & Sync passed: family key made, written down and typed on a second device, only encrypted data reaches the relay, offline and an old relay fail gently, conflicts settle either way, forget and delete work, keys stay apart');
 } finally { await browser.close(); }

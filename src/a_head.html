@@ -64,6 +64,14 @@
   .card .btn { padding:8px 18px; margin-top:12px; } .card .btn.primary { background:#7fd6c2; } .card .btn.warn { background:#ffe1dc; }
   .btns { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .link { display:block; margin:14px auto 0; background:none; border:none; color:#7a4e44; font:inherit; text-decoration:underline; min-height:44px; }
+  .link.hidden { display:none; }
+  .fkLinks { display:flex; justify-content:center; gap:8px 28px; flex-wrap:wrap; } .fkLinks .link { margin:8px 0 0; }
+  @media (max-height:500px) {
+    #fkCard { width:640px !important; padding:10px 20px; max-height:96vh; }
+    #fkCard h2 { font-size:23px; margin:0 0 2px; } #fkWhy { font-size:15px; margin:2px 0; line-height:1.3; }
+    #fkWords { font-size:25px !important; padding:6px 10px !important; margin:6px 0 !important; }
+    #fkCard .btn { margin-top:4px; min-height:48px; } #fkMsg { font-size:15px; margin:2px 0; min-height:0; } .fkLinks .link { margin:0; }
+  }
   .fine { font-size:18px; opacity:.85; }
   .card {
     border-color:#8d503b; background:linear-gradient(#fffdf8,#fff1dc);
@@ -179,20 +187,20 @@
   </div>
 </div>
 
-<div id="syncSign" class="ov hidden" role="dialog" aria-label="Grown-up sign-in">
-  <div class="card" style="width:460px">
-    <h2 style="text-align:center">Grown-up sign-in</h2>
-    <p class="fine" id="signWhy">Sign in with a grown-up's email. We send a 6-digit code, so there's no password to remember. Nothing about your child is asked for.</p>
-    <div id="signStep1">
-      <input id="signEmail" type="email" autocomplete="email" inputmode="email" placeholder="Grown-up's email" aria-label="Grown-up's email" style="width:100%;box-sizing:border-box;font:inherit;border:3px solid #945339;border-radius:14px;padding:10px">
-      <div class="btns"><button class="btn primary" id="signSend">Send code</button></div>
+<div id="syncKey" class="ov hidden" role="dialog" aria-labelledby="fkTitle">
+  <div class="card" id="fkCard" style="width:520px">
+    <h2 id="fkTitle" style="text-align:center">Family key</h2>
+    <p class="fine" id="fkWhy"></p>
+    <div id="fkShow">
+      <p id="fkWords" style="margin:10px 0;padding:14px 10px;border:3px dashed #945339;border-radius:16px;background:#fffaf2;text-align:center;font-size:30px;line-height:1.35;font-weight:700;letter-spacing:1px;word-spacing:10px;user-select:all;-webkit-user-select:all"></p>
+      <div class="btns"><button class="btn" id="fkCopy">Copy</button><button class="btn primary" id="fkDone">I wrote it down</button></div>
     </div>
-    <div id="signStep2" class="hidden">
-      <input id="signCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="6-digit code" style="width:100%;box-sizing:border-box;font:inherit;font-size:26px;letter-spacing:6px;text-align:center;border:3px solid #945339;border-radius:14px;padding:8px">
-      <div class="btns"><button class="btn primary" id="signGo">Sign in</button></div>
+    <div id="fkType" class="hidden">
+      <input id="fkInput" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="apple tiger cloud kite moon 482" aria-label="Family key: five words and a number" style="width:100%;box-sizing:border-box;font:inherit;font-size:22px;text-align:center;border:3px solid #945339;border-radius:14px;padding:10px">
+      <div class="btns"><button class="btn primary" id="fkGo">Continue</button></div>
     </div>
-    <p class="fine" id="signMsg" aria-live="polite"></p>
-    <button class="link" id="signClose">Cancel</button>
+    <p class="fine" id="fkMsg" aria-live="polite"></p>
+    <div class="fkLinks"><button class="link" id="fkHave">We already have a family key</button><button class="link" id="fkClose">Cancel</button></div>
   </div>
 </div>
 

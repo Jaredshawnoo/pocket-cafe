@@ -3,7 +3,7 @@
 Node relay for two-chef games (Kitchen Clash and Team Cook) and optional rankings.
 
 - A player makes a code (4 food pictures), the other types it in, and the server passes small game messages between them: hearts, scores and Rush attacks.
-- There are no accounts, names or chat. Only opt-in scores persist. Two-player rooms live in memory and are thrown away when someone leaves, after 10 minutes unjoined, or 3 hours linked.
+- There are no accounts, names or chat. Only opt-in scores and encrypted family-key backups persist. Two-player rooms live in memory and are thrown away when someone leaves, after 10 minutes unjoined, or 3 hours linked.
 - When both clients opt into recovery, each receives its own temporary reconnect key. Unexpected disconnections reserve that seat for 30 seconds. Leaving explicitly closes the room immediately. Earlier clients continue using the original protocol.
 - Deploy this relay before publishing v0.41 so both clients can resume a match. Run `node tools/test/recovery.mjs index.html` from the repository root with Playwright and server dependencies installed to exercise two browser sessions against a local relay.
 - Only connections from the game's own site are accepted (`ALLOWED_ORIGINS`).
@@ -26,6 +26,15 @@ A food-code host sends a shop id and five base cosmetic numbers, optionally foll
 Tie challenges use a separate 60-second queue. The game requires parent opt-in for global scores, online play and tie searches. Both chefs must search on the same board with the same positive score and tie count. There is no player directory for invitations or free-text messaging. The first chef hosts one bakery round. The server checks the tie again before crediting a confirmed win. A new personal best clears tie wins for that score. On the wins board the battle win itself separates players.
 
 Run `node tools/test/visits.mjs index.html` to check both modes against a local temporary database.
+
+## Family-key backups (Save & Sync)
+
+`POST /backup` (`backup.js`), opt-in by a grown-up behind the parent gate. The game turns a family key (five words and a number) into a lookup id and an AES-GCM key on the device, and sends only the lookup id and the encrypted café. The relay can't read a save or tie it to a person.
+
+- Stored per café: a SHA-256 hash of the lookup id, a random slot, a version, the encrypted head and body, and the day it was made and last used. No IPs, names or logs. Its own SQLite file: `BACKUP_DB` (`/data/backups.sqlite` on Fly, on the same volume as the scores).
+- Ops (JSON body): `list {id}`, `head {id, slot}`, `pull {id, slot}`, `push {id, slot, base, head, body}` (409 with the current version if `base` is not it, so an older device can't write over a newer backup), `wipe {id}` (delete every café on that key).
+- Limits: the game's own origin only (`ALLOWED_ORIGINS`, as the relay), 40 requests a minute per IP (`BACKUP_RATE`; counted in memory, forgotten every minute), a body up to 400 KB and head up to 4 KB, 8 cafés per key, 700 MB for all backups. Backups unused for 366 days are deleted on start and every 12 hours.
+- Test: `node tools/test/backup-server.mjs` and `node tools/test/savesync.mjs index.html` from the repository root.
 
 ## Deploy (Fly.io)
 
