@@ -257,8 +257,24 @@ function buzz(ms = 8) { if (navigator.vibrate) { try { navigator.vibrate(ms); } 
 /* =====================================================================
    3. CANVAS, LAYOUT (a 1000 x 625 stage scaled to fit) AND INPUT
    ===================================================================== */
-const cv = document.getElementById('game');
+let cv = document.getElementById('game');
 let ctx = cv.getContext('2d');
+// Sharp screen (test, Family Settings): on Jared's iPhone the page's own game canvas shows soft, while a
+// canvas made fresh in code, sized before it goes on the page, stays sharp at full size (Sharpness test
+// part 3). With the switch on, the game draws on such a fresh canvas, and a new one replaces it whenever
+// the screen size changes. Listeners on the canvas go through cvOn so they move with it.
+const cvEvents = [];
+function cvOn(type, fn, opt) { cvEvents.push([type, fn, opt]); cv.addEventListener(type, fn, opt); }
+const freshCanvasOn = () => { try { return localStorage.getItem('pocketcafe.freshcv') === '1'; } catch (e) { return false; } };
+function swapCanvas(w, h) {
+  const old = cv, c = document.createElement('canvas');
+  c.id = 'game'; c.setAttribute('aria-label', old.getAttribute('aria-label') || 'Pocket Café game');
+  c.width = w; c.height = h; c.style.width = W + 'px'; c.style.height = H + 'px'; c.style.zIndex = '1'; c.fresh = true;
+  for (const [t, f, o] of cvEvents) c.addEventListener(t, f, o);
+  old.replaceWith(c); cv = c;
+  const oldCtx = ctx; ctx = c.getContext('2d');
+  try { if (MAINV.ctx === oldCtx) MAINV.ctx = ctx; } catch (e) {}
+}
 const SW = 1000, SH = 625;
 let W = 0, H = 0, DPR = 1, SC = 1, OX = 0, OY = 0, VX0 = 0, VX1 = SW, VY0 = 0, VY1 = SH, RS = 1;
 let safe = { t: 0, r: 0, b: 0, l: 0 };
@@ -269,7 +285,9 @@ function resize() {
   cancelGestures();
   DPR = Math.min(window.devicePixelRatio || 1, 3); // 3x phones (iPhone Pro Max) draw at full sharpness
   W = window.innerWidth; H = window.innerHeight;
-  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const cw = Math.round(W * DPR), ch = Math.round(H * DPR);
+  if (freshCanvasOn()) { if (!cv.fresh || cv.width !== cw || cv.height !== ch) swapCanvas(cw, ch); else { cv.style.width = W + 'px'; cv.style.height = H + 'px'; } }
+  else { cv.width = cw; cv.height = ch; cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
   const cs = getComputedStyle(safeProbe);
   safe = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
   const aw = W - safe.l - safe.r, ah = H - safe.t - safe.b;
@@ -325,9 +343,9 @@ function onUp(e) {
   const p = pointers.get(e.pointerId); if (!p) return; pointers.delete(e.pointerId);
   if (!p.data.hud && !portrait() && screen().up) screen().up(p);
 }
-cv.addEventListener('pointerdown', onDown, { passive: false }); cv.addEventListener('pointermove', onMove);
-cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', cancelPointer);
-cv.addEventListener('lostpointercapture', cancelPointer);
+cvOn('pointerdown', onDown, { passive: false }); cvOn('pointermove', onMove);
+cvOn('pointerup', onUp); cvOn('pointercancel', cancelPointer);
+cvOn('lostpointercapture', cancelPointer);
 window.addEventListener('blur', cancelGestures);
 ['touchend', 'click'].forEach(ev => document.addEventListener(ev, () => Snd.init(), { passive: true }));
 ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));

@@ -26,7 +26,7 @@ const Voice = (() => {
   function stop() { try { if (ok) speechSynthesis.cancel(); } catch (e) {} }
   return { say, unlock, on, stop };
 })();
-cv.addEventListener('pointerdown', () => Voice.unlock(), { passive: true });
+cvOn('pointerdown', () => Voice.unlock(), { passive: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden) Voice.stop(); });
 
 // what to say for each kind of hint (the hint ring points at a tap target)
