@@ -18,6 +18,11 @@ const goalsKey = () => (isKids() ? 'goalsK' : 'goals');
 const r5 = v => Math.max(5, Math.round(v / 5) * 5);
 // Coins grow gently with the Chef Level: x1 at Lv 1, x2 at the top (late shifts pay about 6 times early ones).
 const goalK = () => (isKids() ? 1 : 1 + (chefLevel() - 1) / (LV_MAX - 1));
+// Coin balance (Dec 17 2026): shifts pay about 0.62 of what they did, so grown-ups' goal rewards and the
+// "Earn N coins" targets shrink by the same share and stay the same part of a shift. Kids mode's pay didn't change.
+// Goals already picked keep the reward they showed.
+const GOAL_PAY_K = 0.62;
+const goalPayK = () => (isKids() ? 1 : GOAL_PAY_K);
 const GOAL_MODES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 // the shops this chef has open (Kids mode plays none of them)
 function goalShops() {
@@ -27,7 +32,7 @@ function goalShops() {
 function goalCan() {
   const L = chefLevel(), shops = goalShops(), relax = save.mode === 'relaxed';
   return { L, shops, relax, hard: !relax && Object.keys(save.hard || {}).length > 0, chal: !relax && shops.some(id => chalOpen(id)),
-    dish: typeof dailyToday === 'function' && !!dailyToday(), coinN: Math.round((150 + L * 15) / 50) * 50 };
+    dish: typeof dailyToday === 'function' && !!dailyToday(), coinN: Math.max(50, Math.round((150 + L * 15) * GOAL_PAY_K / 50) * 50) };
 }
 // Each pool entry: [kind, can(c), make(c, r)] -> { n, pay, ... }. Pays are before goalK().
 const GOALS_DAY = [
@@ -56,12 +61,12 @@ const GOALS_KIDS_WEEK = [
   ['kSnack', () => true, () => ({ n: 40, pay: 60 })], ['kFull', () => true, () => ({ n: 5, pay: 70 })],
   ['kFree', () => true, () => ({ n: 30, pay: 60 })], ['kTeam', () => true, () => ({ n: 15, pay: 70 })]];
 const GOAL_BONUS = 100, GOAL_BONUS_KIDS = 60;
-const goalBonus = () => r5((isKids() ? GOAL_BONUS_KIDS : GOAL_BONUS) * goalK());
+const goalBonus = () => r5((isKids() ? GOAL_BONUS_KIDS : GOAL_BONUS) * goalK() * goalPayK());
 // Three different kinds from the pool, seeded by the date and the chef.
 function goalPick(pool, seed) {
   const c = isKids() ? {} : goalCan(), r = mulberry32(seed), k = goalK(), out = [];
   const ok = pool.filter(([, can]) => can(c));
-  while (out.length < 3 && ok.length) { const [kind, , make] = ok.splice((r() * ok.length) | 0, 1)[0]; const q = make(c, r); out.push({ k: kind, got: 0, paid: 0, ...q, pay: r5(q.pay * k) }); }
+  while (out.length < 3 && ok.length) { const [kind, , make] = ok.splice((r() * ok.length) | 0, 1)[0]; const q = make(c, r); out.push({ k: kind, got: 0, paid: 0, ...q, pay: r5(q.pay * k * goalPayK()) }); }
   return out;
 }
 const goalChef = () => (PROF.list[PROF.cur] || {}).id | 0;
@@ -178,7 +183,7 @@ const goalShift = () => !!P && !isKids() && !P.practice && !P.team && !P.coop &&
   if (r.chal) { goalBump('chal'); goalBump('coins', P.coins); return; }
   if (r.team || r.beat || r.practice) return;
   if (r.stars > 0) goalBump('win', 1, { shop, mode, stars: r.stars });
-  goalBump('coins', P.coins + (r.bonus | 0));
+  goalBump('coins', (r.coins ?? P.coins) + (r.bonus | 0)); // what was banked (after Replay pay)
 }; }
 { const ds = dailyServed; dailyServed = function (c) {
   const st = dailyState(), n0 = st.n, d0 = st.done; ds(c);

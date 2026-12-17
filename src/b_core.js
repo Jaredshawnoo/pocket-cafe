@@ -152,19 +152,29 @@ const playMode = () => (BEAT ? BEAT.mode : save.mode);
 const relaxed = () => (typeof P !== 'undefined' && (P?.practice || P?.coop)) || (playMode() === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
 // Difficulty: Relaxed (no timers) for little kids, then Easy / Normal / Hard (1-3 chili peppers) for grown-ups who want a challenge.
 // pat = patience, gap = time between customers, items = order size change, more = extra customers, burn = seconds before food burns,
-// coin = price of each order (goals scale with it too), tops = extra chance of each topping, maxTops = most toppings on one dish,
+// coin = what each order pays, star = the order's value for the star goals (the pre-Dec 17 coin values, so stars never moved),
+// tops = extra chance of each topping, maxTops = most toppings on one dish,
 // bonus = extra coins at the end of a level, on top of what was earned: the harder the setting, the bigger the bonus.
 // It doesn't move the star goals, so it is only ever a reward. Relaxed has no bonus (and no timers).
+// Coin balance (Jared, Dec 17 2026: coins came too fast, Hard about twice Normal's pay a minute): pay went down about
+// 35-40% and Hard pays about 1.35 times Normal a minute (docs/review/coin-balance). The star goals still count orders at
+// `star` (P.score), so the same play earns the same stars as before.
 const DIFFS = {
-  easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 1.05, tops: -0.08, maxTops: 2, bonus: 0.1 },
-  normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 1.2, tops: 0,     maxTops: 3, bonus: 0.25 },
-  hard:   { pat: 0.74, gap: 0.7,  items: 1,  more: 3, burn: 5,  coin: 1.3,  tops: 0.14,  maxTops: 4, bonus: 0.5 } };
+  easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 0.72, star: 1.05, tops: -0.08, maxTops: 2, bonus: 0.05 },
+  normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 0.85, star: 1.2,  tops: 0,     maxTops: 3, bonus: 0.1 },
+  hard:   { pat: 0.74, gap: 0.7,  items: 1,  more: 3, burn: 5,  coin: 0.95, star: 1.3,  tops: 0.14,  maxTops: 4, bonus: 0.25 } };
 // Order value per setting. Since v0.57 a customer orders at most 3 things (fitOrder), which cut the coins
-// a level can pay by about 4% on Easy, 16% on Normal and Relaxed and 27% on Hard; these put them back.
+// a level can pay by about 4% on Easy, 16% on Normal and Relaxed and 27% on Hard; the star values put them back.
 // The cap also took more work off Hard than off Normal, so since v0.59 Hard brings one more customer,
 // a bit sooner and a bit less patient, which puts it back at about 1.6 times Normal's pace.
-const RELAXED_COIN = 1.2;
+const RELAXED_COIN = 0.85, RELAXED_STAR = 1.2;
 const coinK = () => (relaxed() ? RELAXED_COIN : D().coin);
+const starK = () => (relaxed() ? RELAXED_STAR : D().star);
+// Coins paid for each star point: a shift's coins are its star points (P.score) times this, rounded.
+const payK = () => coinK() / starK();
+// Replay pay: a level already 3-starred on this setting pays this share of its shift (and its bonus) again.
+// Easy, Normal and Hard only: Relaxed, Kids mode, Free Kitchen and the 2-player modes keep their own rules.
+const REPLAY_PAY = 0.5;
 const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[playMode()] || DIFFS.normal); // battles are always Normal, so it's fair
 // The end-of-level coin bonus for the chef's setting (none in Relaxed, practice, Team Cook or battles).
 const diffBonus = () => (relaxed() || (typeof BATTLE !== 'undefined' && BATTLE.on) ? 0 : D().bonus || 0);

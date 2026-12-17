@@ -87,7 +87,7 @@ const whisks = () => 3 - kitUp('mixer'), bowlServ = () => 3 + kitUp('bigBowl'), 
 const ING = ['flour', 'egg', 'sugar', 'milk', 'chips'];
 function startLevel(i) {
   const sp = levelSpec(i), q = genCustomers(sp), u = save.up;
-  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * coinK();
+  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * starK(); // star goals count orders at the star value (P.score)
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
     oven: Array(2 + upLv('ovenSlot', 'bakery')).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
@@ -333,19 +333,22 @@ function payCustomer(c) {
     P.served=1; c.state='eat'; c.t=0; c.bite=-1; c.mood='giggle'; sfx.star();
     scheduleFinish(0.9); return;
   }
-  const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * coinK() * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
+  const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * starK() * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
   const tip = Math.round(base * 0.5 * (relaxed() ? 1 : frac) * (1 + 0.25 * upLv('tips')) * (c.close ? 0.6 : 1) * (c.vip ? 2 : c.critic ? 3 : 1));
   let bonus = 0;
   if (!relaxed()) { P.combo = P.t - P.lastPay < comboWindow() ? P.combo + 1 : 0; P.lastPay = P.t; if (P.combo > 0) { bonus = P.combo * 3; later(0.25, () => { popup(500, 200, `Combo ×${P.combo + 1}!`, '#ffd23d', 44); sfx.combo(P.combo); }); } }
   let total = base + tip + bonus + serviceBonus(c);
   if (Math.random() < [0, 0.08, 0.15][perk('lucky')]) { total *= 2; later(0.55, () => { popup(c.x, c.y - 164, 'Lucky cat ×2!', '#ffd23d', 32); sfx.star(); }); }
-  P.coins += total; P.served++; { const st = save.stats; st.dish = st.dish || {}; const sk = P.shop || 'bakery'; st.dish[sk] = (st.dish[sk] || 0) + c.items.length; } if (P.chal) chalServed(); stickerCustomer(c); if (c.critic) award('critic'); if (c.twin) award('twins'); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');
+  // total is in star points (P.score, for the star goals); the shift's coins are its points × payK(), rounded once,
+  // so the coins shown always match the points and nothing is lost to rounding customer by customer.
+  const pts = total; P.score = (P.score || 0) + pts; { const was = P.coins; P.coins = Math.round(P.score * payK()); total = P.coins - was; }
+  P.served++; { const st = save.stats; st.dish = st.dish || {}; const sk = P.shop || 'bakery'; st.dish[sk] = (st.dish[sk] || 0) + c.items.length; } if (P.chal) chalServed(); stickerCustomer(c); if (c.critic) award('critic'); if (c.twin) award('twins'); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');
   c.state = 'eat'; c.t = 0; c.bite = -1; c.mood = 'giggle'; c.moodT = 9; c.sq.kick(4); later(1.0, () => sfx.giggle(critterPitch(c.kind) * (1 + (c.arr % 3) * 0.05)));
   popup(c.x, c.y - 60, `+${total}`, '#ffd23d', 42);
   const word = c.golden ? 'Golden tip +8!' : c.regular && !c.close ? c.thanks : c.perfect ? 'Perfect serve +2!' : c.close ? 'Thanks!' : c.critic ? 'Five stars!' : c.twin ? pick(['Yum yum!', 'Double yum!']) : c.vip ? 'Star tip!' : relaxed() ? pick(['Yum!', 'Yummy!', 'Thank you!']) : frac > 0.6 ? 'Perfect!' : frac > 0.3 ? 'Thanks!' : 'Phew!';
   later(0.35, () => popup(c.x, c.y - 112, word, c.vip ? '#ffd23d' : frac > 0.6 || relaxed() ? '#4fcf7a' : '#ffffff', 30));
   burst(c.x, c.y - 30, 10, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5', '#ffd23d'], speed: 260, g: -40, size: 13, life: 1 });
-  for (let k = 0; k < Math.min(8, 2 + (total / 6) | 0); k++) P.flyers.push({ kind: 'coin', x0: c.x + rnd(-30, 30), y0: c.y - 30, x1: 352, y1: 31, t: -k * 0.06, dur: 0.6, done: () => { stS('coins').kick(2); sfx.coin(k % 4); } });
+  for (let k = 0; k < Math.min(8, 2 + (pts / 6) | 0); k++) P.flyers.push({ kind: 'coin', x0: c.x + rnd(-30, 30), y0: c.y - 30, x1: 352, y1: 31, t: -k * 0.06, dur: 0.6, done: () => { stS('coins').kick(2); sfx.coin(k % 4); } });
 }
 function serveTo(r, fx, fy, drawFn, it) {
   if (r.free) { freeServe(r.c, fx, fy, drawFn, it || { t: 'cup' }); return; }
