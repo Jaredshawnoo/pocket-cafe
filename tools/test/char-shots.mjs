@@ -45,7 +45,7 @@ const SHEET = `((label) => {
   RS = rs; spriteCache.clear();
   return c.toDataURL('image/png');
 })`;
-const NAMES = { now: 'today (v0.82)', 1: '1 · Flat soft', 2: '2 · Soft outline', 3: '3 · Rounded sticker', a: 'A · Sparkly', b: 'B · Dots', c: 'C · Chibi' };
+const NAMES = { now: 'today (v0.82)', 1: '1 · Flat soft', 2: '2 · Soft outline', 3: '3 · Rounded sticker', a: 'A · Sparkly (round 2)', b: 'B · Dots', c: 'C · Chibi', a1: 'A+', a2: 'A++', c1: 'C+', c2: 'C++' };
 const browser = await chromium.launch(), errors = [];
 for (const v of vs.split(',')) {
   const [name, q] = v.split(':');

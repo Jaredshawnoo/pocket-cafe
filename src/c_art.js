@@ -41,7 +41,9 @@ let GOLD_SHEEN = null;
 let ICON_ON = 0, ICON_TINT = null;
 // CHARACTER MOCKUPS (docs/review/characters, zr_chars.js): while CHAR_ON, a character's fills are flat and its outlines
 // thin and warm (CHAR_LW, charStroke). Only with ?chars=a|b|c; otherwise CHAR_STYLE is 0 and nothing changes.
-const CHAR_STYLE = (() => { try { const m = /[?&]chars=([abc])(&|$)/.exec(location.search); return m ? m[1] : 0; } catch (e) { return 0; } })();
+// ?chars=a|b|c (round 2), a1|a2|c1|c2 (round 3: A or C with one or two levels of added detail, CH_DETAIL)
+const CHAR_Q = (() => { try { const m = /[?&]chars=([abc][12]?)(&|$)/.exec(location.search); return m ? m[1] : ''; } catch (e) { return ''; } })();
+const CHAR_STYLE = CHAR_Q ? CHAR_Q[0] : 0, CH_DETAIL = CHAR_Q ? +(CHAR_Q[1] || 0) : 0;
 let CHAR_ON = 0, CHAR_LW = 2, CHAR_GLOSS = 0;
 const ICON_LW = 2.25;
 const iconDark = c => c === INK || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) && hexRGB(c).reduce((a, v, i) => a + v * [0.299, 0.587, 0.114][i], 0) < 70);
