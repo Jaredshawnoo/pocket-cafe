@@ -99,8 +99,10 @@ const rowLeft = (w, top) => { const k = backBox(); return Math.round(top < k.b +
 // A row of n cells, gap apart, w wide where it fits, centred at 500 (layout audit, Dec 17). Where its taps start at
 // stage y top and that reaches the Back button's height on a phone, the row narrows instead of sliding right: the
 // cells shrink (the gaps stay), so it keeps SP.m clear of the Back button and stays centred over the panels under it.
-const rowFit = (n, w, gap, top) => { const k = backBox(), x0 = top < k.b + SP.m ? Math.max(500 - w / 2, k.r + SP.m) : 500 - w / 2, W2 = 2 * (500 - x0), c = (W2 - (n - 1) * gap) / n;
-  return { c, x: i => x0 + c / 2 + i * (c + gap) }; };
+// Cells never get narrower than minC (their text would shrink): past that the row slides right only as far as it must.
+const rowFit = (n, w, gap, top, minC = 0) => { const k = backBox(), lim = top < k.b + SP.m ? k.r + SP.m : -1e9, x0 = Math.max(500 - w / 2, lim);
+  const c = Math.max(Math.min(minC, (w - (n - 1) * gap) / n), (2 * (500 - x0) - (n - 1) * gap) / n), W2 = n * c + (n - 1) * gap, x1 = Math.max(500 - W2 / 2, lim);
+  return { c, x: i => x1 + c / 2 + i * (c + gap) }; };
 function menuCoins() { coinPill(hdrCoinX(), HDR.top, HDR.coinW, HDR.h); }
 // The title pill, centred at x 500. Its width fits the label (between 256 and HDR.titleMax).
 // icon(x, y) draws a small picture left of the label; extra = [text, width] adds a second label on the right.
