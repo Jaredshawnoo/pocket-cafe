@@ -229,7 +229,7 @@ One set of numbers for every screen outside the kitchens (Jared, Dec 17 2026: "l
 
 **Rows, columns and centring** (layout audit, Dec 17: Jared kept finding things on his iPhone that the lint passed). Measured on the buttons drawn with `button()` and `offPill()`:
 - Buttons side by side in a row, or stacked in a column of one width, are drawn the same height (Goals had 80 beside 52).
-- Three or more in a row are evenly spaced.
+- Three or more like buttons (one height, one width) in a row are evenly spaced; a wider button starts another group, which may sit a gutter apart.
 - A button that sits mostly on a panel stays inside it (the leaderboard's Next poked through the border).
 - A row of three or more right above panels is centred over them: equal inset or overhang each side. A row that would reach the Back button on a phone uses `rowFit(n, w, gap, top, minC)` in `r_ui.js`: it stays centred and its cells narrow (never under `minC`, where text would drop under 11 px) instead of sliding right like `rowLeft()`.
 - Every menu draws its title with `menuTitle()` so it is on the header line; a screen's own pill beside it (the album's dish count) sits on the same line.
@@ -238,7 +238,7 @@ One set of numbers for every screen outside the kitchens (Jared, Dec 17 2026: "l
 **Known exceptions** (listed by the lint, not failed):
 - The level map's shop ribbon (tap 52 tall): the 4 x 5 level map has no room for an 88-tall tap there without moving the node map; its nodes (102-wide circles, 108 apart) are the same.
 - Decor collections' ten piece tiles (87 x 108, 90 apart): 16 between them needs about 50 more units than the panel has without making them smaller.
-- My Café and the studio's row findings (claude/mycafe-tidy owns them, Dec 17): listed as `(scope*)`.
+- The studio's row findings (another builder's, Dec 17): listed as `(scope*)`.
 - Not measured by the lint (round or computed hit areas): sticker book stickers and page arrows, map nodes, Shop studio swatches.
 
 ## 5. Code map (`src/`)

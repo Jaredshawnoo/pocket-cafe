@@ -439,7 +439,7 @@ function navResultGo(id, r) {
   resultDown = function (p) {
     const r = P.result;
     if (r && !r.chosen && r.t >= 0.5 && !r.details && !r.code && !P.practice)
-      for (const b of resultButtons()) if ((b.id === 'try' || b.id === 'get') && inBox(p.s, b.x, b.y, 124, 104)) {
+      for (const b of resultButtons()) if ((b.id === 'try' || b.id === 'get') && inBox(p.s, b.x, b.y, 128, RESULT_TAP_H)) { // the same tap area as the other card buttons
         stS('b-1').kick(-5); sfx.pop(1.1); buzz(); r.chosen = true;
         later(0.15, () => { if (P?.result !== r || trans) return; navResultGo(b.id, r); });
         return true;
