@@ -199,4 +199,7 @@ function drawWhatsNew() {
 
 // Family Settings shows the version and how sharply this screen draws, to check an update arrived.
 { const op = openParent; openParent = function () { op.apply(this, arguments); const el = document.getElementById('verLine');
-  if (el) el.textContent = 'Version ' + WN_VER + ' · drawing at ' + DPR + 'x (screen ' + (window.devicePixelRatio || 1) + 'x)'; }; }
+  if (!el) return; const r = cv.getBoundingClientRect(), vv = window.visualViewport, n = v => Math.round(v * 10) / 10;
+  // the canvas's real pixels, the size it's shown at, and the window: if the first isn't 3x the second, the picture is stretched
+  el.textContent = 'Version ' + WN_VER + ' · drawing at ' + DPR + 'x (screen ' + (window.devicePixelRatio || 1) + 'x) · picture ' + cv.width + '×' + cv.height +
+    ' shown at ' + n(r.width) + '×' + n(r.height) + ' · window ' + innerWidth + '×' + innerHeight + (vv ? ' · zoom ' + n(vv.scale) : ''); }; }
