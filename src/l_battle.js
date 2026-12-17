@@ -294,7 +294,7 @@ function applyArena(shop) {
 function startBattle(nextRound) {
   const [c1, c2] = duoChefs();
   if (!nextRound) Object.assign(BATTLE, { bo3: duoRounds === 3, wins: [0, 0], round: 1, matchOver: false }); else BATTLE.round++;
-  Object.assign(BATTLE, { on: true, t: 0, state: 'count', count: 4, paused: false, winner: -1, endT: 0, reason: '', shop: duoShop, lastBeep: 4 });
+  Object.assign(BATTLE, { on: true, picked: false, t: 0, state: 'count', count: 4, paused: false, winner: -1, endT: 0, reason: '', shop: duoShop, lastBeep: 4 });
   BATTLE.halves = [newHalf(0, c1), newHalf(1, c2)];
   P = null; Snd.setMood('rush'); spriteCache.clear();
 }
@@ -523,9 +523,10 @@ function drawBattleEnd() {
   ctx.restore();
 }
 function battleEndDown(p) {
-  if (inBox(p.s, 330, 412, 160, 84)) { pressBtn('bRe'); const next = BATTLE.bo3 && !BATTLE.matchOver; later(0.15, () => { BATTLE.halves = []; startBattle(next); }); return true; }
-  if (inBox(p.s, 500, 412, 160, 84)) { pressBtn('bArena'); later(0.15, () => quitBattle('duo')); return true; }
-  if (inBox(p.s, 670, 412, 160, 84)) { pressBtn('bHome'); later(0.15, () => { duoPick = null; quitBattle('title'); }); return true; }
+  if (BATTLE.picked) return true; // one choice per card: a double tap used to start two rounds (and skip one)
+  if (inBox(p.s, 330, 412, 160, 84)) { BATTLE.picked = true; pressBtn('bRe'); const next = BATTLE.bo3 && !BATTLE.matchOver; later(0.15, () => { BATTLE.halves = []; startBattle(next); }); return true; }
+  if (inBox(p.s, 500, 412, 160, 84)) { BATTLE.picked = true; pressBtn('bArena'); later(0.15, () => quitBattle('duo')); return true; }
+  if (inBox(p.s, 670, 412, 160, 84)) { BATTLE.picked = true; pressBtn('bHome'); later(0.15, () => { duoPick = null; quitBattle('title'); }); return true; }
   return true;
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && BATTLE.on && !P?.online && BATTLE.state !== 'end') BATTLE.paused = true; });

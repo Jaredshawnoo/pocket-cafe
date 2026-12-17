@@ -405,14 +405,15 @@ function syncDelete() {
 const chefCopies = () => readBackups().filter(b => b.key === SAVE_KEY).reverse();
 function restoreCopy(b) {
   const key = SAVE_KEY, now = localStorage.getItem(key); let o;
-  try { o = JSON.parse(b.raw); } catch (e) { return false; }
+  try { o = JSON.parse(b.raw); } catch (e) { return 'unreadable'; }
+  if (!o || typeof o !== 'object') return 'unreadable';
   if (!keptCopy(key, now, 'restore', curChefId())) return false;
-  const next = normalizeSave(o); next.settings = save.settings;
+  const next = kidsSafe(normalizeSave(o)); next.settings = save.settings;
   if (!writeVerified(key, next)) return false;
   save = next; bgCache.clear(); curShop = 'bakery';
   return true;
 }
-const COPY_WHY = { unreadable: 'A save that could not be opened', update: 'Before a game update', cloud: 'Before a backup came in', choice: 'The save not picked', restore: 'Before bringing a copy back', code: 'Before a save code' };
+const COPY_WHY = { unreadable: 'A save that could not be opened', update: 'Before a game update', cloud: 'Before a backup came in', choice: 'The save not picked', restore: 'Before bringing a copy back', code: 'Before a save code', reset: 'Before an erase' };
 
 /* ---- keep trying while signed in ---- */
 setInterval(() => { if (SY.meta.acct && chefLink() && !SY.busy && syncState() === 'pending') syncPush(); }, 30000);
@@ -619,7 +620,7 @@ screens.sync = {
       for (let i = 0; i < list.length; i++) if (inBox(s, 790, 238 + i * 120, 204, 72)) {
         pressBtn('syC' + i);
         if (SY.copyArm !== list[i].id) { SY.copyArm = list[i].id; return true; }
-        SY.copyArm = null; syncNote(restoreCopy(list[i]) ? 'Brought back. The café from before is a copy now.' : "Couldn't bring it back, so nothing changed. Check device storage."); SY.page = 'main';
+        SY.copyArm = null; const r = restoreCopy(list[i]); syncNote(r === 'unreadable' ? "That copy can't be opened, so nothing was changed." : r ? 'Brought back. The café from before is a copy now.' : "Couldn't bring it back, so nothing changed. Check device storage."); SY.page = 'main';
         return true;
       }
       return false;
