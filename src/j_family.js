@@ -196,3 +196,7 @@ function drawWhatsNew() {
   screens.title.draw = function () { tDraw.call(this); if (wnShow) drawWhatsNew(); };
   screens.title.down = function (p) { if (wnShow) { if (inBox(p.s, 500, 510, 280, 90) || wnT > 1.5) { wnShow = false; sfx.pop(1.2); try { localStorage.setItem(WN_KEY, WN_VER); } catch (e) {} } return true; } return tDown.call(this, p); };
 }
+
+// Family Settings shows the version and how sharply this screen draws, to check an update arrived.
+{ const op = openParent; openParent = function () { op.apply(this, arguments); const el = document.getElementById('verLine');
+  if (el) el.textContent = 'Version ' + WN_VER + ' · drawing at ' + DPR + 'x (screen ' + (window.devicePixelRatio || 1) + 'x)'; }; }

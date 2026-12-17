@@ -5,7 +5,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 
 ## v0.64 release
 
-Released Dec 17 (Jared: "Publish"). The work of three builder chats, combined and tested together: finding your way around (title, Play, My Café, Shop states, next goal), the Extra prep tray, Holding shelf and Ticket rail, and the first part of Save & Sync. Jared picked the family key for Save & Sync (no email, no accounts), so the pretend cloud is hidden in this release: the Save & Sync screen shows the café's status and Recovery copies, and says backing up to another device is coming soon. What's new card `WN_VER` v0.64: Easier to find your way, Extra prep tray, Holding shelf, Ticket rail (grown-up chefs only). `CACHE` is `pocket-cafe-v0.64`.
+Released Dec 17 (Jared: "Publish"). The work of three builder chats, combined and tested together: finding your way around (title, Play, My Café, Shop states, next goal), the Extra prep tray, Holding shelf and Ticket rail, and the first part of Save & Sync. Jared picked the family key for Save & Sync (no email, no accounts), so the pretend cloud is hidden in this release: the Save & Sync screen shows the café's status and Recovery copies, and says backing up to another device is coming soon. What's new card `WN_VER` v0.64: Easier to find your way, Extra prep tray, Holding shelf, Ticket rail (grown-up chefs only). `CACHE` is `pocket-cafe-v0.64`. Family Settings now shows a small line at the bottom, "Version v0.64 · drawing at 3x (screen 3x)", so we can check on a phone that an update arrived and how sharply it draws (Jared said the v0.63 sharpness didn't show on his iPhone).
 
 ## Easier to find your way around (v0.64)
 
