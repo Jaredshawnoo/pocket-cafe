@@ -18194,8 +18194,9 @@ MYCAFE_TABS.push({ id: 'rewards', label: 'Rewards', col: '#b48be8',
     const d = myData(shop), R = cafeRecipes(shop), done = recipesDone(shop);
     [MY_NEON, MY_PLATES].forEach((bit, i) => {
       const x = 275 + i * 450, got = !!(d.got & bit);
-      // the card fills the panel above its button (SP.m gap); every line is TY.min or more
-      const top = MY_IN, h = MY_RW_BTN - 43 - SP.m - top, cy = top + h / 2;
+      // the card fills the panel above its button; every line is TY.min or more. (layout audit) It starts SP.m under the
+      // panel's top edge (it was SP.s and read as touching it) and keeps SP.s above its button, the same height as before.
+      const top = MY_IN + SP.s, h = MY_RW_BTN - 43 - SP.s - top, cy = top + h / 2;
       rr(x - 210, top, 420, h, 22); fs(got ? '#fff4c2' : '#ffffff', 3, got ? '#c88a10' : '#e0c0b0');
       if (bit === MY_NEON) neonBoard(shop, x - 136, cy, 104, 88); else plateIcon(shop, x - 136, cy + 2, 1.35, true);
       if (!got) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - 196, cy - 52, 124, 104); lockIcon(x - 136, cy + 2, 0.8); }
