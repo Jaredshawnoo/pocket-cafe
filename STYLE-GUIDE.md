@@ -231,6 +231,7 @@ Playwright scripts in the repo (`tools/test/`, run with `NODE_PATH=/opt/node22/l
 - `memory.mjs <html>`: after all 13 shops and the menus, the drawing caches stay within budget (older iPads limit canvas memory) and no screen redraws its cache every frame.
 - `daily.mjs <html>`: Dish of the day picks an open shop and an unlocked choice, keeps it all day, stars about 4 in 10 customers, pays the coin jar without touching the level's score, and stays out of practice, codes and clashes.
 - `advent.mjs <html>`: the advent calendar shows only in December with the Christmas look (parents' season choice wins), future doors stay shut, missed ones open, coins and stickers are right, and it's kept after a reload and fresh the next year.
+- `knockout.mjs <html>`: Knockout opens from the 2 Players menu (not in Kids mode), a real round played by following the hint rings scores points, missed customers and burnt food cost points, the lowest is out each round, the critters finish it when you're out, the winner gets coins and stickers, Mix changes shop every round, and pausing can start over or leave.
 - `clash-kit.mjs <html>`: Kitchen Clash kitchens. Upgraded brings each player's own boosts (at most one level each), Equal gives both every boost, ranked online is always Equal, Team Cook keeps the whole shop, and nothing leaks into the next normal level.
 
 Scripts live outside the repo, in the dev box's `test3/`:

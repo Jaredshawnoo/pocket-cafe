@@ -3,6 +3,20 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Knockout: last chef cooking wins (not released yet)
+
+- Jared (Dec 17): a king-of-the-hill / elimination mode for up to 10 players. Everyone cooks for points, slip-ups cost points, and the lowest score at the end of each round is knocked out until one chef is left.
+- This first version is you against critter chefs, so it works offline on one device. It's on the 2 Players menu (a fourth card, "Knockout"); Kids mode never shows that menu.
+- Setup: pick a shop (any of the first five) or switch on "New shop every round", and 4, 6, 8 or 10 chefs. Each critter is a different animal, and they get a bit better down the line, so the last few rounds are the hardest.
+- Points: 10 for every dish handed over, +5 if the customer is still happy (quick), and a golden customer once a round pays double. A customer who walks off costs 15, burnt food costs 10. Points never go below zero.
+- Rounds are 60 seconds (45 while more than six chefs are left, and the final is 45). A 3-2-1 countdown starts each one, and the top bar shows your points, your place, every chef's face in order with the lowest ringed red, and how many points the lowest has. When you're last it pulses "Danger!".
+- End of round: the standings, who's out, and Next round. Knocked out, you get coins for your place and can watch the critters finish it in a moment ("See who wins"). The winner gets a crown, confetti and 30 extra coins. Coins: 5 for every chef you beat, plus 5.
+- Stickers: "Knockout" (play one), "Last chef cooking" (win one) and "Top of ten" (win against nine critters).
+- Kitchens are the Equal kitchen from Online Clash, so upgrades don't decide who wins. Pausing offers Again (start the whole Knockout over) and Map (asks first, then back to the 2 Players menu). Dish of the day, stars and level records stay out of it.
+- Balance check with a bot that follows the hint rings (10 chefs, Normal): it finished 3rd to 6th of 10 in all five shops, so a careful player stays in and a fast one wins.
+- Next: Online Knockout with up to 10 friends. That needs "party rooms" on our relay (it only knows two-player rooms today) and a server deploy by Jared. Same rules as Online Clash: off until a parent switches it on, never in Kids mode, only game numbers and the chef animal.
+- Test: `knockout.mjs`.
+
 ## Sharper on iPhone Pro Max, and spacing fixes (not released yet)
 
 - Jared (Dec 17): the game looked blurry on his iPhone 14 Pro Max. The game drew at most 2 pixels per point, and that phone has 3, so everything was stretched by half. It now draws at the screen's own sharpness, up to 3. 3x phones get a bigger drawing-memory budget to match (80 MB after touring every shop, against 48 MB on a 2x iPad); older iPads are 2x and unchanged. `memory.mjs` now checks both.

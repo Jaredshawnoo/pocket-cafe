@@ -78,9 +78,10 @@ const bigDevice = () => { const sc = window.REAL_SCREEN; return !!sc && Math.min
 function duoModes() {
   const ok = canBattle(), on = typeof onlineOK === 'function' && onlineOK();
   const list = [{ id: 'dBattle', title: 'Kitchen Clash', sub: ok ? 'Battle on one iPad' : bigDevice() ? 'Needs the full screen' : 'Needs an iPad-size screen', bg: '#ffe2cc', ok }];
+  list.push({ id: 'dKo', title: 'Knockout', sub: 'Up to 10 chefs, last one wins', bg: '#ffe0cf', ok: true });
   if (on) list.push({ id: 'dOnline', title: 'Online play', sub: 'Battle or cook together', bg: '#dcefff', ok: true });
   list.push({ id: 'dTeam', title: 'Team Cook', sub: 'Cook together, win together', bg: '#ffe4ee', ok: true });
-  const n = list.length, xs = n === 3 ? [180, 500, 820] : [290, 710], k = n === 3 ? 0.84 : 1;
+  const n = list.length, xs = n === 4 ? [134, 378, 622, 866] : n === 3 ? [180, 500, 820] : [290, 710], k = n === 4 ? 0.66 : n === 3 ? 0.84 : 1;
   list.forEach((c, i) => { c.x = xs[i]; c.k = k; }); return list;
 }
 screens.duo = {
@@ -111,6 +112,10 @@ screens.duo = {
             drawCritter({ ...(sg < 0 ? c1 : c2), acc: 'chefhat', mood: 'happy', blink: 0, arr: sg < 0 ? 1 : 2 }, 0, 6, 22); ctx.restore(); });
           for (let r = 1; r <= 3; r++) { ctx.beginPath(); ctx.arc(0, -40, r * 13, -Math.PI * 0.8, -Math.PI * 0.2); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.strokeStyle = '#3fa0d8'; ctx.stroke(); } circ(0, -40, 6, '#3fa0d8', 0);
           txt('VS', 0, 4, 22, '#ff5a7a', 'center', 700, true, '#ffffff');
+        } else if (id === 'dKo') {
+          // a crowd of chefs, the winner in the middle with the crown
+          [[-104, 0, 'frog', '#8ad47a'], [-56, -8, 'chick', '#ffd84d'], [56, -8, 'fox', '#ff9a4a'], [104, 0, 'panda', '#ffffff']].forEach(([x, y, kind, col], i) => drawCritter({ kind, col, acc: 'chefhat', mood: 'happy', blink: 0, arr: i + 3 }, x, y - 30, 26));
+          drawCritter({ ...c1, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 1 }, 0, -40, 40); drawCrown(0, -112, 0.55);
         } else {
           drawCritter({ ...c1, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 1 }, -60, -36, 44); drawCritter({ ...c2, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 2 }, 60, -36, 44);
           heartIcon(0, -86, 18, true);
@@ -172,6 +177,7 @@ screens.duo = {
         pressBtn(cd.id);
         if (cd.id === 'dBattle') { if (!canBattle()) { sfx.no(); popup(cd.x, 300, (bigDevice() ? 'Use the full screen!' : 'Try it on an iPad!'), '#ffffff', 28); return true; } duoPick = 'battle'; }
         else if (cd.id === 'dOnline') later(0.15, () => go('online'));
+        else if (cd.id === 'dKo') later(0.15, () => go('knockout'));
         else duoPick = 'team';
         return true;
       }
