@@ -12,7 +12,7 @@
 //   7. usernames: the rules and the filter (look-alikes, Scunthorpe words, pretend-to-be-us names), the same in
 //      the game and on the relay; the name card only lets letters and numbers in
 //   8. approval: a typed name never leaves the device; the board shows "Chef ####" until a grown-up approves it in
-//      Family Settings, then the name; a taken name is refused kindly
+//      Family Settings, then the name; a taken name is refused kindly; a changed name (via "Grown-up: say yes") replaces it
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -224,8 +224,8 @@ try {
   assert.equal(await A.evaluate(() => boardName(ranks.data.mine)), 'Chef ' + id, 'still "Chef ####" before approval');
   assert.match(await A.evaluate(() => (unameOf().want ? 'Waiting for a grown-up' : '')), /Waiting/);
   assert.ok(!A.sent.join('\n').includes('Pancake42'), "a name that isn't approved never leaves the device");
-  // the grown-up approves it in Family Settings
-  await A.evaluate(() => openParent());
+  // the grown-up approves it in Family Settings (the chef tapped Later on the name card)
+  await A.click('#unCancel'); await A.evaluate(() => openParent());
   assert.match(await A.locator('#nameLine').textContent(), /Pancake42 \(waiting\)/);
   assert.match(await A.locator('#nameNote').textContent(), /isn't their real name/);
   await A.click('#nameOK'); await A.waitForFunction(() => /Approved/.test(document.getElementById('nameMsg').textContent), null, { polling: 50, timeout: 15000 });
@@ -237,6 +237,16 @@ try {
   await B.waitForFunction(() => !!boardChef().boardKey, null, { polling: 50 });
   await B.click('#nameOK'); await B.waitForFunction(() => /Someone already has that name/.test(document.getElementById('nameMsg').textContent), null, { polling: 50, timeout: 15000 });
   assert.deepEqual(await B.evaluate(() => boardChef().uname), {}, 'the refused name is cleared for the chef to pick again');
+  // a new name: the card offers the grown-up a shortcut (gate, then Family Settings at the name); approved, the board changes
+  await A.evaluate(() => { document.getElementById('parent').classList.add('hidden'); unameCard(); }); await A.fill('#unInput', 'Waffle7'); await A.click('#unSave');
+  assert.ok(await A.locator('#unAsk').isVisible(), 'after a new name the card offers "Grown-up: say yes"');
+  assert.equal(await A.evaluate(() => boardName(ranks.data.mine)), 'Pancake42', 'the old name stays on the board until a grown-up says yes');
+  await A.click('#unAsk'); await passGate(A); await A.waitForSelector('#parent:not(.hidden)'); await A.waitForTimeout(200);
+  assert.ok(await A.evaluate(() => { const r = nameEls.nameBox.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'Family Settings opens at the name');
+  await A.click('#nameOK'); await A.waitForFunction(() => /Approved/.test(document.getElementById('nameMsg').textContent), null, { polling: 50, timeout: 15000 });
+  await A.evaluate(() => document.getElementById('doneBtn').click());
+  await A.waitForFunction(() => ranks.state === 'ready' && ranks.data.mine.name === 'Waffle7', null, { polling: 50, timeout: 15000 });
+  assert.equal(await A.evaluate(() => boardName(ranks.data.mine)), 'Waffle7', 'a changed name shows on the board once approved');
   // take it off
   await A.evaluate(() => openParent()); await A.click('#nameOff');
   await A.waitForFunction(() => /Taken off/.test(document.getElementById('nameMsg').textContent), null, { polling: 50, timeout: 15000 });

@@ -3,6 +3,13 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Name changes reach the board (not released yet)
+
+- Jared (Dec 17): "when you change the name it doesn't change on the leaderboards." The relay and the game were right (a changed name shows once a grown-up approves it), but the approval step in Family Settings was easy to miss.
+- After a chef saves a new name, the name card stays open with "Saved! It shows on the leaderboard once a grown-up says yes." and a **Grown-up: say yes** button: the parent gate, then Family Settings opened at the name, where Approve name puts it on the board. "Later" closes the card.
+- The board's chef panel says "Waffle7 waits for a grown-up" under the name still shown.
+- Tests: `accounts.mjs` step 8 renames an approved chef through the shortcut and checks the board changes; `leaderboard.mjs` taps Later.
+
 ## v0.85 release
 
 - Daily and weekly goals: three small goals a day and three bigger ones a week, only ones the chef can do, paid in coins that grow with Chef Level; a round teal Goals button under the title's gear

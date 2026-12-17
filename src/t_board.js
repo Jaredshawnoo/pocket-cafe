@@ -276,7 +276,7 @@ screens.board={
     circ(202,307,55,'#ffdf9f',4,'#edaf58');
     boardFace(d?d.mine.id:0,202,320,37);
     fittedLabel(d?boardName(d.mine):u.name||'Your chef',202,394,259,28);
-    fittedLabel(u.want?'Waiting for a grown-up':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'Pick a name',202,431,246,TY.min,u.want?'#8958aa':'#90624a');
+    fittedLabel(u.want?u.want+' waits for a grown-up':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'Pick a name',202,431,246,TY.min,u.want?'#8958aa':'#90624a');
     const onMode=tab<2&&!ranks.legacy?' on '+MODE_NAMES[ranks.diff]:'';
     fittedLabel(d?d.mine.score+' '+['stars','served','wins'][tab]+onMode:'',202,469,241,26,color);
     cafeButton(202,535,232,u.name||u.want?'Change name':'Pick a name','#9462b8',55);
@@ -360,8 +360,21 @@ function unameCard() {
   if (isKids()) return;
   const u=unameOf();
   unIn.value=u.want||u.name||''; unMsg.textContent=u.want?'Waiting for a grown-up to say yes.':'';
-  unEl.classList.remove('hidden'); unIn.focus();
+  unAskShow(!!u.want); unEl.classList.remove('hidden'); if (!u.want) unIn.focus();
 }
+// A new name waits for a grown-up. Right after it's saved (or while it waits) the card offers the grown-up a
+// shortcut: the parent gate, then Family Settings opened at the name, where they approve it (Jared, Dec 17:
+// "when you change the name it doesn't change on the leaderboards": the approval step was easy to miss).
+const unAsk=document.getElementById('unAsk');
+function unAskShow(on) {
+  unAsk.classList.toggle('hidden',!on); document.getElementById('unSave').classList.toggle('hidden',on);
+  document.getElementById('unCancel').textContent=on?'Later':'Cancel';
+}
+unAsk.addEventListener('click',()=>{
+  unEl.classList.add('hidden');
+  openGate(()=>{ openParent(); requestAnimationFrame(()=>nameEls.nameBox.scrollIntoView({block:'center'})); });
+});
+unIn.addEventListener('focus',()=>{ if (!unAsk.classList.contains('hidden')) unAskShow(false); });
 // only letters and numbers can be typed; say kindly what's wrong, never why a word is blocked
 unIn.addEventListener('input',()=>{
   const v=unIn.value.replace(/[^A-Za-z0-9]/g,'').slice(0,12); if (v!==unIn.value) unIn.value=v;
@@ -374,8 +387,8 @@ function unameSave() {
   pr.uname={...u,want:r.name===u.name?undefined:r.name};
   if (!pr.uname.want) delete pr.uname.want;
   if (!saveProfiles()) { pr.uname=was; unMsg.textContent='Could not save. Check device storage.'; return; }
-  unEl.classList.add('hidden');
-  saveNotice(true,pr.uname.want?'Saved! A grown-up will check it in Family Settings.':'Name kept.');
+  if (pr.uname.want) { unMsg.textContent='Saved! It shows on the leaderboard once a grown-up says yes.'; unAskShow(true); unIn.blur(); return; }
+  unEl.classList.add('hidden'); saveNotice(true,'Name kept.');
 }
 document.getElementById('unSave').addEventListener('click',unameSave);
 document.getElementById('unCancel').addEventListener('click',()=>unEl.classList.add('hidden'));
