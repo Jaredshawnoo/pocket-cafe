@@ -3,6 +3,28 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.81 release
+
+- Cleaner Soft buttons and redrawn icons across the menus (kitchens unchanged), HUD corner buttons 16 px from the side
+- Chef Level from stars (34 levels), decor sets open at a level, and three prestige sets: Crystal, Platinum and Diamond
+
+## Chef Level and prestige decor (v0.81)
+
+- Jared (Dec 17): "Let's make a leveling system ... you have to have a certain amount of stars to open up the decor collection ... complete all the achievements, you get the diamond style."
+- **Chef Level:** the 780 stars as 34 levels, easy early, steeper later. "Lv 17 · Master Chef" with a bar on Food Street and Chef records, a ring and "Lv 17" tag on the chef's button on the title. A level-up card the first time each level is reached, on the next menu after a shift (never in a kitchen), naming the decor set it opens with its emblem, or a new title, or what's next. Chefs from before get one "Your Chef Level" card.
+- **Sets open at a level** instead of a star count ("Opens at Lv 23" with a bar). Every set opens at or before its old star total. Anything owned or started stays open. Solid Gold: Lv 33 and every other set.
+- **Prestige sets** after Solid Gold (Mythic tag, own sheen, own sticker): Crystal (25 served in every shop's Chef Challenge), Platinum (every level of the first five shops on Hard), Diamond (every sticker that can be earned offline: 115 of 131). Hidden in Kids mode.
+- **Relay:** nothing changes for the leaderboard (it never sends decor). Online Clash rooms carry set ids: older games show ids 33 to 35 as the plain café, and the relay's ranked check already caps decor ids at 24 (from before; raise it to 35 when the relay is next deployed).
+- Test: `chef-levels.mjs`. Review: `docs/review/chef-levels/`.
+
+## Cleaner buttons and icons (v0.81)
+
+- Jared (Dec 17): "Redesign the buttons to look better and cleaner", then picked the Soft look and kept Fredoka: "I just want new icons now".
+- **Soft by default** on every menu button, pill, chip, locked plate and corner button; white labels are bold with a soft shadow. Kitchen scenes keep their old drawing.
+- **Icons** (`zp_icons.js`): every UI icon redrawn with thinner tinted outlines, soft fills and one highlight; button pictures are fitted to one visual size and centred by their ink.
+- **HUD** Pause/Home and Hint sit 16 px from the side (top stays 10, so My Café's neon sign keeps its place). Fredoka preloads so "Saved on this device" never starts in the fallback font.
+- Review: `docs/review/clean-buttons/`.
+
 ## v0.80 release
 
 - Leaderboard stars: every opted-in chef's real totals now reach the leaderboard (Hard stars after Easy wins, stars from before opting in, retries when offline).

@@ -37,8 +37,8 @@ function finishChallenge() {
 function trophyIcon(x, y, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   rr(-12, 18, 24, 8, 3); fs('#c98a2a', 2.5, '#7a4a0a'); rr(-5, 8, 10, 12, 2); fs('#ffcf3d', 2.5, '#9a6a0a');
-  ctx.beginPath(); ctx.arc(-17, -8, 8, Math.PI * 0.5, Math.PI * 1.5); ctx.lineWidth = 4; ctx.strokeStyle = '#9a6a0a'; ctx.stroke();
-  ctx.beginPath(); ctx.arc(17, -8, 8, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-17, -8, 8, Math.PI * 0.5, Math.PI * 1.5); fs(null, 4, '#9a6a0a'); // the handles share the icon stroke (fs)
+  ctx.beginPath(); ctx.arc(17, -8, 8, -Math.PI * 0.5, Math.PI * 0.5); fs(null, 4, '#9a6a0a');
   ctx.beginPath(); ctx.moveTo(-16, -18); ctx.lineTo(16, -18); ctx.quadraticCurveTo(16, 8, 0, 10); ctx.quadraticCurveTo(-16, 8, -16, -18); ctx.closePath(); fs(glow(-4, -10, 20, '#ffd23d'), 2.5, '#9a6a0a');
   starPath(0, -6, 6); fs('#fff6c8', 0); gloss(-8, -12, 3, 5, 0.6);
   ctx.restore();
@@ -77,17 +77,35 @@ function chefHat(x, y, k = 1, band = '#ff8fb3') {
   rr(-20, -8, 40, 22, 6); fs('#ffffff', 3, '#b8a49a'); rr(-20, 6, 40, 8, 3); fs(band, 0);
   ctx.restore();
 }
+/* ---------- Chef Level: the stars as numbered levels (Jared, Dec 17: "make a leveling system") ----------
+   34 levels over the 780 stars: small steps early (3 to 5 stars), bigger ones later (40 to 60).
+   The steps sit on the star totals that open the decor sets (SET_NEED in v_boutique.js) and the ranks (RANKS),
+   so most levels open a set and the rank names become titles across bands of levels.
+   Kids mode scales the totals to its 300 stars, as the sets did before. */
+const LV_STARS = [0, 3, 6, 10, 15, 20, 25, 30, 40, 45, 50, 60, 75, 90, 105, 120, 135, 160, 180, 200, 230, 260, 290, 320, 350, 390, 430, 470, 510, 550, 600, 660, 720, 780];
+const LV_MAX = LV_STARS.length;
+// the stars that reach level L (1 to LV_MAX) on this chef's setting
+const lvStars = L => { const s = LV_STARS[clamp(L, 1, LV_MAX) - 1]; return isKids() ? Math.ceil(s * 300 / 780) : s; };
+function chefLevel(s = totalStars()) { let L = 1; for (let i = 2; i <= LV_MAX; i++) if (s >= lvStars(i)) L = i; return L; }
+// the level whose (full-game) star total is the highest at or under n: a set that opened at n stars opens at this level
+function lvFor(n) { let L = 1; LV_STARS.forEach((s, i) => { if (s <= n) L = i + 1; }); return L; }
+// the title for a level: the rank whose stars the level's (full-game) total has reached
+const lvTitle = L => RANKS[rankIdx(LV_STARS[clamp(L, 1, LV_MAX) - 1])][1];
+const lvHat = L => ['#ff8fb3', '#7fd6c2', '#ffb03a', '#8fc3ff', '#c3a2f2', '#ffd23d', '#ff5a4a'][rankIdx(LV_STARS[clamp(L, 1, LV_MAX) - 1])];
+// progress from this level to the next: { L, next, have, need, f }
+function lvProgress(s = totalStars()) { const L = chefLevel(s); if (L >= LV_MAX) return { L, next: 0, have: 0, need: 0, f: 1 }; const a = lvStars(L), b = lvStars(L + 1); return { L, next: L + 1, have: s - a, need: b - a, f: clamp((s - a) / (b - a), 0, 1), left: b - s }; }
 function checkRanks() { const r = rankIdx(); for (let i = 1; i <= Math.min(4, r); i++) award('rank_' + i); }
+// The Chef Level badge (Food Street): "Lv 12 · Head Chef", a bar to the next level and the stars still to earn.
+const lvName = L => 'Lv ' + L + ' \u00b7 ' + lvTitle(L);
 // the badge's width, so a screen can centre it with other things in a row
-function rankBadgeW() { const r = rankIdx(), next = RANKS[r + 1]; ctx.font = `700 24px ${FONT}`; return Math.max(250, ctx.measureText(RANKS[r][1]).width + (next ? 162 : 88)); }
+function rankBadgeW() { const L = chefLevel(); ctx.font = `700 24px ${FONT}`; return Math.max(250, ctx.measureText(lvName(L)).width + (L < LV_MAX ? 162 : 88)); }
 function drawRankBadge(y, x = 500) {
-  const s = totalStars(), r = rankIdx(s), next = RANKS[r + 1], name = RANKS[r][1];
-  const w = rankBadgeW();
+  const g = lvProgress(), L = g.L, w = rankBadgeW();
   rr(x - w / 2, y - 29, w, 58, 29); fs('rgba(255,255,255,.92)', 3.5, '#c98b6a');
-  chefHat(x - w / 2 + 32, y + 2, 0.72, ['#ff8fb3', '#7fd6c2', '#ffb03a', '#8fc3ff', '#c3a2f2', '#ffd23d', '#ff5a4a'][r]);
-  txt(name, x - w / 2 + 62, y + (next ? -7 : 0), 24, INK, 'left', 700);
-  if (next) { const f = (s - RANKS[r][0]) / (next[0] - RANKS[r][0]), bx = x - w / 2 + 62, bw = w - 132; rr(bx, y + 12, bw, 8, 4); fs('#f3e3d8', 0); rr(bx, y + 12, Math.max(8, bw * f), 8, 4); fs('#ffc23d', 0);
-    starIcon(bx + bw + 29, y - 11, 10, true); txt(String(next[0] - s), bx + bw + 29, y + 12, TY.min, '#9a6a0a', 'center', 700); }
+  chefHat(x - w / 2 + 32, y + 2, 0.72, lvHat(L));
+  txt(lvName(L), x - w / 2 + 62, y + (g.next ? -7 : 0), 24, INK, 'left', 700);
+  if (g.next) { const bx = x - w / 2 + 62, bw = w - 132; rr(bx, y + 12, bw, 8, 4); fs('#f3e3d8', 0); rr(bx, y + 12, Math.max(8, bw * g.f), 8, 4); fs('#ffc23d', 0);
+    starIcon(bx + bw + 29, y - 11, 10, true); txt(String(g.left), bx + bw + 29, y + 12, TY.min, '#9a6a0a', 'center', 700); }
 }
 
 /* ---------- sticker book, page 2 ---------- */

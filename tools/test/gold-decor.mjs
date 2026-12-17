@@ -19,14 +19,14 @@ await page.waitForFunction(() => typeof collections === 'object');
 const r = await page.evaluate(() => {
   const out = {};
   const OLD = [1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,7,8,9,10,11,12,13,14,15,16,18,20];
-  const NEW = { 'Candy Castle': 24, 'Northern Lights': 30, 'Solid Gold': 60 };
+  const NEW = { 'Candy Castle': 24, 'Northern Lights': 30, 'Solid Gold': 60, Crystal: 60, Platinum: 66, Diamond: 72 }; // the prestige sets (Chef Level work) come after Solid Gold
   out.tiers = collections.every((c, i) => c.tier === (NEW[c.name] || OLD[i]));
   out.ranks = collections.filter(c => c.rank).map(c => c.name + ':' + c.rank).join(',');
   const setPrice = c => pieces.slice(0, 10).reduce((n, _, i) => n + pieceCost(c, i), 0);
   out.prices = Object.fromEntries(collections.map(c => [c.name, setPrice(c)]));
   out.total = collections.reduce((n, c) => n + setPrice(c), 0);
-  const gold = collections[collections.length - 1];
-  out.gates = SET_NEED.at(-1) === 720 && gold.gold && gold.need === 720;
+  const gold = collections.find(c => c.gold);
+  out.gates = SET_NEED[gold.id - 1] === 720 && gold.gold && gold.need === 720;
   // 2. an old save that owns gold and castle pieces keeps them, and coins don't move on load
   const castle = collections.find(c => c.name === 'Candy Castle');
   save.stock = { [gold.id]: 0b111, [castle.id]: 0b1 }; save.coins = 50000; persist();
@@ -35,13 +35,13 @@ const r = await page.evaluate(() => {
   // buying a new gold piece charges the new price (with every set finished and all stars)
   for (const id of [...SHOP_LIST, ...TOWN_IDS]) for (let i = 0; i < LEVEL_N; i++) levelsOf(id)[i] = 3;
   for (const c of collections) if (c !== gold) save.stock[c.id] = 2047;
-  Object.assign(decorStore, { id: 'bakery', set: collections.length - 1, slot: 3 });
+  Object.assign(decorStore, { id: 'bakery', set: gold.id - 1, slot: 3 });
   const before = save.coins, ok = decorCommit('buy');
   out.buy = ok && before - save.coins === pieceCost(gold, 3) && pieceCost(gold, 3) === coinCost(135 * 60);
   // 3. the top sets' own art: every piece drawn by the set itself, real gold shading, no leaks
   const g = document.createElement('canvas'); g.width = 240; g.height = 240;
   const paint = (c, slot) => { const x = g.getContext('2d'); x.clearRect(0, 0, 240, 240); withCtx(x, () => { ctx.save(); ctx.translate(120, 120); pieceArt(c, slot, 0, 0, 2.5); ctx.restore(); }); return x.getImageData(0, 0, 240, 240).data; };
-  const luxe = collections.filter(c => c.rank);
+  const luxe = collections.filter(c => c.rank && !c.prestige); // the prestige sets use the sticker-style pieces with their own sheen
   out.ownArt = luxe.every(c => pieces.every((_, i) => !!LUXE[c.icon].art[i]));
   const px = paint(gold, 10);
   let bright = 0, deep = 0;
@@ -70,7 +70,7 @@ const r = await page.evaluate(() => {
 });
 console.log(JSON.stringify(r.prices));
 assert(r.tiers, 'tiers: only the top three sets changed');
-assert.equal(r.ranks, 'Candy Castle:Premium,Northern Lights:Premium,Solid Gold:Legendary');
+assert.equal(r.ranks, 'Candy Castle:Premium,Northern Lights:Premium,Solid Gold:Legendary,Crystal:Mythic,Platinum:Mythic,Diamond:Mythic');
 assert(r.prices['Solid Gold'] >= 130000 && r.prices['Solid Gold'] <= 140000, 'Solid Gold set ' + r.prices['Solid Gold']);
 assert(r.prices['Solid Gold'] > 1.9 * r.prices['Northern Lights'] && r.prices['Northern Lights'] > r.prices['Candy Castle'] && r.prices['Candy Castle'] > r.prices['Pumpkin Patch'], 'steep curve at the top');
 assert(r.gates, 'Solid Gold still needs 720 stars and every other set');

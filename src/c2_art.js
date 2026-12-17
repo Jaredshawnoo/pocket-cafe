@@ -572,7 +572,7 @@ function drawDiffButtons(y) {
     const on = save.mode === id, k = bS(id).v, w = DIFF_TW[id] - 8;
     ctx.save(); ctx.translate(diffBtnX(id), y); ctx.scale(k, k);
     // an unpicked setting is a plain white pill (no stitched line, which the chilis and label would cross at 48 tall)
-    if (on) button(0, 0, w, HDR.h, col); else { shadowOn(6, 3, 0.18); rr(-w / 2, -HDR.h / 2, w, HDR.h, HDR.h / 2); fs('#ffffff', 3, '#e0c0b0'); shadowOff(); }
+    if (on) button(0, 0, w, HDR.h, col); else offPill(-w / 2, -HDR.h / 2, w, HDR.h, HDR.h / 2);
     if (id === 'relaxed') { leafPath(-46, -4, 13, 0.7); fs(on ? '#ffffff' : col, 3); fittedLabel(label, 12, -4, 92, TY.min, on ? '#ffffff' : '#b08070', 700, on ? shade(col, -0.5) : null); }
     else { for (let c = 0; c < n; c++) drawChili((c - (n - 1) / 2) * 15, -13, 0.5, on ? '#ff4a3a' : '#f0a090');
       fittedLabel(label, 0, 6, w - 6, TY.min, on ? '#ffffff' : '#b08070', 700, on ? shade(col, -0.5) : null); }
