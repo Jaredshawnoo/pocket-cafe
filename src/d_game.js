@@ -59,7 +59,10 @@ const SHOP_UPS = ['ovenSpeed', 'ovenSlot', 'drinkSpeed', 'drinkSlot'];
 // has only what was bought for it. The bakery keeps the plain keys.
 const DECOR_UPS = ['bunting', 'plants', 'lights', 'wallpaper', 'booth', 'inlay'];
 const GUEST_UPS = ['warmer', 'snack', 'bell', 'lucky'];
-const OWN_UPS = ['patience', 'tips', ...GUEST_UPS, ...DECOR_UPS];
+// Upgrades that change how you play (Dec 17 2026): an extra plate, a holding shelf and a ticket rail
+// (zk_playups.js). Each shop buys its own, and they only work in the chef's own shifts.
+const PLAY_UPS = ['prepTray', 'holdShelf', 'ticketRail'];
+const OWN_UPS = ['patience', 'tips', ...GUEST_UPS, ...DECOR_UPS, ...PLAY_UPS];
 // helpers bought per shop; off in practice, Chef Challenge and battles so those stay fair
 const perk = key => (P && !P.chal && !P.practice ? upLv(key) : 0);
 const comboWindow = () => 8 + 2 * perk('bell');
@@ -142,7 +145,7 @@ function growTargets(t) {
   // the gap between two boxes (negative when they overlap); a step is fine if it keeps the padding or makes no gap smaller
   const gap = (e, b) => Math.max(b[0] - e[1], e[0] - b[1], b[2] - e[3], e[2] - b[3]);
   const clear = (a, e) => t.every(b => { if (b === a) return true; const g = gap(e, b.e); return g >= pad(a) + pad(b) || g >= gap(a.e, b.e); });
-  const top = q => q.vy - q.vh / 2 - GAP.m;
+  const top = q => q.top ?? q.vy - q.vh / 2 - GAP.m; // q.top: a zone that must not grow up (the holding shelf under the HUD)
   for (let k = 0; k < 40; k++) {
     let grew = false;
     t.forEach(q => {
@@ -160,7 +163,7 @@ function growTargets(t) {
 function CL() {
   if (P && P.g) return CLG();
   const KX = KXf(), DY = DYf(), r1 = ROW1 + DY, r2 = ROW2 + DY, lx = x => (S().leftHand ? SW - (500 + (x - 500) * KX) : 500 + (x - 500) * KX);
-  return { KX, KS: kitchenScale(KX), spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P ? P.trays.length : 3).map(c => ({ x: lx(COL(c)), y: trayY(r2, KX) })), TK: trayScale(P ? P.trays.length : 3),
+  return { KX, KS: kitchenScale(KX), hold: holdSpot(lx), spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P ? P.trays.length : 3).map(c => ({ x: lx(COL(c)), y: trayY(r2, KX) })), TK: trayScale(P ? P.trays.length : 3),
     ing: { flour: { x: lx(COL(0)), y: r1 }, egg: { x: lx(COL(1)), y: r1 }, sugar: { x: lx(COL(2)), y: r1 }, milk: { x: lx(COL(3)), y: r1 }, chips: { x: lx(COL(4)), y: r1 } },
     bowl: { x: lx(COL(5)), y: r1 + 4 }, oranges: { x: lx(COL(6)), y: r1 + 14 },
     disp: { straw: { x: lx(COL(4)), y: r2 - 6 }, choc: { x: lx(COL(5)), y: r2 - 6 }, vanilla: { x: lx(COL(6)), y: r2 - 6 } },
@@ -175,7 +178,8 @@ function ovenSlotPos(L, i, n) {
 const ovenK = n => (n === 3 ? 0.44 : 0.5);
 const decorCount = (shop = P && P.shop) => ['bunting', 'plants', 'lights', 'wallpaper'].filter(k => upLv(k, shop)).length;
 const has = id => FREE() || P.sp.have.includes(id) || (id === 'juice' && !!P.g && P.sp.have.includes('drink'));
-const waiting = () => P.slots.filter(c => c && c.state === 'wait').sort((a, b) => a.arr - b.arr);
+// first come, first served; a guest pinned on the ticket rail goes first (hints and taps serve them first)
+const waiting = () => P.slots.filter(c => c && c.state === 'wait').sort((a, b) => (a === P.pin ? -1e9 : a.arr) - (b === P.pin ? -1e9 : b.arr));
 function matchItem(a, b) { if (a.t !== b.t) return false; if (a.t === 'main') return a.choice === b.choice && a.tops.join() === b.tops.join(); if (a.t !== 'cup') return true; return a.frost === b.frost && !!a.spr === !!b.spr && !!a.cherry === !!b.cherry; }
 function findCustomer(it, only) {
   // Taps, drag previews and drops all require the final swirl.
@@ -300,7 +304,7 @@ function updateCustomers(dt) {
     if (c.state === 'enter') { const k = Math.min(1, c.t / 0.9); c.x = lerp(c.sx, L.spots[i].x, easeOut(k)); if (k >= 1) { c.state = 'wait'; c.t = 0; c.sq.kick(5); } }
     else if (c.state === 'wait') {
       if (!relaxed() && !c.snacked && c.pat < c.patMax * 0.25 && perk('snack')) snackTime(c);
-      if (!relaxed()) { c.pat -= dt; if (c.pat <= 0) { c.state = 'leave'; c.t = 0; c.mood = 'sad'; P.lost++; if (P.report) P.report.run=0; P.combo = 0; sfx.aww(); } }
+      if (!relaxed()) { c.pat -= dt * (c === P.pin ? RAIL_SLOW : 1); if (c.pat <= 0) { c.state = 'leave'; c.t = 0; c.mood = 'sad'; P.lost++; if (P.report) P.report.run=0; P.combo = 0; sfx.aww(); } }
       const f = c.pat / c.patMax;
       if (c.moodT > 0) c.moodT -= dt; else c.mood = relaxed() || f > 0.55 ? 'idle' : f > 0.25 ? 'wow' : 'sad';
     } else if (c.state === 'eat') {
@@ -786,6 +790,7 @@ function dragItem(d) {
   if (d.src === 'tray') { const q = P.trays[d.i]; return q && !q.arriving ? trayItem(q) : null; }
   if (d.src === 'juicer') return P.juicer.fill >= 1 ? { t: 'juice' } : null;
   if (d.src === 'shelf') return P.shelf ? { t: 'juice' } : null;
+  if (d.src === 'hold') return P.hold && !P.hold.arriving ? trayItem(P.hold) : null;
   return null;
 }
 const overBin = s => { const L = CL(); return dist(s.x, s.y, L.trash.x, L.trash.y) < 95; };
@@ -799,18 +804,20 @@ function findCustomerPeek(it, c) { return (FREE() || it.t !== 'raw') && !!findCu
 function dropInBin(d) {
   const L = CL();
   if (d.src === 'tray') { discardTray(d.i); return; }
+  if (d.src === 'hold') { binHold(); return; }
   const from = d.src === 'juicer' ? { x: L.juicer.x, y: L.juicer.y } : L.shelf;
   if (d.src === 'juicer') { const j = P.juicer; j.fill = 0; j.orange = false; j.press = 0; } else P.shelf = null;
   P.flyers.push({ kind: 'item', draw: (x, y) => drawGlass(x, y, 1, 0.6), x0: from.x, y0: from.y, x1: L.trash.x, y1: L.trash.y - 20, t: 0, dur: 0.35, done: () => { stS('trash').kick(4); sfx.trash(); } });
 }
 function serveDragged(d, r, s, item) {
   if (d.src === 'tray') { const q = P.trays[d.i], dr = trayDraw(q); P.trays[d.i] = null; if (P.sel === d.i) P.sel = -1; serveTo(r, s.x, s.y - 30, dr, item); return; }
+  if (d.src === 'hold') { const dr = trayDraw(P.hold); P.hold = null; serveTo(r, s.x, s.y - 30, dr, item); return; }
   if (d.src === 'juicer') { const j = P.juicer; j.fill = 0; j.orange = false; j.press = 0; } else P.shelf = null;
   serveTo(r, s.x, s.y, (x, y) => drawGlass(x, y, 1, 0.75), item);
 }
 // the hint ring, centred exactly on the thing to tap (snapped to its tap zone)
 function hintRing() {
-  const sg = suggest(); if (!sg) return null;
+  const sg = holdSuggest() || suggest(); if (!sg) return null;
   let best = null, bd = 1e9;
   // rings follow the drawn box (vx/vy/vw/vh), not the grown tap area
   for (const t of screens.play.targets()) { const dd = dist(sg.x, sg.y, t.vx ?? t.x, t.vy ?? t.y); if (dd < bd) { bd = dd; best = t; } }

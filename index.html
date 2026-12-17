@@ -986,7 +986,8 @@ function bgLayer(key, draw) {
 }
 function fillView(c) { ctx.fillStyle = c; ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, VY1 - VY0 + 4); }
 // Painted once into the wall layer. Muted outlines separate decor from tap targets.
-function drawPantryShelf(x, shop, left, stall) {
+// hold: the holding shelf upgrade takes the jar's half of this shelf (zk_playups.js draws it live)
+function drawPantryShelf(x, shop, left, stall, hold = false) {
   const id = shop ? shop.id : 'bakery', edge = '#87553d';
   ctx.save(); ctx.translate(x, 183); ctx.globalAlpha = 0.8;
   for (const dx of [-56, 56]) {
@@ -1019,6 +1020,7 @@ function drawPantryShelf(x, shop, left, stall) {
     shop.draw({ k: 'g', cooked: true, choice, tops: shop.tops.slice(left ? 0 : 2, left ? 2 : 4).map(t => t.id) },
       sign,base,size);
   } else drawCupcake({ state: 'baked', frost: 'straw', cherry: true, spr: true }, sign, -22, 0.32);
+  if (hold) { ctx.restore(); return; }
   ctx.translate(-sign * 1.4, 0);
   if (id === 'burger') {
     for (const dx of [-12, 12]) {
@@ -1114,7 +1116,7 @@ function drawWallBg(stall) {
   const hr = new Date().getHours(), clockTod = hr >= 6 && hr < 11 ? 0 : hr >= 11 && hr < 16 ? 1 : hr >= 16 && hr < 19 ? 2 : 3;
   const tod = stall!=null?1:typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : typeof P !== 'undefined' && P && P.free && screenName === 'play' ? clockTod : 1;
   const shot = stall==null && typeof wallPhotoKey==='function' ? wallPhotoKey(gp ? P.shop : 'bakery') : '';
-  bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod + shot, () => {
+  bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod + shot + (stall == null && !previewRoom && holdOn() ? 'h' : ''), () => {
     cafeWall(stall!=null?['pizza','burger','taco','pasta'][stall%4]:gp ? P.g.pattern || P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
     if(wall) boutiqueWall(wall);
     const trim = curtain?.a || fabrics[room[1]] || (gp ? gp.awn[0] : cl.awn[0]);
@@ -1155,7 +1157,7 @@ function drawWallBg(stall) {
     if(pieceAt(10)) pieceArt(pieceAt(10),10,303,151);
     // Keep the bakery's working shelf clear for the microwave and cocoa.
     for (const sx of gp||stall!=null ? [120, 880] : [880]) {
-      drawPantryShelf(500 + (lx(sx) - 500) * (previewRoom ? 1 : KXf()), gp ? P.g : null, sx === 120,stall);
+      drawPantryShelf(500 + (lx(sx) - 500) * (previewRoom ? 1 : KXf()), gp ? P.g : null, sx === 120,stall, sx === 880 && stall == null && !previewRoom && holdOn());
     }
     // wainscot
     rr(VX0 - 10, 255, VX1 - VX0 + 20, 80, 0); fs(paint ? vgrad(255,335,paint,shade(paint,-0.18)) : mint ? vgrad(255, 335, '#9fdcc8', '#7fc8b0') : gp ? vgrad(255, 335, gp.wains[0], gp.wains[1]) : vgrad(255, 335, cl.wains[0], cl.wains[1]), 0);
@@ -1860,7 +1862,10 @@ const SHOP_UPS = ['ovenSpeed', 'ovenSlot', 'drinkSpeed', 'drinkSlot'];
 // has only what was bought for it. The bakery keeps the plain keys.
 const DECOR_UPS = ['bunting', 'plants', 'lights', 'wallpaper', 'booth', 'inlay'];
 const GUEST_UPS = ['warmer', 'snack', 'bell', 'lucky'];
-const OWN_UPS = ['patience', 'tips', ...GUEST_UPS, ...DECOR_UPS];
+// Upgrades that change how you play (Dec 17 2026): an extra plate, a holding shelf and a ticket rail
+// (zk_playups.js). Each shop buys its own, and they only work in the chef's own shifts.
+const PLAY_UPS = ['prepTray', 'holdShelf', 'ticketRail'];
+const OWN_UPS = ['patience', 'tips', ...GUEST_UPS, ...DECOR_UPS, ...PLAY_UPS];
 // helpers bought per shop; off in practice, Chef Challenge and battles so those stay fair
 const perk = key => (P && !P.chal && !P.practice ? upLv(key) : 0);
 const comboWindow = () => 8 + 2 * perk('bell');
@@ -1943,7 +1948,7 @@ function growTargets(t) {
   // the gap between two boxes (negative when they overlap); a step is fine if it keeps the padding or makes no gap smaller
   const gap = (e, b) => Math.max(b[0] - e[1], e[0] - b[1], b[2] - e[3], e[2] - b[3]);
   const clear = (a, e) => t.every(b => { if (b === a) return true; const g = gap(e, b.e); return g >= pad(a) + pad(b) || g >= gap(a.e, b.e); });
-  const top = q => q.vy - q.vh / 2 - GAP.m;
+  const top = q => q.top ?? q.vy - q.vh / 2 - GAP.m; // q.top: a zone that must not grow up (the holding shelf under the HUD)
   for (let k = 0; k < 40; k++) {
     let grew = false;
     t.forEach(q => {
@@ -1961,7 +1966,7 @@ function growTargets(t) {
 function CL() {
   if (P && P.g) return CLG();
   const KX = KXf(), DY = DYf(), r1 = ROW1 + DY, r2 = ROW2 + DY, lx = x => (S().leftHand ? SW - (500 + (x - 500) * KX) : 500 + (x - 500) * KX);
-  return { KX, KS: kitchenScale(KX), spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P ? P.trays.length : 3).map(c => ({ x: lx(COL(c)), y: trayY(r2, KX) })), TK: trayScale(P ? P.trays.length : 3),
+  return { KX, KS: kitchenScale(KX), hold: holdSpot(lx), spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P ? P.trays.length : 3).map(c => ({ x: lx(COL(c)), y: trayY(r2, KX) })), TK: trayScale(P ? P.trays.length : 3),
     ing: { flour: { x: lx(COL(0)), y: r1 }, egg: { x: lx(COL(1)), y: r1 }, sugar: { x: lx(COL(2)), y: r1 }, milk: { x: lx(COL(3)), y: r1 }, chips: { x: lx(COL(4)), y: r1 } },
     bowl: { x: lx(COL(5)), y: r1 + 4 }, oranges: { x: lx(COL(6)), y: r1 + 14 },
     disp: { straw: { x: lx(COL(4)), y: r2 - 6 }, choc: { x: lx(COL(5)), y: r2 - 6 }, vanilla: { x: lx(COL(6)), y: r2 - 6 } },
@@ -1976,7 +1981,8 @@ function ovenSlotPos(L, i, n) {
 const ovenK = n => (n === 3 ? 0.44 : 0.5);
 const decorCount = (shop = P && P.shop) => ['bunting', 'plants', 'lights', 'wallpaper'].filter(k => upLv(k, shop)).length;
 const has = id => FREE() || P.sp.have.includes(id) || (id === 'juice' && !!P.g && P.sp.have.includes('drink'));
-const waiting = () => P.slots.filter(c => c && c.state === 'wait').sort((a, b) => a.arr - b.arr);
+// first come, first served; a guest pinned on the ticket rail goes first (hints and taps serve them first)
+const waiting = () => P.slots.filter(c => c && c.state === 'wait').sort((a, b) => (a === P.pin ? -1e9 : a.arr) - (b === P.pin ? -1e9 : b.arr));
 function matchItem(a, b) { if (a.t !== b.t) return false; if (a.t === 'main') return a.choice === b.choice && a.tops.join() === b.tops.join(); if (a.t !== 'cup') return true; return a.frost === b.frost && !!a.spr === !!b.spr && !!a.cherry === !!b.cherry; }
 function findCustomer(it, only) {
   // Taps, drag previews and drops all require the final swirl.
@@ -2101,7 +2107,7 @@ function updateCustomers(dt) {
     if (c.state === 'enter') { const k = Math.min(1, c.t / 0.9); c.x = lerp(c.sx, L.spots[i].x, easeOut(k)); if (k >= 1) { c.state = 'wait'; c.t = 0; c.sq.kick(5); } }
     else if (c.state === 'wait') {
       if (!relaxed() && !c.snacked && c.pat < c.patMax * 0.25 && perk('snack')) snackTime(c);
-      if (!relaxed()) { c.pat -= dt; if (c.pat <= 0) { c.state = 'leave'; c.t = 0; c.mood = 'sad'; P.lost++; if (P.report) P.report.run=0; P.combo = 0; sfx.aww(); } }
+      if (!relaxed()) { c.pat -= dt * (c === P.pin ? RAIL_SLOW : 1); if (c.pat <= 0) { c.state = 'leave'; c.t = 0; c.mood = 'sad'; P.lost++; if (P.report) P.report.run=0; P.combo = 0; sfx.aww(); } }
       const f = c.pat / c.patMax;
       if (c.moodT > 0) c.moodT -= dt; else c.mood = relaxed() || f > 0.55 ? 'idle' : f > 0.25 ? 'wow' : 'sad';
     } else if (c.state === 'eat') {
@@ -2587,6 +2593,7 @@ function dragItem(d) {
   if (d.src === 'tray') { const q = P.trays[d.i]; return q && !q.arriving ? trayItem(q) : null; }
   if (d.src === 'juicer') return P.juicer.fill >= 1 ? { t: 'juice' } : null;
   if (d.src === 'shelf') return P.shelf ? { t: 'juice' } : null;
+  if (d.src === 'hold') return P.hold && !P.hold.arriving ? trayItem(P.hold) : null;
   return null;
 }
 const overBin = s => { const L = CL(); return dist(s.x, s.y, L.trash.x, L.trash.y) < 95; };
@@ -2600,18 +2607,20 @@ function findCustomerPeek(it, c) { return (FREE() || it.t !== 'raw') && !!findCu
 function dropInBin(d) {
   const L = CL();
   if (d.src === 'tray') { discardTray(d.i); return; }
+  if (d.src === 'hold') { binHold(); return; }
   const from = d.src === 'juicer' ? { x: L.juicer.x, y: L.juicer.y } : L.shelf;
   if (d.src === 'juicer') { const j = P.juicer; j.fill = 0; j.orange = false; j.press = 0; } else P.shelf = null;
   P.flyers.push({ kind: 'item', draw: (x, y) => drawGlass(x, y, 1, 0.6), x0: from.x, y0: from.y, x1: L.trash.x, y1: L.trash.y - 20, t: 0, dur: 0.35, done: () => { stS('trash').kick(4); sfx.trash(); } });
 }
 function serveDragged(d, r, s, item) {
   if (d.src === 'tray') { const q = P.trays[d.i], dr = trayDraw(q); P.trays[d.i] = null; if (P.sel === d.i) P.sel = -1; serveTo(r, s.x, s.y - 30, dr, item); return; }
+  if (d.src === 'hold') { const dr = trayDraw(P.hold); P.hold = null; serveTo(r, s.x, s.y - 30, dr, item); return; }
   if (d.src === 'juicer') { const j = P.juicer; j.fill = 0; j.orange = false; j.press = 0; } else P.shelf = null;
   serveTo(r, s.x, s.y, (x, y) => drawGlass(x, y, 1, 0.75), item);
 }
 // the hint ring, centred exactly on the thing to tap (snapped to its tap zone)
 function hintRing() {
-  const sg = suggest(); if (!sg) return null;
+  const sg = holdSuggest() || suggest(); if (!sg) return null;
   let best = null, bd = 1e9;
   // rings follow the drawn box (vx/vy/vw/vh), not the grown tap area
   for (const t of screens.play.targets()) { const dd = dist(sg.x, sg.y, t.vx ?? t.x, t.vy ?? t.y); if (dd < bd) { bd = dd; best = t; } }
@@ -2848,6 +2857,8 @@ function startAny(shop, i) {
   if (shop === 'bakery') { P = null; bgCache.clear(); startLevel(i); P.shop = 'bakery'; } else startLevelG(shop, i);
   if (KIT_BOOT) P.kit = KIT_BOOT;
   if (BEAT) P.beat = BEAT;
+  P.own = !chalBoot && !KIT_BOOT && !teamBoot; // the chef's own shift: play-style upgrades work here
+  if (playUp('prepTray') && P.trays.length < TRAY_MAX) P.trays.push(null);
 }
 
 /* ---------- layout: base, 3 choices, up to 5 toppings, fruit, juicer, trays; cooker on the left ---------- */
@@ -2860,7 +2871,7 @@ function binSlots(lx, r1, r2) {
 }
 function CLG() {
   const KX = KXf(), DY = DYf(), r1 = ROW1 + DY, r2 = ROW2 + DY, lx = x => (S().leftHand ? SW - (500 + (x - 500) * KX) : 500 + (x - 500) * KX);
-  return { KX, KS: kitchenScale(KX), g: true, spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P.trays.length).map(c => ({ x: lx(COL(c)), y: trayY(r2, KX) })), TK: trayScale(P.trays.length),
+  return { KX, KS: kitchenScale(KX), g: true, hold: holdSpot(lx), spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P.trays.length).map(c => ({ x: lx(COL(c)), y: trayY(r2, KX) })), TK: trayScale(P.trays.length),
     base: { x: lx(COL(0)), y: r1 }, ...binSlots(lx, r1, r2),
     oranges: { x: lx(COL(6)), y: r1 + 14 }, juicer: { x: lx(COL(6)), y: r1 + 14 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 }, sides: [{ x: lx(72), y: 288 }, { x: lx(178), y: 288 }] };
 }
@@ -3184,6 +3195,7 @@ function targetsG() {
   if (P.cs && P.cs.length) P.cs.forEach((c, k) => add('side' + k, L.sides[k], 100, 104, () => tapSide(k), -4));
   add('oven', L.oven, 192, 224, tapOven);
   if (upLv('drinkSlot')) add('shelf', L.shelf, 92, 110, tapShelf, -4);
+  if (holdOn()) { add('hold', L.hold, HOLD_W, HOLD_H, tapHold); t[t.length - 1].top = L.hold.y - HOLD_H / 2; }
   add('trash', L.trash, 92, 112, tapTrash, 0);
   return growTargets(t);
 }
@@ -5287,10 +5299,14 @@ function drawMapBg(path) { if (path) screens.map._bg(); else bgLayer('shopbg', (
 // Upgrades each shop buys for itself: music and the tip jar in the kitchen, decor to make it prettier.
 const OWN_UP_LIST = [
   { id: 'warmer', tab: 0, name: 'Warming lamp', info: 'Burns slower', max: 2, cost: coinCosts(90, 200) },
+  // upgrades that change how you play (zk_playups.js); the Ticket rail is on the Guests tab
+  { id: 'prepTray', tab: 0, name: 'Extra prep tray', info: '+1 plate, up to 5', max: 1, cost: coinCosts(120) },
+  { id: 'holdShelf', tab: 0, name: 'Holding shelf', info: 'Keeps a dish ready', max: 1, cost: coinCosts(140) },
   { id: 'patience', tab: 3, name: 'Comfy music', info: 'Calmer guests', max: 2, cost: coinCosts(200, 400) }, { id: 'tips', tab: 3, name: 'Tip jar', info: 'Bigger tips', max: 2, cost: coinCosts(180, 360) },
   { id: 'snack', tab: 3, name: 'Snack bowl', info: 'Guests wait longer', max: 1, cost: coinCosts(160) },
   { id: 'bell', tab: 3, name: 'Order bell', info: 'Longer combos', max: 2, cost: coinCosts(100, 220) },
   { id: 'lucky', tab: 3, name: 'Lucky cat', info: 'Double pay, sometimes', max: 2, cost: coinCosts(250, 450) },
+  { id: 'ticketRail', tab: 3, name: 'Ticket rail', info: 'Pinned guest waits 2×', max: 1, cost: coinCosts(180) },
   { id: 'bunting', tab: 1, name: 'Party flags', max: 1, cost: coinCosts(60) }, { id: 'plants', tab: 1, name: 'Window plants', max: 1, cost: coinCosts(90) },
   { id: 'lights', tab: 1, name: 'Fairy lights', max: 1, cost: coinCosts(130) }, { id: 'wallpaper', tab: 1, name: 'Mint walls', max: 1, cost: coinCosts(160) },
   { id: 'booth', tab: 1, name: 'Cozy booths', info: 'Tufted seats', max: 1, cost: coinCosts(130) },
@@ -5322,7 +5338,9 @@ const UP_INFO = { warmer: 'Burns slower', ovenSpeed: 'Bakes faster', ovenSlot: '
 let shopTab = 0;
 // the Kitchen and Decor tabs show the picked shop's own upgrades
 const tabUps = () => UPS.filter(u => u.tab === shopTab && (!u.shop || u.shop === mkShop));
-const shopPos = i => ({ x: [200, 500, 800][i % 3], y: (tabUps().length > 6 ? [234, 386, 538] : shopTab !== 1 ? [284, 460] : [268, 428])[(i / 3) | 0] });
+// Up to nine cards in rows of three; the bakery's Kitchen tab has ten, so it uses rows of four, a little smaller.
+const shopPos = i => tabUps().length > 9 ? { x: 500 + ((i % 4) - 1.5) * 238, y: [234, 386, 538][(i / 4) | 0], k: 0.82 }
+  : { x: [200, 500, 800][i % 3], y: (tabUps().length > 6 ? [234, 386, 538] : shopTab !== 1 ? [284, 460] : [268, 428])[(i / 3) | 0], k: 1 };
 // Freeze inherited upgrade levels before changing a legacy bakery key.
 let lastPurchase = null;
 function buyTier(u, lv) {
@@ -5351,6 +5369,7 @@ function upIcon(id, x, y) {
   if (id === 'ovenSpeed' || id === 'ovenSlot') { if (us && SHOPS[us[0]].district) { ctx.save(); ctx.translate(0, 8); ctx.scale(0.36, 0.36); districtMachine(SHOPS[us[0]], 2, [null, null]); ctx.restore(); } else blit(us ? cookerSprite(SHOPS[us[0]]) : ovenSprite(), 0, 6, 220, 250, 0.36); if (id === 'ovenSpeed') { ctx.beginPath(); ctx.moveTo(22, -34); ctx.lineTo(8, -6); ctx.lineTo(20, -6); ctx.lineTo(10, 20); ctx.lineTo(34, -12); ctx.lineTo(22, -12); ctx.closePath(); fs('#ffd23d', 3, '#9a6a0a'); } else { circ(30, -28, 14, '#4fcf7a', 3, '#1f7a3e'); line(23, -28, 37, -28, 4, '#fff'); line(30, -35, 30, -21, 4, '#fff'); } }
   else if (id === 'drinkSpeed' && artOK('ap_juicer')) { picFit('ap_juicer', -6, 40, 70, 84); ctx.beginPath(); ctx.moveTo(36, -30); ctx.lineTo(22, -2); ctx.lineTo(34, -2); ctx.lineTo(24, 24); ctx.lineTo(48, -8); ctx.lineTo(36, -8); ctx.closePath(); fs('#ffd23d', 3, INK); }
   else if (id === 'drinkSpeed' || id === 'drinkSlot') { if (id === 'drinkSlot') { rr(-36, 26, 72, 10, 5); fs(vgrad(26, 36, '#e6b48a', '#c08458'), 3, INK); } drawGlass(-8, 0, 1, 0.85); if (id === 'drinkSlot') drawGlass(18, 6, 1, 0.75); else { ctx.beginPath(); ctx.moveTo(32, -30); ctx.lineTo(18, -2); ctx.lineTo(30, -2); ctx.lineTo(20, 24); ctx.lineTo(44, -8); ctx.lineTo(32, -8); ctx.closePath(); fs('#ffd23d', 3, INK); } }
+  else if (PLAY_UPS.includes(id)) playUpIcon(id, us && us[0]);
   else if (id === 'patience') { circ(-12, 14, 10, glow(-14, 10, 10, '#d9c2ff'), 3.5, INK); circ(18, 6, 10, glow(16, 2, 10, '#d9c2ff'), 3.5, INK); line(-3, 14, -3, -26, 4.5, INK); line(27, 6, 27, -34, 4.5, INK); line(-3, -26, 27, -34, 8, INK); gloss(-15, 10, 4, 3, 0.7); gloss(15, 2, 4, 3, 0.7); heartIcon(-30, -24, 12, true); }
   else if (id === 'warmer') { // heat lamp over a warm plate
     line(0, -44, 0, -30, 4, INK);
@@ -5442,7 +5461,7 @@ screens.shop = {
     if (shopTab === 2) { this.drawCafeTab(); drawParts(); return; }
     tabUps().forEach((u, i) => {
       const p = shopPos(i), lv = upNow(u), maxed = lv >= u.max, cost = maxed ? 0 : u.cost[lv], can = !maxed && save.coins >= cost, k = bS('u' + u.id).v;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k,k);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k * p.k, k * p.k);
       blit(sprite('upgradeCard',310,170,(cx,cy) => {
         shadowOn(8,5,0.2); rr(cx-140,cy-66,280,132,24);
         fs(vgrad(cy-66,cy+66,'#fffefb','#fff1dd'),3.5,'#b77656'); shadowOff();
@@ -5518,7 +5537,7 @@ screens.shop = {
     const list = tabUps();
     for (let i = 0; i < list.length; i++) {
       const u = list[i], c = shopPos(i);
-      if (inBox(p.s, c.x, c.y, 284, 140)) {
+      if (inBox(p.s, c.x, c.y, 284 * c.k, 140 * c.k)) {
         const lv = upNow(u);
         if (canBuy(u)) { if (!buyTier(u, lv)) return true; if (u.tab !== 1) award('upgrade'); if (u.tab === 1 && ['bunting', 'plants', 'lights', 'wallpaper'].every(k => upLv(k, u.shop))) award('decorator'); if (u.tab === 1) bgCache.clear(); bS('u' + u.id).kick(6); sfx.buy(); buzz(20); burst(c.x, c.y, 24, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#4fcf7a'], speed: 360, g: 300, size: 12 }); }
         else { bS('u' + u.id).kick(-4); sfx.no(); }
@@ -5532,7 +5551,7 @@ screens.shop = {
     const list = tabUps(), i = list.findIndex(canBuy);
     if (i < 0 && !townUps) { const o = SHOP_LIST.findIndex(id => id !== mkShop && shopHasBuy(id, shopTab)); if (o >= 0) { showHint({ type: 'tap', x: mkPillX(o), y: sectionY }); return; } }
     if (i < 0 && UPS.some(u => inScope(u) && canBuy(u))) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && inScope(u) && canBuy(u))); showHint({ type: 'tap', x: t[1], y: headerY }); return; }
-    if (shopTab === 2) return; const c = shopPos(Math.max(0, i)); showHint({ type: 'tap', x: c.x + 46, y: c.y + 38 });
+    if (shopTab === 2) return; const c = shopPos(Math.max(0, i)); showHint({ type: 'tap', x: c.x + 46 * c.k, y: c.y + 38 * c.k });
   }
 };
 
@@ -5767,7 +5786,7 @@ screens.book = {
 /* ---------- the café ---------- */
 screens.play = {
   enter() { Snd.setMood(relaxed() ? 'calm' : 'rush'); },
-  ids: ['b0', 'b1', 'b2', 'b3', 'oven', 'bowl', 'oranges', 'juicer', 'shelf', 'trash', 'spr', 'cherry', 'coins', 'dispstraw', 'dispchoc', 'dispvanilla', 'tray0', 'tray1', 'tray2', 'tray3', 'tray4', 'side0', 'side1', 'gbase', 'gch0', 'gch1', 'gch2', 'gtop0', 'gtop1', 'gtop2', 'gtop3', 'gtop4', 'go', 'ingflour', 'ingegg', 'ingsugar', 'ingmilk', 'ingchips'],
+  ids: ['b0', 'b1', 'b2', 'b3', 'oven', 'bowl', 'oranges', 'juicer', 'shelf', 'hold', 'trash', 'spr', 'cherry', 'coins', 'dispstraw', 'dispchoc', 'dispvanilla', 'tray0', 'tray1', 'tray2', 'tray3', 'tray4', 'side0', 'side1', 'gbase', 'gch0', 'gch1', 'gch2', 'gtop0', 'gtop1', 'gtop2', 'gtop3', 'gtop4', 'go', 'ingflour', 'ingegg', 'ingsugar', 'ingmilk', 'ingchips'],
   update(dt) {
     if (!P) return;
     this.ids.forEach(id => stS(id).update(dt));
@@ -5782,7 +5801,7 @@ screens.play = {
       const present = P.slots.filter(Boolean).length;
       if (P.spawned < P.sp.n && (P.t >= P.nextSpawn || present === 0) && P.t > 0.6) { if (spawnCustomer()) P.nextSpawn = P.t + P.sp.gap * (relaxed() ? 1.35 : rnd(0.8, 1.2)); }
     }
-    updateCustomers(dt); updateCooking(dt); if (!P.cs) initSides(); updateSides(dt);
+    updateCustomers(dt); updatePin(); updateCooking(dt); if (!P.cs) initSides(); updateSides(dt);
     // steam from the oven while something bakes
     if (P.oven.some(o => o && o.st === 'bake') && (!P.g || P.g.cooker === 'oven') && !S().reduceMotion && Math.random() < dt * 2.5) { const L = CL(); burst(L.oven.x + rnd(-50, 50), L.oven.y - 92, 1, { shape: 'smoke', color: '#ffffff', speed: 25, g: -60, size: 10, life: 1.1, angle: -Math.PI / 2, spread: 0.5 }); }
     for (let i = P.flyers.length - 1; i >= 0; i--) { const f = P.flyers[i]; f.t += dt; if (f.t >= f.dur) { P.flyers.splice(i, 1); if (f.done) f.done(); } }
@@ -5856,9 +5875,10 @@ screens.play = {
     });
     }
     if (!P.cs) initSides(); drawSides(L, dim);
+    drawHold(L);
     // the top bar goes under the order bubbles, so an order is never hidden
     steamOverPlates(L); drawPlayHud(); drawMilestone(); drawUndo();
-    for (const c of P.slots) if (c && c.state !== 'enter') drawBubble(c);
+    for (const c of P.slots) if (c && c.state !== 'enter') { drawBubble(c); if (c === P.pin) drawPin(c); }
     if (P.orderFocus && !P.drag) drawOrderDetails(P.orderFocus.it);
     // glow on the next useful thing
     // hints show only after the light-bulb button is tapped (for a few seconds)
@@ -5896,7 +5916,7 @@ screens.play = {
           const portion = P.drag.portion ?? trayPortion(P.trays[P.drag.i]);
           drawPortion({ ...portion, st: 'fly' }, preview.x, preview.y, preview.k, 0);
         } else if (P.drag.src === 'ingredient') drawPortion({ ...P.drag.portion, st: 'fly' }, P.drag.x, P.drag.y, 0.78, 0);
-        else if (P.drag.src === 'tray') drawTrayFood(P.trays[P.drag.i], P.drag.x, P.drag.y + 34, 0.78); else drawGlass(P.drag.x, P.drag.y, 1, 0.8);
+        else if (P.drag.src === 'tray') drawTrayFood(P.trays[P.drag.i], P.drag.x, P.drag.y + 34, 0.78); else if (P.drag.src === 'hold') drawTrayFood(P.hold, P.drag.x, P.drag.y + 34, 0.78); else drawGlass(P.drag.x, P.drag.y, 1, 0.8);
       }
     }
     for (const f of P.flyers) {
@@ -5940,6 +5960,7 @@ screens.play = {
     add('spr', L.spr, 96, 112, () => tapTopping('spr'), 0);
     add('cherry', L.cherry, 104, 108, () => tapTopping('cherry'), -6);
     if (upLv('drinkSlot')) add('shelf', L.shelf, 92, 110, tapShelf, -4);
+    if (holdOn()) { add('hold', L.hold, HOLD_W, HOLD_H, tapHold); t[t.length - 1].top = L.hold.y - HOLD_H / 2; }
     add('trash', L.trash, 92, 112, tapTrash, 0);
     return growTargets(t);
   },
@@ -5965,6 +5986,7 @@ screens.play = {
       }
       if (t.id === 'juicer' && P.juicer.fill >= 1) { p.data.drag = { src: 'juicer' }; return true; }
       if (t.id === 'shelf' && P.shelf) { p.data.drag = { src: 'shelf' }; return true; }
+      if (t.id === 'hold' && P.hold && !P.hold.arriving) { p.data.drag = { src: 'hold' }; return true; }
       if (t.id === 'oven') tapOven(hitCookerSlot(s)); else t.tap();
       return true;
     }
@@ -5980,6 +6002,7 @@ screens.play = {
       return true;
     }
     if (previous && inBox(s, 500, 252, 530, 128)) return true;
+    for (const c of P.slots) if (c && Math.abs(s.x - c.x) < 70 && s.y > 150 && s.y < 318 && tapPin(c)) return true;
     for (const c of P.slots) if (c && Math.abs(s.x - c.x) < 70 && s.y > 150 && s.y < 318) { c.hop = 0; c.sq.kick(2); sfx.giggle(critterPitch(c.kind) * 1.05); if (c.state === 'wait' && !(c.moodT > 0)) { c.mood = 'giggle'; c.moodT = 0.9; burst(c.x, c.y - 40, 4, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 160, g: -60, size: 10, life: 0.7 }); } return true; }
     if (P.sel >= 0) { P.sel = -1; sfx.tap(); return true; }
     return false;
@@ -5999,7 +6022,7 @@ screens.play = {
     const d = p.data.drag;
     if (!P.drag || (P.drag.owner != null && P.drag.owner !== p.id)) {
       if (d.src === 'ingredient') d.tap();
-      else if (d.src === 'tray') tapTray(d.i); else if (d.src === 'juicer') tapJuicer(); else tapShelf(); return; }
+      else if (d.src === 'tray') tapTray(d.i); else if (d.src === 'juicer') tapJuicer(); else if (d.src === 'hold') tapHold(); else tapShelf(); return; }
     const L = CL(), s = p.s; P.drag = null;
     const item = dragItem(d); if (!item) return;
     if (d.src === 'ingredient' || (d.src === 'tray' && canLoadTray(P.trays[d.i]))) {
@@ -6013,6 +6036,7 @@ screens.play = {
       if (inBox(s, L.oven.x, L.oven.y, 192 * L.KX, 224)) { wiggle('oven'); return; }
       if (d.src === 'ingredient') return;
     }
+    if (d.src === 'tray' && overHold(s)) { holdFromTray(d.i, s); return; }
     // dropped on the bin: throw it out
     if (overBin(s)) { dropInBin(d); return; }
     // dropped on a customer: serve it if they want it
@@ -14443,6 +14467,186 @@ function drawTeamBar() {
     }
     return up0.call(this, p);
   };
+}
+
+/* ---------- Upgrades that change how you play (Jared, Dec 17 2026) ----------
+   Three upgrades each shop buys for itself in the upgrade shop (OWN_UP_LIST in e_screens.js).
+   They suit different ways of playing rather than making everything faster, and they only work in
+   the chef's own shifts (P.own, set in startAny): never in Kitchen Clash, Knockout, online games,
+   Team Cook, Chef Challenge, practice or Free Kitchen, so those stay equal.
+   - Extra prep tray: one more plate, up to the five a 568x320 phone can still tap (startAny).
+   - Holding shelf: a warm stand on the wall shelf that keeps one finished dish ready. It frees a
+     plate, so a chef can make a dish ahead and hand it over when someone asks for it.
+   - Ticket rail: tap a guest to pin their order. The pinned guest waits twice as long, and hints
+     and taps serve them first (waiting() puts them at the front). One pin at a time.        */
+const TRAY_MAX = 5, RAIL_SLOW = 0.5;
+const HOLD_W = 96, HOLD_H = 86, HOLD_BASE = 183, HOLD_PLATE = 0.62, HOLD_K = 0.42;
+const playUp = key => (P && P.own && !P.chal && !P.practice && !P.free && !P.team && !P.kit && !P.battle ? upLv(key) : 0);
+const holdOn = () => screenName === 'play' && playUp('holdShelf') > 0;
+// The right wall shelf (x 880, mirrored for left hands) gives its jar half to the holding shelf.
+// The shelf's own picture is not mirrored, so the stand always sits 42 to the right of its centre.
+// Its tap zone starts just under the phone's round HUD buttons (stage y 129) and never grows up.
+const holdSpot = lx => ({ x: lx(880) + 42, y: 175 });
+
+/* ---- holding shelf ---- */
+// Only dishes that are ready to hand over can wait on the shelf.
+function canHold(p) {
+  if (!p || p.arriving || p.k === 'batter' || p.k === 'dough') return false;
+  const it = trayItem(p);
+  return it.t !== 'raw' && !(it.t === 'cup' && !(it.tiers >= 3));
+}
+const copyDish = p => { const q = { ...p }; if (p.tops) q.tops = p.tops.slice(); if (p.tf) q.tf = p.tf.slice(); delete q.icingStart; delete q.hotAt; return q; };
+function overHold(s) {
+  if (!holdOn() || P.hold) return false;
+  const L = CL();
+  return inBox(s, L.hold.x, L.hold.y, HOLD_W * L.KX * 1.3, HOLD_H * 1.5);
+}
+function holdFromTray(i, from = null) {
+  const p = P.trays[i], L = CL();
+  if (P.hold || !canHold(p)) { wiggle('hold'); return false; }
+  const q = { ...copyDish(p), arriving: true }, pl = L.trays[i], k0 = from ? 0.78 : plateScale(L);
+  P.trays[i] = null; if (P.sel === i) P.sel = -1; P.hold = q;
+  P.flyers.push({ kind: 'item', x0: from ? from.x : pl.x, y0: from ? from.y + 34 : pl.y + TRAY_BASE, x1: L.hold.x, y1: HOLD_BASE - 18, t: 0, dur: 0.34,
+    draw: (x, y, e) => drawTrayFood(q, x, y, lerp(k0, HOLD_K, e)),
+    done: () => { if (P.hold !== q) return; q.arriving = false; stS('hold').kick(4); sfx.plop(); } });
+  sfx.whoosh(); stS('tray' + i).kick(3);
+  return true;
+}
+function tapHold() {
+  const L = CL();
+  if (P.hold) {
+    if (P.hold.arriving) return;
+    const it = trayItem(P.hold), r = findCustomer(it);
+    if (r) { const dr = trayDraw(P.hold); P.hold = null; stS('hold').kick(3); serveTo(r, L.hold.x, HOLD_BASE - 40, dr, it); return; }
+    // Nobody wants it yet: back onto a free plate (the picked one first) to keep working on it.
+    const i = freeTray();
+    if (i < 0) { wiggle('hold'); P.trays.forEach((_, j) => stS('tray' + j).kick(-3)); return; }
+    const q = { ...P.hold, arriving: true }, pl = L.trays[i];
+    P.hold = null; P.trays[i] = q; P.sel = i;
+    P.flyers.push({ kind: 'item', x0: L.hold.x, y0: HOLD_BASE - 18, x1: pl.x, y1: pl.y + TRAY_BASE, t: 0, dur: 0.34,
+      draw: (x, y, e) => drawTrayFood(q, x, y, lerp(HOLD_K, plateScale(L), e)),
+      done: () => { if (P.trays[i] !== q) return; q.arriving = false; stS('tray' + i).kick(4); sfx.plop(); } });
+    sfx.whoosh(); stS('hold').kick(-3);
+    return;
+  }
+  // Park a finished dish: the picked plate first, then one nobody is waiting for, then any.
+  let i = canHold(P.trays[P.sel]) ? P.sel : -1;
+  if (i < 0) i = P.trays.findIndex(p => canHold(p) && !findCustomer(trayItem(p)));
+  if (i < 0) i = P.trays.findIndex(canHold);
+  if (i < 0) { wiggle('hold'); return; }
+  holdFromTray(i);
+}
+function binHold() {
+  const L = CL(), q = P.hold; P.hold = null;
+  P.flyers.push({ kind: 'item', draw: (x, y) => drawTrayFood(q, x, y, HOLD_K), x0: L.hold.x, y0: HOLD_BASE - 18, x1: L.trash.x, y1: L.trash.y - 20, t: 0, dur: 0.35, done: () => { stS('trash').kick(4); sfx.trash(); } });
+}
+// Hints: hand over the waiting dish first; with every plate busy, park a dish nobody wants yet.
+function holdSuggest() {
+  if (!holdOn()) return null;
+  const L = CL(), ring = { x: L.hold.x, y: L.hold.y, r: 44 };
+  if (P.hold) return !P.hold.arriving && findCustomer(trayItem(P.hold)) ? ring : null;
+  if (P.trays.every(Boolean) && P.trays.some(p => canHold(p) && !findCustomer(trayItem(p)))) return ring;
+  return null;
+}
+// a little warming stand: a steel plate on two feet, glowing orange underneath
+function holdStand(sel) {
+  ell(0, -9, 34, 6, 'rgba(255,160,60,.35)', 0);
+  for (const dx of [-24, 18]) { rr(dx, -9, 7, 9, 3); fs('#8f9fae', 2, INK); }
+  rr(-36, -16, 72, 9, 4.5); fs(vgrad(-16, -7, '#f4f8fb', '#b4c3cf'), 2.5, INK);
+  line(-30, -14, 26, -14, 1.5, 'rgba(255,255,255,.8)');
+  circ(30, -11.5, 2.6, '#ff8a3a', 1.5, INK);
+  blit(trayGlowSprite(sel), 0, -21, 140, 70, HOLD_PLATE);
+}
+function drawHold(L) {
+  if (!holdOn()) return;
+  const x = L.hold.x, k = stS('hold').v, p = P.hold, drag = P.drag;
+  ctx.save(); ctx.translate(x, HOLD_BASE); ctx.scale(k, k); holdStand(!!p && !p.arriving); ctx.restore();
+  if (p && !p.arriving && !(drag && drag.src === 'hold')) {
+    drawTrayFood(p, x, HOLD_BASE - 18, HOLD_K * Math.min(1.04, k));
+    // soft warm wisps say "kept warm" (cold kitchens twinkle instead, like their plates)
+    if (!S().reduceMotion) {
+      const cold = P.g?.cold || (P.g?.district && [0, 1, 3].includes(P.g.index));
+      ctx.save(); ctx.lineCap = 'round';
+      for (let j = -1; j <= 1; j += 2) {
+        const f = (T * 0.6 + (j + 1) / 4) % 1, wx = x + 22 * j, wy = HOLD_BASE - 40 - 22 * f;
+        ctx.globalAlpha = 0.7 * Math.sin(f * Math.PI);
+        if (cold) { starPath(wx, wy, 4 + 2 * Math.sin(f * Math.PI), 4, 0.32); fs('#ffffff', 1.5, '#8fd3ff'); }
+        else { ctx.beginPath(); ctx.moveTo(wx, wy); ctx.bezierCurveTo(wx - 6, wy - 6, wx + 6, wy - 11, wx, wy - 17); ctx.lineWidth = 3; ctx.strokeStyle = '#fff8dc'; ctx.stroke(); }
+      }
+      ctx.restore();
+    }
+  }
+  // dragging a finished dish: the empty stand lights up as a place to put it
+  if (drag && drag.src === 'tray' && !p && canHold(P.trays[drag.i])) {
+    const over = overHold(drag), pul = S().reduceMotion ? 0 : Math.sin(T * 8) * 3;
+    ctx.save(); ctx.setLineDash([12, 9]); ctx.lineDashOffset = -T * 40; ctx.lineWidth = 6;
+    ctx.strokeStyle = over ? '#4fcf7a' : 'rgba(79,207,122,.7)';
+    rr(x - 48 - pul, HOLD_BASE - 62 - pul, 96 + 2 * pul, 70 + 2 * pul, 22); ctx.stroke(); ctx.restore();
+  }
+}
+
+/* ---- ticket rail ---- */
+function tapPin(c) {
+  if (!playUp('ticketRail') || relaxed() || c.state !== 'wait') return false;
+  if (P.pin === c) { P.pin = null; c.sq.kick(-2); sfx.tap(); return true; }
+  P.pin = c; c.hop = 0; c.sq.kick(3); sfx.pop(1.3); buzz(10);
+  popup(c.x, c.y - 150, 'Pinned!', '#ff8a3a', 28);
+  return true;
+}
+function updatePin() {
+  if (P.pin && (P.pin.state !== 'wait' || !P.slots.includes(P.pin))) P.pin = null;
+  // a short tip the first few shifts after buying it, so the rail is found
+  if (P.railTip || P.free || relaxed() || !playUp('ticketRail') || !waiting().length) return;
+  P.railTip = true; const st = save.stats;
+  if ((st.railTip || 0) < 3) { st.railTip = (st.railTip || 0) + 1; later(1.2, () => popup(500, 300, 'Tap a guest to pin their order', '#ffffff', 26)); }
+}
+// the pinned order: a red pushpin and a paper ticket edge on the bubble's top-left corner
+function drawPin(c) {
+  const b = bubbleLayout(c), x = b.bx - b.w / 2 + 6, y = b.top + 2, wob = S().reduceMotion ? 0 : Math.sin(T * 3) * 0.06;
+  ctx.save(); rr(b.bx - b.w / 2 - 3, b.top - 3, b.w + 6, b.h + 6, 29); ctx.setLineDash([10, 7]); ctx.lineWidth = 3.5; ctx.strokeStyle = '#ff8a3a'; ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.35 + wob);
+  line(0, 0, 0, 16, 3, '#8a8f96');
+  circ(0, -4, 10, glow(-3, -7, 10, '#ff6a5a'), 2.5, INK); gloss(-3, -8, 3, 2, 0.8);
+  ctx.restore();
+}
+
+/* ---- shop icons: each one shows what the upgrade does ---- */
+function playUpIcon(id, shop) {
+  const still = S().reduceMotion;
+  if (id === 'prepTray') {
+    // the plate sheet with one more plate sliding on, and a green +1
+    rr(-46, 6, 92, 26, 12); fs(vgrad(6, 32, '#eef5fb', '#c8d6e2'), 3, INK);
+    for (const px of [-30, -10, 10]) { ell(px, 18, 9, 5, '#ffffff', 2, '#9aa8b4'); }
+    const s = still ? 1 : 0.9 + 0.1 * Math.sin(T * 4);
+    ctx.save(); ctx.translate(30, 18); ctx.scale(s, s); ell(0, 0, 10, 5.5, '#eafff1', 2.5, '#2f9a5a'); ctx.restore();
+    circ(26, -16, 14, '#4fcf7a', 3, '#1f7a3e'); txt('+1', 26, -16, 15, '#ffffff', 'center', 700);
+    return;
+  }
+  if (id === 'holdShelf') {
+    // a dish kept warm on its stand on the wall shelf
+    rr(-44, 18, 88, 9, 4.5); fs(vgrad(18, 27, '#ffda99', '#bb7445'), 2.5, '#87553d');
+    ctx.save(); ctx.translate(0, 18); ctx.scale(1.05, 1.05); holdStand(true); ctx.restore();
+    const g = shop && SHOPS[shop];
+    if (g) g.draw({ k: 'g', cooked: true, choice: g.choices[0].id, tops: g.tops.slice(0, 2).map(t => t.id) }, 0, -2, 0.36);
+    else drawCupcake({ state: 'baked', frost: 'straw', tiers: 3, cherry: true }, 0, -22, 0.34);
+    if (!still) for (const j of [-1, 1]) { const f = (T * 0.6 + (j + 1) / 4) % 1, wx = 22 * j, wy = -28 - 16 * f; ctx.globalAlpha = 0.8 * Math.sin(f * Math.PI); ctx.beginPath(); ctx.moveTo(wx, wy); ctx.bezierCurveTo(wx - 5, wy - 5, wx + 5, wy - 9, wx, wy - 14); ctx.lineWidth = 3; ctx.strokeStyle = '#ff9a3a'; ctx.stroke(); ctx.globalAlpha = 1; }
+    return;
+  }
+  if (id === 'ticketRail') {
+    // a pinned ticket on a brass rail; its wait ring empties at half the speed of the plain one
+    rr(-46, -40, 92, 8, 4); fs(vgrad(-40, -32, '#ffe58a', '#d9a02a'), 2.5, INK);
+    ctx.save(); ctx.translate(-14, -32); ctx.rotate(-0.06);
+    rr(-18, 0, 36, 44, 5); fs('#fffdf6', 2.5, INK);
+    for (const y of [12, 20, 28]) line(-11, y, 11, y, 2, '#d8c8bc');
+    ctx.restore();
+    circ(-14, -36, 7, glow(-16, -38, 7, '#ff6a5a'), 2.5, INK);
+    const f = still ? 0.3 : (T / 6) % 1, ring = (x, y, used, pin) => {
+      circ(x, y, 12, '#ffffff', 2.5, INK);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, 9, -Math.PI / 2 + TAU * used, -Math.PI / 2 + TAU); ctx.closePath(); fs(pin ? '#ff8a3a' : '#9ad3a8', 0);
+    };
+    ring(26, -14, f, false); ring(26, 20, f / 2, true);
+    txt('×2', 26, 40, 14, INK, 'center', 700);
+  }
 }
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>

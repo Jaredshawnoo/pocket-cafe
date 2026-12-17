@@ -221,7 +221,7 @@ Build: `python3 build.py` joins the parts into `pocket-cafe.html`. `build_site.p
 
 ## 7. Testing before every push
 Playwright scripts in the repo (`tools/test/`, run with `NODE_PATH=/opt/node22/lib/node_modules node <script> <path to index.html> ...`):
-- `audit7.mjs`: every kitchen tap area on 7 sizes in CSS px, both hands, Team Cook and both Kitchen Clash halves. Must show 0 overlaps, 0 off-screen, 0 stolen taps.
+- `audit7.mjs`: every kitchen tap area on 7 sizes in CSS px, both hands, with and without the play-style upgrades, Team Cook and both Kitchen Clash halves. Must show 0 overlaps, 0 off-screen, 0 stolen taps.
 - `cook.mjs <html> <label> <w> <h> [left] [notch]`: in all 5 shops, loads cookers by tap and drag, collects a chosen ready portion and checks it lands on the reserved plate.
 - `shift.mjs <html> <shop> <w> <h> <touch|mouse> <secs> [left]`: plays a real shift following the hint.
 - `cap2.mjs <html> <outdir> [size]`: the same seeded busy kitchen and every overlay, for before/after pictures.
@@ -233,6 +233,7 @@ Playwright scripts in the repo (`tools/test/`, run with `NODE_PATH=/opt/node22/l
 - `advent.mjs <html>`: the advent calendar shows only in December with the Christmas look (parents' season choice wins), future doors stay shut, missed ones open, coins and stickers are right, and it's kept after a reload and fresh the next year.
 - `knockout.mjs <html>`: Knockout opens from the 2 Players menu (not in Kids mode), a real round played by following the hint rings scores points, missed customers and burnt food cost points, the lowest is out each round, the critters finish it when you're out, the winner gets coins and stickers, Mix changes shop every round, and pausing can start over or leave.
 - `teamcook.mjs <html>`: online Team Cook over a local relay: the lobby has Battle and Team Cook only, each chef sees what the other is doing, a finished dish dragged onto the pal's face lands on their plate (bakery and pizza), unfinished dishes stay, the pal's face lights up for a dish they need, and odd data from a pal is cleaned or dropped.
+- `play-upgrades.mjs <html>`: the Extra prep tray, Holding shelf and Ticket rail. Each shop buys its own (a real tap, the bakery's four-across Kitchen tab too), the tray adds one plate up to five, all three stay off in Chef Challenge, Team Cook, both Kitchen Clash halves, Knockout, online clashes, practice and Free Kitchen, the shelf takes only finished dishes by tap or drag and serves, returns or bins them, the rail pins one guest who waits twice as long and is served first (never in Relaxed), and a real shift with all three is played by the hint rings in three kitchens, both hands.
 - `clash-kit.mjs <html>`: Kitchen Clash kitchens. Upgraded brings each player's own boosts (at most one level each), Equal gives both every boost, ranked online is always Equal, Team Cook keeps the whole shop, and nothing leaks into the next normal level.
 
 Scripts live outside the repo, in the dev box's `test3/`:
@@ -328,7 +329,7 @@ New shops get the same feel as the old ones by reusing these, not by tuning thei
 - Unlocks: `unlockList()` (choice 1 + topping 1, drink, then one new thing per level, side at 9, dessert at 12). On a new item's level, every other customer orders it.
 - Level curve: `NCUST`, `patienceOf`, `gapOf`, `itemsOf`; difficulty only through `DIFFS`.
 - Order size (Jared, Dec 16): a customer asks for at most 3 things, and the whole order fits its bubble at 80% size or more on the narrowest screen (`ORDER_MAX`, `ORDER_ROOM`, `fitOrder()` in `d_game.js`). An extra item that doesn't fit is left off and the first always stays; twins drop toppings until both copies fit. Every way of making or changing an order (level queues, challenges, battles, critics, twins, regulars, golden guests) goes through it. A new kind of label counts toward the width through `orderParts()`. Test: `tools/test/order-size.mjs`.
-- Upgrades (base prices, written as `coinCosts(...)` so they go up by `PRICE_K`, 1.3): cooker speed `[60, 140, 260]`, bigger cooker `[150]`, drink speed `[50, 120, 240]`, drink shelf `[120]`. Makeovers step up by about 50 coins from the shop before. Every shop also gets its own Warming lamp, Guests tab (music, tip jar, snack bowl, order bell, lucky cat) and Decor tab from `OWN_UP_LIST`.
+- Upgrades (base prices, written as `coinCosts(...)` so they go up by `PRICE_K`, 1.3): cooker speed `[60, 140, 260]`, bigger cooker `[150]`, drink speed `[50, 120, 240]`, drink shelf `[120]`. Makeovers step up by about 50 coins from the shop before. Every shop also gets its own Warming lamp, Extra prep tray and Holding shelf, Guests tab (music, tip jar, snack bowl, order bell, lucky cat, ticket rail) and Decor tab from `OWN_UP_LIST`. The three play-style upgrades (`PLAY_UPS`, `zk_playups.js`) work only in the chef's own shifts (`playUp()`), never where kitchens must be equal.
 - Dish price 9–11 coins; sides and desserts 6.
 - Layout: same kitchen map as section 4 (cooker far left, row 1 base + 3 choices + 2 toppings + juicer, row 2 plates + 3 toppings). Don't move stations for one shop.
 

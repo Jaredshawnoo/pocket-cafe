@@ -219,6 +219,8 @@ function startAny(shop, i) {
   if (shop === 'bakery') { P = null; bgCache.clear(); startLevel(i); P.shop = 'bakery'; } else startLevelG(shop, i);
   if (KIT_BOOT) P.kit = KIT_BOOT;
   if (BEAT) P.beat = BEAT;
+  P.own = !chalBoot && !KIT_BOOT && !teamBoot; // the chef's own shift: play-style upgrades work here
+  if (playUp('prepTray') && P.trays.length < TRAY_MAX) P.trays.push(null);
 }
 
 /* ---------- layout: base, 3 choices, up to 5 toppings, fruit, juicer, trays; cooker on the left ---------- */
@@ -231,7 +233,7 @@ function binSlots(lx, r1, r2) {
 }
 function CLG() {
   const KX = KXf(), DY = DYf(), r1 = ROW1 + DY, r2 = ROW2 + DY, lx = x => (S().leftHand ? SW - (500 + (x - 500) * KX) : 500 + (x - 500) * KX);
-  return { KX, KS: kitchenScale(KX), g: true, spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P.trays.length).map(c => ({ x: lx(COL(c)), y: trayY(r2, KX) })), TK: trayScale(P.trays.length),
+  return { KX, KS: kitchenScale(KX), g: true, hold: holdSpot(lx), spots: [300, 500, 700].map(x => ({ x: lx(x), y: 254 })), oven: { x: lx(112), y: 480 + DY }, trays: trayCols(P.trays.length).map(c => ({ x: lx(COL(c)), y: trayY(r2, KX) })), TK: trayScale(P.trays.length),
     base: { x: lx(COL(0)), y: r1 }, ...binSlots(lx, r1, r2),
     oranges: { x: lx(COL(6)), y: r1 + 14 }, juicer: { x: lx(COL(6)), y: r1 + 14 }, shelf: { x: lx(814), y: 286 }, trash: { x: lx(920), y: 284 }, sides: [{ x: lx(72), y: 288 }, { x: lx(178), y: 288 }] };
 }
@@ -555,6 +557,7 @@ function targetsG() {
   if (P.cs && P.cs.length) P.cs.forEach((c, k) => add('side' + k, L.sides[k], 100, 104, () => tapSide(k), -4));
   add('oven', L.oven, 192, 224, tapOven);
   if (upLv('drinkSlot')) add('shelf', L.shelf, 92, 110, tapShelf, -4);
+  if (holdOn()) { add('hold', L.hold, HOLD_W, HOLD_H, tapHold); t[t.length - 1].top = L.hold.y - HOLD_H / 2; }
   add('trash', L.trash, 92, 112, tapTrash, 0);
   return growTargets(t);
 }

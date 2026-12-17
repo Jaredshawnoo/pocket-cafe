@@ -18,6 +18,7 @@ const AUDIT = () => { // runs in page: checks screens.play.targets() in the curr
     // a tap on its centre must reach it (targets are checked in order, HUD first)
     const first = T.find(q => inBox({ x: t.x, y: t.y }, q.x, q.y, q.w, q.h)); if (first !== t) r.steal.push(`${t.id}->${first && first.id}`);
     if (HB.some(h => cx >= h.x && cx <= h.x + h.w && cy >= h.y && cy <= h.y + h.h)) r.steal.push(t.id + '->HUD');
+    else if (t.id === 'hold' && HB.some(h => R > h.x && L < h.x + h.w && D > h.y && U < h.y + h.h)) r.over.push(t.id + '/HUD');
     for (let j = i + 1; j < T.length; j++) { const c = T[j];
       const ox = Math.min(t.x + t.w / 2, c.x + c.w / 2) - Math.max(t.x - t.w / 2, c.x - c.w / 2), oy = Math.min(t.y + t.h / 2, c.y + c.h / 2) - Math.max(t.y - t.h / 2, c.y - c.h / 2);
       // Shared plate edges can differ by floating-point roundoff after mirroring and scaling.
@@ -38,8 +39,12 @@ for (const [name, w, h, pad] of SIZES) {
   const shops = await pg.evaluate(() => ['bakery', ...Object.keys(SHOPS)]);
   for (const left of [false, true]) for (const s of shops)
     runs.push([`${s}${left ? ' left-hand' : ''}`, `S().leftHand=${left}; startAny('${s}', SHOPS['${s}']?.district ? 9 : 14); go('play'); trans=null; screenName='play'; P.intro=false; initSides();`]);
+  // upgrades that change how you play: one more plate (level 4 has 3, so 4) and the holding shelf on the wall
+  for (const left of [false, true]) for (const s of shops)
+    runs.push([`${s} play upgrades${left ? ' left-hand' : ''}`, `S().leftHand=${left}; for (const k of PLAY_UPS) save.up[upKey(k, '${s}')] = 1; startAny('${s}', 3); go('play'); trans=null; screenName='play'; P.intro=false; initSides(); if (P.trays.length !== 4 || !holdOn()) throw new Error('play upgrades off');`]);
   runs.push(['team bakery', `S().leftHand=false; startTeam('bakery','big'); go('play'); trans=null; screenName='play'; P.intro=false;`]);
   runs.push(['team burger', `S().leftHand=false; startTeam('burger','big'); go('play'); trans=null; screenName='play'; P.intro=false;`]);
+  await pg.evaluate(() => { for (const k of Object.keys(save.up)) if (PLAY_UPS.some(u => k === u || k.endsWith('_' + u))) delete save.up[k]; });
   for (const [label, code] of runs) {
     const r = await pg.evaluate(`(()=>{ ${code} return (${AUDIT.toString()})(); })()`);
     summary.push({ size: name, what: label, ...r });
