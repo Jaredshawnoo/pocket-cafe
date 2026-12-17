@@ -454,6 +454,8 @@ function drawPantryShelf(x, shop, left, stall, hold = false) {
   shadowOff(); line(-72, 3, 72, 3, 2, '#fff1c9');
   // A framed house special, with a different recipe on each wall.
   const sign = left ? 30 : -30;
+  // A café's neon sign (zl_mycafe.js) stands in for the right-hand frame while it's up.
+  if (!left && stall == null && typeof myExtraShop === 'function' && myExtraShop(1)) { /* the sign is drawn by zl_mycafe.js */ } else {
   rr(sign - 37, -62, 74, 62, 8); fs('#d5945b', 3, edge);
   rr(sign - 32, -57, 64, 52, 5); fs('#fff5da', 2, edge);
   const own=stall==null&&(shop?left:true)&&typeof wallPhoto==='function'?wallPhoto(shop?P.shop:'bakery'):null;
@@ -476,6 +478,7 @@ function drawPantryShelf(x, shop, left, stall, hold = false) {
     shop.draw({ k: 'g', cooked: true, choice, tops: shop.tops.slice(left ? 0 : 2, left ? 2 : 4).map(t => t.id) },
       sign,base,size);
   } else drawCupcake({ state: 'baked', frost: 'straw', cherry: true, spr: true }, sign, -22, 0.32);
+  }
   if (hold) { ctx.restore(); return; }
   ctx.translate(-sign * 1.4, 0);
   if (id === 'burger') {
@@ -571,7 +574,7 @@ function drawWallBg(stall) {
   // The Free Kitchen follows the real clock instead, so an evening cook sees the moon.
   const hr = new Date().getHours(), clockTod = hr >= 6 && hr < 11 ? 0 : hr >= 11 && hr < 16 ? 1 : hr >= 16 && hr < 19 ? 2 : 3;
   const tod = stall!=null?1:typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : typeof P !== 'undefined' && P && P.free && screenName === 'play' ? clockTod : 1;
-  const shot = stall==null && typeof wallPhotoKey==='function' ? wallPhotoKey(gp ? P.shop : 'bakery') : '';
+  const shot = stall==null ? (typeof wallPhotoKey==='function' ? wallPhotoKey(gp ? P.shop : 'bakery') : '') + (typeof myWallKey==='function' ? myWallKey() : '') : ''; // the album photo and the neon sign (zl_mycafe.js)
   bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod + shot + (stall == null && !previewRoom && holdOn() ? 'h' : ''), () => {
     cafeWall(stall!=null?['pizza','burger','taco','pasta'][stall%4]:gp ? P.g.pattern || P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
     if(wall) boutiqueWall(wall);
