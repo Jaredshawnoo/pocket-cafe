@@ -16177,7 +16177,10 @@ let navBought = null; // the "It's yours!" card after buying something
         // Two lines, each 24 units (about TY.min on a small phone): "Save & Sync" and the status on one line. The label
         // is as wide as the status and sits under the chef's row, so it clears the chef; it never passes the safe edge.
         ctx.font = `600 24px ${FONT}`; const st = syncLabel(), lw = Math.max(164, ctx.measureText(st).width + 2 * SP.m), k = gear.w / 100;
-        const dx = Math.max(0, (safe.l + HUD_M - (sx + gear.w / 2 - lw / 2 * k)) / k), top = 50 * ch.h / gear.w + 6;
+        // (layout audit) and it keeps SP.s clear of the sign's left edge (it ran 15-20 px under it on 568x320 and iPads):
+        // it slides left as far as that takes, but never past HUD_M inside the safe area
+        const cx = sx + gear.w / 2, sign = OX + 228 * SC - SP.s, minDx = (safe.l + HUD_M - (cx - lw / 2 * k)) / k;
+        const dx = Math.max(minDx, Math.min(Math.max(0, minDx), (sign - (cx + lw / 2 * k)) / k)), top = 50 * ch.h / gear.w + 6;
         rr(dx - lw / 2, top, lw, 58, 18); fs('#fff8ee', 3, '#ac6f51');
         fittedLabel('Save & Sync', dx, top + 16, lw - 2 * SP.s, 24); fittedLabel(st, dx, top + 41, lw - 2 * SP.s, 24, '#8a5a4a', 600); } }); }
     }
