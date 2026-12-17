@@ -2,7 +2,7 @@
 
 Node relay for two-chef games (Kitchen Clash and Team Cook) and optional rankings.
 
-- A player makes a code (4 food pictures), the other types it in, and the server passes small game messages between them: hearts, scores and Rush attacks.
+- A player makes a code (4 numbers, 0 to 9: 10,000 codes; games before Dec 2026 send no `digits` and get 4 food pictures, 0 to 7), the other types it in, and the server passes small game messages between them: hearts, scores and Rush attacks.
 - There is no chat, and children have no accounts or typed names. What persists: opt-in scores (with a username only once a grown-up approves it), encrypted family-key backups, and grown-up accounts that hold the family key locked with their password. Two-player rooms live in memory and are thrown away when someone leaves, after 10 minutes unjoined, or 3 hours linked.
 - When both clients opt into recovery, each receives its own temporary reconnect key. Unexpected disconnections reserve that seat for 30 seconds. Leaving explicitly closes the room immediately. Earlier clients continue using the original protocol.
 - Deploy this relay before publishing v0.41 so both clients can resume a match. Run `node tools/test/recovery.mjs index.html` from the repository root with Playwright and server dependencies installed to exercise two browser sessions against a local relay.
