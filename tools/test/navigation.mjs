@@ -48,10 +48,9 @@ try {
     tapT(navCardTargets(), 'tmusic'); out.musicOff = S().music === 0; tapT(navCardTargets(), 'tmusic'); out.musicBack = S().music === m0;
     const lh = !!S().leftHand; tapT(navCardTargets(), 'tleft'); out.left = S().leftHand === !lh; tapT(navCardTargets(), 'tleft');
     tapT(navCardTargets(), 'family'); out.family = !gateEl.classList.contains('hidden') && !navCard; gateEl.classList.add('hidden');
-    // --- Save & Sync: the built-in card until the Save & Sync screen exists, then that screen with its label
-    at('title'); out.syncHud = hudButtons().some(b => b.id === 'sync'); hud('sync'); out.syncCard = navCard; tapT(navCardTargets(), 'done');
-    screens.sync = { draw() {}, enter() {} }; window.syncStatus = () => 'Synced just now';
-    hud('sync'); out.syncGo = screenName + ':' + syncLabel(); delete screens.sync; delete window.syncStatus; at('title');
+    // --- Save & Sync: the button opens the Save & Sync screen, shows its status, and Back comes home
+    at('title'); out.syncHud = hudButtons().some(b => b.id === 'sync'); out.syncLabel = syncLabel() === syncStatus();
+    hud('sync'); out.syncGo = screenName + ':' + !navCard; hud('back'); out.syncBack = screenName; at('title');
     // --- Play: Food Street, Free Kitchen and 2 Players (on this device; online play isn't in it)
     at('playhub'); tapT(screen().targets(), 'pStreet'); out.street = screenName + ':' + townFree;
     at('playhub'); tapT(screen().targets(), 'pFree'); out.free = screenName + ':' + townFree;
@@ -115,7 +114,7 @@ try {
   eq('play', 'playhub'); eq('cafe', 'mycafe'); eq('shop', 'shop'); eq('shopBack', 'title');
   eq('offCard', 'online:title'); eq('gate', true); eq('afterDone', 'online'); eq('onlineBack', 'title'); eq('onlineOn', 'online');
   eq('settings', 'settings'); eq('musicOff', true); eq('musicBack', true); eq('left', true); eq('family', true);
-  eq('syncHud', true); eq('syncCard', 'sync'); eq('syncGo', 'sync:Synced just now');
+  eq('syncHud', true); eq('syncLabel', true); eq('syncGo', 'sync:true'); eq('syncBack', 'title');
   eq('street', 'town:false'); eq('free', 'town:true'); eq('duo', 'duo'); assert(!r.duoCards.includes('dOnline'), 'no online card in 2 Players'); eq('duoBack', 'playhub');
   assert(r.cafes.startsWith('bakery,pizza') && r.cafes.includes('district0'), 'café picker: ' + r.cafes);
   eq('custom', 'studio:district0'); eq('customBack', 'mycafe'); eq('tabs', 'equipment');
