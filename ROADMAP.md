@@ -17,6 +17,7 @@ Released Dec 17 (Jared: "Yes publish"). Restore from code keeps a recovery copy 
 
 - Jared (Dec 17): on his iPhone 14 Pro Max (Chrome and the Home Screen app) the game looks blurry, not as clean as early versions. His Family Settings line says "drawing at 3x (screen 3x)", so the game asks for full sharpness, but his screenshots carry far less fine detail than the same screen drawn at 3x here, while the page's own text in the same screenshot is crisp. So only the game's canvas is soft on his phone.
 - The Family Settings line now also shows the canvas's real pixels, the size it's shown at, the window size and the page zoom, to see where the sharpness is lost on a real device.
+- Jared's v0.65 line: "drawing at 3x (screen 3x) · picture 2796×1290 shown at 932×430 · window 932×430 · zoom 1". So the canvas is full size and shown 1:1, yet text drawn straight onto it ("Play") is soft in his screenshots. Next: a **Sharpness test** button in Family Settings draws 1, 2 and 3 pixel lines and text straight onto the screen's pixels, plus text and art through the game's stage, so one screenshot shows which kind of drawing his phone softens. (not released yet)
 
 ## v0.64 release
 

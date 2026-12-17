@@ -200,3 +200,31 @@ function drawWhatsNew() {
   // the canvas's real pixels, the size it's shown at, and the window: if the first isn't 3x the second, the picture is stretched
   el.textContent = 'Version ' + WN_VER + ' · drawing at ' + DPR + 'x (screen ' + (window.devicePixelRatio || 1) + 'x) · picture ' + cv.width + '×' + cv.height +
     ' shown at ' + n(r.width) + '×' + n(r.height) + ' · window ' + innerWidth + '×' + innerHeight + (vv ? ' · zoom ' + n(vv.scale) : ''); }; }
+
+// Sharpness test (Family Settings): draws on the game's own screen, in its real conditions, the same marks
+// three ways (straight onto the screen's pixels, through the game's stage, and from a saved copy) so a
+// screenshot shows which kind of drawing a device softens. Tap anywhere to go back.
+screens.sharptest = {
+  enter() { this.t = 0; },
+  update(dt) { this.t += dt; },
+  draw() {
+    const g = ctx; g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    const w = cv.width, h = cv.height, u = DPR; g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+    const x0 = Math.round((safe.l + 16) * u), col = 'rgb(0,0,0)';
+    // 1. stripes of 1, 2 and 3 real pixels: sharp lines, or grey mush if the screen is stretched
+    [1, 2, 3].forEach((p, i) => { const y = Math.round((20 + i * 46) * u), bw = Math.round(220 * u);
+      g.fillStyle = col; for (let x = 0; x < bw; x += 2 * p) g.fillRect(x0 + x, y, p, Math.round(36 * u));
+      g.font = `700 ${Math.round(16 * u)}px sans-serif`; g.textBaseline = 'middle'; g.fillText(p + ' px lines', x0 + bw + Math.round(14 * u), y + Math.round(18 * u)); });
+    // 2. text straight onto the screen's pixels
+    g.font = `800 ${Math.round(40 * u)}px Fredoka, sans-serif`; g.textBaseline = 'alphabetic'; g.fillStyle = '#ff5a7a';
+    g.fillText('Straight text', x0, Math.round(206 * u));
+    g.restore();
+    // 3. text and art through the game's stage (how every screen draws)
+    txt('Stage text', 690, 120, 54, '#ffffff', 'center', 800, true);
+    drawCupcake({ frost: 'straw', state: 'baked', tops: ['sprinkle'] }, 600, 300, 1.1);
+    if (typeof pic === 'function') pic('bin_cheese', 800, 300, 150);
+    fittedLabel(cv.width + '×' + cv.height + ' · ' + DPR + 'x · tap to go back', 500, 590, 900, 22, '#8a5a4a', 600);
+  },
+  down() { go('title'); }
+};
+document.getElementById('sharpTest').addEventListener('click', () => { parentEl.classList.add('hidden'); go('sharptest'); });
