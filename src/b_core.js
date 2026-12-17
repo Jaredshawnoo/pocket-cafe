@@ -242,7 +242,7 @@ safeProbe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer
 document.body.appendChild(safeProbe);
 function resize() {
   cancelGestures();
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  DPR = Math.min(window.devicePixelRatio || 1, 3); // 3x phones (iPhone Pro Max) draw at full sharpness
   W = window.innerWidth; H = window.innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + 'px'; cv.style.height = H + 'px';
   const cs = getComputedStyle(safeProbe);

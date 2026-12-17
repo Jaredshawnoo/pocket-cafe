@@ -1,5 +1,5 @@
 // node tools/test/memory.mjs index.html
-// Older iPads give a page only so much canvas memory. After a tour of all 13 shops and the menus, the
+// Older iPads give a page only so much canvas memory. 3x phones draw at full sharpness with a bigger budget. After a tour of all 13 shops and the menus, the
 // drawing caches must stay within budget, and no screen may redraw its cache every frame (that would stutter).
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
@@ -8,7 +8,9 @@ import assert from 'node:assert/strict';
 
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, deviceScaleFactor: 2 });
+  // an older iPad (2x) and an iPhone 14 Pro Max (3x, the widest and sharpest screen)
+  for (const [name, view, dpr] of [['iPad', { width: 1024, height: 768 }, 2], ['iPhone 14 Pro Max', { width: 932, height: 430 }, 3]]) {
+  const page = await browser.newPage({ viewport: view, deviceScaleFactor: dpr });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
@@ -27,11 +29,14 @@ try {
       if (!screens[sc]) continue; trans = null; screenName = sc; try { screens[sc].enter && screens[sc].enter(); } catch (e) {}
       if (steady()) thrash.push(sc);
     }
-    return { thrash, sprites: px(spriteCache), bgs: bgCache.size, budget: SPRITE_PX, keep: BG_KEEP };
+    return { thrash, sprites: px(spriteCache), bgs: bgCache.size, budget: spriteBudget(), keep: BG_KEEP, dpr: DPR };
   });
   assert.deepEqual(r.thrash, [], 'screens that redraw their cache every frame');
   assert(r.sprites <= r.budget, 'small drawings over budget: ' + r.sprites);
   assert(r.bgs <= r.keep, 'too many backgrounds kept: ' + r.bgs);
+  assert.equal(r.dpr, dpr, 'draws at the screen\'s own sharpness');
   assert.deepEqual(errors, []);
-  console.log(`Memory passed: ${(r.sprites * 4 / 1e6).toFixed(0)} MB of drawings and ${r.bgs} backgrounds kept after all 13 shops and the menus, no screen redraws every frame`);
+  console.log(`Memory passed on ${name} (${dpr}x): ${(r.sprites * 4 / 1e6).toFixed(0)} MB of drawings and ${r.bgs} backgrounds kept after all 13 shops and the menus, no screen redraws every frame`);
+  await page.close();
+  }
 } finally { await browser.close(); }

@@ -285,7 +285,7 @@ function spawnCustomer() {
   const c = { ...spec, items: spec.items.map(it => ({ ...it, done: false, pending: false })), slot, arr: P.arrN++, x: fromLeft ? -160 : 1160, y: L.spots[slot].y,
     state: 'enter', t: 0, patMax: P.sp.patience * (1 + 0.25 * upLv('patience') + (kitNow() ? 0 : 0.05 * decorCount())), mood: 'idle', blink: 0, blinkT: rnd(1, 3), sq: new Spring(1), hop: 1, r: 64, sx: fromLeft ? -160 : 1160 };
   welcomeGuest(c);
-  if (c.regular || c.golden) later(0.92, () => popup(c.x, c.y-48, c.golden ? 'Golden guest!' : c.name+' is back!', '#ffd23d', 26));
+  if (c.regular || c.golden) later(0.92, () => popup(c.x, c.y + 24, c.golden ? 'Golden guest!' : c.name+' is back!', '#ffd23d', 26));
   { const sa = seasonAccOf(); if (sa && !c.vip && !c.regular && (c.arr % 3 !== 2)) c.acc = sa; }
   if (c.critic) c.patMax *= 0.85;
   c.pat = c.patMax; P.slots[slot] = c; sfx.bell(); if (c.critic) later(0.5, () => { sfx.star(); popup(c.x, c.y + 24, 'Food critic!', '#c3a2f2', 30); }); else if (c.twin) later(0.5, () => popup(c.x, c.y + 24, 'Twins!', '#7fd6c2', 30)); if (c.vip) { later(0.5, () => { sfx.star(); popup(c.x, c.y + 24, 'Star guest!', '#ffd23d', 30); }); } return true;

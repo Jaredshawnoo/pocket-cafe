@@ -3,6 +3,14 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Sharper on iPhone Pro Max, and spacing fixes (not released yet)
+
+- Jared (Dec 17): the game looked blurry on his iPhone 14 Pro Max. The game drew at most 2 pixels per point, and that phone has 3, so everything was stretched by half. It now draws at the screen's own sharpness, up to 3. 3x phones get a bigger drawing-memory budget to match (80 MB after touring every shop, against 48 MB on a 2x iPad); older iPads are 2x and unchanged. `memory.mjs` now checks both.
+- Checked every screen at the iPhone 14 Pro Max home-screen size, with the space iOS keeps free beside the Dynamic Island. Fixed:
+  - Online battle bar: it was lopsided (the clock sat right of centre, and only the friend's side said how many they'd fed, in tiny print). Now both sides mirror each other around a centred clock: face, hearts, rush meter, and dishes fed.
+  - Online lobby: the Upgraded/Equal pill was squeezed between the two faces. The faces moved apart and the pill and its words are bigger, for host and guest.
+  - "Pip is back!" for returning customers covered their order bubble. It now pops up below their face, like "Food critic!" and "Twins!".
+
 ## v0.62 release
 
 Released Dec 17 (Jared: "Yes publish"). Christmas: advent calendar and gingerbread cookies (below). What's new card `WN_VER` v0.62: Advent calendar, Gingerbread cookies (both also in Kids mode). `CACHE` is `pocket-cafe-v0.62`.

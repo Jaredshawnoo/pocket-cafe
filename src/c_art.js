@@ -10,11 +10,13 @@ function withCtx(g, fn) { const prev = ctx; ctx = g; try { fn(); } finally { ctx
 // A cached drawing w x h stage units; draw(cx, cy) paints it centred.
 // Older iPads give a page only so much canvas memory, so the caches keep the most recently used drawings
 // within a budget (about 48 MB of small drawings and four full-screen backgrounds) and redraw the rest when needed.
+// 3x phones draw everything 2.25 times bigger in pixels, so their budget grows to match (they're newer, with more memory).
 const SPRITE_PX = 12e6, BG_KEEP = 4;
+const spriteBudget = () => SPRITE_PX * Math.max(1, DPR * DPR / 4);
 function keepRecent(cache, key, c) { cache.delete(key); cache.set(key, c); }
 function trimSprites() {
   let px = 0; for (const c of spriteCache.values()) px += c.width * c.height;
-  for (const [k, c] of spriteCache) { if (px <= SPRITE_PX) break; px -= c.width * c.height; spriteCache.delete(k); }
+  for (const [k, c] of spriteCache) { if (px <= spriteBudget()) break; px -= c.width * c.height; spriteCache.delete(k); }
 }
 function sprite(key, w, h, draw) {
   let c = spriteCache.get(key);
