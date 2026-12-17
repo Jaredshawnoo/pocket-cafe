@@ -37,7 +37,7 @@ function wifiIcon(x, y, k = 1, col = '#ffffff') {
     if (isKids()) return dt();
     titleButtons().forEach((b, i) => {
       const k = bS(b.id).v * (i === 0 && !S().reduceMotion ? 1 + Math.sin(T * 3) * 0.03 : 1), oc = shade(b.col, -0.5);
-      ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k); button(0, 0, b.w, b.h, b.col);
+      ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k); BTN_DOWN = bS(b.id).v < 0.97; button(0, 0, b.w, b.h, b.col); BTN_DOWN = false;
       const ix = -b.w / 2 + 44;
       if (b.id === 'mPlay') playIcon(ix, -4, 34); else if (b.id === 'mCafe') homeIcon(ix, -2, b.col, 0.78); else if (b.id === 'mShop') shopIcon(ix, -4, b.col, 0.78);
       else { wifiIcon(ix, -10, 0.82); if (!onlineOK()) { ctx.save(); ctx.translate(ix + 20, 16); lockIcon(0, 0, 0.55); ctx.restore(); } }

@@ -575,7 +575,7 @@ function lockedCard(id, gate) {
   txt(cost, 12, 80, TY.min, '#a89890', 'center', 700);
   // the reason on two lines, TY.min, on a plate as wide as the card's inside: the same size on every locked card
   // ("in Dumpling Den", the longest, is 160 wide)
-  rr(-86, 103, 172, 66, 24); fs('#f2e8e0', 3, '#d8c4b8');
+  lockPlate(-86, 103, 172, 66, 24);
   if (!gate.prevOpen) txt('Unlock after', 0, 123, TY.min, '#826358', 'center', 600);
   else { txt(`Earn ${gate.need} more`, -10, 123, TY.min, '#826358', 'center', 600); ctx.font = `600 ${TY.min}px ${FONT}`; starIcon(ctx.measureText(`Earn ${gate.need} more`).width / 2 + 2, 122, 10, true); }
   fittedLabel((gate.prevOpen ? 'in ' : '') + SHOP_NAME(gate.prev), 0, 149, 164, TY.min, '#826358');
@@ -596,7 +596,7 @@ const CHAL_DY = 225;
 function chalButton(id) {
   const co = chalOpen(id), ck = bS('c' + id).v; ctx.save(); ctx.translate(0, CHAL_DY); ctx.scale(ck, ck);
   if (co) { button(0, 0, 166, 56, '#ff9a4a'); trophyIcon(-58, -2, 0.55); txt('Challenge', 14, -3, 24, '#ffffff', 'center', 700, true, '#9a4a0a'); }
-  else { rr(-83, -26, 166, 52, 24); fs('#f2e8e0', 3, '#d8c4b8'); lockIcon(-56, 0, 0.55); txt('Challenge', 14, -2, 24, '#826358', 'center', 700); }
+  else { lockPlate(-83, -26, 166, 52, 24); lockIcon(-56, 0, 0.55); txt('Challenge', 14, -2, 24, '#826358', 'center', 700); }
   ctx.restore();
   if (co) { const b = (save.chal || {})[id] || 0; if (b) txt(`Best: ${b}`, 0, CHAL_DY + 48, TY.min, '#9a6a0a', 'center', 700); } else txt('Beat level 5', 0, CHAL_DY + 50, TY.min, INK, 'center', 600);
 }
@@ -774,6 +774,7 @@ screens.play = {
   },
   draw() {
     if (!P) return;
+    BTN_LBL = false; // the kitchen's own outlined text keeps its look; the cards over it follow the button style
     const L = CL();
     drawWallBg(); luxeLive('sky'); if (season()) { ctx.save(); rr(392, 60, 216, 150, 18); ctx.clip(); drawSeasonFx(392, 60, 216, 150, 26, 2.4); ctx.restore(); } drawSeasonSill(); drawDecor(); drawLamps(); furnishings(false); shopPet(); luxeLive('wall');
     for (const c of P.slots) if (c) { const hop = c.hop < 1 ? -Math.sin(c.hop * Math.PI) * 22 : 0, bob = S().reduceMotion ? 0 : Math.sin(T * 2 + c.arr) * 2; drawCritter(c, c.x, c.y + hop + bob, c.r, c.sq.v); guestBadge(c); if (c.twin) drawCritter({ ...c, acc: 'none', vip: false, critic: false, arr: c.arr + 7 }, c.x + (L.spots[c.slot].x > 500 ? -1 : 1) * c.r * 0.8, c.y + c.r * 0.49 + hop * 0.7 - bob, c.r * 0.49, c.sq.v); if (c.state === 'eat') {
@@ -904,7 +905,7 @@ screens.play = {
       if (f.kind === 'coin') coinIcon(x, y, 13); else f.draw(x, y, e);
       ctx.restore();
     }
-    drawParts();
+    drawParts(); BTN_LBL = true;
     if (P.intro) drawIntro(); else if (P.result) drawResult(); else if (P.paused) drawPause();
   },
   // every tap target on the play screen, in the order they are checked (also used by the layout test)
@@ -1408,10 +1409,10 @@ function drawHud(dt) {
     const bounce = S().reduceMotion ? 1 : clamp(sp.v, 0.9, 1.1);
     ctx.scale((2 - bounce) * b.w / 100, bounce * b.w / 100);
     if (b.draw) { b.draw(); ctx.restore(); continue; }
-    if (b.id === 'board') { circ(0,0,45,glow(0,0,45,'#fff5e7'),4,'#ac6f51'); trophyIcon(0,-3,1.24); ctx.restore(); continue; }
-    if (b.id === 'gear') { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ctx.restore(); ctx.globalAlpha = 1; continue; }
+    if (b.id === 'board') { roundLight(45); trophyIcon(0,-3,1.24); ctx.restore(); continue; }
+    if (b.id === 'gear') { roundLight(45); starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ctx.restore(); ctx.globalAlpha = 1; continue; }
     const col = { retryPractice: '#ffc23d', street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
-    circ(0, 4, 46, shade(col, -0.35), 0); circ(0, 0, 46, glow(0, 0, 46, col), 4.5, shade(col, -0.5)); gloss(-14, -22, 18, 8, 0.45);
+    roundBtn(46, col);
     if (b.id === 'book') { bookIcon(0, 0); if (save.newSticker) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 14, '#ff5a5a', 4, '#ffffff'); } }
     else if (b.id === 'street') { ctx.save(); rr(-26, -10, 52, 36, 6); fs('#ffffff', 3.5); rr(-8, 4, 16, 22, 4); fs(shade(col, -0.25), 3); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-30 + i * 15, -22); ctx.lineTo(-15 + i * 15, -22); ctx.lineTo(-15 + i * 15, -10); ctx.arc(-22.5 + i * 15, -10, 7.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? '#ffffff' : '#ffd23d', 3); } ctx.restore(); }
     else if (b.id === 'home') homeIcon(0, 0, col);
@@ -1637,7 +1638,7 @@ function frame(now) {
   if (screen().update) screen().update(dt);
   if (hint) { hint.t += dt; if (hint.t > hint.dur) hint = null; }
   ctx.save(); ctx.translate(OX, OY); ctx.scale(SC, SC);
-  screen().draw(); drawHint(); drawStickerToast(dt);
+  screen().draw(); BTN_LBL = true; drawHint(); drawStickerToast(dt);
   if (leaveMatch) drawLeaveMatch();
   ctx.restore();
   for (const r of rings) { ctx.beginPath(); ctx.arc(r.x, r.y, 10 + r.t * 90, 0, TAU); ctx.lineWidth = 5; ctx.strokeStyle = `rgba(255,255,255,${1 - r.t * 2})`; ctx.stroke(); }

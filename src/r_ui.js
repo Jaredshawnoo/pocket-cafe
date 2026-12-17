@@ -2,9 +2,13 @@
    UI POLISH (v0.31): shared pieces for menus, so every screen matches
    ===================================================================== */
 // a soft sticker pill: cream gradient, warm outline, a stitched line inside and a little shadow
+// (BTN_STYLE: 'a' a soft fill with a hairline edge, 'b' a white candy face over a cream lip, 'c' a white sticker with a soft shadow)
 function pill(x, y, w, h, fill = '#ffffff', edge = '#c98b6a') {
-  blit(sprite('pill|' + w + '|' + h + '|' + fill + '|' + edge, w + 30, h + 34, (cx, cy) => {
+  blit(sprite('pill|' + w + '|' + h + '|' + fill + '|' + edge + '|' + BTN_STYLE, w + 30, h + 34, (cx, cy) => {
     const X = cx - w / 2, Y = cy - h / 2 - 2, r = h / 2;
+    if (BTN_STYLE === 'a') { shadowOn(7, 3, 0.15); rr(X, Y, w, h, r); fs(vgrad(Y, Y + h, shade(fill, 0.6), shade(fill, -0.025)), 1.5, mixHex(edge, '#ffffff', 0.4)); shadowOff(); return; }
+    if (BTN_STYLE === 'b') { shadowOn(8, 4, 0.16); rr(X, Y + 5, w, h - 5, r); fs(mixHex(edge, fill, 0.62), 0); shadowOff(); rr(X, Y, w, h - 5, r); fs(vgrad(Y, Y + h, shade(fill, 0.7), shade(fill, -0.02)), 0); return; }
+    if (BTN_STYLE === 'c') { shadowOn(9, 4, 0.2); rr(X, Y, w, h, r); fs(fill, 1, 'rgba(74,42,34,.10)'); shadowOff(); return; }
     shadowOn(8, 5, 0.22); rr(X, Y, w, h, r); fs(vgrad(Y, Y + h, shade(fill, 0.5), shade(fill, -0.03)), 4, edge); shadowOff();
     ctx.setLineDash([6, 6]); rr(X + 7, Y + 6, w - 14, h - 12, r - 6); fs(null, 2, 'rgba(201,139,106,.38)'); ctx.setLineDash([]);
   }), x + w / 2, y + h / 2 + 2, w + 30, h + 34);

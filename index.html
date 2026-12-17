@@ -526,6 +526,9 @@ const TY = { min: 22, body: 24, label: 28, head: 32, title: 40 };
 // The first row under it starts at HDR.row2 (HDR.bot + SP.m).
 const HDR = { y: 56, h: 48, top: 32, bot: 80, row2: 96, coinW: 160, titleMax: 384 };
 const HUD_M = 16; // corner buttons sit 16 CSS px inside the safe area on every menu (the in-game HUD keeps 14/10)
+// The look of every button (button(), pill(), the round corner buttons and white button labels in c_art.js / r_ui.js).
+// 'now' is the glossy look; 'a' Soft, 'b' Candy and 'c' Sticker are the review directions. ?btn=a|b|c is for testing only.
+let BTN_STYLE = (() => { try { const m = /[?&]btn=([abc])(&|$)/.exec(location.search); return m ? m[1] : 'now'; } catch (e) { return 'now'; } })();
 let W = 0, H = 0, DPR = 1, SC = 1, OX = 0, OY = 0, VX0 = 0, VX1 = SW, VY0 = 0, VY1 = SH, RS = 1;
 let safe = { t: 0, r: 0, b: 0, l: 0 };
 const safeProbe = document.createElement('div');
@@ -697,6 +700,8 @@ function vgrad(y0, y1, a, b) { const g = ctx.createLinearGradient(0, y0, 0, y1);
 function gloss(x, y, rx, ry, a = 0.55) { ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
 function txt(s, x, y, size, color = '#ffffff', align = 'center', weight = 700, outline = false, oc = INK) {
   ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  // a white label with a coloured outline is a button label: it follows the button style (BTN_STYLE)
+  if (outline && oc !== INK && LBL_STYLE() && /^#fff(fff)?$/i.test(color)) return btnLabel(s, x, y, size, color, oc);
   if (outline) { ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.22; ctx.strokeStyle = oc; ctx.strokeText(s, x, y + size * 0.06); ctx.strokeText(s, x, y); }
   ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
@@ -1058,17 +1063,77 @@ function coinIcon(x, y, r = 16) { circ(x, y, r, glow(x, y, r, '#ffcf3d'), 3, '#a
 function starIcon(x, y, r, on) { starPath(x, y, r, 5, 0.5); fs(on ? glow(x, y, r, '#ffd23d') : '#efe4dc', Math.max(2.5, r * 0.14), on ? '#a8740a' : '#cdbdb2'); if (on) gloss(x - r * 0.25, y - r * 0.3, r * 0.22, r * 0.12, 0.7); }
 function lockIcon(x, y, k = 1) { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.beginPath(); ctx.arc(0, -10, 11, Math.PI, 0); ctx.lineWidth = 6; ctx.strokeStyle = '#8a7a74'; ctx.stroke(); rr(-16, -10, 32, 26, 7); fs('#c9b9b2', 3.5, '#6a5a54'); circ(0, 2, 4, '#6a5a54', 0); ctx.restore(); }
 function heartIcon(x, y, s, full) { heartPath(x, y, s); fs(full ? glow(x, y, s, '#ff5a7a') : 'rgba(255,255,255,.7)', 2.5, full ? '#9a1a3a' : '#d8b8c0'); }
-// glossy rounded button
+/* ---------- buttons: one look for every kind, set by BTN_STYLE (b_core.js) ----------
+   'now' glossy: dark rim, 7-unit base, gloss strip, heavy shadow, labels with a thick outline.
+   'a' Soft: a gentle top-to-bottom tint, a thin rim one shade darker, a slim 4-unit press base, a small soft shadow.
+   'b' Candy: a lighter top face over a darker bottom lip, no dark outline, one soft highlight.
+   'c' Sticker: a flat fill with a white sticker border and a soft shadow, no gloss.
+   Every face keeps the tap area and centre it had; the coloured face sits a few units above the centre (as before),
+   so labels drawn at y - 4 stay centred on it. BTN_DOWN (set while a button is squashed) presses the face down. */
+let BTN_DOWN = false, BTN_LBL = true; // BTN_LBL: false while a kitchen scene draws, so its own outlined text is left as it is
+const LBL_STYLE = () => BTN_LBL && BTN_STYLE !== 'now';
+// A rounded face w x h centred at (cx, cy) in the current style. r: corner radius.
+function btnFace(cx, cy, w, h, r, color, down = false) {
+  const X = cx - w / 2, Y = cy - h / 2;
+  if (BTN_STYLE === 'a') {
+    const b = down ? 1.5 : 4;
+    shadowOn(down ? 4 : 8, down ? 1.5 : 3, 0.2); rr(X, Y + 4 - b, w, h - 4 + b, r); fs(shade(color, -0.22), 0); shadowOff();
+    rr(X, Y + 4 - b, w, h - 4, r); fs(vgrad(Y, Y + h - 4, shade(color, 0.16), shade(color, -0.03)), 2, shade(color, -0.2));
+  } else if (BTN_STYLE === 'b') {
+    const lip = down ? 3 : 8, top = Y + 8 - lip;
+    shadowOn(down ? 5 : 10, down ? 2 : 5, 0.22); rr(X, top, w, h - 8 + lip, r); fs(shade(color, -0.26), 0); shadowOff();
+    rr(X, top, w, h - 8, r); fs(vgrad(top, top + h - 8, shade(color, 0.34), shade(color, 0.02)), 0);
+    const hw = w - Math.min(h, w) * 0.5, hh = (h - 8) * 0.34; rr(cx - hw / 2, top + Math.max(3, (h - 8) * 0.08), hw, hh, hh / 2);
+    fs(vgrad(top, top + (h - 8) * 0.45, 'rgba(255,255,255,.7)', 'rgba(255,255,255,0)'), 0);
+  } else if (BTN_STYLE === 'c') {
+    const d = down ? 1.5 : 0, B = 3, top = Y + 1 + d;
+    shadowOn(down ? 4 : 9, down ? 1.5 : 4, 0.24); rr(X - B, top - B, w + 2 * B, h - 8 + 2 * B, r + B); fs('#ffffff', 1, 'rgba(74,42,34,.10)'); shadowOff();
+    rr(X, top, w, h - 8, r); fs(color, 0);
+  } else {
+    shadowOn(0, 7, 0.35); rr(X, Y, w, h, r); fs(shade(color, -0.3), 0); shadowOff();
+    rr(X, Y, w, h - 7, r); fs(vgrad(Y, Y + h, shade(color, 0.25), color), 4, shade(color, -0.45));
+    rr(X + 10, Y + 6, w - 20, h * 0.28, h * 0.14); fs('rgba(255,255,255,.35)', 0);
+  }
+}
+// the button: a rounded face in the current style, from a sprite cached per size, colour, style and press
 function button(x, y, w, h, color, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  const key = `btn|${w}|${h}|${color}`;
-  blit(sprite(key, w + 30, h + 30, (cx, cy) => {
-    shadowOn(0, 7, 0.35); rr(cx - w / 2, cy - h / 2, w, h, h / 2.4); fs(shade(color, -0.3), 0); shadowOff();
-    rr(cx - w / 2, cy - h / 2, w, h - 7, h / 2.4); fs(vgrad(cy - h / 2, cy + h / 2, shade(color, 0.25), color), 4, shade(color, -0.45));
-    rr(cx - w / 2 + 10, cy - h / 2 + 6, w - 20, h * 0.28, h * 0.14); fs('rgba(255,255,255,.35)', 0);
-  }), 0, 0, w + 30, h + 30);
+  const down = BTN_DOWN && BTN_STYLE !== 'now', key = `btn|${w}|${h}|${color}|${BTN_STYLE}${down ? '|d' : ''}`;
+  blit(sprite(key, w + 30, h + 30, (cx, cy) => btnFace(cx, cy, w, h, h / 2.4, color, down)), 0, 0, w + 30, h + 30);
   ctx.restore();
 }
+// The round corner buttons (radius r, centred at 0, 0): coloured ones, and the light ones (Settings, Leaderboard).
+function roundBtn(r, col) {
+  if (BTN_STYLE === 'a') { shadowOn(7, 3, 0.2); circ(0, 3, r, shade(col, -0.22), 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, shade(col, 0.16), shade(col, -0.03)), 2, shade(col, -0.2)); }
+  else if (BTN_STYLE === 'b') { shadowOn(9, 5, 0.22); circ(0, 5, r, shade(col, -0.26), 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, shade(col, 0.34), shade(col, 0.02)), 0); ell(0, -r * 0.52, r * 0.56, r * 0.26, 'rgba(255,255,255,.42)', 0); }
+  else if (BTN_STYLE === 'c') { shadowOn(9, 4, 0.24); circ(0, 0, r + 3, '#ffffff', 1, 'rgba(74,42,34,.10)'); shadowOff(); circ(0, 0, r, col, 0); }
+  else { circ(0, 4, r, shade(col, -0.35), 0); circ(0, 0, r, glow(0, 0, r, col), 4.5, shade(col, -0.5)); gloss(-14, -22, 18, 8, 0.45); }
+}
+function roundLight(r) {
+  if (BTN_STYLE === 'a') { shadowOn(7, 3, 0.16); circ(0, 0, r, vgrad(-r, r, '#ffffff', '#fff1e2'), 2, '#e2bfa6'); shadowOff(); }
+  else if (BTN_STYLE === 'b') { shadowOn(9, 5, 0.2); circ(0, 5, r, '#ecd2bf', 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, '#ffffff', '#fff0e0'), 0); }
+  else if (BTN_STYLE === 'c') { shadowOn(9, 4, 0.22); circ(0, 0, r, '#fff8ee', 1, 'rgba(74,42,34,.12)'); shadowOff(); }
+  else circ(0, 0, r, glow(0, 0, r, '#fff5e7'), 4, '#ac6f51');
+}
+// A plain white pill drawn in place (an unpicked difficulty), and the grey plate on a locked card.
+function offPill(x, y, w, h, r) {
+  if (BTN_STYLE === 'now') { shadowOn(6, 3, 0.18); rr(x, y, w, h, r); fs('#ffffff', 3, '#e0c0b0'); shadowOff(); }
+  else if (BTN_STYLE === 'b') { shadowOn(6, 3, 0.16); rr(x, y + 4, w, h - 4, r); fs('#ecd8ca', 0); shadowOff(); rr(x, y, w, h - 4, r); fs('#ffffff', 0); }
+  else { shadowOn(6, 2, 0.14); rr(x, y, w, h, r); fs('#ffffff', BTN_STYLE === 'c' ? 0 : 1.5, '#e6cbb9'); shadowOff(); }
+}
+function lockPlate(x, y, w, h, r) {
+  if (BTN_STYLE === 'now') { rr(x, y, w, h, r); fs('#f2e8e0', 3, '#d8c4b8'); }
+  else if (BTN_STYLE === 'c') { rr(x, y, w, h, r); fs('#f2e8e0', 0); }
+  else { rr(x, y, w, h, r); fs('#f2e8e0', 1.5, '#e2d2c6'); }
+}
+// A white button label (white text with an outline in the button's dark shade), in the current style.
+function btnLabel(s, x, y, size, color, oc) {
+  if (BTN_STYLE === 'a') { ctx.save(); ctx.shadowColor = hexA(oc, 0.6); ctx.shadowBlur = size * 0.12 * RS; ctx.shadowOffsetY = size * 0.07 * RS; ctx.fillStyle = color; ctx.fillText(s, x, y); ctx.restore(); return; }
+  if (BTN_STYLE === 'b') { ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.13; ctx.strokeStyle = shade(oc, 0.12); ctx.strokeText(s, x, y); }
+  else { ctx.fillStyle = hexA(oc, 0.7); ctx.fillText(s, x, y + size * 0.07); }
+  ctx.fillStyle = color; ctx.fillText(s, x, y);
+}
+const hexA = (c, a) => { if (c[0] !== '#') return c; const n = c.length === 4 ? c.slice(1).split('').map(v => v + v).join('') : c.slice(1, 7); return `rgba(${parseInt(n.slice(0, 2), 16)},${parseInt(n.slice(2, 4), 16)},${parseInt(n.slice(4, 6), 16)},${a})`; };
 function playIcon(x, y, s, c = '#ffffff') { ctx.beginPath(); ctx.moveTo(x - s * 0.4, y - s * 0.55); ctx.lineTo(x + s * 0.6, y); ctx.lineTo(x - s * 0.4, y + s * 0.55); ctx.closePath(); fs(c, 4); }
 function retryIcon(x, y, s) { ctx.beginPath(); ctx.arc(x, y, s * 0.5, -0.4, Math.PI * 1.5); ctx.lineWidth = s * 0.3; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineWidth = s * 0.16; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + s * 0.2, y - s * 0.72); ctx.lineTo(x + s * 0.55, y - s * 0.45); ctx.lineTo(x + s * 0.15, y - s * 0.22); ctx.closePath(); fs('#ffffff', 3); }
 function mapIcon(x, y, s) {
@@ -1917,7 +1982,7 @@ function drawDiffButtons(y) {
     const on = save.mode === id, k = bS(id).v, w = DIFF_TW[id] - 8;
     ctx.save(); ctx.translate(diffBtnX(id), y); ctx.scale(k, k);
     // an unpicked setting is a plain white pill (no stitched line, which the chilis and label would cross at 48 tall)
-    if (on) button(0, 0, w, HDR.h, col); else { shadowOn(6, 3, 0.18); rr(-w / 2, -HDR.h / 2, w, HDR.h, HDR.h / 2); fs('#ffffff', 3, '#e0c0b0'); shadowOff(); }
+    if (on) button(0, 0, w, HDR.h, col); else offPill(-w / 2, -HDR.h / 2, w, HDR.h, HDR.h / 2);
     if (id === 'relaxed') { leafPath(-46, -4, 13, 0.7); fs(on ? '#ffffff' : col, 3); fittedLabel(label, 12, -4, 92, TY.min, on ? '#ffffff' : '#b08070', 700, on ? shade(col, -0.5) : null); }
     else { for (let c = 0; c < n; c++) drawChili((c - (n - 1) / 2) * 15, -13, 0.5, on ? '#ff4a3a' : '#f0a090');
       fittedLabel(label, 0, 6, w - 6, TY.min, on ? '#ffffff' : '#b08070', 700, on ? shade(col, -0.5) : null); }
@@ -5048,9 +5113,13 @@ function townSizes(im){
    UI POLISH (v0.31): shared pieces for menus, so every screen matches
    ===================================================================== */
 // a soft sticker pill: cream gradient, warm outline, a stitched line inside and a little shadow
+// (BTN_STYLE: 'a' a soft fill with a hairline edge, 'b' a white candy face over a cream lip, 'c' a white sticker with a soft shadow)
 function pill(x, y, w, h, fill = '#ffffff', edge = '#c98b6a') {
-  blit(sprite('pill|' + w + '|' + h + '|' + fill + '|' + edge, w + 30, h + 34, (cx, cy) => {
+  blit(sprite('pill|' + w + '|' + h + '|' + fill + '|' + edge + '|' + BTN_STYLE, w + 30, h + 34, (cx, cy) => {
     const X = cx - w / 2, Y = cy - h / 2 - 2, r = h / 2;
+    if (BTN_STYLE === 'a') { shadowOn(7, 3, 0.15); rr(X, Y, w, h, r); fs(vgrad(Y, Y + h, shade(fill, 0.6), shade(fill, -0.025)), 1.5, mixHex(edge, '#ffffff', 0.4)); shadowOff(); return; }
+    if (BTN_STYLE === 'b') { shadowOn(8, 4, 0.16); rr(X, Y + 5, w, h - 5, r); fs(mixHex(edge, fill, 0.62), 0); shadowOff(); rr(X, Y, w, h - 5, r); fs(vgrad(Y, Y + h, shade(fill, 0.7), shade(fill, -0.02)), 0); return; }
+    if (BTN_STYLE === 'c') { shadowOn(9, 4, 0.2); rr(X, Y, w, h, r); fs(fill, 1, 'rgba(74,42,34,.10)'); shadowOff(); return; }
     shadowOn(8, 5, 0.22); rr(X, Y, w, h, r); fs(vgrad(Y, Y + h, shade(fill, 0.5), shade(fill, -0.03)), 4, edge); shadowOff();
     ctx.setLineDash([6, 6]); rr(X + 7, Y + 6, w - 14, h - 12, r - 6); fs(null, 2, 'rgba(201,139,106,.38)'); ctx.setLineDash([]);
   }), x + w / 2, y + h / 2 + 2, w + 30, h + 34);
@@ -5934,7 +6003,7 @@ function lockedCard(id, gate) {
   txt(cost, 12, 80, TY.min, '#a89890', 'center', 700);
   // the reason on two lines, TY.min, on a plate as wide as the card's inside: the same size on every locked card
   // ("in Dumpling Den", the longest, is 160 wide)
-  rr(-86, 103, 172, 66, 24); fs('#f2e8e0', 3, '#d8c4b8');
+  lockPlate(-86, 103, 172, 66, 24);
   if (!gate.prevOpen) txt('Unlock after', 0, 123, TY.min, '#826358', 'center', 600);
   else { txt(`Earn ${gate.need} more`, -10, 123, TY.min, '#826358', 'center', 600); ctx.font = `600 ${TY.min}px ${FONT}`; starIcon(ctx.measureText(`Earn ${gate.need} more`).width / 2 + 2, 122, 10, true); }
   fittedLabel((gate.prevOpen ? 'in ' : '') + SHOP_NAME(gate.prev), 0, 149, 164, TY.min, '#826358');
@@ -5955,7 +6024,7 @@ const CHAL_DY = 225;
 function chalButton(id) {
   const co = chalOpen(id), ck = bS('c' + id).v; ctx.save(); ctx.translate(0, CHAL_DY); ctx.scale(ck, ck);
   if (co) { button(0, 0, 166, 56, '#ff9a4a'); trophyIcon(-58, -2, 0.55); txt('Challenge', 14, -3, 24, '#ffffff', 'center', 700, true, '#9a4a0a'); }
-  else { rr(-83, -26, 166, 52, 24); fs('#f2e8e0', 3, '#d8c4b8'); lockIcon(-56, 0, 0.55); txt('Challenge', 14, -2, 24, '#826358', 'center', 700); }
+  else { lockPlate(-83, -26, 166, 52, 24); lockIcon(-56, 0, 0.55); txt('Challenge', 14, -2, 24, '#826358', 'center', 700); }
   ctx.restore();
   if (co) { const b = (save.chal || {})[id] || 0; if (b) txt(`Best: ${b}`, 0, CHAL_DY + 48, TY.min, '#9a6a0a', 'center', 700); } else txt('Beat level 5', 0, CHAL_DY + 50, TY.min, INK, 'center', 600);
 }
@@ -6133,6 +6202,7 @@ screens.play = {
   },
   draw() {
     if (!P) return;
+    BTN_LBL = false; // the kitchen's own outlined text keeps its look; the cards over it follow the button style
     const L = CL();
     drawWallBg(); luxeLive('sky'); if (season()) { ctx.save(); rr(392, 60, 216, 150, 18); ctx.clip(); drawSeasonFx(392, 60, 216, 150, 26, 2.4); ctx.restore(); } drawSeasonSill(); drawDecor(); drawLamps(); furnishings(false); shopPet(); luxeLive('wall');
     for (const c of P.slots) if (c) { const hop = c.hop < 1 ? -Math.sin(c.hop * Math.PI) * 22 : 0, bob = S().reduceMotion ? 0 : Math.sin(T * 2 + c.arr) * 2; drawCritter(c, c.x, c.y + hop + bob, c.r, c.sq.v); guestBadge(c); if (c.twin) drawCritter({ ...c, acc: 'none', vip: false, critic: false, arr: c.arr + 7 }, c.x + (L.spots[c.slot].x > 500 ? -1 : 1) * c.r * 0.8, c.y + c.r * 0.49 + hop * 0.7 - bob, c.r * 0.49, c.sq.v); if (c.state === 'eat') {
@@ -6263,7 +6333,7 @@ screens.play = {
       if (f.kind === 'coin') coinIcon(x, y, 13); else f.draw(x, y, e);
       ctx.restore();
     }
-    drawParts();
+    drawParts(); BTN_LBL = true;
     if (P.intro) drawIntro(); else if (P.result) drawResult(); else if (P.paused) drawPause();
   },
   // every tap target on the play screen, in the order they are checked (also used by the layout test)
@@ -6767,10 +6837,10 @@ function drawHud(dt) {
     const bounce = S().reduceMotion ? 1 : clamp(sp.v, 0.9, 1.1);
     ctx.scale((2 - bounce) * b.w / 100, bounce * b.w / 100);
     if (b.draw) { b.draw(); ctx.restore(); continue; }
-    if (b.id === 'board') { circ(0,0,45,glow(0,0,45,'#fff5e7'),4,'#ac6f51'); trophyIcon(0,-3,1.24); ctx.restore(); continue; }
-    if (b.id === 'gear') { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ctx.restore(); ctx.globalAlpha = 1; continue; }
+    if (b.id === 'board') { roundLight(45); trophyIcon(0,-3,1.24); ctx.restore(); continue; }
+    if (b.id === 'gear') { roundLight(45); starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ctx.restore(); ctx.globalAlpha = 1; continue; }
     const col = { retryPractice: '#ffc23d', street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
-    circ(0, 4, 46, shade(col, -0.35), 0); circ(0, 0, 46, glow(0, 0, 46, col), 4.5, shade(col, -0.5)); gloss(-14, -22, 18, 8, 0.45);
+    roundBtn(46, col);
     if (b.id === 'book') { bookIcon(0, 0); if (save.newSticker) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 14, '#ff5a5a', 4, '#ffffff'); } }
     else if (b.id === 'street') { ctx.save(); rr(-26, -10, 52, 36, 6); fs('#ffffff', 3.5); rr(-8, 4, 16, 22, 4); fs(shade(col, -0.25), 3); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-30 + i * 15, -22); ctx.lineTo(-15 + i * 15, -22); ctx.lineTo(-15 + i * 15, -10); ctx.arc(-22.5 + i * 15, -10, 7.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? '#ffffff' : '#ffd23d', 3); } ctx.restore(); }
     else if (b.id === 'home') homeIcon(0, 0, col);
@@ -6996,7 +7066,7 @@ function frame(now) {
   if (screen().update) screen().update(dt);
   if (hint) { hint.t += dt; if (hint.t > hint.dur) hint = null; }
   ctx.save(); ctx.translate(OX, OY); ctx.scale(SC, SC);
-  screen().draw(); drawHint(); drawStickerToast(dt);
+  screen().draw(); BTN_LBL = true; drawHint(); drawStickerToast(dt);
   if (leaveMatch) drawLeaveMatch();
   ctx.restore();
   for (const r of rings) { ctx.beginPath(); ctx.arc(r.x, r.y, 10 + r.t * 90, 0, TAU); ctx.lineWidth = 5; ctx.strokeStyle = `rgba(255,255,255,${1 - r.t * 2})`; ctx.stroke(); }
@@ -7633,7 +7703,7 @@ function drawTitleButtons() {
   const kids = isKids();
   for (const b of titleButtons()) {
     const sp = bS(b.id), k = sp.v * (b.id === titleButtons()[0].id && !S().reduceMotion ? 1 + Math.sin(T * 3) * 0.03 : 1);
-    ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k);
+    ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k); BTN_DOWN = sp.v < 0.97;
     if (b.id === 'snack') drawSnackButton(b);
     else if (b.id === 'play') { button(0, 0, b.w, b.h, '#4fcf7a'); playIcon(-56, -4, 38); txt('Play', 26, -4, 44, '#ffffff', 'center', 700, true, '#1f7a3e'); }
     else if (b.id === 'free') {
@@ -7649,7 +7719,7 @@ function drawTitleButtons() {
       if (team) { txt('Team', 34, -20, 30, '#ffffff', 'center', 700, true, oc); txt('Cook', 34, 14, 30, '#ffffff', 'center', 700, true, oc); }
       else txt('2 Players', 43, -4, 33, '#ffffff', 'center', 700, true, oc);
     }
-    ctx.restore();
+    BTN_DOWN = false; ctx.restore();
   }
 }
 function titleTap(p) {
@@ -8779,7 +8849,7 @@ function cafeButton(x,y,w,label,col='#32996e',h=68) {
   const d=lastPress&&!S().reduceMotion?T-lastPress.t:9;
   const k=d<0.6&&inBox(lastPress,x,y,w+12,h+12)?1-0.1*Math.exp(-7*d)*Math.cos(12*d):1;
   ctx.save();ctx.translate(x,y);ctx.scale(2-k,k);
-  button(0,0,w,h,col);
+  BTN_DOWN=k<0.97; button(0,0,w,h,col); BTN_DOWN=false;
   fittedLabel(label,0,-4,w-28,26,'#fff',700,shade(col,-0.5));
   ctx.restore();
 }
@@ -12663,7 +12733,7 @@ screens.album = {
     if (albumMysteries(albumShop).length) {
       const k = bS('albDice').v, wob = S().reduceMotion ? 0 : Math.sin(T * 1.7) * 0.08;
       ctx.save(); ctx.translate(196, 96); ctx.scale(k, k);
-      circ(0, 0, 38, glow(0, 0, 38, '#fff5e7'), 4, '#ac6f51');
+      roundLight(38);
       ctx.rotate(0.22 + wob); shadowOn(4, 2, 0.2); rr(-19, -19, 38, 38, 9); fs('#ffffff', 3, '#c2456e'); shadowOff();
       for (const [u, v] of [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]]) circ(u, v, 3.6, '#ff5a7a', 0);
       ctx.restore();
@@ -12886,7 +12956,7 @@ function albumIcon(x, y, s) {
     if (screenName === 'title' && list.length && anyAlbum()) {
       const g = list.find(b => b.id === 'gear'), left = Math.min(...list.filter(b => b.id !== 'chefs').map(b => b.x));
       if (g) list.push({ id: 'albums', x: left - g.w - 10, y: g.y, w: g.w, h: g.h, tap: () => { sfx.pop(1.1); go('albums'); },
-        draw: () => { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); albumIcon(0, 2, 1.3); if (ALBUM_SHOPS().some(albumHasNew) || (save.postcards || []).some(pc => pc.u)) circ(32, -32, 11, '#ff5a7a', 3, '#ffffff'); /* new photos, or a postcard from a friend */ } });
+        draw: () => { roundLight(45); albumIcon(0, 2, 1.3); if (ALBUM_SHOPS().some(albumHasNew) || (save.postcards || []).some(pc => pc.u)) circ(32, -32, 11, '#ff5a7a', 3, '#ffffff'); /* new photos, or a postcard from a friend */ } });
     }
     return list;
   };
@@ -15331,7 +15401,7 @@ function wifiIcon(x, y, k = 1, col = '#ffffff') {
     if (isKids()) return dt();
     titleButtons().forEach((b, i) => {
       const k = bS(b.id).v * (i === 0 && !S().reduceMotion ? 1 + Math.sin(T * 3) * 0.03 : 1), oc = shade(b.col, -0.5);
-      ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k); button(0, 0, b.w, b.h, b.col);
+      ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k); BTN_DOWN = bS(b.id).v < 0.97; button(0, 0, b.w, b.h, b.col); BTN_DOWN = false;
       const ix = -b.w / 2 + 44;
       if (b.id === 'mPlay') playIcon(ix, -4, 34); else if (b.id === 'mCafe') homeIcon(ix, -2, b.col, 0.78); else if (b.id === 'mShop') shopIcon(ix, -4, b.col, 0.78);
       else { wifiIcon(ix, -10, 0.82); if (!onlineOK()) { ctx.save(); ctx.translate(ix + 20, 16); lockIcon(0, 0, 0.55); ctx.restore(); } }
