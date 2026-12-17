@@ -3,6 +3,24 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Overnight bug hunt (not released yet)
+
+Jared (Dec 17): "Go through the app and fix anything you find off… make sure the app looks amazing and nothing gets broken." Bots played every shop and Food Street kitchen on every difficulty in both hand modes (112 shifts), ran random taps over every screen on phones and iPads, Kids mode, 2 Players, Knockout, Team Cook and Online Clash through a local relay, rotated and resized mid-shift, and played 39 shifts in a row to watch memory (it stayed flat). Kitchens look exactly as before. Fixed:
+
+- **Kids chefs always stay on Relaxed.** An erase, a save code, a recovery copy or an unreadable save could put a Kids mode chef on Normal or Hard (`kidsSafe` in `b_core.js`).
+- **A chef whose save can't be opened isn't locked out.** Switching to another chef with a broken save used to refuse forever ("Staying here"). Now the broken save is kept as a recovery copy and that chef starts fresh, as at start-up. The start-up message now says what happened instead of "Check device storage".
+- **Recovery copies that can't be opened** say so ("That copy can't be opened, so nothing was changed") instead of blaming storage, and a `null` copy no longer throws.
+- **No copy, no change.** Restore from code and bringing a copy back promise to keep the current progress as a recovery copy; when storage was too full for that copy they went ahead anyway. Now they change nothing and say why.
+- **An erase keeps a recovery copy** ("Before an erase"), so a mistaken reset can be undone in Save & Sync.
+- **Dish of the day** paid out in Chef Challenge and Team Cook (the check ran before those modes were marked). It's only for the chef's own levels now.
+- **Beat a friend's score:** the pad starts empty each visit, and Back from a friend's card clears the code (it used to keep the old code and pop the old card back up). A friend's run no longer hands out stickers and sticker coins (the file already promised "no progress or coins"); winning still gives the Friendly rival sticker.
+- **New album photos** were drawn over the 7th food of the Challenge-a-friend code.
+- **Kitchen Clash:** a double tap on Next round started two rounds and skipped one (best of 3). Same guard on the online Play again.
+- **Online Clash:** turning a phone upright mid-match froze only that kitchen while the other clock ran on. It now pauses for both, as hiding the app does. The guest's end card now shows the host's served count the host decided on (it could say "Bunny wins" with 45 to 45).
+- **Knockout:** Pause and Hint stayed live over the round and final cards.
+- `live-clash.mjs` can run through a local relay (`LOCAL_RELAY=1`), never the live one.
+- Test: `tools/test/bughunt.mjs` (each check fails on the old code).
+
 ## A save that can't be opened is kept (not released yet)
 
 - Jared (Dec 17) said his game reset. While looking for causes: if a stored save ever failed to open (broken JSON, or a shape `normalizeSave` can't read), `loadSave` started a fresh save, and its first write replaced the old one with no copy. Now the unreadable save is kept as a recovery copy first ("A save that could not be opened" in Save & Sync, Recovery copies). Checked with a broken save and with `null`.

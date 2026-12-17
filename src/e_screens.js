@@ -1501,10 +1501,12 @@ document.getElementById('loadCode').addEventListener('click', () => {
     return;
   }
   clearRestore();
-  const next = normalizeSave(o);
+  const next = kidsSafe(normalizeSave(o));
   next.settings = save.settings;
-  // keep this chef's progress as a recovery copy first (Save & Sync > Recovery copies brings it back)
-  try { keepBackup(SAVE_KEY, localStorage.getItem(SAVE_KEY), 'code', PROF.list[PROF.cur].id); } catch (e) {}
+  // keep this chef's progress as a recovery copy first (Save & Sync > Recovery copies brings it back); no copy, no restore
+  const cur = localStorage.getItem(SAVE_KEY);
+  let kept = cur == null; try { kept = kept || keepBackup(SAVE_KEY, cur, 'code', PROF.list[PROF.cur].id); } catch (e) {}
+  if (!kept) { codeMsg.textContent = "Couldn't keep a copy of the current progress, so nothing was changed. Check device storage."; return; }
   if (!writeVerified(SAVE_KEY, next)) {
     codeMsg.textContent = "Couldn't verify the save. Keep your code and check device storage.";
     return;
@@ -1522,9 +1524,11 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     return;
   }
   clearReset();
-  const next = freshSave();
+  const next = kidsSafe(freshSave());
   next.settings = save.settings;
   const msg = document.getElementById('resetMsg');
+  // a mistaken erase can be undone: the progress before it stays as a recovery copy (Save & Sync)
+  try { keepBackup(SAVE_KEY, localStorage.getItem(SAVE_KEY), 'reset', PROF.list[PROF.cur].id); } catch (e) {}
   if (!writeVerified(SAVE_KEY, next)) {
     msg.textContent = 'Could not verify the reset. Check device storage.';
     return;
@@ -1554,7 +1558,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   SPR_COLS = xmas() ? SPR_XMAS : SPR_NORMAL;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if (portrait()) { drawRotate(); requestAnimationFrame(frame); return; }
+  if (portrait()) { if (typeof liveMatch === 'function' && liveMatch() && !link.local) holdLocal(true); drawRotate(); requestAnimationFrame(frame); return; } // an online match pauses for both, as when the app is hidden
   const overlay = !gateEl.classList.contains('hidden') || !parentEl.classList.contains('hidden');
   if (!overlay && !document.hidden) playTime += dt;
   if (!nudged && S().sleepyMin > 0 && playTime > S().sleepyMin * 60 && screenName === 'map') { nudged = true; popup(500, 320, 'Time for a little break?', '#ffffff', 40); }
