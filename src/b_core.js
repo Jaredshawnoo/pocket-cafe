@@ -63,7 +63,11 @@ function readChef(key) {
   return raw === null ? freshSave() : normalizeSave(JSON.parse(raw));
 }
 function loadSave() {
-  try { return readChef(SAVE_KEY); } catch (e) { saveNotice(false); return freshSave(); }
+  try { return readChef(SAVE_KEY); } catch (e) {
+    // The stored save couldn't be opened. Keep it as a recovery copy before the fresh one can write over it.
+    try { keepBackup(SAVE_KEY, localStorage.getItem(SAVE_KEY), 'unreadable', (PROF.list[PROF.cur] || {}).id); } catch (e2) {}
+    saveNotice(false); return freshSave();
+  }
 }
 // Recovery copies: a versioned local copy of a chef's save, taken before anything rewrites it (a one-time
 // save fix, a café brought back from Save & Sync, a sync choice, a restore). Never leaves the device.
