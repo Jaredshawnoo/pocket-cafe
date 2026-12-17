@@ -638,7 +638,7 @@ function drawWallBg(stall) {
   const hr = new Date().getHours(), clockTod = hr >= 6 && hr < 11 ? 0 : hr >= 11 && hr < 16 ? 1 : hr >= 16 && hr < 19 ? 2 : 3;
   const tod = stall!=null?1:typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : typeof P !== 'undefined' && P && P.free && screenName === 'play' ? clockTod : 1;
   const shot = stall==null ? (typeof wallPhotoKey==='function' ? wallPhotoKey(gp ? P.shop : 'bakery') : '') + (typeof myWallKey==='function' ? myWallKey() : '') : ''; // the album photo and the neon sign (zl_mycafe.js)
-  bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod + shot + (stall == null && !previewRoom && holdOn() ? 'h' : ''), () => {
+  bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : season() === 'newyear' ? 'ny' : '') + (gp ? P.g.id : '') + 't' + tod + shot + (stall == null && !previewRoom && holdOn() ? 'h' : ''), () => {
     cafeWall(stall!=null?['pizza','burger','taco','pasta'][stall%4]:gp ? P.g.pattern || P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
     if(wall) boutiqueWall(wall);
     const trim = curtain?.a || fabrics[room[1]] || (gp ? gp.awn[0] : cl.awn[0]);
@@ -679,6 +679,7 @@ function drawWallBg(stall) {
       ell(500+j*34,55,18,11,j%2?curtain.a:curtain.b,2,curtain.edge);
     }
     }
+    if (stall == null && partyUp()) partyWindow(); // the party garland (zh_newyear.js, My Café)
     if(pieceAt(10)) pieceArt(pieceAt(10),10,303,151);
     // Keep the bakery's working shelf clear for the microwave and cocoa.
     for (const sx of gp||stall!=null ? [120, 880] : [880]) {
@@ -692,7 +693,7 @@ function drawWallBg(stall) {
     if (xm) { // garland along the top of the wall panels
       const n = Math.ceil((VX1 - VX0) / 90) + 1;
       for (let i = 0; i < n; i++) { const x0 = VX0 + i * 90 - 20; ctx.beginPath(); ctx.moveTo(x0, 258); ctx.quadraticCurveTo(x0 + 45, 286, x0 + 90, 258); ctx.lineWidth = 11; ctx.strokeStyle = '#2f8a4a'; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = '#5fbf6a'; ctx.stroke(); circ(x0 + 45, 278, 7, glow(x0 + 45, 278, 7, i % 2 ? '#ffd23d' : '#ff3a4a'), 2, 'rgba(0,0,0,.3)'); }
-    }
+    } else if (season() === 'newyear') nyGarland(); // New Year: light party bunting in the garland's place (zh_newyear.js)
   });
 }
 function drawFrontBg() {

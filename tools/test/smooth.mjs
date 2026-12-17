@@ -25,6 +25,8 @@ const BUDGET = {
   bakery: [270, 55, 4], 'Food Street': [250, 55, 6], 'Dumpling Den': [380, 60, 6],
   'Solid Gold': [780, 210, 4], 'Northern Lights': [340, 80, 4], 'Candy Castle': [420, 65, 4],
   'Kitchen Clash': [440, 120, 2], 'Online Clash': [300, 70, 4], 'Team Cook': [300, 70, 4],
+  // New Year (Dec 17): about 1.3x what they need. Their soft shadows are the title's own (the corner buttons), not the party's.
+  'NYE night': [380, 66, 10], 'New Year title': [380, 66, 10], 'New Year street': [150, 6, 6],
 };
 const PRE = `
   window.kitchen = (shop, lvl) => { trans = null; screenName = 'play'; timers.length = 0; save.mode = 'normal'; startAny(shop, lvl); P.intro = false;
@@ -59,6 +61,11 @@ const LOCAL = [
   ['Solid Gold', `deco('Solid Gold'); kitchen('bakery', 9);`],
   ['Northern Lights', `deco('Northern Lights'); kitchen('bakery', 9);`],
   ['Candy Castle', `deco('Candy Castle'); kitchen('bakery', 9);`],
+  // New Year (zh_newyear.js): the title on New Year's Eve after dark (snow, fireworks, the ribbon, balloons, the advent present),
+  // the title in the New Year look after dark (confetti too) and the Food Street strip with confetti
+  ['NYE night', `clockNow = () => new Date(2026, 11, 31, 21); seasonMemo.t = -1; trans = null; screenName = 'title'; screens.title.enter && screens.title.enter();`],
+  ['New Year title', `clockNow = () => new Date(2027, 0, 1, 21); seasonMemo.t = -1; trans = null; screenName = 'title'; screens.title.enter && screens.title.enter();`],
+  ['New Year street', `clockNow = () => new Date(2027, 0, 2, 12); seasonMemo.t = -1; trans = null; townFree = false; screenName = 'town'; screens.town.enter && screens.town.enter(); opening = null;`],
   ['Kitchen Clash', `plain(); trans = null; duoShop = 'bakery'; startBattle(); screenName = 'battle'; for (let i = 0; i < 300; i++) { T += 1 / 60; updateFx(1 / 60); screen().update(1 / 60); }`],
 ];
 const browser = await chromium.launch();

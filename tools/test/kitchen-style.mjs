@@ -6,6 +6,9 @@ import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 
 const [out='kitchen-review',w='1000',h='625',hand='right']=process.argv.slice(2);
+// HOLIDAY=newyear (or any Seasonal look setting) renders every kitchen in that look; PARTY=1 puts up the New Year party
+// garland (My Café) in every kitchen. Both leave the layout checks as they are.
+const look={holiday:process.env.HOLIDAY||null,party:process.env.PARTY==='1'};
 const width=Number(w),height=Number(h);
 assert(width>=height && height>0 && ['left','right'].includes(hand));
 await mkdir(out,{recursive:true});
@@ -18,6 +21,10 @@ try {
   await page.goto(pathToFileURL(resolve('index.html')).href);
   await page.waitForFunction(()=>Object.keys(ART).every(n=>artOK(n)),null,{polling:50});
   await page.evaluate(()=>document.fonts.ready);
+  await page.evaluate(({holiday,party})=>{
+    if(holiday){S().holiday=holiday;seasonMemo.t=-1;}
+    if(party){save.party=1;for(const s of streetIds())myDataW(s).on|=MY_PARTY;}
+  },look);
   const missing=await page.evaluate(()=>{
     const required=[...Array.from({length:63},(_,i)=>i).filter(i=>i!==59),63,76,77,78,...Object.values(smallCuts)];
     const supplies=Array.from({length:stalls.length*6},(_,i)=>supplyPicture(i));
