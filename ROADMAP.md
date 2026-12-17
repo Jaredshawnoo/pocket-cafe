@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## A save that can't be opened is kept (not released yet)
+
+- Jared (Dec 17) said his game reset. While looking for causes: if a stored save ever failed to open (broken JSON, or a shape `normalizeSave` can't read), `loadSave` started a fresh save, and its first write replaced the old one with no copy. Now the unreadable save is kept as a recovery copy first ("A save that could not be opened" in Save & Sync, Recovery copies). Checked with a broken save and with `null`.
+
 ## New chefs start on Normal (not released yet)
 
 - Jared (Dec 17): "Start new chefs on Normal instead of Relaxed." A first install, a new chef and an erased chef start on Normal (`freshSave` in `b_core.js`). Existing chefs keep the difficulty they're on. Relaxed (no timers) is one tap away on every level map.
