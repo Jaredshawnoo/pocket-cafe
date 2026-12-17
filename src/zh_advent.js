@@ -7,7 +7,7 @@
    Offline, no timers, every mode including Kids. Also in the Christmas look: the cookies are gingerbread.
    ===================================================================== */
 const ADV_DAYS = 25;
-function advDate() { return new Date(); } // a function declaration, so tests can move the clock
+function advDate() { return clockNow(); } // a function declaration, so tests can move the clock
 const adventOn = () => xmas() && advDate().getMonth() === 11;
 const advToday = () => Math.min(ADV_DAYS, advDate().getDate());
 function advState() {

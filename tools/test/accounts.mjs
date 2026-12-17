@@ -87,7 +87,7 @@ try {
     // Kids mode is untouched
     const K = await device({ seed: PLAYED, welcome: true, kids: true });
     const k = await K.evaluate(() => { const before = screenName, hud = hudButtons().map(b => b.id); openBoard('title'); const after = screenName; unameCard(); openParent(); return [before, hud, after, document.getElementById('uname').classList.contains('hidden'), document.getElementById('nameBox').classList.contains('hidden')]; });
-    assert.deepEqual(k, ['title', ['chefs', 'gear'], 'title', true, true], 'Kids mode: no welcome, no leaderboard, no name card, no name approval');
+    assert.deepEqual(k, ['title', ['chefs', 'gear', 'goals'], 'title', true, true], 'Kids mode: no welcome, no leaderboard (Goals has its own Kids list), no name card, no name approval');
     for (const p of [N, G, E, K]) await p.context().close();
     console.log('1 first open passed'); }
 

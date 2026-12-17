@@ -3,6 +3,31 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.85 release
+
+- Daily and weekly goals: three small goals a day and three bigger ones a week, only ones the chef can do, paid in coins that grow with Chef Level; a round teal Goals button under the title's gear
+- New Year event: a "Party at midnight!" countdown and fireworks on Dec 31, a New Year look Jan 1–7, and a party (3 shifts by Jan 14) that wins a party garland and sticker; the party balloons sit under the Goals button
+
+## New Year event (v0.85)
+
+- Jared (Dec 17): yes to a New Year event so the holiday feel carries on after Christmas. Code in `src/zh_newyear.js`.
+- **New Year's Eve (Dec 31, device clock):** the Christmas look stays. A ribbon over the awning reads "Party at midnight! 10 hours to go" (whole hours, then "Almost time!"), and after dark (6 pm to 6 am) the sky turns to night with fireworks over the café.
+- **New Year look (Jan 1–7):** a new season, `newyear`. "Happy New Year 2027!" on the ribbon (the year comes from the clock), party bunting under the awning, balloons by the planters, confetti on the title and Food Street, fireworks on the title after dark. Kitchens only swap the Christmas garland for light party bunting in the same place. No stations, guests or tap areas move (kitchen-style and audit7).
+- **The party (Dec 31 to Jan 14):** party balloons float under the title's Settings button and open a card. Three shifts of any kind (Kids mode's Snack Time too) win the **party garland** (gold tinsel with little party hats across the top of the kitchen window) and the **Happy New Year sticker**. The garland goes up in every café straight away, and My Café can take it down or put it back per café (Decor spot, Inventory). Missed days don't matter until Jan 14, the prizes are kept for good, and there are no coins or purchases. The Diamond set leaves the sticker out.
+- Follows the Seasonal look setting like the advent calendar (Off or another season hides it all). Family Settings gains "New Year". Reduce motion keeps the fireworks still and slows the confetti. The firework sound is a soft puff on the effects volume and stays silent with Reduce motion.
+- Light: the fireworks add about 30 shapes and 3 gradients a frame on the title and no soft shadows (`smooth.mjs` now measures the title on New Year's Eve, in the New Year look and Food Street with confetti). Memory unchanged.
+- Tests: `new-year.mjs` (new); `layout-lint.mjs` adds the title on New Year's Eve and in the New Year look, the party card and My Café's garland page; `smooth.mjs` adds three New Year screens; `kitchen-style.mjs` takes `HOLIDAY=` and `PARTY=1`. Review pictures: `docs/review/new-year/`.
+
+## Daily and weekly goals (v0.85)
+
+- Jared approved (Dec 17): daily and weekly goals, a reason to come back each day.
+- **Daily:** 3 small goals, new at local midnight. **Weekly:** 3 bigger goals, new on Monday. Picked by a seeded random from the date and the chef, kept in the chef's save (Save & Sync carries them).
+- **Only goals the chef can do:** opened shops only, Hard after a Hard win, the Chef Challenge once open, nothing timed on Relaxed. Kids mode has its own gentle goals (Snack Time, Free Kitchen, Team Cook) in their own list.
+- **Rewards:** coins sized against a shift's pay (a full day is about one early shift at Lv 1, a third of a late shift at Lv 34), growing ×1 to ×2 with Chef Level. All three weeklies pay a bonus, and the first time the Goal getter sticker (kept out of Diamond). Chef Level is unchanged.
+- **Gentle:** no streaks, countdowns, notifications or network. A finished goal not collected before the day or week ends is paid anyway ("Kept for you!"). "Goal done!" shows on the results card or the next menu, never in a kitchen.
+- **Where:** a round teal Goals button under the title's gear (with "!" when a reward is ready), and the Goals screen with Today and This week tabs, progress bars and Collect.
+- Test: `goals.mjs`, plus the goals screens in `layout-lint.mjs`. Review: `docs/review/daily-goals/` (goal list, amounts and how they were sized).
+
 ## v0.84 release
 
 - Chef Level fits every screen: a round level medal inside the title's chef button, and a roomier Food Street level bubble ("15 ★ to Lv 16")
