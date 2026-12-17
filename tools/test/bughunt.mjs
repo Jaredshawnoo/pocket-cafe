@@ -154,6 +154,20 @@ check('photos stay off the friend code', async () => {
   await p.close();
 });
 
+// 9. Kitchen Clash best of 3: a double tap on Next round starts round 2, not two rounds (it skipped to round 3).
+check('Clash double tap', async () => {
+  const p = await page(() => { window.requestAnimationFrame = () => 0; }, { width: 1180, height: 820 });
+  const r = await p.evaluate(() => {
+    const adv = n => { for (let i = 0; i < n; i++) { T += 0.05; updateFx(0.05); updateTrans(0.05); screen().update?.(0.05); } };
+    const tap = (x, y, id = 1) => { const s = toScreen(x, y); for (const n of ['pointerdown', 'pointerup']) cv.dispatchEvent(new PointerEvent(n, { pointerId: id, clientX: s.x, clientY: s.y })); };
+    duoRounds = 3; duoShop = 'bakery'; trans = null; screenName = 'battle'; startBattle(); adv(110);
+    BATTLE.halves[1].hp = 0; adv(32); tap(330, 412); tap(330, 412, 2); adv(10);
+    const out = [BATTLE.round, BATTLE.state, BATTLE.wins.join()]; BATTLE.on = false; BATTLE.halves = []; P = null; return out;
+  });
+  assert.deepEqual(r, [2, 'count', '1,0']);
+  await p.close();
+});
+
 // ---- end of checks ----
 
 const passed = [];
