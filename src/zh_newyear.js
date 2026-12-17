@@ -251,7 +251,7 @@ screens.newyear = {
     [['Party garland', 'For My Café'], ['Happy New Year', 'For the sticker book']].forEach(([name, note], i) => {
       const w = 344, x = 500 + (i ? 1 : -1) * (w / 2 + SP.s), y = 392, h = 150, got = owned[i];
       rr(x - w / 2, y - h / 2, w, h, 22); fs(got ? '#fff4c2' : '#ffffff', 3, got ? '#c88a10' : '#e0c0b0');
-      if (i === 0) partyIcon(x - 104, y + 6, 1.15);
+      if (i === 0) partyIcon(x - 100, y + 6, 0.95); // (layout audit) inside the card's border, like the sticker beside it
       else { circ(x - 104, y, 46, '#ece2ff', 2.5, '#b48be8'); ctx.save(); ctx.translate(x - 104, y); ctx.beginPath(); ctx.arc(0, 0, 44, 0, TAU); ctx.clip(); nySticker(44); ctx.restore(); }
       fittedLabel(name, x + 56, y - 36, 212, TY.body, got ? '#a06a00' : INK);
       fittedLabel(note, x + 56, y - 4, 212, TY.min, '#8a5a4a', 600);
