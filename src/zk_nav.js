@@ -237,10 +237,12 @@ const MYCAFE_TABS = [
   { id: 'equipment', label: 'Equipment', col: '#ffc23d',
     targets(shop) {
       const all = myEquip(shop), pages = Math.max(1, Math.ceil(all.length / 8)); myCafe.page = Math.min(myCafe.page, pages - 1);
-      const list = all.slice(myCafe.page * 8, myCafe.page * 8 + 8).map((u, i, a) => ({ id: 'e' + i, u, x: 500 + ((i % 4) - (Math.min(4, a.length - ((i / 4) | 0) * 4) - 1) / 2) * 220, y: [377, 469][(i / 4) | 0], w: 206, h: 88, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
+      // a single row of tiles and its Shop button sit together in the middle of the panel
+      const one = pages === 1 && all.length > 0 && all.length <= 4, rowY = one ? [409] : [377, 469], shopY = one ? 526 : 562;
+      const list = all.slice(myCafe.page * 8, myCafe.page * 8 + 8).map((u, i, a) => ({ id: 'e' + i, u, x: 500 + ((i % 4) - (Math.min(4, a.length - ((i / 4) | 0) * 4) - 1) / 2) * 220, y: rowY[(i / 4) | 0], w: 206, h: 88, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
       if (pages > 1) list.push({ id: 'ePrev', x: 106, y: 562, w: 88, h: 86, label: '<', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + pages - 1) % pages; sfx.pop(); } },
         { id: 'eNext', x: 290, y: 562, w: 88, h: 86, label: '>', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + 1) % pages; sfx.pop(); } });
-      list.push({ id: 'eShop', x: pages > 1 ? 742 : 500, y: 562, w: 380, h: 86, label: 'Get more in the Shop', col: '#e0a020', fn: () => navOpenShop(shop, 0) });
+      list.push({ id: 'eShop', x: pages > 1 ? 742 : 500, y: shopY, w: 380, h: 86, label: 'Get more in the Shop', col: '#e0a020', fn: () => navOpenShop(shop, 0) });
       return list;
     },
     draw(shop, T0) {

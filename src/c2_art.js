@@ -559,7 +559,10 @@ function drawChili(x, y, s = 1, col = '#ff4a3a') {
   ctx.restore();
 }
 const DIFF_UI = [['relaxed', 'Relaxed', '#7fd6c2', 0], ['easy', 'Easy', '#7fcf6a', 1], ['normal', 'Normal', '#ffb03a', 2], ['hard', 'Hard', '#ff5a4a', 3]];
-const diffBtnX = id => ({ relaxed: 436, easy: 548, normal: 630, hard: 712 })[id]; // kept left of the top-right buttons on small phones
+// The coins and the four settings make one row centred on the screen, slid back left only as far as
+// it takes to stay 24 clear of the round Sticker book button on narrow screens.
+const diffShift = () => { const B = hudB(), book = (W - safe.r - 14 - 2 * B - 12 - OX) / SC; return clamp(Math.floor(book - 24 - 751), 0, 28); };
+const diffBtnX = id => ({ relaxed: 436, easy: 548, normal: 630, hard: 712 })[id] + diffShift();
 function drawDiffButtons(y) {
   DIFF_UI.forEach(([id, label, col, n]) => {
     const on = save.mode === id, k = bS(id).v, w = id === 'relaxed' ? 130 : 78;

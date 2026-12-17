@@ -78,13 +78,15 @@ function chefHat(x, y, k = 1, band = '#ff8fb3') {
   ctx.restore();
 }
 function checkRanks() { const r = rankIdx(); for (let i = 1; i <= Math.min(4, r); i++) award('rank_' + i); }
-function drawRankBadge(y) {
+// the badge's width, so a screen can centre it with other things in a row
+function rankBadgeW() { const r = rankIdx(), next = RANKS[r + 1]; ctx.font = `700 24px ${FONT}`; return Math.max(250, ctx.measureText(RANKS[r][1]).width + (next ? 162 : 88)); }
+function drawRankBadge(y, x = 500) {
   const s = totalStars(), r = rankIdx(s), next = RANKS[r + 1], name = RANKS[r][1];
-  ctx.font = `700 24px ${FONT}`; const w = Math.max(250, ctx.measureText(name).width + (next ? 162 : 88));
-  rr(500 - w / 2, y - 29, w, 58, 29); fs('rgba(255,255,255,.92)', 3.5, '#c98b6a');
-  chefHat(500 - w / 2 + 32, y + 2, 0.72, ['#ff8fb3', '#7fd6c2', '#ffb03a', '#8fc3ff', '#c3a2f2', '#ffd23d', '#ff5a4a'][r]);
-  txt(name, 500 - w / 2 + 62, y + (next ? -7 : 0), 24, INK, 'left', 700);
-  if (next) { const f = (s - RANKS[r][0]) / (next[0] - RANKS[r][0]), bx = 500 - w / 2 + 62, bw = w - 132; rr(bx, y + 12, bw, 8, 4); fs('#f3e3d8', 0); rr(bx, y + 12, Math.max(8, bw * f), 8, 4); fs('#ffc23d', 0);
+  const w = rankBadgeW();
+  rr(x - w / 2, y - 29, w, 58, 29); fs('rgba(255,255,255,.92)', 3.5, '#c98b6a');
+  chefHat(x - w / 2 + 32, y + 2, 0.72, ['#ff8fb3', '#7fd6c2', '#ffb03a', '#8fc3ff', '#c3a2f2', '#ffd23d', '#ff5a4a'][r]);
+  txt(name, x - w / 2 + 62, y + (next ? -7 : 0), 24, INK, 'left', 700);
+  if (next) { const f = (s - RANKS[r][0]) / (next[0] - RANKS[r][0]), bx = x - w / 2 + 62, bw = w - 132; rr(bx, y + 12, bw, 8, 4); fs('#f3e3d8', 0); rr(bx, y + 12, Math.max(8, bw * f), 8, 4); fs('#ffc23d', 0);
     starIcon(bx + bw + 29, y - 9, 10, true); txt(String(next[0] - s), bx + bw + 29, y + 13, 16, '#9a6a0a', 'center', 700); }
 }
 
