@@ -14021,7 +14021,7 @@ function drawBeatTarget() {
   hudButtons = function () {
     if (screenName !== 'beat') return hud();
     const B = hudB(), m = 14;
-    return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => { if (beatPad.found) beatPad.found = null; else go('duo'); } }];
+    return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => { if (beatPad.found) { beatPad.found = null; beatPad.entry = []; beatPad.err = ''; } else go('duo'); } }];
   };
 }
 /* ---------- typing in a friend's code ---------- */
@@ -14033,7 +14033,7 @@ function startBeat(found) {
   go('play');
 }
 screens.beat = {
-  enter() { Snd.setMood('menu'); },
+  enter() { Snd.setMood('menu'); Object.assign(beatPad, { entry: [], err: '', found: null }); }, // a fresh pad for every new code
   update(dt) { ['bDel', 'bGo', ...CODE_FOODS.map((_, i) => 'bk' + i)].forEach(id => bS(id).update(dt)); },
   draw() {
     drawMapBg(false); const o = beatPad;

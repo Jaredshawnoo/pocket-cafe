@@ -108,6 +108,22 @@ check('dish of the day only in own levels', async () => {
   await p.close();
 });
 
+// 6. The Beat-a-score pad starts empty each visit, and Back from a friend's card clears the code
+//    (it kept the old code, and any tap brought the old friend's card back).
+check('Beat pad starts fresh', async () => {
+  const p = await page();
+  const r = await p.evaluate(() => {
+    const code = beatEncode('pizza', 3, 'normal', 160), out = {};
+    trans = null; screenName = 'beat'; screens.beat.enter();
+    beatPad.entry = code.slice(); beatPad.found = beatDecode(code);
+    hudButtons().find(b => b.id === 'back').tap(); out.back = [beatPad.found, beatPad.entry.length];
+    beatPad.entry = code.slice(); beatPad.found = beatDecode(code); screens.beat.enter(); out.again = [beatPad.found, beatPad.entry.length];
+    return out;
+  });
+  assert.deepEqual(r, { back: [null, 0], again: [null, 0] });
+  await p.close();
+});
+
 // ---- end of checks ----
 
 const passed = [];
