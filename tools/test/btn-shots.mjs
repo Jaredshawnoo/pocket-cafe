@@ -37,7 +37,9 @@ const LIST = [
   ['pause', `startAny('bakery', 3); at('play'); P.intro = false; P.paused = true`],
   ['settings', `at('title'); navCard = 'settings'`],
   ['kids-title', `PROF.list[PROF.cur].kids = true; at('title')`],
-  ['kitchen', `PROF.list[PROF.cur].kids = false; startAny('bakery', 3); at('play'); P.intro = false; step(90); hint = null; screen().hint(); step(4)`],
+  ['kitchen', `PROF.list[PROF.cur].kids = false; startAny('bakery', 3); at('play'); P.intro = false; step(90); for (let i = 0; i < 3; i++) spawnCustomer(); step(30); hint = null; screen().hint(); step(4)`],
+  ['kitchen-street', `PROF.list[PROF.cur].kids = false; startAny(districtId(2), 3); at('play'); P.intro = false; step(60); for (let i = 0; i < 3; i++) spawnCustomer(); step(30); hint = null`],
+  ['chef-picker', `PROF.list[PROF.cur].kids = false; chefPick = false; at('chefs')`],
 ];
 // The close-up sheet: every button kind, normal / pressed / disabled, drawn with the game's own helpers.
 const SHEET = `(() => {

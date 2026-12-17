@@ -39,6 +39,10 @@ let GOLD_SHEEN = null;
    behind it, ICON_TINT) instead of near-black INK, glow() fills turn into a soft top-to-bottom tint and gloss() is one small
    highlight. iconic() in zp_icons.js turns it on around every UI icon; food, dish and kitchen art never use it. */
 let ICON_ON = 0, ICON_TINT = null;
+// CHARACTER MOCKUPS (docs/review/characters, zr_chars.js): while CHAR_ON, a character's fills are flat and its outlines
+// thin and tinted (CHAR_LW, charStroke). Only with ?chars=1|2|3; otherwise CHAR_STYLE is 0 and nothing changes.
+const CHAR_STYLE = (() => { try { const m = /[?&]chars=([123])(&|$)/.exec(location.search); return m ? +m[1] : 0; } catch (e) { return 0; } })();
+let CHAR_ON = 0, CHAR_LW = 2, CHAR_GLOSS = 0;
 const ICON_LW = 2.25;
 const iconDark = c => c === INK || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) && hexRGB(c).reduce((a, v, i) => a + v * [0.299, 0.587, 0.114][i], 0) < 70);
 function iconInk(fill) {
@@ -46,19 +50,20 @@ function iconInk(fill) {
   const base = ok(fill) ? fill : fill && ok(fill.__c) ? fill.__c : ok(ICON_TINT) ? ICON_TINT : '#c98b6a';
   return shade(base, -0.45);
 }
-function fs(fill, lw = 4, stroke = INK) { if (ICON_ON && lw) { lw = Math.min(lw, ICON_LW); if (iconDark(stroke)) stroke = iconInk(fill); } if (fill) { ctx.fillStyle = fill; ctx.fill(); if (GOLD_SHEEN && !(typeof fill === 'string' && (fill.length === 9 || fill.startsWith('rgba')))) { ctx.fillStyle = GOLD_SHEEN; ctx.fill(); } } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.stroke(); } }
+function fs(fill, lw = 4, stroke = INK) { if (CHAR_ON && lw) { lw = Math.min(lw, CHAR_LW); stroke = charStroke(fill, stroke); } else if (ICON_ON && lw) { lw = Math.min(lw, ICON_LW); if (iconDark(stroke)) stroke = iconInk(fill); } if (fill) { ctx.fillStyle = fill; ctx.fill(); if (GOLD_SHEEN && !(typeof fill === 'string' && (fill.length === 9 || fill.startsWith('rgba')))) { ctx.fillStyle = GOLD_SHEEN; ctx.fill(); } } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.stroke(); } }
 function circ(x, y, r, fill, lw = 4, stroke = INK) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.1, r), 0, TAU); fs(fill, lw, stroke); }
 function ell(x, y, rx, ry, fill, lw = 4, stroke = INK) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, TAU); fs(fill, lw, stroke); }
 function starPath(x, y, r, n = 5, inner = 0.5, rot = -Math.PI / 2) { ctx.beginPath(); for (let i = 0; i < n * 2; i++) { const rad = i % 2 ? r * inner : r, a = rot + (i * Math.PI) / n; ctx.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); } ctx.closePath(); }
 function heartPath(x, y, s) { ctx.beginPath(); ctx.moveTo(x, y + s * 0.45); ctx.bezierCurveTo(x - s * 1.2, y - s * 0.3, x - s * 0.5, y - s * 1.1, x, y - s * 0.4); ctx.bezierCurveTo(x + s * 0.5, y - s * 1.1, x + s * 1.2, y - s * 0.3, x, y + s * 0.45); ctx.closePath(); }
 function leafPath(x, y, s, rot = 0) { const c = Math.cos(rot), si = Math.sin(rot); const P = (px, py) => [x + px * c - py * si, y + px * si + py * c]; ctx.beginPath(); let a = P(0, -s); ctx.moveTo(a[0], a[1]); let b = P(s * 0.8, 0), e = P(0, s); ctx.quadraticCurveTo(b[0], b[1], e[0], e[1]); b = P(-s * 0.8, 0); a = P(0, -s); ctx.quadraticCurveTo(b[0], b[1], a[0], a[1]); ctx.closePath(); }
-function line(x1, y1, x2, y2, w = 4, c = INK) { if (ICON_ON && iconDark(c)) { w = Math.min(w, ICON_LW); c = iconInk(null); } ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.lineCap = 'round'; ctx.stroke(); }
+function line(x1, y1, x2, y2, w = 4, c = INK) { if (CHAR_ON) { w = Math.min(w, CHAR_LW * 1.2); if (iconDark(c)) c = '#8a5a4a'; } else if (ICON_ON && iconDark(c)) { w = Math.min(w, ICON_LW); c = iconInk(null); } ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.lineCap = 'round'; ctx.stroke(); }
 // Soft 3D fill: a radial gradient lit from the top left.
 function glow(cx, cy, r, c) {
+  if (CHAR_ON) { const g = vgrad(cy - r, cy + r, c, c); g.__c = c; return g; } // characters: flat fills
   if (ICON_ON) { const g = vgrad(cy - r, cy + r, c, c); g.__c = c; return g; } // icons are flat (STYLE-GUIDE 3)
   const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.45, r * 0.08, cx, cy, r * 1.15); g.addColorStop(0, shade(c, 0.4)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.14)); return g; }
 function vgrad(y0, y1, a, b) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
-function gloss(x, y, rx, ry, a = 0.55) { if (ICON_ON) return; /* no shine on icons */ ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
+function gloss(x, y, rx, ry, a = 0.55) { if (CHAR_ON) { if (CHAR_STYLE === 2 || CHAR_GLOSS++) return; a = 0.45; } else if (ICON_ON) return; /* no shine on icons */ ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
 function txt(s, x, y, size, color = '#ffffff', align = 'center', weight = 700, outline = false, oc = INK) {
   ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
   // a white label with a coloured outline is a button label (STYLE-GUIDE 3): bold white with a soft shadow, no thick outline
@@ -253,6 +258,7 @@ const critterPitch = k => ({ chick: 1.45, bunny: 1.25, hedgehog: 1.2, cloud: 1.1
 let LOOK = { x: 500, y: 420 };
 // kawaii face: big shiny eyes, eyebrows that show feelings, rosy cheeks
 function drawFace(x, y, s, mood, blink, opt = {}) {
+  if (CHAR_ON) return charFace(x, y, s, mood, blink, opt);
   const ex = (opt.ex || 0.3) * s, ey = y + (opt.ey != null ? opt.ey * s : -s * 0.06), er = s * (opt.er || 0.14), my = y + s * (opt.my || 0.22), lk = opt.look || { x: 0, y: 0 };
   ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = INK;
   for (const sg of [-1, 1]) {
@@ -293,11 +299,11 @@ function drawFace(x, y, s, mood, blink, opt = {}) {
   else { ctx.beginPath(); ctx.moveTo(x - s * 0.12 * mw, my - s * 0.04); ctx.quadraticCurveTo(x - s * 0.06 * mw, my + s * 0.05, x, my - s * 0.02); ctx.quadraticCurveTo(x + s * 0.06 * mw, my + s * 0.05, x + s * 0.12 * mw, my - s * 0.04); ctx.stroke(); }
 }
 function drawCritter(c, x, y, r, sq = 1) {
-  const col = c.col, oc = shade(col, -0.52), lt = shade(col, 0.4), lw = Math.max(2.5, r * 0.06), seed = c.arr || 0, mo = S().reduceMotion;
+  const col = c.col, oc = CHAR_ON ? charStroke(col) : shade(col, -0.52), lt = shade(col, 0.4), lw = CHAR_ON ? CHAR_LW : Math.max(2.5, r * 0.06), seed = c.arr || 0, mo = S().reduceMotion;
   const breathe = mo ? 1 : 1 + Math.sin(T * 2.2 + seed) * 0.018, wig = mo ? 0 : Math.sin(T * 2.6 + seed * 1.7) * 0.06;
   const dx = LOOK.x - x, dy = LOOK.y - y, dl = Math.max(1, Math.hypot(dx, dy)), look = { x: dx / dl, y: dy / dl };
   ctx.save(); ctx.translate(x, y + r); const sv = clamp(sq, 0.7, 1.4); ctx.scale(sv / breathe, breathe / sv); ctx.translate(0, -r);
-  const body = (bx, by, br, ry) => { ctx.beginPath(); ctx.ellipse(bx, by, br, ry || br, 0, 0, TAU); ctx.fillStyle = glow(bx, by, br, col); ctx.fill(); ctx.save(); ctx.clip(); ctx.globalAlpha = 0.18; ell(bx, by + br * 0.95, br * 1.1, br * 0.55, shade(col, -0.45), 0); ctx.restore(); ctx.beginPath(); ctx.ellipse(bx, by, br, ry || br, 0, 0, TAU); ctx.lineWidth = lw; ctx.strokeStyle = oc; ctx.stroke(); };
+  const body = (bx, by, br, ry) => { ctx.beginPath(); ctx.ellipse(bx, by, br, ry || br, 0, 0, TAU); ctx.fillStyle = glow(bx, by, br, col); ctx.fill(); if (!CHAR_ON || CHAR_STYLE === 2) { ctx.save(); ctx.clip(); ctx.globalAlpha = CHAR_ON ? 0.13 : 0.18; ell(bx, by + br * 0.95, br * 1.1, br * 0.55, shade(col, -0.45), 0); ctx.restore(); } ctx.beginPath(); ctx.ellipse(bx, by, br, ry || br, 0, 0, TAU); ctx.lineWidth = lw; ctx.strokeStyle = oc; ctx.stroke(); };
   let face = {};
   switch (c.kind) {
     case 'bunny': {
