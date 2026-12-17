@@ -42,8 +42,10 @@ let ICON_ON = 0, ICON_TINT = null;
 // CHARACTER MOCKUPS (docs/review/characters, zr_chars.js): while CHAR_ON, a character's fills are flat and its outlines
 // thin and warm (CHAR_LW, charStroke). Only with ?chars=a|b|c; otherwise CHAR_STYLE is 0 and nothing changes.
 // ?chars=a|b|c (round 2), a1|a2|c1|c2 (round 3: A or C with one or two levels of added detail, CH_DETAIL)
-const CHAR_Q = (() => { try { const m = /[?&]chars=([abc][12]?)(&|$)/.exec(location.search); return m ? m[1] : ''; } catch (e) { return ''; } })();
-const CHAR_STYLE = CHAR_Q ? CHAR_Q[0] : 0, CH_DETAIL = CHAR_Q ? +(CHAR_Q[1] || 0) : 0;
+// and p1|p2 (round 4: A++ heads or C++ chibis painted like the kitchen props, with paws and hands, CH_PAINT)
+const CHAR_Q = (() => { try { const m = /[?&]chars=([abc][12]?|p[12])(&|$)/.exec(location.search); return m ? m[1] : ''; } catch (e) { return ''; } })();
+const CH_PAINT = CHAR_Q[0] === 'p' ? +CHAR_Q[1] : 0;
+const CHAR_STYLE = CH_PAINT ? (CH_PAINT === 1 ? 'a' : 'c') : CHAR_Q ? CHAR_Q[0] : 0, CH_DETAIL = CH_PAINT ? 2 : CHAR_Q ? +(CHAR_Q[1] || 0) : 0;
 let CHAR_ON = 0, CHAR_LW = 2, CHAR_GLOSS = 0;
 const ICON_LW = 2.25;
 const iconDark = c => c === INK || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) && hexRGB(c).reduce((a, v, i) => a + v * [0.299, 0.587, 0.114][i], 0) < 70);
@@ -61,11 +63,11 @@ function leafPath(x, y, s, rot = 0) { const c = Math.cos(rot), si = Math.sin(rot
 function line(x1, y1, x2, y2, w = 4, c = INK) { if (CHAR_ON) { w = Math.min(w, CHAR_LW * 1.2); if (iconDark(c)) c = '#8a5a4a'; } else if (ICON_ON && iconDark(c)) { w = Math.min(w, ICON_LW); c = iconInk(null); } ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.lineCap = 'round'; ctx.stroke(); }
 // Soft 3D fill: a radial gradient lit from the top left.
 function glow(cx, cy, r, c) {
-  if (CHAR_ON) { const g = vgrad(cy - r, cy + r, c, c); g.__c = c; return g; } // characters: flat fills
+  if (CHAR_ON && !CH_PAINT) { const g = vgrad(cy - r, cy + r, c, c); g.__c = c; return g; } // characters: flat fills (round 4 keeps the soft 3D fill)
   if (ICON_ON) { const g = vgrad(cy - r, cy + r, c, c); g.__c = c; return g; } // icons are flat (STYLE-GUIDE 3)
-  const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.45, r * 0.08, cx, cy, r * 1.15); g.addColorStop(0, shade(c, 0.4)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.14)); return g; }
+  const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.45, r * 0.08, cx, cy, r * 1.15); g.addColorStop(0, shade(c, 0.4)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.14)); if (CHAR_ON) g.__c = c; return g; }
 function vgrad(y0, y1, a, b) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
-function gloss(x, y, rx, ry, a = 0.55) { if (CHAR_ON) { if (CHAR_GLOSS++) return; a = 0.4; } else if (ICON_ON) return; /* no shine on icons */ ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
+function gloss(x, y, rx, ry, a = 0.55) { if (CHAR_ON && !CH_PAINT) { if (CHAR_GLOSS++) return; a = 0.4; } else if (ICON_ON) return; /* no shine on icons */ ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
 function txt(s, x, y, size, color = '#ffffff', align = 'center', weight = 700, outline = false, oc = INK) {
   ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
   // a white label with a coloured outline is a button label (STYLE-GUIDE 3): bold white with a soft shadow, no thick outline

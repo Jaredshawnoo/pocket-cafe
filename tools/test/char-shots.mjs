@@ -9,7 +9,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 const [src = 'index.html', out = 'char-review', vs = 'now:,a:chars=a,b:chars=b,c:chars=c'] = process.argv.slice(2);
 await mkdir(out, { recursive: true });
 const SHEET = `((label) => {
-  const W0 = 1500, H0 = 1040, k = 2, c = document.createElement('canvas'); c.width = W0 * k; c.height = H0 * k;
+  const W0 = 1500, H0 = 1250, k = 2, c = document.createElement('canvas'); c.width = W0 * k; c.height = H0 * k;
   const g = c.getContext('2d'), rs = RS; RS = k; spriteCache.clear(); S().reduceMotion = true; T = 10;
   const CUST = [['panda', '#ffffff', 'none'], ['bear', '#c8915f', 'scarf'], ['chick', '#ffd84d', 'bow'], ['cat', '#ffb36b', 'glasses'], ['fox', '#ff9a4a', 'flower'], ['cloud', '#f6f3ff', 'none']];
   const MOODS = [['happy', 'happy'], ['idle', 'waiting'], ['sad', 'upset']];
@@ -41,6 +41,13 @@ const SHEET = `((label) => {
     drawCritter({ kind: 'frog', col: '#8ad47a', acc: 'beanie', mood: 'giggle', blink: 0, arr: 4 }, 1030, 860, 52); txt('frog · giggle', 1030, 945, 15, '#8a5a4a', 'center', 600);
     drawCritter({ kind: 'penguin', col: '#4a5a7a', acc: 'phones', mood: 'happy', blink: 0, arr: 5 }, 1240, 860, 52); txt('penguin', 1240, 945, 15, '#8a5a4a', 'center', 600);
     drawPet(3, 1410, 880, 34); txt('pet', 1410, 945, 15, '#8a5a4a', 'center', 600);
+    // on the counter, as in a kitchen: the counter's front edge over the bodies, then the paws (lift: eating)
+    head('On the counter: paws by mood (happy, waiting, wow, upset, giggle while eating)', 1000);
+    const CTR = [['bear', '#c8915f', 'happy', 0], ['cat', '#ffb36b', 'idle', 0], ['fox', '#ff9a4a', 'wow', 0], ['panda', '#ffffff', 'sad', 0], ['chick', '#ffd84d', 'happy', 0], ['bunny', '#fff3f6', 'giggle', 0.9], ['penguin', '#4a5a7a', 'wow', 0], ['frog', '#8ad47a', 'idle', 0]];
+    LOOKY(1000); const cy = 1110, cr = 40, cx = i => 120 + i * 180;
+    CTR.forEach(([kind, col, mood], i) => drawCritter({ kind, col, acc: 'none', mood, blink: 0, arr: i }, cx(i), cy, cr));
+    rr(40, cy + cr - 2, 1420, 64, 12); fs(vgrad(cy + cr, cy + cr + 62, '#f8e2c8', '#e6bc94'), 3, '#b07a5a');
+    CTR.forEach(([kind, col, mood, lift], i) => { drawPaws({ kind, col, acc: 'none', mood, blink: 0, arr: i }, cx(i), cy, cr, lift); txt(kind + ' · ' + ({ idle: 'waiting', sad: 'upset' }[mood] || mood) + (lift ? ', eating' : ''), cx(i), cy + cr + 40, 15, '#8a5a4a', 'center', 600); });
   });
   RS = rs; spriteCache.clear();
   return c.toDataURL('image/png');
