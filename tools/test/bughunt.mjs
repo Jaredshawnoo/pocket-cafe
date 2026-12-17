@@ -13,6 +13,7 @@
 // 11. A friend's Beat-a-score run gives no stickers or sticker coins (only the Friendly rival sticker for winning).
 // 12. Knockout's round and final cards have no Pause or Hint buttons over them.
 // 13. The online guest's end card shows the host's served count the host decided on.
+// 14. Leaving an online match goes back to the Online screen it was opened from (the title if online is off), not 2 Players.
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -175,7 +176,14 @@ try {
   });
   assert.ok(r.live, 'the online match is live'); assert.equal(r.holds, 1, 'one hold message, not one a frame'); assert.equal(r.paused, true); assert.equal(r.local, true);
   assert.deepEqual(r.end, ['end', 1, 46], "the guest's card shows the host's count the host decided on");
+  // 14. Done after an online match: back to the Online screen, or the title when online play is off
+  r = await p.evaluate(() => {
+    const out = [];
+    for (const on of [true, false]) { S().online = on; trans = null; screenName = 'play'; onlineQuit(); out.push(trans?.to); trans = null; }
+    return out;
+  });
+  assert.deepEqual(r, ['online', 'title'], 'leaving an online match goes back to Online (or the title), not 2 Players');
   await p.close();
   assert.deepEqual(errors, []);
-  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count');
+  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count, online Done goes back to Online');
 } finally { await browser.close(); }

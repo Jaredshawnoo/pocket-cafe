@@ -236,7 +236,7 @@ function endOnline(w, why) {
 function onlineQuit() {
   leaveMatch = null; onlineClose(); BATTLE.on = false; ONLINE.half = null; ONLINE.st = 'menu';
   if(ONLINE.ranked) {ONLINE.ranked=false; ranks.returnTab=ranks.tab;go('board');}
-  else go('duo');
+  else go(onlineOK() ? 'online' : 'title'); // back where Online was opened (it isn't in 2 Players)
 }
 { const u0 = screens.play.update, d0 = screens.play.draw, dn0 = screens.play.down, mv0 = screens.play.move, up0 = screens.play.up;
   screens.play.update = function (dt) {
