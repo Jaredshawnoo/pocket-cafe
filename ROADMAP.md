@@ -3,7 +3,6 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-<<<<<<< HEAD
 ## Save & Sync: family key (not released yet)
 
 - Jared picked the family key (Dec 17): no email and no accounts. This is stage 2 of Save & Sync: a real cloud on our own relay.
@@ -42,11 +41,10 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - No What's new card (Jared asked for none).
 - Review screenshots: `docs/review/gold-decor/` (before-/after- pairs, iPhone 14 Pro Max at 3x and iPad 1180x820): the decor shop (one piece, full set, buy card, set book), bakery and pizza kitchens with the full gold set, and My Café.
 - Tests: `gold-decor.mjs` (new: tiers, tags, prices, owners keep pieces, new buys at the new price, the sheen has real highlights and shades and never leaks onto other art, twinkles only over gold and still with Reduce motion). `gold-shots.mjs <html> <outdir> [prefix]` saves the review pictures.
-=======
+
 ## v0.68 release
 
 Sharpness test part 3 only (five fresh canvases, A to E, to find what makes Jared's iPhone soften the game canvas). My Café, gold decor and the family-key backup are still held back. No What's new card. `CACHE` is `pocket-cafe-v0.68`.
->>>>>>> rel68
 
 ## v0.67 release
 
@@ -97,11 +95,7 @@ Released Dec 17 (Jared: "Yes publish"). Restore from code keeps a recovery copy 
 - The Family Settings line now also shows the canvas's real pixels, the size it's shown at, the window size and the page zoom, to see where the sharpness is lost on a real device.
 - Jared's v0.65 line: "drawing at 3x (screen 3x) · picture 2796×1290 shown at 932×430 · window 932×430 · zoom 1". So the canvas is full size and shown 1:1, yet text drawn straight onto it ("Play") is soft in his screenshots. Next: a **Sharpness test** button in Family Settings draws 1, 2 and 3 pixel lines and text straight onto the screen's pixels, plus text and art through the game's stage, so one screenshot shows which kind of drawing his phone softens. (v0.66)
 - Jared's Sharpness test screenshot (full 2796×1290): the 1 and 2 pixel lines come out flat grey (128) and the 3 pixel lines come out as a soft zig-zag that repeats every 12 pixels. The game draws them sharp, so the phone resamples the whole game canvas on its way to the screen, roughly as if it were half size and stretched back up. Nothing in our code or CSS scales it. Next: the test adds the same 1 pixel lines in a small separate canvas, in a picture and in a small canvas in pixel mode, laid over the game, to see whether the phone softens only the big canvas. (v0.67)
-<<<<<<< HEAD
-- Jared's part 2 screenshot: the small canvas, the picture and the pixel-mode lines are perfectly sharp (pure 255/0), while the game canvas stays flat grey. So his phone softens only the big game canvas. Part 3 adds five fresh see-through canvases over the game, each with 1 px lines on the right: A full screen, B right half, C bottom half, D full screen redrawn every frame, E drawn on a hidden full-size canvas and copied into a small one. Which of them go grey shows whether the trigger is the canvas's size or how the game uses it, and so which fix to build. (not released yet)
-=======
 - Jared's part 2 screenshot: the small canvas, the picture and the pixel-mode lines are perfectly sharp (pure 255/0), while the game canvas stays flat grey. So his phone softens only the big game canvas. Part 3 adds five fresh see-through canvases over the game, each with 1 px lines on the right: A full screen, B right half, C bottom half, D full screen redrawn every frame, E drawn on a hidden full-size canvas and copied into a small one. Which of them go grey shows whether the trigger is the canvas's size or how the game uses it, and so which fix to build. (v0.68)
->>>>>>> rel68
 
 ## v0.64 release
 
