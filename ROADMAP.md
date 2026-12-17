@@ -3,6 +3,13 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Stars that looked lost (not released yet)
+
+- Jared (Dec 17): on his wife's phone a shop read "60/60", but every level on its map showed 1 star.
+- Cause: since v0.56 the map on Easy, Normal and Hard shows solid stars only from the per-setting record (`save.ms`), which v0.55 started keeping. Stars won before v0.55 were never in it, so they showed faint (they look empty on a phone). Old Hard wins showed 1 star (the "old Hard wins count one" rule), so a chef on Hard saw exactly 1 star per level. The totals (`shopStars`) add up the best stars (`save.levels`, `save.lv`), which were never lost. It affects every chef with stars from before v0.55, in all 13 shops, on any setting except Relaxed. Nothing else ever lowered stars: the one-time fixes, kitchens going to 20 levels, Save & Sync, restore and chef switching keep them.
+- Fix: a one-time save fix (`keepOldStars`, flag `stars1`, recovery copy first). It keeps every level's best stars so far in `save.oldStars`, and the map shows those on every setting. The setting they were won on can't be known, and a level replayed since then on one setting would otherwise hide its old stars on the others, so the fix takes the generous choice: all stars from before this update count on every setting. New wins count per setting as before. Coins, stars and the leaderboards (`save.ms`, old Hard wins as one star) are unchanged. Second chefs, save codes and synced copies are fixed as they load.
+- Test: `tools/test/lost-stars.mjs` loads saves made by playing real v0.48, v0.54, v0.56 and v0.65 builds (`tools/test/fixtures/lost-stars-*.json`).
+
 ## My Café: each café's own look (not released yet)
 
 - Jared asked (Phase 3): live previews, themed sets, mix / Apply / Reset, Inventory filters, decor that never hurts visibility, and two mastery rewards earned only by playing. Code in `src/zl_mycafe.js`, built on the `MYCAFE_TABS` tabs from v0.64.
@@ -24,7 +31,6 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 ## v0.66 release
 
 Released Dec 17 (Jared: "Also publish it. Don't do any more what's new posts"). Adds the Sharpness test button in Family Settings (see the blurry iPhone section below). No What's new card: Jared asked for no more of them, so `WN_ITEMS` is empty from now on and `WN_VER` only names the version in Family Settings. `CACHE` is `pocket-cafe-v0.66`.
-
 ## v0.65 release
 
 Released Dec 17 (Jared: "Yes publish"). Restore from code keeps a recovery copy first, and the Family Settings line shows the canvas's pixels, shown size, window and zoom, to track down the blur on Jared's iPhone. What's new card `WN_VER` v0.65: Safer restore (grown-up chefs only). `CACHE` is `pocket-cafe-v0.65`.
