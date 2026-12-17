@@ -473,13 +473,13 @@ function buzz(ms = 8) { if (navigator.vibrate) { try { navigator.vibrate(ms); } 
    ===================================================================== */
 let cv = document.getElementById('game');
 let ctx = cv.getContext('2d');
-// Sharp screen (test, Family Settings): on Jared's iPhone the page's own game canvas shows soft, while a
+// Sharp screen (on for everyone from v0.70; Family Settings can turn it off): on Jared's iPhone the page's own game canvas shows soft, while a
 // canvas made fresh in code, sized before it goes on the page, stays sharp at full size (Sharpness test
 // part 3). With the switch on, the game draws on such a fresh canvas, and a new one replaces it whenever
 // the screen size changes. Listeners on the canvas go through cvOn so they move with it.
 const cvEvents = [];
 function cvOn(type, fn, opt) { cvEvents.push([type, fn, opt]); cv.addEventListener(type, fn, opt); }
-const freshCanvasOn = () => { try { return localStorage.getItem('pocketcafe.freshcv') === '1'; } catch (e) { return false; } };
+const freshCanvasOn = () => { try { return localStorage.getItem('pocketcafe.freshcv') !== '0'; } catch (e) { return true; } };
 function swapCanvas(w, h) {
   const old = cv, c = document.createElement('canvas');
   c.id = 'game'; c.setAttribute('aria-label', old.getAttribute('aria-label') || 'Pocket Café game');
@@ -7210,7 +7210,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.69', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.70', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -7319,7 +7319,7 @@ screens.sharptest = {
   down() { sharpOverlay(false); go('title'); }
 };
 document.getElementById('sharpTest').addEventListener('click', () => { parentEl.classList.add('hidden'); go('sharptest'); });
-// Sharp screen (test): draw the game on a fresh canvas (see swapCanvas in b_core.js). Reloads to switch.
+// Sharp screen (on by default since v0.70): draw the game on a fresh canvas (see swapCanvas in b_core.js). Reloads to switch.
 { const b = document.getElementById('sharpMode'); const label = () => { b.textContent = 'Sharp screen: ' + (freshCanvasOn() ? 'on' : 'off'); }; label();
   b.addEventListener('click', () => { try { localStorage.setItem('pocketcafe.freshcv', freshCanvasOn() ? '0' : '1'); } catch (e) {} label(); location.reload(); }); }
 
