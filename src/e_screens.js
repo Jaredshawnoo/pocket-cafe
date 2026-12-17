@@ -1504,7 +1504,9 @@ document.getElementById('loadCode').addEventListener('click', () => {
   const next = normalizeSave(o);
   next.settings = save.settings;
   // keep this chef's progress as a recovery copy first (Save & Sync > Recovery copies brings it back)
-  try { keepBackup(SAVE_KEY, localStorage.getItem(SAVE_KEY), 'code', PROF.list[PROF.cur].id); } catch (e) {}
+  // If the copy can't be kept (storage full or refused), stop: nothing is replaced.
+  let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (!keptCopy(SAVE_KEY, raw, 'code', PROF.list[PROF.cur].id)) { codeMsg.textContent = NO_COPY_MSG; return; }
   if (!writeVerified(SAVE_KEY, next)) {
     codeMsg.textContent = "Couldn't verify the save. Keep your code and check device storage.";
     return;

@@ -47,6 +47,19 @@ try {
       restoreCopy(copy); return { after, kept: JSON.parse(copy.raw).coins, back: save.coins };
     });
     assert.deepEqual(c, { after: 42, kept: 777, back: 777 }, 'restore from code keeps a recovery copy');
+    // If storage refuses the recovery copy, nothing is replaced: not by a code, not by bringing back a copy
+    const f = await R.evaluate(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) { if (k === BACKUP_KEY) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); };
+      save.coins = 555; localStorage.setItem(SAVE_KEY, JSON.stringify(save)); const before = readBackups().length;
+      const o = JSON.parse(JSON.stringify(save)); o.coins = 90;
+      document.getElementById('saveCode').value = 'PC1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+      const btn = document.getElementById('loadCode'); btn.click(); btn.click();
+      const r = { coins: save.coins, stored: JSON.parse(localStorage.getItem(SAVE_KEY)).coins, msg: document.getElementById('codeMsg').textContent.startsWith("Couldn't keep a recovery copy"),
+        copy: restoreCopy(readBackups()[0]), after: save.coins, copies: readBackups().length === before };
+      Storage.prototype.setItem = set; return r;
+    });
+    assert.deepEqual(f, { coins: 555, stored: 555, msg: true, copy: false, after: 555, copies: true }, 'no overwrite when the recovery copy is refused');
     await R.context().close(); }
   /* 1. An old guest save loads, keeps its progress, and was copied before the fixes ran. */
   const A = await device(OLD);

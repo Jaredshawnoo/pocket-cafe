@@ -3,6 +3,17 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.73 release
+
+- Restore and sync never overwrite a save without a kept recovery copy.
+
+## Restore never overwrites without a recovery copy (v0.73)
+
+- Restore from code, bringing back a recovery copy, and every Save & Sync step that writes over a café now check the
+  recovery copy was really kept first. If the device's storage refuses it, nothing is replaced and the grown-up sees
+  "Couldn't keep a recovery copy, so nothing was changed." Found by an outside scan of v0.71 (a 437-coin chef was
+  replaced by a 90-coin code while the copy failed). `savesync.mjs` now fills storage on purpose to check it.
+
 ## v0.72 release
 
 Published overnight on Jared's go-ahead ("what happens tonight is all on you"). New chefs start on Normal (Kids mode switches a chef to Relaxed), and a save that can't be opened is kept as a recovery copy before a fresh one is used. No What's new card. `CACHE` is `pocket-cafe-v0.72`.

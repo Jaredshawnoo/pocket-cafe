@@ -88,6 +88,13 @@ function keepBackup(key, raw, why, chefId) {
   while (list.length) { try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: BACKUP_V, list })); return true; } catch (e) { list.shift(); } }
   return false;
 }
+// Keep a recovery copy before something writes over a save, and check it is really there. True when there is
+// nothing to keep (raw is null) or the copy was kept; false means storage refused it, so the caller must not overwrite.
+function keptCopy(key, raw, why, chefId) {
+  if (raw == null) return true;
+  try { return keepBackup(key, raw, why, chefId) && readBackups().some(b => b.key === key && b.raw === raw); } catch (e) { return false; }
+}
+const NO_COPY_MSG = "Couldn't keep a recovery copy, so nothing was changed. Free up some device storage, or use a chef with no progress yet.";
 const needsFix = raw => { try { const s = JSON.parse(raw); return !!s && typeof s === 'object' && SAVE_FLAGS.some(f => !s[f]); } catch (e) { return false; } };
 // Before this version's one-time fixes run, copy every chef's save that still needs one.
 function backupBeforeFixes() {
