@@ -32,7 +32,7 @@ try {
   await phone.waitForFunction('ONLINE.teamReady');
   await phone.screenshot({ path: out + '_phone_lobby.png' }); await tablet.screenshot({ path: out + '_tablet_lobby.png' });
   // pick a Food Street kitchen on the phone, the tablet sees it
-  await phone.evaluate("duoShop = 'district1'; screens.online.draw(); screens.online.down({s:{x:221,y:548}})");
+  await phone.evaluate("duoShop = 'district1'; screens.online.draw(); screens.online.down({s:{x:330,y:548}})");
   await Promise.all([phone, tablet].map(p => p.waitForFunction("BATTLE.state === 'play' && !trans")));
   console.log(ms(), 'battle started', await phone.evaluate('P.shop'), await tablet.evaluate('P.shop'));
   await phone.waitForTimeout(6000);

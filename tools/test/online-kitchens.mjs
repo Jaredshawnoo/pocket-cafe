@@ -46,7 +46,7 @@ try {
   await b.waitForFunction("ONLINE.visit?.shop === 'district5'");
   await b.evaluate('screens.online.draw()');
   // Battle in the kitchen: both sides cook in Donut Dock
-  await a.evaluate('screens.online.down({s:{x:221,y:548}})');
+  await a.evaluate('screens.online.down({s:{x:330,y:548}})');
   await Promise.all([a, b].map(p => p.waitForFunction("BATTLE.state === 'play' && !trans && P.shop === 'district5'")));
   await a.waitForTimeout(1500);
   await Promise.all([a, b].map(p => p.evaluate('screen().draw()')));
@@ -54,7 +54,7 @@ try {
   // an older guest: the host keeps the first five shops
   const [c, d] = await match(true);
   assert.equal(await c.evaluate('onlinePages().length'), 1);
-  await c.evaluate("duoShop = 'district2'; screens.online.down({s:{x:221,y:548}})");
+  await c.evaluate("duoShop = 'district2'; screens.online.down({s:{x:330,y:548}})");
   await d.waitForFunction("BATTLE.state === 'play' && !trans");
   assert.equal(await d.evaluate('P.shop'), 'bakery');
   assert.deepEqual(errors, []);

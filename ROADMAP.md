@@ -3,6 +3,19 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Mixing bowl, Banquet out, Team Cook together (not released yet)
+
+- Jared (Dec 17): take the little icons off the mixing bowl, make the three stirs easier to understand, maybe float the icons over the bowl ("you decide"). Take Banquet out. Team Cook should show what each person is doing, so making orders is more of a team effort.
+- Mixing bowl: the four little ingredient circles on the front of the bowl, and the three dots that counted scoops, are gone. What still needs to go in now floats above the bowl, gently bobbing, and each one disappears as you add it. The whisk only comes out once everything is in, as the cue to stir. Then an orange arrow circles the rim and three swirls float above the bowl: the next one pulses, and each stir fills one in while the heap visibly blends into batter. A ready bowl shows how much is left by its batter level. (The Mixer upgrade still means fewer stirs, and the swirls match.) I checked the other 12 kitchens mid-cook: no other bowl or plate carries icons like that. The frosting bottles keep their small flavour badges, since they tell the flavours apart by more than colour.
+- Banquet is gone from Online Clash. The host now picks Battle or Team Cook, two bigger buttons. A new guest playing an older host's Banquet just gets normal Team Cook.
+- Online Team Cook, together:
+  - The top bar shows what each chef is doing right now: Making (with the dish on their plate), Cooking, Mixing, Juice, Serving!, or Ready. Your side on the left, your pal's on the right, the team's hearts in the middle, and a small count of who served how many.
+  - Share a dish: drag a finished dish onto your pal's face and it flies over to one of their free plates ("From your pal!"). Unfinished dishes stay put, and if your pal's plates are full it says so and keeps your dish.
+  - When your pal's customers want a dish you've already finished, their face glows and a "Pal needs" bubble shows it.
+  - A one-time tip explains the drag at the start. Only dish data and counts are sent (the relay's 600-byte limit holds); nothing a pal sends is trusted: a dish this kitchen can't draw is dropped. A pal on an older version sends none of this, and the bar looks like before.
+  - Team Cook on one iPad is unchanged: both chefs share one kitchen there, so the game can't tell whose finger is whose.
+- Test: `teamcook.mjs`.
+
 ## Knockout: last chef cooking wins (not released yet)
 
 - Jared (Dec 17): a king-of-the-hill / elimination mode for up to 10 players. Everyone cooks for points, slip-ups cost points, and the lowest score at the end of each round is knocked out until one chef is left.

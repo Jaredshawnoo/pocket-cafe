@@ -64,7 +64,7 @@ try {
   assert.deepEqual(await b.evaluate('ONLINE.visit.room'),[5,3,2,63,0,...Array(11).fill(24)]);
   await shot(b,'45-visit');
   await shot(a,'44-lobby');
-  await tap(a,521,548);
+  await tap(a,670,548);
   await both("P?.coop && BATTLE.state==='play' && !trans");
   assert.deepEqual(await b.evaluate("roomStyle()"),[5,3,2,63,0,...Array(11).fill(24)]);
   assert(await b.evaluate("!save.rooms && !save.stock && !save.fitted && !save.up.lights && relaxed()"));

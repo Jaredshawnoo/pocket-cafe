@@ -43,32 +43,62 @@ function drawBowl(x, y, b, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   // the bowl's shell (with its soft shadow) is drawn once and cached: a live shadow every frame was slow
   blit(sprite('bowlShell', 150, 100, (cx, cy) => { ctx.translate(cx, cy - 14); shadowOn(10, 6, 0.24); ctx.beginPath(); ctx.moveTo(-60, -14); ctx.quadraticCurveTo(-56, 40, 0, 42); ctx.quadraticCurveTo(56, 40, 60, -14); ctx.closePath(); fs(vgrad(-14, 42, '#e8fff5', '#63c4b2'), 4, INK); shadowOff(); }), 0, 14, 150, 100);
-  // contents
-  const got = ING.filter(i => b.add[i] === true);
-  if (b.serv > 0) ell(0, -14, 54, 13, glow(0, -14, 54, b.kind === 'cookie' ? '#f0c98a' : '#ffe1a0'), 3, '#c8a060');
-  else ell(0, -14, 56, 14, got.length ? '#fff4dc' : '#eef4f8', 3.5, '#5a7a94');
+  // contents: the batter level drops as it's poured out
+  const got = ING.filter(i => b.add[i] === true), live = typeof P !== 'undefined' && P && P.bowl === b;
+  const stirring = !b.serv && live && bowlFull() && !Object.values(b.add).includes('fly'), need = live ? whisks() : 3, mix = stirring ? b.whisk / need : 0;
   if (b.serv > 0) {
-    ctx.beginPath(); for (let a = 0; a < 7; a += 0.2) { const r = 4 + a * 5; ctx.lineTo(Math.cos(a + T * 0) * r, -14 + Math.sin(a) * r * 0.24); } ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(200,150,80,.45)'; ctx.stroke();
-    if (b.kind === 'cookie') [[-30, -14], [-8, -18], [14, -12], [32, -16], [0, -10]].forEach(p => ell(p[0], p[1], 3.5, 2.6, '#5b3322', 0));
-  } else if (got.length) {
+    const f = 0.55 + 0.45 * b.serv / (b.max || b.serv), dy = (1 - f) * 22;
+    ell(0, -14, 56, 14, '#f4ece0', 3.5, '#5a7a94');
+    ell(0, -14 + dy, 54 * f, 13 * f, glow(0, -14 + dy, 54 * f, b.kind === 'cookie' ? '#f0c98a' : '#ffe1a0'), 2.5, '#c8a060');
+    ctx.beginPath(); for (let a = 0; a < 7; a += 0.2) { const r = (4 + a * 5) * f; ctx.lineTo(Math.cos(a) * r, -14 + dy + Math.sin(a) * r * 0.24); } ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(200,150,80,.45)'; ctx.stroke();
+    if (b.kind === 'cookie') [[-30, -14], [-8, -18], [14, -12], [32, -16], [0, -10]].forEach(p => ell(p[0] * f, p[1] + dy, 3.5, 2.6, '#5b3322', 0));
+  } else {
+    ell(0, -14, 56, 14, got.length ? '#fff4dc' : '#eef4f8', 3.5, '#5a7a94');
+    // each stir blends the heap into batter, so you can see it getting there
+    if (mix > 0) { ctx.globalAlpha = mix; ell(0, -14, 54, 13, glow(0, -14, 54, '#ffe1a0'), 0); ctx.globalAlpha = 1; }
+    ctx.globalAlpha = 1 - mix * 0.85;
     if (b.add.flour === true) { ell(-18, -18, 18, 8, '#ffffff', 2, '#e0d4c0'); }
     if (b.add.milk === true) { ell(14, -12, 22, 6, '#f8fbff', 0); }
     if (b.add.sugar === true) for (let i = 0; i < 5; i++) { rr(4 + i * 6, -22 + (i % 2) * 4, 6, 5, 1.5); fs('#ffffff', 1, '#c4ced8'); }
     if (b.add.egg === true) { ell(18, -16, 11, 6, '#fff8ec', 2, '#e0c8a0'); circ(18, -17, 5, '#ffc93d', 0); }
+    ctx.globalAlpha = 1;
     if (b.add.chips === true) [[-30, -12], [-4, -10], [30, -14]].forEach(p => ell(p[0], p[1], 4, 3, '#5b3322', 0));
-    if (b.whisk > 0) { ctx.beginPath(); ctx.ellipse(0, -14, 30, 7, 0, 0, TAU); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(200,150,80,.5)'; ctx.stroke(); }
+    if (b.whisk > 0) { ctx.beginPath(); ctx.ellipse(0, -14, 30, 7, b.whisk, 0, TAU * 0.8); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(200,150,80,.5)'; ctx.stroke(); }
   }
-  // whisk
-  const sp = b.spin, wa = sp > 0 ? Math.sin(sp * 14) * 0.6 : 0;
-  ctx.save(); ctx.translate(26 + Math.cos(sp * 18) * 10 * sp, -16); ctx.rotate(-0.55 + wa);
-  line(0, -8, 0, -56, 6, '#c98b5a'); line(0, -8, 0, -56, 2, '#e0b080');
-  for (let w = -1; w <= 1; w++) { ctx.beginPath(); ctx.ellipse(w * 4, 4, 6 - Math.abs(w), 14, 0, 0, TAU); ctx.lineWidth = 2.2; ctx.strokeStyle = '#8a9bab'; ctx.stroke(); }
-  ctx.restore();
-  // recipe pips on the front of the bowl: what still needs to go in
-  if (b.serv > 0) { const mx = b.max || 3; for (let i = 0; i < mx; i++) circ(-(mx - 1) * 10 + i * 20, 22, 7, i < b.serv ? (b.kind === 'cookie' ? '#e1a45e' : '#ffe1a0') : 'rgba(0,0,0,.08)', 2.5, '#8a6a3a'); }
-  else {
-    const kind = bowlKindAdded(), alt = !kind && has('cookie') && Math.sin(T * 2) > 0, need = bowlNeeds(kind || (alt ? 'cookie' : 'cup'));
-    need.forEach((id, i) => { const px = -34.5 + i * 23, py = 14, ok = b.add[id] === true; circ(px, py, 10.6, ok ? '#e6f9ec' : '#ffffff', 2.5, ok ? '#4fcf7a' : '#b8c4d0'); ctx.globalAlpha = ok ? 0.45 : 1; blit(ingredientSprite(id), px, py, 100, 118, 0.155); ctx.globalAlpha = 1; if (ok) { ctx.beginPath(); ctx.moveTo(px - 5, py); ctx.lineTo(px - 1, py + 4); ctx.lineTo(px + 6, py - 4); ctx.lineWidth = 3; ctx.strokeStyle = '#1f9a4e'; ctx.stroke(); } });
+  const mo = S().reduceMotion;
+  // the whisk only comes out once everything's in: that's the cue to stir
+  if (b.serv > 0 || stirring || !live) {
+    const sp = b.spin, beg = stirring && !mo && sp <= 0 ? Math.sin(T * 5) * 0.18 : 0, wa = sp > 0 ? Math.sin(sp * 14) * 0.6 : beg;
+    ctx.save(); ctx.translate(26 + Math.cos(sp * 18) * 10 * sp, -16); ctx.rotate(-0.55 + wa);
+    line(0, -8, 0, -56, 6, '#c98b5a'); line(0, -8, 0, -56, 2, '#e0b080');
+    for (let w = -1; w <= 1; w++) { ctx.beginPath(); ctx.ellipse(w * 4, 4, 6 - Math.abs(w), 14, 0, 0, TAU); ctx.lineWidth = 2.2; ctx.strokeStyle = '#8a9bab'; ctx.stroke(); }
+    ctx.restore();
+  }
+  if (!live || b.serv > 0) { ctx.restore(); return; }
+  if (stirring) {
+    // a round arrow circling the rim says "stir", and one swirl per stir fills in above the bowl
+    const a0 = mo ? 0 : T * 3;
+    ctx.save(); ctx.translate(0, -14); ctx.scale(1, 0.3);
+    ctx.beginPath(); ctx.arc(0, 0, 70, a0, a0 + TAU * 0.7); ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 70, a0, a0 + TAU * 0.7); ctx.lineWidth = 3.5; ctx.strokeStyle = '#ff9a1a'; ctx.stroke();
+    const ex = Math.cos(a0 + TAU * 0.7) * 70, ey = Math.sin(a0 + TAU * 0.7) * 70, ta = a0 + TAU * 0.7 + Math.PI / 2;
+    ctx.translate(ex, ey); ctx.rotate(ta); ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -11); ctx.lineTo(-6, 11); ctx.closePath(); fs('#ff9a1a', 2, '#ffffff');
+    ctx.restore();
+    for (let i = 0; i < need; i++) {
+      const px = (i - (need - 1) / 2) * 40, done = i < b.whisk, next = i === b.whisk, py = -70 + (next && !mo ? Math.sin(T * 6) * 3 : 0), r = next ? 17 : 15;
+      circ(px, py, r, done ? '#ffe1a0' : '#ffffff', 3, done ? '#c8a060' : next ? '#ff9a1a' : '#c9b8a8');
+      ctx.beginPath(); for (let a = 0; a < 5.6; a += 0.25) { const q = (1.5 + a * 1.55) * r / 14; ctx.lineTo(px + Math.cos(a) * q, py + Math.sin(a) * q); }
+      ctx.lineWidth = 3; ctx.strokeStyle = done ? '#a8743a' : next ? '#ff9a1a' : '#c9b8a8'; ctx.stroke();
+    }
+  } else {
+    // what still needs to go in floats above the bowl, and drops in when you add it
+    const kind = bowlKindAdded(), alt = !kind && has('cookie') && Math.sin(T * 2) > 0;
+    const left = bowlNeeds(kind || (alt ? 'cookie' : 'cup')).filter(id => !b.add[id]);
+    left.forEach((id, i) => {
+      const px = (i - (left.length - 1) / 2) * 40, py = -70 + (mo ? 0 : Math.sin(T * 3 + i * 1.4) * 3);
+      circ(px, py + 2, 19, 'rgba(255,255,255,.7)', 0);
+      blit(ingredientSprite(id), px, py, 100, 118, 0.34);
+    });
   }
   ctx.restore();
 }

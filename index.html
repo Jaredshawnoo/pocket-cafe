@@ -1250,32 +1250,62 @@ function drawBowl(x, y, b, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   // the bowl's shell (with its soft shadow) is drawn once and cached: a live shadow every frame was slow
   blit(sprite('bowlShell', 150, 100, (cx, cy) => { ctx.translate(cx, cy - 14); shadowOn(10, 6, 0.24); ctx.beginPath(); ctx.moveTo(-60, -14); ctx.quadraticCurveTo(-56, 40, 0, 42); ctx.quadraticCurveTo(56, 40, 60, -14); ctx.closePath(); fs(vgrad(-14, 42, '#e8fff5', '#63c4b2'), 4, INK); shadowOff(); }), 0, 14, 150, 100);
-  // contents
-  const got = ING.filter(i => b.add[i] === true);
-  if (b.serv > 0) ell(0, -14, 54, 13, glow(0, -14, 54, b.kind === 'cookie' ? '#f0c98a' : '#ffe1a0'), 3, '#c8a060');
-  else ell(0, -14, 56, 14, got.length ? '#fff4dc' : '#eef4f8', 3.5, '#5a7a94');
+  // contents: the batter level drops as it's poured out
+  const got = ING.filter(i => b.add[i] === true), live = typeof P !== 'undefined' && P && P.bowl === b;
+  const stirring = !b.serv && live && bowlFull() && !Object.values(b.add).includes('fly'), need = live ? whisks() : 3, mix = stirring ? b.whisk / need : 0;
   if (b.serv > 0) {
-    ctx.beginPath(); for (let a = 0; a < 7; a += 0.2) { const r = 4 + a * 5; ctx.lineTo(Math.cos(a + T * 0) * r, -14 + Math.sin(a) * r * 0.24); } ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(200,150,80,.45)'; ctx.stroke();
-    if (b.kind === 'cookie') [[-30, -14], [-8, -18], [14, -12], [32, -16], [0, -10]].forEach(p => ell(p[0], p[1], 3.5, 2.6, '#5b3322', 0));
-  } else if (got.length) {
+    const f = 0.55 + 0.45 * b.serv / (b.max || b.serv), dy = (1 - f) * 22;
+    ell(0, -14, 56, 14, '#f4ece0', 3.5, '#5a7a94');
+    ell(0, -14 + dy, 54 * f, 13 * f, glow(0, -14 + dy, 54 * f, b.kind === 'cookie' ? '#f0c98a' : '#ffe1a0'), 2.5, '#c8a060');
+    ctx.beginPath(); for (let a = 0; a < 7; a += 0.2) { const r = (4 + a * 5) * f; ctx.lineTo(Math.cos(a) * r, -14 + dy + Math.sin(a) * r * 0.24); } ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(200,150,80,.45)'; ctx.stroke();
+    if (b.kind === 'cookie') [[-30, -14], [-8, -18], [14, -12], [32, -16], [0, -10]].forEach(p => ell(p[0] * f, p[1] + dy, 3.5, 2.6, '#5b3322', 0));
+  } else {
+    ell(0, -14, 56, 14, got.length ? '#fff4dc' : '#eef4f8', 3.5, '#5a7a94');
+    // each stir blends the heap into batter, so you can see it getting there
+    if (mix > 0) { ctx.globalAlpha = mix; ell(0, -14, 54, 13, glow(0, -14, 54, '#ffe1a0'), 0); ctx.globalAlpha = 1; }
+    ctx.globalAlpha = 1 - mix * 0.85;
     if (b.add.flour === true) { ell(-18, -18, 18, 8, '#ffffff', 2, '#e0d4c0'); }
     if (b.add.milk === true) { ell(14, -12, 22, 6, '#f8fbff', 0); }
     if (b.add.sugar === true) for (let i = 0; i < 5; i++) { rr(4 + i * 6, -22 + (i % 2) * 4, 6, 5, 1.5); fs('#ffffff', 1, '#c4ced8'); }
     if (b.add.egg === true) { ell(18, -16, 11, 6, '#fff8ec', 2, '#e0c8a0'); circ(18, -17, 5, '#ffc93d', 0); }
+    ctx.globalAlpha = 1;
     if (b.add.chips === true) [[-30, -12], [-4, -10], [30, -14]].forEach(p => ell(p[0], p[1], 4, 3, '#5b3322', 0));
-    if (b.whisk > 0) { ctx.beginPath(); ctx.ellipse(0, -14, 30, 7, 0, 0, TAU); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(200,150,80,.5)'; ctx.stroke(); }
+    if (b.whisk > 0) { ctx.beginPath(); ctx.ellipse(0, -14, 30, 7, b.whisk, 0, TAU * 0.8); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(200,150,80,.5)'; ctx.stroke(); }
   }
-  // whisk
-  const sp = b.spin, wa = sp > 0 ? Math.sin(sp * 14) * 0.6 : 0;
-  ctx.save(); ctx.translate(26 + Math.cos(sp * 18) * 10 * sp, -16); ctx.rotate(-0.55 + wa);
-  line(0, -8, 0, -56, 6, '#c98b5a'); line(0, -8, 0, -56, 2, '#e0b080');
-  for (let w = -1; w <= 1; w++) { ctx.beginPath(); ctx.ellipse(w * 4, 4, 6 - Math.abs(w), 14, 0, 0, TAU); ctx.lineWidth = 2.2; ctx.strokeStyle = '#8a9bab'; ctx.stroke(); }
-  ctx.restore();
-  // recipe pips on the front of the bowl: what still needs to go in
-  if (b.serv > 0) { const mx = b.max || 3; for (let i = 0; i < mx; i++) circ(-(mx - 1) * 10 + i * 20, 22, 7, i < b.serv ? (b.kind === 'cookie' ? '#e1a45e' : '#ffe1a0') : 'rgba(0,0,0,.08)', 2.5, '#8a6a3a'); }
-  else {
-    const kind = bowlKindAdded(), alt = !kind && has('cookie') && Math.sin(T * 2) > 0, need = bowlNeeds(kind || (alt ? 'cookie' : 'cup'));
-    need.forEach((id, i) => { const px = -34.5 + i * 23, py = 14, ok = b.add[id] === true; circ(px, py, 10.6, ok ? '#e6f9ec' : '#ffffff', 2.5, ok ? '#4fcf7a' : '#b8c4d0'); ctx.globalAlpha = ok ? 0.45 : 1; blit(ingredientSprite(id), px, py, 100, 118, 0.155); ctx.globalAlpha = 1; if (ok) { ctx.beginPath(); ctx.moveTo(px - 5, py); ctx.lineTo(px - 1, py + 4); ctx.lineTo(px + 6, py - 4); ctx.lineWidth = 3; ctx.strokeStyle = '#1f9a4e'; ctx.stroke(); } });
+  const mo = S().reduceMotion;
+  // the whisk only comes out once everything's in: that's the cue to stir
+  if (b.serv > 0 || stirring || !live) {
+    const sp = b.spin, beg = stirring && !mo && sp <= 0 ? Math.sin(T * 5) * 0.18 : 0, wa = sp > 0 ? Math.sin(sp * 14) * 0.6 : beg;
+    ctx.save(); ctx.translate(26 + Math.cos(sp * 18) * 10 * sp, -16); ctx.rotate(-0.55 + wa);
+    line(0, -8, 0, -56, 6, '#c98b5a'); line(0, -8, 0, -56, 2, '#e0b080');
+    for (let w = -1; w <= 1; w++) { ctx.beginPath(); ctx.ellipse(w * 4, 4, 6 - Math.abs(w), 14, 0, 0, TAU); ctx.lineWidth = 2.2; ctx.strokeStyle = '#8a9bab'; ctx.stroke(); }
+    ctx.restore();
+  }
+  if (!live || b.serv > 0) { ctx.restore(); return; }
+  if (stirring) {
+    // a round arrow circling the rim says "stir", and one swirl per stir fills in above the bowl
+    const a0 = mo ? 0 : T * 3;
+    ctx.save(); ctx.translate(0, -14); ctx.scale(1, 0.3);
+    ctx.beginPath(); ctx.arc(0, 0, 70, a0, a0 + TAU * 0.7); ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 70, a0, a0 + TAU * 0.7); ctx.lineWidth = 3.5; ctx.strokeStyle = '#ff9a1a'; ctx.stroke();
+    const ex = Math.cos(a0 + TAU * 0.7) * 70, ey = Math.sin(a0 + TAU * 0.7) * 70, ta = a0 + TAU * 0.7 + Math.PI / 2;
+    ctx.translate(ex, ey); ctx.rotate(ta); ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -11); ctx.lineTo(-6, 11); ctx.closePath(); fs('#ff9a1a', 2, '#ffffff');
+    ctx.restore();
+    for (let i = 0; i < need; i++) {
+      const px = (i - (need - 1) / 2) * 40, done = i < b.whisk, next = i === b.whisk, py = -70 + (next && !mo ? Math.sin(T * 6) * 3 : 0), r = next ? 17 : 15;
+      circ(px, py, r, done ? '#ffe1a0' : '#ffffff', 3, done ? '#c8a060' : next ? '#ff9a1a' : '#c9b8a8');
+      ctx.beginPath(); for (let a = 0; a < 5.6; a += 0.25) { const q = (1.5 + a * 1.55) * r / 14; ctx.lineTo(px + Math.cos(a) * q, py + Math.sin(a) * q); }
+      ctx.lineWidth = 3; ctx.strokeStyle = done ? '#a8743a' : next ? '#ff9a1a' : '#c9b8a8'; ctx.stroke();
+    }
+  } else {
+    // what still needs to go in floats above the bowl, and drops in when you add it
+    const kind = bowlKindAdded(), alt = !kind && has('cookie') && Math.sin(T * 2) > 0;
+    const left = bowlNeeds(kind || (alt ? 'cookie' : 'cup')).filter(id => !b.add[id]);
+    left.forEach((id, i) => {
+      const px = (i - (left.length - 1) / 2) * 40, py = -70 + (mo ? 0 : Math.sin(T * 3 + i * 1.4) * 3);
+      circ(px, py + 2, 19, 'rgba(255,255,255,.7)', 0);
+      blit(ingredientSprite(id), px, py, 100, 118, 0.34);
+    });
   }
   ctx.restore();
 }
@@ -7977,7 +8007,7 @@ function onlineMsg(m) {
   if (!ONLINE.ranked && d.k==='visit' && !ONLINE.host && onlineShopOK(d.shop)) {
     ONLINE.visit={shop:d.shop,room:cleanRoom(d.room),ups:d.ups===true};return;
   }
-  if (d.k === 'start' && !liveMatch() && !ONLINE.host && onlineShopOK(d.shop)) { startOnlineBattle(d.shop,d.coop===true,d.room,d.boss===true,d.ups===true); return; }
+  if (d.k === 'start' && !liveMatch() && !ONLINE.host && onlineShopOK(d.shop)) { startOnlineBattle(d.shop,d.coop===true,d.room,d.ups===true); return; }
   if (d.k === 'lobby' && !ONLINE.host) { if (screenName === 'play' && P && P.online && BATTLE.state === 'end') onlineToLobby(false); return; }
   if (!(P && P.online && h)) return;
   if (d.k === 'hold' && liveMatch()) {
@@ -8011,7 +8041,7 @@ const onlineShopOK = shop => SHOP_LIST.includes(shop) || (typeof TOWN_IDS !== 'u
 let onlinePage = 0;
 const onlinePages = () => ONLINE.kitchens ? [SHOP_LIST, TOWN_IDS.slice(0, 4), TOWN_IDS.slice(4)] : [SHOP_LIST];
 const onlineCards = () => { const p = onlinePages(), ids = p[Math.min(onlinePage, p.length - 1)]; return ids.map((id, i) => ({ id, x: 500 + (i - (ids.length - 1) / 2) * 150 })); };
-function startOnlineBattle(shop,coop=false,room,boss=false,ups=false) {
+function startOnlineBattle(shop,coop=false,room,ups=false) {
   clearRecovery(); link.nextPing = 0; leaveMatch = null;
   Object.assign(BATTLE, { on: true, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', shop, lastBeep: 4 });
   P=null;
@@ -8021,12 +8051,12 @@ function startOnlineBattle(shop,coop=false,room,boss=false,ups=false) {
   try { startAny(shop, BATTLE_LVL); } finally { chalBoot = false; teamBoot=false; KIT_BOOT = null; }
   P.chal = { shop, best: 0, chunk: 0, pat0: P.sp.patience, lives: BATTLE_HP }; P.battle = { side: 0 }; P.online = true; P.intro = false;
   P.room=ONLINE.host?shopRoom(shop):cleanRoom(room);
-  P.coop=coop;P.boss=coop&&boss;ONLINE.cheerUntil=0;
+  P.coop=coop;ONLINE.cheerUntil=0;
   applyArena(shop);
-  ONLINE.half = { id: 0, label: P.boss?'Banquet! Serve 24, at least 8 each':coop?'Serve 12 together!':ONLINE.host?'Your shop!':'Visiting the host!', chef: myLook(), P, hp: BATTLE_HP, seenLost: 0, seenServed: 0, combo: 0, best: 0, rush: 0, sent: 0, attack: null, shield: false, freeze: 0, flip: false,
+  ONLINE.half = { id: 0, label: coop?'Serve 12 together!':ONLINE.host?'Your shop!':'Visiting the host!', chef: myLook(), P, hp: BATTLE_HP, seenLost: 0, seenServed: 0, combo: 0, best: 0, rush: 0, sent: 0, attack: null, shield: false, freeze: 0, flip: false,
     power: null, powerT: rnd(14, 22), banner: null, hurt: 0, rk: new Spring(1) };
   ONLINE.remote = { hp: BATTLE_HP, served: 0, rush: 0, best: 0, sent: 0 }; ONLINE.sendT = 0;
-  if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'start', shop, coop, boss:P.boss, room:P.room, ups } });
+  if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'start', shop, coop, room:P.room, ups } });
   if (document.hidden) holdLocal(true);
   if (screenName !== 'play') { trans = null; go('play'); }
 }
@@ -8037,7 +8067,6 @@ function endOnline(w, why) {
   B.state = 'end'; B.winner = w; B.reason = why; B.endT = 0; if (h && h.attack) endAttack(h);
   if (ONLINE.host && w !== -2) onlineSend({ t: 'msg', d: { k: 'end', served:h.seenServed, w: w === -1 ? 'tie' : w === 0 ? 'host' : 'guest', why } });
   if (P.coop && why==='team') {
-    if(P.boss){P.coins+=180;save.village={...village(),boss:true};}
     save.stats.team=(save.stats.team||0)+1; save.coins+=P.coins; if(persist()) goalNotice();
     award('team_cook');seasonSticker();sfx.fanfare();
     burst(500,120,50,{shape:'confetti',colors:CONFETTI,speed:460,g:520,size:15,life:2});
@@ -8069,7 +8098,7 @@ function onlineQuit() {
     // the host is the referee
     const r = ONLINE.remote;
     if (P.coop) {
-      if(P.boss?h.seenServed+r.served>=24&&Math.min(h.seenServed,r.served)>=8:h.seenServed+r.served>=COOP_GOAL) endOnline(-1,'team');
+      if(h.seenServed+r.served>=COOP_GOAL) endOnline(-1,'team');
       return;
     }
     if (h.hp <= 0 || r.hp <= 0) { endOnline(h.hp <= 0 && r.hp <= 0 ? (h.seenServed === r.served ? -1 : h.seenServed > r.served ? 0 : 1) : h.hp <= 0 ? 1 : 0, 'hearts'); return; }
@@ -8110,11 +8139,10 @@ function drawOnlineBar() {
   shadowOn(10, 4, 0.25); rr(180, 10, 640, 80, 40); fs(sudden ? '#3a0a10' : 'rgba(255,248,240,.97)', 4, sudden ? '#ff3a3a' : '#c98b6a'); shadowOff();
   circ(222, 50, 30, '#ffffff', 4, '#3f8fd8'); drawCritter({ ...h.chef, acc: 'none', mood: h.hurt > 0 ? 'sad' : 'happy', blink: 0 }, 222, 53, 20);
   if(P.coop) {
-    const goal=P.boss?24:COOP_GOAL,total=Math.min(goal,h.seenServed+r.served);
+    const goal=COOP_GOAL,total=Math.min(goal,h.seenServed+r.served);
     fittedLabel('You '+h.seenServed,314,50,110,23,'#2876ae');
-    fittedLabel((P.boss?'Banquet   ':'Team Cook   ')+total+' / '+goal,500,34,248,24,'#217857');
-    if(P.boss)fittedLabel('Minimum 8 each',500,65,227,19);
-    else for(let i=0;i<COOP_GOAL;i++)heartIcon(390+i*20,64,9,i<total);
+    fittedLabel('Team Cook   '+total+' / '+goal,500,34,248,24,'#217857');
+    for(let i=0;i<COOP_GOAL;i++)heartIcon(390+i*20,64,9,i<total);
     fittedLabel('Pal '+r.served,686,50,110,23,'#bf5a32');
     circ(778,50,30,'#fff',4,'#ff7a3a');
     drawCritter({...other,acc:'none',mood:'happy',blink:0,arr:2},778,53,20);
@@ -8142,7 +8170,7 @@ function drawOnlineEnd() {
   ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
   shadowOn(20, 8, 0.3); rr(200, 130, 600, 340, 34); fs('#fff8f0', 6, '#c98b6a'); shadowOff();
   const gone = B.winner === -2, tie = B.winner === -1;
-  txt(gone ? (B.reason === 'connection' ? 'Connection lost' : 'Your friend left') : P.boss?'Banquet! +180 coins':P.coop ? 'Great teamwork!' : tie ? "It's a tie!" : B.winner === 0 ? 'You win!' : `${capName(other.kind)} wins!`, 500, 176, 40, '#ff8a3a', 'center', 700, true, '#8a3a2e');
+  txt(gone ? (B.reason === 'connection' ? 'Connection lost' : 'Your friend left') : P.coop ? 'Great teamwork!' : tie ? "It's a tie!" : B.winner === 0 ? 'You win!' : `${capName(other.kind)} wins!`, 500, 176, 40, '#ff8a3a', 'center', 700, true, '#8a3a2e');
   if (!gone) txt(P.coop ? 'You served '+(h.seenServed+r.served)+' together!' : B.reason === 'time' ? 'More hearts when time ran out' : B.reason === 'served' ? 'Most customers served' : 'Last chef standing', 500, 214, 18, '#8a5a4a', 'center', 600);
   [[h.chef, 'You', h.seenServed, h.best, h.sent, h.hp, 0], [other, 'Friend', r.served, r.best, r.sent, r.hp, 1]].forEach(([look, lab, sv, best, sent, hp, i]) => {
     const x = 350 + i * 300; circ(x - 90, 284, 34, '#ffffff', 4, i ? '#ff7a3a' : '#3f8fd8'); drawCritter({ ...look, acc: 'none', mood: B.winner === i ? 'giggle' : 'happy', blink: 0, arr: i, vip: B.winner === i }, x - 90, 288, 24);
@@ -8167,7 +8195,7 @@ function onlineEndDown(p) {
   if(ONLINE.ws&&BATTLE.winner!==-2)for(let i=0;i<4;i++)if(inBox(p.s,212+192*i,537,182,67)){reactOnline(i);return true;}
   for (const b of endBtns()) if (inBox(p.s, b.x, 404, b.w + 10, 84)) {
     pressBtn(b.id);
-    later(0.15, () => { if (b.id === 'bRe') startOnlineBattle(BATTLE.shop,P.coop,null,P.boss,clashUpsOn()); else if (b.id === 'bLobby') onlineToLobby(true); else onlineQuit(); });
+    later(0.15, () => { if (b.id === 'bRe') startOnlineBattle(BATTLE.shop,P.coop,null,clashUpsOn()); else if (b.id === 'bLobby') onlineToLobby(true); else onlineQuit(); });
     return true;
   }
   return true;
@@ -8228,13 +8256,12 @@ screens.online = {
           const k = bS(id).v; ctx.save(); ctx.translate(x, 386); ctx.scale(k, k); circ(0, 0, 28, '#bd7555', 4, '#8a4a30'); txt(t, 0, -3, 40, '#ffffff', 'center', 700); ctx.restore(); });
         onlineCards().forEach(({ id, x }) => { const sel = id === duoShop, k = bS('os' + id).v, ar = ARENA[id]; ctx.save(); ctx.translate(x, 386); ctx.scale(k, k);
           rr(-68, -74, 136, 148, 20); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3.5, sel ? '#ffb020' : '#c98b6a'); blit(shopMini(id), 0, -24, 300, 230, 0.36); if (sel) selectionMark(51, -56); txt(ar[0], 0, 38, 16, INK, 'center', 700); for (let c = 0; c < ar[2]; c++) drawChili((c - (ar[2] - 1) / 2) * 18, 60, 0.5); ctx.restore(); });
-        cafeButton(221,548,247,'Battle!','#c65949',72);
-        cafeButton(521,548,260,o.teamReady?'Team Cook':'Update guest',o.teamReady?'#298b70':'#98796d',72);
-        cafeButton(798,548,245,'Banquet',o.teamReady?'#9263ae':'#98796d',72);
+        cafeButton(330,548,260,'Battle!','#c65949',72);
+        cafeButton(670,548,280,o.teamReady?'Team Cook':'Update guest',o.teamReady?'#298b70':'#98796d',72);
       } else if (o.visit) {
         fittedLabel(SHOP_NAME(o.visit.shop),500,322,460,28,'#875437');
         roomPreview(o.visit.shop,o.visit.room,273,351,454);
-        fittedLabel('The host picks Battle, Team Cook or Banquet',500,580,688,22);
+        fittedLabel('The host picks Battle or Team Cook',500,580,688,22);
         // the host's kitchen choice for battles, and what this chef brings with it
         { ctx.save(); ctx.translate(500, 252); rr(-118, -23, 236, 46, 23); fs('#ffffff', 3, '#c98b6a');
           boostIcon(o.visit.ups ? 'speed' : 'slot', -90, 0, true); fittedLabel(o.visit.ups ? 'Upgraded kitchens' : 'Equal kitchens', 16, 0, 168, 19, '#77432d', 700); ctx.restore(); }
@@ -8261,10 +8288,10 @@ screens.online = {
       for (const { id, x } of onlineCards()) if (inBox(s, x, 386, 144, 156)) { bS('os' + id).kick(-5); sfx.pop(1.1); duoShop = id; showHostShop(); return true; }
       const pages = onlinePages().length;
       if (pages > 1) for (const [id, x, d] of [['oPrev', 52, -1], ['oNext', 948, 1]]) if (inBox(s, x, 386, 72, 120)) { pressBtn(id); sfx.paper(); onlinePage = (onlinePage + d + pages) % pages; return true; }
-      for(const [i,x] of [221,521,798].entries())if(inBox(s,x,548,i===1?264:251,86)){
+      for(const [i,x] of [330,670].entries())if(inBox(s,x,548,i?284:264,86)){
         if(i&&!o.teamReady){sfx.no();return true;}
         if(!onlinePages().flat().includes(duoShop)) duoShop='bakery';
-        startOnlineBattle(duoShop,i>0,null,i===2,clashUpsOn());return true;
+        startOnlineBattle(duoShop,i>0,null,clashUpsOn());return true;
       }
     }
     return false;
@@ -14232,6 +14259,191 @@ STICKERS.push(
   { id: 'ko_play', name: 'Knockout', how: 'Play a Knockout', bg: '#ffe6d8', draw: r => { koFace({ look: { kind: 'fox', col: '#ff9a4a' }, id: 2 }, -r * 0.28, r * 0.1, r * 0.3, '#e0c8b8'); koFace({ look: { kind: 'bear', col: '#c8915f' }, id: 1 }, r * 0.3, r * 0.1, r * 0.3, '#e0c8b8'); } },
   { id: 'ko_champ', name: 'Last chef cooking', how: 'Win a Knockout', bg: '#fff1c8', draw: r => drawCrown(0, r * 0.06, r / 52) },
   { id: 'ko_ten', name: 'Top of ten', how: 'Win a Knockout with 10 chefs', bg: '#ffe0f0', draw: r => { drawCrown(0, -r * 0.1, r / 64); txt('10', 0, r * 0.42, r * 0.42, '#c0306a', 'center', 700, true, '#ffffff'); } });
+
+/* ---------- Online Team Cook: see what your pal is doing, and hand them a dish ----------
+   Each chef cooks in their own copy of the shop, toward one shared goal. About twice a second each
+   side tells the other what it's busy with (a job, and the dish on the plate it's working on), how
+   many plates it has free, and which dishes its waiting customers still want. The top bar shows both
+   chefs' jobs. Drag a finished dish onto your pal's face to send it over: it lands on one of their
+   free plates. When your pal's customers want a dish you've finished, their face glows and shows it.
+   Only game data goes through the relay (dish ids and counts), never names or text. A pal on an
+   older version sends none of this, and the bar stays as it was. */
+const TEAM = { gifts: [], pal: null, sendT: 0, lastJob: '', seen: -1, servedT: -9, sent: 0, got: 0, tip: false, faceK: new Spring(1) };
+const TEAM_FACE = { x: 778, y: 50 };
+const TEAM_JOBS = ['make', 'cook', 'mix', 'juice', 'serve', 'ready'];
+const teamOn = () => !!(typeof P !== 'undefined' && P && P.online && P.coop && ONLINE.half);
+const teamDone = p => !!p && !p.arriving && (P.g ? gDone(p) : cupDone(p) || p.k === 'cookie');
+function teamReset() { Object.assign(TEAM, { gifts: [], pal: null, sendT: 0, lastJob: '', seen: -1, servedT: -9, sent: 0, got: 0, tip: false }); }
+
+// a plate's food, cut down to what's needed to draw it
+function teamDish(p) {
+  if (!p) return null;
+  if (p.k === 'g') return { k: 'g', choice: p.choice ?? null, tops: p.tops.slice(0, 6), cooked: !!p.cooked };
+  if (p.k === 'cup') { const o = { k: 'cup', frost: p.frost || null, tiers: p.tiers | 0, spr: !!p.spr, cherry: !!p.cherry }; if (p.tf) o.tf = p.tf.slice(0, 3); return o; }
+  if (p.k === 'batter') return { k: 'batter', fill: p.fill | 0 };
+  return p.k === 'dough' || p.k === 'cookie' ? { k: p.k } : null;
+}
+// what the pal sent, checked against this kitchen: anything it can't draw is dropped
+function cleanDish(d) {
+  if (!d || typeof d !== 'object') return null;
+  if (P.g) {
+    if (d.k !== 'g') return null;
+    const ids = P.g.tops.map(t => t.id), choice = P.g.choices.some(c => c.id === d.choice) ? d.choice : null;
+    const tops = Array.isArray(d.tops) ? [...new Set(d.tops.filter(t => ids.includes(t)))].slice(0, 6) : [];
+    return { k: 'g', choice, tops, cooked: d.cooked === true };
+  }
+  const fr = f => (typeof f === 'string' && Object.hasOwn(FROST, f) ? f : null);
+  if (d.k === 'cup') {
+    const o = { k: 'cup', frost: fr(d.frost), tiers: clamp(d.tiers | 0, 0, 3), spr: d.spr === true, cherry: d.cherry === true };
+    if (Array.isArray(d.tf)) { const tf = d.tf.slice(0, 3).map(fr); if (tf.length && tf.every(Boolean)) o.tf = tf; }
+    if (o.tf && !o.frost) o.frost = o.tf[0];
+    if (!o.frost) o.tiers = 0; // frosting needs a flavour
+    return o;
+  }
+  if (d.k === 'batter') return { k: 'batter', fill: clamp(d.fill | 0, 0, 2) };
+  return d.k === 'dough' || d.k === 'cookie' ? { k: d.k } : null;
+}
+function cleanWant(w) {
+  if (!w || typeof w !== 'object') return null;
+  if (w.t === 'main' && P.g) { const d = cleanDish({ k: 'g', choice: w.choice, tops: w.tops }); return d && d.choice ? { t: 'main', choice: d.choice, tops: d.tops.sort() } : null; }
+  if (w.t === 'cup' && !P.g) { const f = typeof w.frost === 'string' && Object.hasOwn(FROST, w.frost) ? w.frost : null; return { t: 'cup', frost: f, tiers: 3, spr: w.spr === true, cherry: w.cherry === true }; }
+  return w.t === 'cookie' && !P.g ? { t: 'cookie' } : null;
+}
+// what this chef is busy with right now
+function teamJob() {
+  if (P.t - TEAM.servedT < 1.4) return { j: 'serve' };
+  const sel = P.sel >= 0 ? P.trays[P.sel] : null;
+  if (sel && !sel.arriving) return { j: 'make', d: teamDish(sel) };
+  if ((P.oven || []).some(o => o && o.st !== 'burnt' && o.st !== 'done')) return { j: 'cook' };
+  if (!P.g && P.bowl && (P.bowl.serv > 0 || Object.keys(P.bowl.add).length)) return { j: 'mix' };
+  const any = P.trays.find(p => p && !p.arriving);
+  if (any) return { j: 'make', d: teamDish(any) };
+  if (P.juicer && (P.juicer.orange || P.juicer.fill > 0)) return { j: 'juice' };
+  return { j: 'ready' };
+}
+function teamWants() {
+  const out = [];
+  for (const c of waiting()) if (c.state === 'wait') for (const it of c.items) {
+    if (it.done || it.pending || out.length >= 4) continue;
+    if (it.t === 'main') out.push({ t: 'main', choice: it.choice, tops: it.tops.slice(0, 6) });
+    else if (it.t === 'cup') out.push({ t: 'cup', frost: it.frost || null, spr: !!it.spr, cherry: !!it.cherry });
+    else if (it.t === 'cookie') out.push({ t: 'cookie' });
+  }
+  return out;
+}
+const teamFree = () => Math.max(0, P.trays.filter(p => !p).length - TEAM.gifts.length);
+function teamSend() {
+  const job = teamJob(), d = { k: 'tj', j: job.j, fr: teamFree(), w: teamWants() };
+  if (job.d) d.d = job.d;
+  // the relay takes small messages only: drop wants until it fits
+  while (JSON.stringify({ t: 'msg', d }).length > 560 && d.w.length) d.w.pop();
+  if (JSON.stringify({ t: 'msg', d }).length > 560) delete d.d;
+  onlineSend({ t: 'msg', d }); TEAM.lastJob = job.j + JSON.stringify(job.d || '');
+}
+function teamMsg(d) {
+  if (d.k === 'tj') {
+    TEAM.pal = { j: TEAM_JOBS.includes(d.j) ? d.j : 'ready', d: cleanDish(d.d), fr: num(d.fr, 0, 9) | 0, t: T,
+      w: (Array.isArray(d.w) ? d.w.slice(0, 4) : []).map(cleanWant).filter(Boolean) };
+    if (!TEAM.tip && BATTLE.state === 'play') { TEAM.tip = true; later(2.2, () => { if (teamOn()) popup(500, 330, "Drag a finished dish to your pal's face to share it!", '#ffffff', 25); }); }
+    return;
+  }
+  if (d.k === 'gift') { const p = cleanDish(d.p); if (p && teamDone(p) && TEAM.gifts.length < 3) TEAM.gifts.push(p); }
+}
+// a dish your pal needs that's ready on one of your plates
+function teamHelp() {
+  const pal = TEAM.pal; if (!pal || !pal.w.length || pal.fr <= 0) return null;
+  for (const p of P.trays) if (teamDone(p)) { const it = trayItem(p); if (pal.w.some(w => matchItem(w, it))) return p; }
+  return null;
+}
+function teamDraw(d, x, y, k) {
+  if (!d) return;
+  try { if (d.k === 'g') P.g.draw(d, x, y, k); else drawTrayFood(d, x, y, k); } catch (e) {}
+}
+function teamGive(i, s) {
+  const q = P.trays[i];
+  if (!q || q.arriving) return;
+  if (!teamDone(q)) { popup(TEAM_FACE.x - 40, 120, 'Finish it first!', '#ffffff', 26); sfx.no(); stS('tray' + i).kick(3); return; }
+  const pal = TEAM.pal;
+  if (!pal || pal.fr <= 0) { popup(TEAM_FACE.x - 60, 120, "Your pal's plates are full", '#ffffff', 24); sfx.no(); stS('tray' + i).kick(3); return; }
+  const d = teamDish(q); P.trays[i] = null; if (P.sel === i) P.sel = -1; pal.fr--; TEAM.sent++;
+  onlineSend({ t: 'msg', d: { k: 'gift', p: d } }); TEAM.sendT = 0;
+  P.flyers.push({ kind: 'item', draw: (x, y, e) => teamDraw(d, x, y, lerp(0.5, 0.25, e)), x0: s.x, y0: s.y, x1: TEAM_FACE.x, y1: TEAM_FACE.y + 10, t: 0, dur: 0.35,
+    done: () => { TEAM.faceK.kick(-6); burst(TEAM_FACE.x, TEAM_FACE.y, 6, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 150, g: -40, size: 10, life: 0.7 }); } });
+  sfx.whoosh(); buzz(8); popup(TEAM_FACE.x - 40, 124, 'Sent!', '#4fcf7a', 28);
+}
+// a dish from the pal lands on the first free plate
+function teamCatch() {
+  const i = P.trays.findIndex(x => !x); if (i < 0) return;
+  const p = { ...TEAM.gifts.shift(), arriving: true }, L = P.g ? CLG() : CL(), pl = L.trays[i], k = P.g ? plateScale(L) : trayFoodScale(L);
+  P.trays[i] = p; TEAM.got++; TEAM.faceK.kick(-4);
+  P.flyers.push({ kind: 'item', draw: (x, y, e) => teamDraw(p, x, y, lerp(0.25, k, e)), x0: TEAM_FACE.x, y0: TEAM_FACE.y + 10, x1: pl.x, y1: pl.y + TRAY_BASE, t: 0, dur: 0.5,
+    done: () => { p.arriving = false; p.hotAt = P.t; stS('tray' + i).kick(4); sfx.plop(); } });
+  sfx.bell(); popup(pl.x, pl.y - 70, 'From your pal!', '#ffd23d', 26);
+}
+const TEAM_WORD = { make: 'Making', cook: 'Cooking', mix: 'Mixing', juice: 'Juice', serve: 'Serving!', ready: 'Ready' };
+function teamIcon(j, d, x, y) {
+  if (j === 'cook' || j === 'serve') { drawNextBadge(j === 'cook' ? 'oven' : 'serve', x, y); return; }
+  ctx.save(); ctx.translate(x, y); circ(0, 0, 19, '#ffffff', 3, '#c9a896');
+  if (j === 'make' && d) { ctx.beginPath(); ctx.arc(0, 0, 17.5, 0, TAU); ctx.clip(); teamDraw(d, 0, d.k === 'g' ? 9 : 13, d.k === 'g' ? 0.26 : 0.27); }
+  else if (j === 'mix') { ctx.scale(0.27, 0.27); drawBowl(0, 16, { add: { flour: true, egg: true }, whisk: 0, kind: null, serv: 0, spin: 0 }, 1); }
+  else if (j === 'juice') drawGlass(0, 4, 0.8, 0.38);
+  else miniFace(0, 0, 11, 2);
+  ctx.restore();
+}
+function drawTeamBar() {
+  const h = ONLINE.half, r = ONLINE.remote, other = ONLINE.other || { kind: 'bear', col: '#c98a5a' }, pal = TEAM.pal && T - TEAM.pal.t < 4 ? TEAM.pal : null;
+  shadowOn(10, 4, 0.25); rr(180, 10, 640, 80, 40); fs('rgba(255,248,240,.97)', 4, '#c98b6a'); shadowOff();
+  const total = Math.min(COOP_GOAL, h.seenServed + r.served);
+  fittedLabel('Team Cook   ' + total + ' / ' + COOP_GOAL, 500, 32, 212, 22, '#217857');
+  for (let i = 0; i < COOP_GOAL; i++) heartIcon(396 + i * 18.9, 62, 8.5, i < total);
+  // you: face, how many you've served, and what you're doing
+  circ(222, 50, 30, '#ffffff', 4, '#3f8fd8'); drawCritter({ ...h.chef, acc: 'none', mood: 'happy', blink: 0 }, 222, 53, 20);
+  const count = (x, n, col) => { circ(x, 74, 12, col, 2.5, '#ffffff'); txt(String(n), x, 74, 14, '#ffffff', 'center', 700); };
+  count(246, h.seenServed, '#3f8fd8');
+  const me = teamJob(); teamIcon(me.j, me.d, 290, 50); fittedLabel(TEAM_WORD[me.j], 343, 51, 76, 16, '#2876ae');
+  // your pal: the same, mirrored, as long as they're sending it
+  if (pal) { teamIcon(pal.j, pal.d, 710, 50); fittedLabel(TEAM_WORD[pal.j], 657, 51, 76, 16, '#bf5a32'); }
+  else fittedLabel('Pal ' + r.served, 686, 50, 110, 23, '#bf5a32');
+  const help = teamHelp(), drag = P.drag && P.drag.src === 'tray' && teamDone(P.trays[P.drag.i]), glowOn = (help || drag) && pal && pal.fr > 0;
+  const k = TEAM.faceK.v, pul = S().reduceMotion ? 0 : Math.sin(T * 6) * 3;
+  ctx.save(); ctx.translate(TEAM_FACE.x, TEAM_FACE.y); ctx.scale(k, k);
+  if (glowOn) { const over = drag && dist(P.drag.x, P.drag.y, TEAM_FACE.x, TEAM_FACE.y) < 70; ctx.beginPath(); ctx.arc(0, 0, 36 + pul + (over ? 6 : 0), 0, TAU); ctx.lineWidth = over ? 7 : 5; ctx.strokeStyle = over ? '#4fcf7a' : '#ffc23d'; ctx.stroke(); }
+  circ(0, 0, 30, '#fff', 4, '#ff7a3a'); drawCritter({ ...other, acc: 'none', mood: help ? 'giggle' : 'happy', blink: 0, arr: 2 }, 0, 3, 20);
+  ctx.restore();
+  if (pal) count(802, r.served, '#ff7a3a');
+  // "your pal needs this": the matching dish in a bubble beside their face
+  if (help && !drag) {
+    const bx = 872, by = 118, bob = S().reduceMotion ? 0 : Math.sin(T * 4) * 3;
+    ctx.save(); ctx.translate(bx, by + bob);
+    shadowOn(8, 3, 0.2); rr(-46, -38, 92, 76, 18); fs('#fffdf6', 3, '#ffb020'); shadowOff();
+    ctx.beginPath(); ctx.moveTo(-40, -30); ctx.lineTo(-62, -52); ctx.lineTo(-24, -36); ctx.closePath(); fs('#fffdf6', 0);
+    teamDraw(teamDish(help), 0, help.k === 'g' ? 10 : 18, help.k === 'g' ? 0.34 : 0.36); txt('Pal needs', 0, -27, 13, '#bf5a32', 'center', 700);
+    ctx.restore();
+  }
+}
+// the team bar replaces the coop bar; messages, plate handoffs and gifts hook into the online match
+{ const b0 = drawOnlineBar; drawOnlineBar = function () { if (!teamOn()) return b0(); drawTeamBar(); }; }
+{ const m0 = onlineMsg; onlineMsg = function (m) { if (m && m.t === 'msg' && m.d && (m.d.k === 'tj' || m.d.k === 'gift')) { if (teamOn()) teamMsg(m.d); return; } return m0(m); }; }
+{ const s0 = startOnlineBattle; startOnlineBattle = function (...a) { teamReset(); return s0.apply(this, a); }; }
+{ const u0 = screens.play.update, up0 = screens.play.up;
+  screens.play.update = function (dt) {
+    u0.call(this, dt);
+    if (!teamOn()) return;
+    TEAM.faceK.update(dt);
+    if (BATTLE.state !== 'play' || held()) return;
+    if (P.served !== TEAM.seen) { if (TEAM.seen >= 0 && P.served > TEAM.seen) TEAM.servedT = P.t; TEAM.seen = P.served; }
+    if (TEAM.gifts.length) teamCatch();
+    const job = teamJob(), changed = job.j + JSON.stringify(job.d || '') !== TEAM.lastJob;
+    TEAM.sendT -= dt;
+    if (TEAM.sendT <= 0 || (changed && TEAM.sendT < 0.35)) { TEAM.sendT = 0.5; teamSend(); }
+  };
+  screens.play.up = function (p) {
+    if (teamOn() && P.drag && P.drag.owner === p.id && p.data.drag?.src === 'tray' && BATTLE.state === 'play' && !held() && dist(p.s.x, p.s.y, TEAM_FACE.x, TEAM_FACE.y) < 70) {
+      P.drag = null; teamGive(p.data.drag.i, p.s); return;
+    }
+    return up0.call(this, p);
+  };
+}
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
