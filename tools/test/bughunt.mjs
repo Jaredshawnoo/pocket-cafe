@@ -140,6 +140,20 @@ check("no stickers from a friend's run", async () => {
   await p.close();
 });
 
+// 8. The album's new-photo stack is never drawn over the Challenge-a-friend code (it covered the 7th food).
+check('photos stay off the friend code', async () => {
+  const p = await page();
+  const r = await p.evaluate(() => {
+    trans = null; screenName = 'play'; startAny('pizza', 3);
+    P.result = { stars: 3, t: 3, code: { foods: beatEncode('pizza', 3, 'normal', 160), shop: 'pizza', lvl: 3, mode: 'normal', target: 160, t: 0 } };
+    P.dayPhotos = [{ shop: 'pizza' }]; let shots = 0; const ps = polaroidStill; polaroidStill = function () { shots++; return ps.apply(this, arguments); };
+    try { drawResult(); } finally { polaroidStill = ps; }
+    return shots;
+  });
+  assert.equal(r, 0);
+  await p.close();
+});
+
 // ---- end of checks ----
 
 const passed = [];
