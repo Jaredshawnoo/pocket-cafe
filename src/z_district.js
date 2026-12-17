@@ -49,7 +49,8 @@ function backDistrict(shop){
   go('plaza');
 }
 // Before the split, either mode advanced village.levels. Preserve that access
-// without inventing stars or Quick wins for old saves.
+// without inventing stars or Quick wins for old saves. Which setting it came from can't be told,
+// so it stays open on every difficulty (as old stars do, zj_stars.js); past it, levels lock per setting.
 // 20 levels like the first five shops: 15, then an Expert row (16-20) that opens after level 15.
 const districtCount=LEVEL_N;
 const legacyAccess=shop=>village().levels?.[shop]||0;
@@ -91,8 +92,10 @@ function districtLevels(){
   for(let i=0;i<districtCount;i++){
     const p=nodePos(i),open=districtOpen(shop,i,quick);
     const score=quick?Number(quickWon(shop,i)):levelsOf(g.id)[i]||0;
-    drawLevelNode(g.id,i,p,open,score,open&&!score&&next,i>=MAIN_N,quick);
-    if(!score)next=false;
+    // the yellow "next" is the first level not yet won on this setting (Relaxed and Quick play: any win)
+    const won=quick?score:modeStarsAt(g.id,i,score);
+    drawLevelNode(g.id,i,p,open,score,open&&!won&&next,i>=MAIN_N,quick);
+    if(!won)next=false;
     townAction(p.x,p.y,101,101,()=>{
       if(!open)return sfx.no();
       if(quick)return beginTownCook('stalls',shop,i);
