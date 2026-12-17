@@ -7238,7 +7238,7 @@ function drawWhatsNew() {
 // canvas in pixel mode, laid over the game. If these stay sharp while the big game picture goes grey,
 // the phone is softening only the big canvas.
 function sharpOverlay(on) {
-  document.getElementById('sharpBox')?.remove();
+  document.getElementById('sharpBox')?.remove(); document.querySelectorAll('.sharpBig').forEach(c => c.remove());
   if (!on) return;
   const u = devicePixelRatio || 1, w = 220, h = 36, x0 = Math.round(safe.l + 16);
   const stripes = () => { const c = document.createElement('canvas'); c.width = Math.round(w * u); c.height = Math.round(h * u);
@@ -7250,10 +7250,28 @@ function sharpOverlay(on) {
   const b = new Image(); b.src = a.toDataURL(); b.style.cssText = `display:block;position:absolute;left:0;top:50px;width:${w}px;height:${h}px`;
   const c = stripes(); c.style.top = '100px'; c.style.imageRendering = 'pixelated';
   box.append(a, b, c); document.body.append(box);
+  // Part 3: which big canvases does the phone soften? Fresh see-through canvases over the game, each with
+  // 1-pixel lines in its own spot on the right: full screen, right half, bottom half, full screen redrawn
+  // every frame, and lines drawn on a hidden full-size canvas and copied into a small one.
+  const big = (l, t, cw, ch, sx, sy) => { const c = document.createElement('canvas'); c.width = Math.round(cw * u); c.height = Math.round(ch * u);
+    c.style.cssText = `position:fixed;left:${l}px;top:${t}px;width:${cw}px;height:${ch}px;z-index:5;pointer-events:none`; c.className = 'sharpBig';
+    c.draw = () => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.fillStyle = '#fff'; g.fillRect(Math.round(sx * u), Math.round(sy * u), 160 * u, 26 * u);
+      g.fillStyle = '#000'; for (let x = 0; x < 160 * u; x += 2) g.fillRect(Math.round(sx * u) + x, Math.round(sy * u), 1, 26 * u); };
+    c.draw(); return c; };
+  const X = 590, Y = [248, 280, 312, 344, 376];
+  const full = big(0, 0, innerWidth, innerHeight, X, Y[0]);
+  const right = big(Math.round(innerWidth / 2), 0, innerWidth - Math.round(innerWidth / 2), innerHeight, X - Math.round(innerWidth / 2), Y[1]);
+  const bottom = big(0, Math.round(innerHeight / 2), innerWidth, innerHeight - Math.round(innerHeight / 2), X, Y[2] - Math.round(innerHeight / 2));
+  const live = big(0, 0, innerWidth, innerHeight, X, Y[3]); live.id = 'sharpLive';
+  const hidden = document.createElement('canvas'); hidden.width = Math.round(innerWidth * u); hidden.height = Math.round(innerHeight * u);
+  { const g = hidden.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 160 * u, 26 * u); g.fillStyle = '#000'; for (let x = 0; x < 160 * u; x += 2) g.fillRect(x, 0, 1, 26 * u); }
+  const copy = document.createElement('canvas'); copy.width = 160 * u; copy.height = 26 * u; copy.getContext('2d').drawImage(hidden, 0, 0);
+  copy.className = 'sharpBig'; copy.style.cssText = `position:fixed;left:${X}px;top:${Y[4]}px;width:160px;height:26px;z-index:5;pointer-events:none`;
+  document.body.append(full, right, bottom, live, copy);
 }
 screens.sharptest = {
   enter() { this.t = 0; sharpOverlay(true); },
-  update(dt) { this.t += dt; },
+  update(dt) { this.t += dt; document.getElementById('sharpLive')?.draw(); },
   draw() {
     const g = ctx; g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
     const w = cv.width, h = cv.height, u = DPR; g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
@@ -7267,6 +7285,8 @@ screens.sharptest = {
     g.fillText('Straight text', x0, Math.round(206 * u));
     g.font = `700 ${Math.round(16 * u)}px sans-serif`; g.textBaseline = 'middle'; g.fillStyle = '#000';
     ['small canvas', 'picture', 'pixel mode'].forEach((t, i) => g.fillText('1 px lines, ' + t, x0 + Math.round(234 * u), Math.round((268 + i * 50) * u)));
+    g.font = `700 ${Math.round(14 * u)}px sans-serif`;
+    ['A full screen', 'B right half', 'C bottom half', 'D redrawn', 'E copied'].forEach((t, i) => g.fillText(t, Math.round(760 * u), Math.round((261 + i * 32) * u)));
     g.restore();
     // 3. text and art through the game's stage (how every screen draws)
     txt('Stage text', 690, 120, 54, '#ffffff', 'center', 800, true);
