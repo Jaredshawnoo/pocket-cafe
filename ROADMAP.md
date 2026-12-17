@@ -3,6 +3,32 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Solid Gold looks real, and the coolest sets cost more (not released yet)
+
+- Jared (Dec 17): "The gold style for the decor needs to be better and way more expensive. I want the best cool styles to be super expensive."
+- **Solid Gold looks like polished metal.** Every gold piece gets a soft metal sheen (bright streaks and a warm shadow band laid over each fill, in `fs()` while a gold piece draws), a richer gold inside the pieces, deep bronze outlines and a polished trophy badge. The wall paint stays the soft pale gold so food still stands out. Gentle twinkles come and go over the gold pieces in the kitchen and in every café preview; they're drawn just above the café's background, under every station, guest, order bubble and button. With Reduce motion the twinkles stay off (each piece keeps its painted sparkles).
+- **Shop wording:** the set book's Solid Gold card is shiny gold with a light that slides across it, and has a gold **Legendary** tag. Candy Castle and Northern Lights get a purple **Premium** tag. The set page says "Legendary set" or "Premium set", the gold set's panel gets a gold frame, and the buy card shows the tag.
+- **Prices, plain to coolest.** Prices only change for the top three sets; everything else is the same:
+
+  | Style | Old price | New price | Late-game 3★ shifts, Normal / Easy |
+  |---|---|---|---|
+  | Shop Decor tab (6 pieces each shop) | 80–210 | same | under 1 |
+  | Café makeovers (3 steps each shop) | 260–1,820 | same | 1–3 |
+  | Shop studio paint | free | free | — |
+  | Sets 1–24 (Cherry Picnic … Royal Garden) | 2,250–22,425 a set | same | 4–35 / 7–64 |
+  | Sets 25–29 (Sunflower Farm … Pumpkin Patch) | 24,675–33,640 | same | 38–52 / 71–96 |
+  | **Premium:** Candy Castle | 35,880 | **53,810** | 55 → **83** / 103 → **154** |
+  | **Premium:** Northern Lights | 40,365 | **67,275** | 62 → **104** / 115 → **192** |
+  | **Legendary:** Solid Gold | 44,850 | **134,550** | 69 → **207** / 128 → **384** |
+  | Everything in every set | 477,645 | 612,175 | |
+
+  Price tiers (`collections` in `v_boutique.js`): Candy Castle 16 → 24, Northern Lights 18 → 30, Solid Gold 20 → 60. One Solid Gold piece now costs 4,680 (Flags) to 23,400 (View).
+- **Coins, measured with a bot** (`tools/test/coin-income.mjs`: a fresh chef plays shifts by tapping the hint ring; nothing is sent anywhere). A 3★ shift pays: Normal at a quick 0.5 s pace about 100 at level 1, 250 at level 5, 380 at level 10, 550 at level 15 and 700 at level 20 (2 minutes a shift); Easy at a slower 1 s pace about 60–100, 130–200, 200–250, 250–340 and 280–520; Hard up to 900–1,300 late on. A chef who can open Solid Gold has 720 stars, so they're replaying late levels: I used 650 a shift on Normal and 350 on Easy. Solid Gold is about 207 shifts on Normal, around 10 hours or 20 half-hour sessions, and about 38 sessions on Easy. That's a long-term goal, reachable by a kid who keeps playing. Pinned goals still show how close the next piece is after every shift.
+- **Nothing taken away:** pieces already bought stay owned, saves aren't touched, and nothing is refunded or charged again. A price only applies when a piece is bought. The 720-star and "finish every other set" gates are unchanged. Coins still come only from playing.
+- No What's new card (Jared asked for none).
+- Review screenshots: `docs/review/gold-decor/` (before-/after- pairs, iPhone 14 Pro Max at 3x and iPad 1180x820): the decor shop (one piece, full set, buy card, set book), bakery and pizza kitchens with the full gold set, and My Café.
+- Tests: `gold-decor.mjs` (new: tiers, tags, prices, owners keep pieces, new buys at the new price, the sheen has real highlights and shades and never leaks onto other art, twinkles only over gold and still with Reduce motion). `gold-shots.mjs <html> <outdir> [prefix]` saves the review pictures.
+
 ## v0.67 release
 
 Stars that looked lost show again, on the setting they were won on, and the leaderboards agree with the map (one-time save fix, recovery copy first), and the Sharpness test gains part 2 (1 px lines in a small canvas, a picture and pixel mode). My Café decorating is not in this release: Jared asked to hold it while we fix things. No What's new card. `CACHE` is `pocket-cafe-v0.67`.

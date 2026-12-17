@@ -32,11 +32,16 @@ const collections=[
   ['Ocean Breeze','#3b86b3','#e9b850','anchor',13],
   ['Strawberry Fields','#d94459','#4b955a','strawberry',14],
   ['Pumpkin Patch','#dc7428','#6b8b39','pumpkin',15],
-  ['Candy Castle','#e374b0','#8a73d2','castle',16],
-  ['Northern Lights','#2f9c8d','#6a55b5','aurora',18],
-  // The last one, and the hardest: every other set finished and 720 of the 780 stars.
-  ['Solid Gold','#d9a414','#fff0a0','trophy',20]
-].map(([name,a,b,icon,tier],i)=>({name,a,b,icon,tier,id:i+1,need:SET_NEED[i],gold:icon==='trophy',edge:shade(a,-0.45),pale:shade(a,0.74)}));
+  // Premium (Jared, Dec 17: "I want the best cool styles to be super expensive"): price tiers 24 and 30, were 16 and 18.
+  ['Candy Castle','#e374b0','#8a73d2','castle',24],
+  ['Northern Lights','#2f9c8d','#6a55b5','aurora',30],
+  // The last one, and the hardest: every other set finished and 720 of the 780 stars. Legendary: tier 60, was 20.
+  ['Solid Gold','#e8a90f','#fff1a6','trophy',60]
+].map(([name,a,b,icon,tier],i)=>({name,a,b,icon,tier,id:i+1,need:SET_NEED[i],gold:icon==='trophy',edge:icon==='trophy'?'#7d4a06':shade(a,-0.45),pale:shade(a,0.74),
+  rank:tier>=40?'Legendary':tier>=24?'Premium':''}));
+// Prices already paid stay paid: a price only applies to a piece when it's bought, so owners keep every piece.
+// The richer gold used inside the gold pieces (the wall paint stays the soft pale so food still stands out).
+const GOLD_RICH='#ffd65a';
 // Stars (all shops together, as in totalStars) that open each set. Kids mode has 300 stars in all, so its
 // numbers shrink to match. A set with a piece already bought stays open, so nothing a chef started is locked.
 STICKERS.push({id:'solid_gold',name:'Solid gold',how:'Collect every Solid Gold piece',bg:'#fff0a0',draw:r=>emblem(collections[collections.length-1],0,0,r*0.62)});
@@ -63,7 +68,25 @@ function fittedPieces(id) {
   });
 }
 // Draw small enamel badges, also used as prints, ornaments and clock faces.
+// Solid Gold's metal sheen: a soft repeating band of bright streaks and a warm shadow, laid over each fill (see fs in c_art.js).
+// Drawn as a gradient strip, so it stays smooth at any size, 3x phones too.
+let goldTile=null;
+function goldSheen(){
+  if(!goldTile){
+    goldTile=document.createElement('canvas');goldTile.width=4;goldTile.height=192;
+    const g=goldTile.getContext('2d'),gr=g.createLinearGradient(0,0,0,192);
+    for(const [t,col] of [[0,'rgba(255,255,255,0)'],[0.1,'rgba(255,255,240,.62)'],[0.16,'rgba(255,255,255,.18)'],[0.3,'rgba(255,240,190,0)'],
+      [0.52,'rgba(150,78,0,.2)'],[0.66,'rgba(150,78,0,.06)'],[0.8,'rgba(255,255,230,.3)'],[0.86,'rgba(255,255,255,0)'],[1,'rgba(255,255,255,0)']])gr.addColorStop(t,col);
+    g.fillStyle=gr;g.fillRect(0,0,4,192);
+  }
+  const pat=ctx.createPattern(goldTile,'repeat');
+  pat.setTransform?.(new DOMMatrix().rotateSelf(-32).scaleSelf(0.25));
+  return pat;
+}
+// Run a drawing with the gold sheen on (and put back what was there, so nesting is safe).
+function withGold(on,fn){const prev=GOLD_SHEEN;GOLD_SHEEN=on?goldSheen():prev;try{fn();}finally{GOLD_SHEEN=prev;}}
 function emblem(c,x,y,r) {
+  if(c.gold&&!GOLD_SHEEN)return withGold(true,()=>emblem(c,x,y,r));
   ctx.save();ctx.translate(x,y);ctx.scale(r/16,r/16);
   const {a,b,edge:e}=c, ivory='#fff8de',gold='#ffce53',dark='#493346',green='#459a63';
   const dot=(x,y,r,col)=>circ(x,y,r,col,1.6,e);
@@ -113,16 +136,21 @@ function emblem(c,x,y,r) {
     case 'pumpkin':for(const j of [-7,7,0])ell(j,3,j?8:9,11,j?shade(a,-0.08):a,2,e);rr(-2,-14,4,7,2);fs(green,1,e);petal(6,-11,6,0.4,green);break;
     case 'castle':rr(-12,-2,24,15,2);fs(b,2,e);for(const j of [-12,8]){rr(j,-10,5,23,1);fs(a,1.5,e);poly([[j-1,-10],[j+2.5,-16],[j+6,-10]],ivory);}rr(-3,4,6,9,3);fs(dark,0);starPath(0,-7,4,5);fs(gold,0);break;
     case 'aurora':for(const [y,col] of [[-6,a],[0,b],[6,'#9be3c9']]){ctx.beginPath();ctx.moveTo(-15,y);ctx.bezierCurveTo(-6,y-9,5,y+7,15,y-3);fs(null,4,col);}starPath(9,-11,4,5);fs(ivory,0);starPath(-10,10,3,5);fs(ivory,0);break;
-    case 'trophy':ctx.beginPath();ctx.moveTo(-11,-12);ctx.lineTo(11,-12);ctx.quadraticCurveTo(11,5,0,6);ctx.quadraticCurveTo(-11,5,-11,-12);fs(glow(-4,-7,14,'#fff3a8'),2,'#8a5a0a');
-      for(const j of [-1,1]){ctx.beginPath();ctx.arc(j*12,-6,5,j<0?Math.PI*0.5:Math.PI*1.5,j<0?Math.PI*1.5:Math.PI*0.5);fs(null,2.5,'#8a5a0a');}
-      rr(-3,6,6,5,1);fs(gold,1.5,'#8a5a0a');rr(-8,11,16,5,2);fs(gold,1.5,'#8a5a0a');starPath(0,-4,4,5);fs('#fffbe6',0);break;
+    case 'trophy':{
+      const metal=ctx.createLinearGradient(-11,-12,11,6);
+      for(const [t,col] of [[0,'#fff6c4'],[0.3,'#ffd23d'],[0.55,'#e39a06'],[0.75,'#ffe680'],[1,'#b86e00']])metal.addColorStop(t,col);
+      for(const j of [-1,1]){ctx.beginPath();ctx.arc(j*12,-6,5,j<0?Math.PI*0.5:Math.PI*1.5,j<0?Math.PI*1.5:Math.PI*0.5);fs(null,4.5,e);fs(null,2.2,'#ffcf3a');}
+      ctx.beginPath();ctx.moveTo(-11,-12);ctx.lineTo(11,-12);ctx.quadraticCurveTo(11,5,0,6);ctx.quadraticCurveTo(-11,5,-11,-12);fs(metal,2,e);
+      ctx.save();ctx.globalAlpha*=0.8;ell(-5,-6,2.2,4.5,'#ffffff',0);ctx.restore();
+      rr(-3,6,6,5,1);fs('#f2b41e',1.5,e);rr(-9,11,18,5,2);fs(vgrad(11,16,'#ffe27a','#c98200'),1.5,e);starPath(1,-5,4.5,5);fs('#fffbe6',1,'#c98200');break;}
   }
   ctx.restore();
 }
 // The catalogue and the kitchens use the same drawings.
 function pieceArt(c,slot,x,y,k=1,variant=0) {
+  if(c.gold&&!GOLD_SHEEN){withGold(true,()=>pieceArt(c,slot,x,y,k,variant));return;}
   ctx.save();ctx.translate(x,y);ctx.scale(k,k);
-  const {a,b,edge:e,pale:p,id}=c, shape=id%4;
+  const {a,b,edge:e,id}=c, p=c.gold?GOLD_RICH:c.pale, shape=id%4;
   const box=(x,y,w,h,r,col,lw=2)=>{rr(x,y,w,h,r);fs(col,lw,e);};
   const band=(x,y,w,h)=>box(x,y,w,h,Math.min(5,h/2),vgrad(y,y+h,shade(a,0.34),a));
   switch(slot){
@@ -215,12 +243,49 @@ function pieceArt(c,slot,x,y,k=1,variant=0) {
       line(0,0,-10,-7,3,e);line(0,0,12,-11,3,e);circ(0,0,3,a,1,e);
       emblem(c,0,15,8);break;
   }
-  // Solid Gold sparkles on every piece.
+  // Solid Gold sparkles on every piece (no sheen on the sparkles themselves).
   if(c.gold){
-    const w=[20,24,14,30,30,30,90,38,34,96,28][slot], cy=[12,-20,14,0,15,0,31,0,0,0,0][slot], r=Math.max(3,Math.min(6,w*0.18));
-    for(const [u,v,q] of [[-0.8,-0.75,1],[0.85,-0.2,0.8],[-0.25,0.8,0.7]]){starPath(u*w,cy+v*Math.min(w,40),r*q,4,0.35);fs('#fffbe0',1.2,'#c98a00');}
+    GOLD_SHEEN=null;
+    for(const [u,v,q] of goldStars(slot)){starPath(u,v,q,4,0.35);fs('#fffbe0',1.2,'#c98a00');}
   }
   ctx.restore();
+}
+// Where each Solid Gold piece sparkles, in the piece's own units: [x, y, size].
+function goldStars(slot){
+  const w=[20,24,14,30,30,30,90,38,34,96,28][slot], cy=[12,-20,14,0,15,0,31,0,0,0,0][slot], r=Math.max(3,Math.min(6,w*0.18));
+  return [[-0.8,-0.75,1],[0.85,-0.2,0.8],[-0.25,0.8,0.7]].map(([u,v,q])=>[u*w,cy+v*Math.min(w,40),r*q]);
+}
+// A gentle twinkle over the gold pieces, drawn live just above the café's cached background and under every station,
+// guest and order bubble. With Reduce motion on the sparkles stay still (they're already painted on each piece).
+function goldTwinkle(spots){
+  if(S().reduceMotion)return;
+  spots.forEach(([x,y,r],i)=>{
+    const ph=(T*0.55+i*0.618)%1, s=ph<0.35?Math.sin(ph/0.35*Math.PI):0;
+    if(s<=0.02)return;
+    ctx.save();ctx.globalAlpha*=s;ctx.translate(x,y);ctx.rotate(ph*1.2);
+    circ(0,0,r*1.25,'rgba(255,236,150,.35)',0);
+    starPath(0,0,r*(0.6+0.6*s),4,0.28);fs('#fffdf0',1.4,'#d08f00');
+    ctx.restore();
+  });
+}
+// Twinkle spots for the gold pieces up in this café (stage units), by layer: 'wall' above the wall, 'front' on the counter.
+function goldSpots(layer){
+  const g=c=>c?.gold, out=[];
+  if(layer==='wall'){
+    if(g(pieceAt(9)))out.push([452,92,7],[575,170,6]);
+    if(g(pieceAt(3)))out.push([368,100,6],[632,180,6]);
+    if(g(pieceAt(10)))out.push([280,132,6]);
+    if(g(pieceAt(4)))out.push([226,40,6],[776,46,6]);
+    if(g(pieceAt(0)))out.push([140,72,5],[860,68,5]);
+    if(g(pieceAt(1)))out.push([418,178,5]);
+    if(g(pieceAt(2)))out.push([330,222,5],[700,226,5]);
+    if(g(pieceAt(5)))out.push([60,140,5],[950,120,5]);
+    if(g(pieceAt(6)))out.push([250,284,6],[755,290,6]);
+  }else{
+    if(g(pieceAt(8)))out.push([150,330,6],[690,338,5]);
+    if(g(pieceAt(7)))out.push([420,359,5],[880,359,5]);
+  }
+  return out;
 }
 function boutiqueWall(c){
   ctx.save();
@@ -238,6 +303,7 @@ function boutiqueWall(c){
 }
 function boutiqueCounter(c){
   ctx.save();
+  if(c.gold){ctx.globalAlpha=0.7;ctx.beginPath();ctx.rect(VX0-2,318,VX1-VX0+4,34);ctx.fillStyle=goldSheen();ctx.fill();ctx.globalAlpha=1;}
   for(let i=Math.floor(VX0/96);i<VX1/96;i++) {
     const x=i*96+48;
     if(i%3===1)emblem(c,x,335,12);
@@ -318,13 +384,43 @@ function decorHeading(label){
   fittedLabel(label,500,55,455,31,'#b64a48');
   coinPill(765,25,196);
 }
+// A small tag for the top sets: gold "Legendary" or purple "Premium". Short words a young reader knows from games.
+function rankTag(c,x,y,k=1){
+  if(!c.rank)return;
+  ctx.save();ctx.translate(x,y);ctx.scale(k,k);
+  const gold=c.rank==='Legendary', w=gold?128:110;
+  rr(-w/2,-15,w,30,15);fs(gold?goldMetal(-15,15):vgrad(-15,15,'#c9a2f2','#8a5cc4'),3,gold?'#7d4a06':'#553080');
+  if(gold)withGold(true,()=>{rr(-w/2+3,-12,w-6,12,6);fs('rgba(255,255,255,.35)',0);});
+  txt(c.rank,0,-1,18,'#ffffff','center',700,true,gold?'#8a5200':'#4a2a70');
+  ctx.restore();
+}
+// Polished gold for cards and tags: deep amber, bright band, deep amber.
+function goldMetal(y0,y1){
+  const g=ctx.createLinearGradient(0,y0,0,y1);
+  for(const [t,col] of [[0,'#fff3b8'],[0.28,'#ffd23d'],[0.55,'#e8a20c'],[0.7,'#ffe27a'],[1,'#c07a00']])g.addColorStop(t,col);
+  return g;
+}
+// A soft light that slides across a gold card now and then (still with Reduce motion).
+function goldSweep(x,y,w,h,r){
+  if(S().reduceMotion)return;
+  const t=(T*0.4)%1.6;if(t>1)return;
+  ctx.save();rr(x,y,w,h,r);ctx.clip();
+  const sx=x-60+(w+120)*t, g=ctx.createLinearGradient(sx-40,0,sx+40,0);
+  g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.5,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.translate(sx,y+h/2);ctx.transform(1,0,-0.4,1,0,0);ctx.translate(-sx,-(y+h/2));
+  ctx.fillStyle=g;ctx.fillRect(sx-40,y,80,h);
+  ctx.restore();
+}
 function setBook(){
   const d=decorStore;
   decorHeading('Collections   '+collectionSize()+' / '+collections.length*10);
   collections.slice(d.page*12,d.page*12+12).forEach((c,i)=>{
     const x=158+(i%4)*228,y=164+Math.floor(i/4)*143,n=setCount(c),open=setOpen(c);
-    rr(x-106,y-63,212,126,21);fs(c.gold?vgrad(y-63,y+63,'#fff8cf','#ffe27a'):open?'#fff9ed':'#efe4da',c.gold?4:3,c.gold?'#b07a00':open?c.edge:'#c9b2a2');
-    ctx.save();if(!open)ctx.globalAlpha=0.5;circ(x,y-25,28,c.pale,2,c.a);emblem(c,x,y-25,21);ctx.restore();
+    rr(x-106,y-63,212,126,21);fs(c.gold?goldMetal(y-63,y+63):open?'#fff9ed':'#efe4da',c.gold?4.5:3,c.gold?'#7d4a06':open?c.edge:'#c9b2a2');
+    if(c.gold){rr(x-99,y-56,198,112,16);fs(null,2,'rgba(255,250,220,.8)');goldSweep(x-106,y-63,212,126,21);}
+    ctx.save();if(!open)ctx.globalAlpha=0.5;circ(x,y-25,28,c.gold?'#fff6d0':c.pale,2,c.gold?'#7d4a06':c.a);emblem(c,x,y-25,21);ctx.restore();
+    if(c.gold)goldTwinkle([[x-70,y-38,7],[x+66,y-14,6],[x+44,y-48,5]]);
+    rankTag(c,x-52,y-58,0.8);
     fittedLabel(c.name,x,y+19,190,22,open?INK:'#8a7060');
     if(!open){lockIcon(x-74,y+44,0.5);fittedLabel(setNeedText(c),x+10,y+44,150,17,'#8a5a3a');return;}
     rr(x-82,y+38,100,12,6);fs('#efdecb',0);
@@ -340,7 +436,8 @@ function decorConfirm(c){
   const d=decorStore, cost=pieceCost(c,d.slot), w=pinnedPiece(), ready=save.coins>=cost;
   const pinned=w?.set===d.set && w.slot===d.slot && w.id===d.id;
   fillView('rgba(64,29,33,.56)');boardPanel(213,84,574,446);
-  fittedLabel(c.name+' '+pieces[d.slot],500,134,519,32);
+  fittedLabel(c.name+' '+pieces[d.slot],500,134,519,32,c.gold?'#8a5200':INK);
+  rankTag(c,500,99);
   circ(500,218,59,c.pale,3,c.a);ctx.save();ctx.translate(500,218);ctx.scale(1.48,1.48);
   decorThumb(c,d.slot,0,0);ctx.restore();
   fittedLabel(ready?'Buy once and use in every shop':(cost-save.coins)+' more coins needed',500,310,527,24,'#85513d');
@@ -389,13 +486,14 @@ screens.boutique={
     cafeButton(248,509,331,d.full?n===10?'Use full set':open?'Choose a piece':setNeedText(c):pinned && price>save.coins?'Pinned  /  '+(price-save.coins)+' left':label,!open&&!owned?'#98705d':(!owned && slot!==10 && !d.full)?'#bf6727':'#258362',58);
     fittedLabel(!open&&!owned?(c.gold?'Every other set and '+setStars(c)+' \u2605 to open':'Opens at '+setStars(c)+' \u2605  /  you have '+totalStars()):d.full?'Includes the bonus clock':owned?'Yours in every shop':slot===10?'Bonus for finishing this set':'Buy once for every shop',248,562,398,19,'#825641');
     boardPanel(482,186,485,405);
+    if(c.gold){rr(488,192,473,393,24);fs(null,6,goldMetal(192,585));rr(488,192,473,393,24);fs(null,1.5,'#7d4a06');goldTwinkle([[505,215,7],[945,300,6],[505,570,6]]);}
     cafeButton(532,231,66,'<','#9760ad',54);
     cafeButton(918,231,66,'>','#9760ad',54);
     fittedLabel(c.name,725,220,290,28,c.edge);
-    fittedLabel('Set '+(set+1)+' of '+collections.length+'    /    '+n+' owned',725,249,283,18,'#78513d');
+    fittedLabel((c.rank?c.rank+' set':'Set '+(set+1)+' of '+collections.length)+'    /    '+n+' owned',725,249,283,18,c.gold?'#8a5200':c.rank?'#6a3fa0':'#78513d');
     for(let i=0;i<10;i++){
       const x=544+(i%5)*90,y=i<5?323:435, got=hasPiece(c,i);
-      rr(x-41,y-51,82,103,14);fs(slot===i&&!d.full?c.pale:'#fff1dc',slot===i&&!d.full?3.5:1.5,slot===i&&!d.full?c.edge:'#e0b792');
+      rr(x-41,y-51,82,103,14);fs(slot===i&&!d.full?c.pale:c.gold?'#fff6d6':'#fff1dc',slot===i&&!d.full?3.5:c.gold?2.5:1.5,slot===i&&!d.full?c.edge:c.gold?'#d9a414':'#e0b792');
       decorThumb(c,i,x,y-19);
       fittedLabel(pieces[i],x,y+15,76,17);
       fittedLabel(got?used[i]===c.id?'In use':'Yours':''+pieceCost(c,i),x+(got?0:9),y+36,got?76:51,17,got?'#16754d':'#84420d');

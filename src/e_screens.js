@@ -715,7 +715,7 @@ screens.play = {
   draw() {
     if (!P) return;
     const L = CL();
-    drawWallBg(); if (season()) { ctx.save(); rr(392, 60, 216, 150, 18); ctx.clip(); drawSeasonFx(392, 60, 216, 150, 26, 2.4); ctx.restore(); } drawSeasonSill(); drawDecor(); drawLamps(); furnishings(false); shopPet();
+    drawWallBg(); if (season()) { ctx.save(); rr(392, 60, 216, 150, 18); ctx.clip(); drawSeasonFx(392, 60, 216, 150, 26, 2.4); ctx.restore(); } drawSeasonSill(); drawDecor(); drawLamps(); furnishings(false); shopPet(); goldTwinkle(goldSpots('wall'));
     for (const c of P.slots) if (c) { const hop = c.hop < 1 ? -Math.sin(c.hop * Math.PI) * 22 : 0, bob = S().reduceMotion ? 0 : Math.sin(T * 2 + c.arr) * 2; drawCritter(c, c.x, c.y + hop + bob, c.r, c.sq.v); guestBadge(c); if (c.twin) drawCritter({ ...c, acc: 'none', vip: false, critic: false, arr: c.arr + 7 }, c.x + (L.spots[c.slot].x > 500 ? -1 : 1) * c.r * 0.8, c.y + c.r * 0.49 + hop * 0.7 - bob, c.r * 0.49, c.sq.v); if (c.state === 'eat') {
         drawEating(c);
         if (c.perfect && c.t<0.85) {
@@ -723,7 +723,7 @@ screens.play = {
           for (const dir of [-1,1]) heartIcon(c.x+dir*57,c.y-34-rise,9,true);
         }
       } }
-    drawFrontBg(); furnishings(true);
+    drawFrontBg(); furnishings(true); goldTwinkle(goldSpots('front'));
     // paws on the counter (lifted to the mouth while eating)
     { const L = CL(); for (const c of P.slots) if (c && (c.state === 'wait' || c.state === 'eat' || c.state === 'served') && Math.abs(c.x - L.spots[c.slot].x) < 4) {
       const lift = c.state === 'eat' ? Math.min(1, c.t * 5) * clamp((1.15 - c.t) * 5, 0, 1) : 0, hop = c.hop < 1 ? -Math.sin(c.hop * Math.PI) * 22 : 0;
