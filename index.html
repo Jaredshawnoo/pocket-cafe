@@ -18030,6 +18030,9 @@ function glyph(id, x, y, box, col) {
    - The title shows a ring round the chef's button (how far to the next level) and a "Lv 18" tag on it.
    ===================================================================== */
 let lvCard = null, lvDue = false, lvGoSet = -1;
+// Save the level quietly: the card says what changed, and the "Saved" toast would sit on the card's bottom edge on short
+// screens. A failed write still shows the usual error notice.
+const lvSave = () => { if (!writeVerified(SAVE_KEY, save)) saveNotice(false); };
 const LV_SCREENS = ['title', 'town', 'map', 'playhub'];
 const lvKey = () => (isKids() ? 'chefLvK' : 'chefLv');
 const lvCardOpen = () => !!lvCard;
@@ -18049,12 +18052,12 @@ function lvCheck(force) {
   lvDue = false;
   const L = chefLevel(), k = lvKey(), had = save[k];
   if (!boardNumber(had, LV_MAX)) { // a chef from before levels: one card that says where they are
-    save[k] = L; persist();
+    save[k] = L; lvSave();
     if (L > 1) lvCard = { L, from: L, intro: true, t: 0, ...lvGains(L, L) };
     return;
   }
   if (L <= had) return;
-  save[k] = L; persist();
+  save[k] = L; lvSave();
   lvCard = { L, from: had, intro: false, t: 0, ...lvGains(had, L) };
   sfx.fanfare(); if (!S().reduceMotion) burst(500, 150, 50, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 14, life: 1.8 });
   if (isKids()) Voice.say('Level ' + L + '!');
