@@ -120,7 +120,7 @@ function wardBuy(it) {
    makes A from the picture's own points (chPicHead), so a piece fits every picture. */
 
 function wardHat(id, A, r) {
-  const R = A.head.r * r;
+  const R = A.head.r * r, lift = ((A.head.top ?? -1) + 1) * R; // (a head shorter than wide: crowns sit on its top)
   ctx.save(); ctx.translate(A.head.x * r, A.head.y * r);
   if (id === 'toque') { ctx.save(); ctx.translate(R * 0.08, -R * 0.82); ctx.rotate(0.12); [[-0.22, -0.2, 0.2], [0, -0.3, 0.24], [0.22, -0.2, 0.2]].forEach(([a, b, q]) => circ(a * R, b * R, q * R, '#ffffff', 3, '#b8a49a')); rr(-R * 0.32, -R * 0.18, R * 0.64, R * 0.26, 6); fs('#ffffff', 3, '#b8a49a'); ctx.restore(); }
   else if (id === 'beanie') { ctx.beginPath(); ctx.arc(0, -R * 0.58, R * 0.62, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); fs(glow(0, -R * 0.8, R * 0.6, '#6fb4ff'), 4, '#2a5a9a'); rr(-R * 0.62, -R * 0.66, R * 1.24, R * 0.18, R * 0.09); fs('#4f94e0', 3.5, '#2a5a9a'); circ(0, -R * 1.22, R * 0.12, '#ffffff', 3, '#2a5a9a'); }
@@ -131,7 +131,7 @@ function wardHat(id, A, r) {
   else if (id === 'beret') { ctx.save(); ctx.translate(-R * 0.1, -R * 0.8); ctx.rotate(-0.25); ell(0, 0, R * 0.58, R * 0.2, glow(0, -4, R * 0.5, '#e4505e'), 3, '#7a1a2a'); circ(0, -R * 0.18, R * 0.06, '#e4505e', 2.5, '#7a1a2a'); ctx.restore(); }
   else if (id === 'crown' || id === 'tiara') {
     const gold = id === 'crown', fill = gold ? '#ffd23d' : '#e6c8ff', edge = gold ? '#9a6a0a' : '#7a4aa8';
-    ctx.save(); ctx.translate(0, -R * 0.9);
+    ctx.save(); ctx.translate(0, -R * 0.9 + lift);
     ctx.beginPath(); ctx.moveTo(-R * 0.36, 0); ctx.lineTo(-R * 0.4, -R * 0.34); ctx.lineTo(-R * 0.18, -R * 0.16); ctx.lineTo(0, -R * 0.44); ctx.lineTo(R * 0.18, -R * 0.16); ctx.lineTo(R * 0.4, -R * 0.34); ctx.lineTo(R * 0.36, 0); ctx.closePath();
     fs(glow(0, -R * 0.2, R * 0.4, fill), 3, edge);
     if (gold) circ(0, -R * 0.08, R * 0.06, '#ff5a7a', 2, '#9a1a3a');
@@ -147,7 +147,7 @@ function wardHat(id, A, r) {
   else if (id === 'headband') { ctx.save(); ctx.translate(0, -R * 0.62); rr(-R * 0.66, -R * 0.1, R * 1.32, R * 0.22, R * 0.11); fs(glow(0, -R * 0.06, R * 0.6, '#ffffff'), 3, '#b8a49a'); line(-R * 0.6, R * 0.01, R * 0.6, R * 0.01, 2.5, '#ff8fb3'); ctx.translate(R * 0.66, R * 0.02); ctx.rotate(0.5); ell(R * 0.14, -R * 0.06, R * 0.16, R * 0.08, '#ffffff', 2.5, '#b8a49a'); ell(R * 0.14, R * 0.1, R * 0.16, R * 0.08, '#ffffff', 2.5, '#b8a49a'); ctx.restore(); }
   else if (id === 'earmuffs') { ctx.beginPath(); ctx.arc(0, -R * 0.18, R * 0.84, Math.PI * 1.12, Math.PI * 1.88); ctx.lineWidth = R * 0.09; ctx.strokeStyle = '#a77ee0'; ctx.lineCap = 'round'; ctx.stroke(); for (const sg of [-1, 1]) { circ(sg * R * 0.84, -R * 0.2, R * 0.2, glow(sg * R * 0.8, -R * 0.26, R * 0.2, '#ffd0e4'), 3, '#a8587a'); circ(sg * R * 0.84 - R * 0.05, -R * 0.26, R * 0.05, '#ffffff', 0); } }
   else if (id === 'bunnyband') { ctx.beginPath(); ctx.arc(0, -R * 0.1, R * 0.86, Math.PI * 1.15, Math.PI * 1.85); ctx.lineWidth = R * 0.08; ctx.strokeStyle = '#ff8fb3'; ctx.lineCap = 'round'; ctx.stroke(); for (const sg of [-1, 1]) { ctx.save(); ctx.translate(sg * R * 0.32, -R * 0.86); ctx.rotate(sg * 0.22); ell(0, -R * 0.3, R * 0.14, R * 0.34, glow(0, -R * 0.36, R * 0.3, '#ffffff'), 3, '#c98ba0'); ell(0, -R * 0.28, R * 0.06, R * 0.22, '#ffc4d4', 0); ctx.restore(); } }
-  else if (id === 'starcrown') { for (let i = -2; i <= 2; i++) { const a = -Math.PI / 2 + i * 0.36, x = Math.cos(a) * R * 0.92, y2 = Math.sin(a) * R * 0.92 - R * 0.04; starPath(x, y2, R * (i ? 0.13 : 0.19), 5, 0.5); fs(i ? '#ffe066' : '#ffd23d', 2.5, '#a8760a'); } }
+  else if (id === 'starcrown') { for (let i = -2; i <= 2; i++) { const a = -Math.PI / 2 + i * 0.36, x = Math.cos(a) * R * 0.92, y2 = Math.sin(a) * R * 0.92 - R * 0.04 + lift; starPath(x, y2, R * (i ? 0.13 : 0.19), 5, 0.5); fs(i ? '#ffe066' : '#ffd23d', 2.5, '#a8760a'); } }
   else if (id !== 'nohat') seasonAcc(id, R); // party hat, nightcap, sun hat, flower crown, witch hat, heart boppers
   ctx.restore();
 }
@@ -162,6 +162,9 @@ function wardClip(id, A, r) {
   ctx.restore();
 }
 function wardFace(id, A, r) {
+  ctx.save(); ctx.translate((A.eye.cx || 0) * r, 0); wardFace0(id, A, r); ctx.restore();
+}
+function wardFace0(id, A, r) {
   const e = A.eye, y = e.y * r, dx = e.dx * r, L = e.lens * r;
   if (id === 'glasses' || id === 'pinkspecs') { const c = id === 'glasses' ? '#3a3a5a' : '#e0508a'; for (const sg of [-1, 1]) circ(sg * dx, y, L, hexA(id === 'glasses' ? '#ffffff' : '#ffd0e4', 0.18), Math.max(2.5, r * 0.055), c); line(-dx + L, y - L * 0.1, dx - L, y - L * 0.1, Math.max(2.5, r * 0.055), c); }
   else if (id === 'shades') { for (const sg of [-1, 1]) { rr(sg * dx - L, y - L * 0.6, 2 * L, L * 1.2, L * 0.5); fs('#2a2a3a', Math.max(2, r * 0.05), '#1a1a24'); ell(sg * dx - L * 0.4, y - L * 0.25, L * 0.32, L * 0.14, 'rgba(255,255,255,.5)', 0); } line(-dx + L, y - L * 0.2, dx - L, y - L * 0.2, Math.max(2.5, r * 0.055), '#1a1a24'); }
@@ -495,8 +498,15 @@ function chefPanel() {
 const wardPicKey = () => { for (const n in CH_PIC_ART) { const a = CH_PIC_ART[n]; if (!(a.im.complete && a.im.naturalWidth)) return 'pl|'; } return 'p|'; };
 const PIC_EYE_DX = 0.42, PIC_LENS = 0.26; // in half head-widths: the pictures' eyes sit a little apart from the middle
 function picAnchors(H) {
-  const R = H.w / 2, oy = H.top + R, ey = (H.eye - oy) / R;
-  return { R, ox: H.x, oy, A: { head: { x: 0, y: 0, r: 1 }, eye: { y: ey, dx: PIC_EYE_DX, lens: PIC_LENS }, cheek: { dx: PIC_EYE_DX + 0.22, y: ey + 0.3 },
+  // (the head frame's centre sits a half head-width under the top of the head, but no lower than a little past the eye
+  // line's depth: a head much wider than tall, the fox's cheek fluff, the hedgehog's spines, the frog's eyes on top, would
+  // otherwise pull its hats down over the eyes)
+  const R = H.w / 2, oy = H.top + Math.min(R, Math.max((H.eye - H.top) * 1.1, R * 0.75)), ey = (H.eye - oy) / R;
+  // the eyes as measured on the picture (a face turned a little has them off the head's middle): their middle (cx), half
+  // their distance (dx) and a lens a little bigger than an eye, kept from touching the other lens
+  const E = H.eyes, cx = E ? ((E.l + E.r) / 2 - H.x) / R : 0, dx = E ? (E.r - E.l) / 2 / R : PIC_EYE_DX;
+  const lens = E ? Math.min(Math.max(E.w / 2 / R * 1.3, 0.2), dx * 0.8) : PIC_LENS;
+  return { R, ox: H.x, oy, A: { head: { x: 0, y: 0, r: 1, top: (H.top - oy) / R }, eye: { y: ey, dx, lens, cx }, cheek: { dx: dx + 0.22, y: ey + 0.3, cx },
     neck: { y: (H.chin - oy) / R + 0.08, w: 0.5 }, hand: { x: (H.hand.x - H.x) / R, y: (H.hand.y - oy) / R } } };
 }
 // the transform picCritter draws the picture with (breathing, sway, squash, the bounce on a new mood)
@@ -509,7 +519,7 @@ function picFrame(c, x, y, r, sq, H) {
 function picPieces(L, H, o = {}) {
   const P = picAnchors(H), A = P.A, R = P.R;
   ctx.save(); ctx.translate(P.ox, P.oy);
-  if (L.blush && L.blush !== 'blushPink') for (const sg of [-1, 1]) { const cx = sg * A.cheek.dx * R, cy = A.cheek.y * R, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.2); g.addColorStop(0, hexA(wardBlush(L), 0.55)); g.addColorStop(1, hexA(wardBlush(L), 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, R * 0.2, R * 0.13, 0, 0, TAU); ctx.fill(); }
+  if (L.blush && L.blush !== 'blushPink') for (const sg of [-1, 1]) { const cx = ((A.cheek.cx || 0) + sg * A.cheek.dx) * R, cy = A.cheek.y * R, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.2); g.addColorStop(0, hexA(wardBlush(L), 0.55)); g.addColorStop(1, hexA(wardBlush(L), 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, R * 0.2, R * 0.13, 0, 0, TAU); ctx.fill(); }
   if (L.neck) wardNeck(L.neck, A, R);
   if (L.face) wardFace(L.face, A, R);
   if (L.hat && !o.noHat) wardHat(L.hat, A, R);

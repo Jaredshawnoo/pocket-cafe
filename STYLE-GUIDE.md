@@ -161,7 +161,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
   - The Figma sheets are in `docs/review/figma-characters/sheets`.
 - **Build:** `build.py` runs `tools/charpics.py` when a picture is newer than `src/o_charpics.js` (needs Pillow). It resizes the pictures (chefs 420 px tall, customers 360, Biscuit 300) and saves them as WebP q80 in base64 (`CHAR_SRC`).
 - **One look per kind:** the second fur colour (`KINDS` cols) no longer shows. Old saves with it load fine and show the picture.
-- **Points (`CHAR_ANCH` / `CH_PIC_ANCHOR`):** each picture's head centre and width, top of head, eye line, chin and right hand, measured by hand. They are in the `HEAD` and `HAND` tables in `tools/charpics.py`; a new picture needs its row there.
+- **Points (`CHAR_ANCH` / `CH_PIC_ANCHOR`):** each picture's head centre and width, top of head, chin and right hand, measured by hand, and its two eyes, found by their dark colour. They are in the `HEAD`, `HAND` and `EYES` tables in `tools/charpics.py`; a new picture needs its row in each. After adding or changing a picture, run `tools/test/fit-sheets.mjs` and look at every piece on it (`docs/review/fit-check/`).
 - **Drawing (`drawCritter` in `zr_chars.js`; `drawPuppy` there too, and `dressedChef` in `s_extras.js` shows the chef picture):**
   - **Which picture:** the chef picture for a chef. Otherwise by mood: happy, giggle, wow and silly use happy; waiting and eating use wait; upset uses upset.
   - **At the counter:** kitchen guests show head and chest above the counter edge, with the head at the old critter's size.

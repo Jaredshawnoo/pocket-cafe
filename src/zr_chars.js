@@ -49,15 +49,15 @@ function picPlace(c, x, y, r, n) {
 }
 /* Anchor points for the wardrobe (claude/chef-wardrobe). CH_PIC_ANCHOR[picture] holds each picture's points as fractions
    of the picture (measured by hand, tools/charpics.py): hx, hy head centre, hw head width, top (top of the head, under ears
-   and hat), eye (eye line), chin (for neck pieces), handx, handy (the hand on the viewer's right, for held items), foot
+   and hat), eye (eye line), elx, erx, ew (each eye's x and an eye's width, found by colour), chin (for neck pieces), handx, handy (the hand on the viewer's right, for held items), foot
    (bottom of the shoes). Pictures: chef-<kind>, chefb-<kind> (no toque: c.hatless), <kind>-happy|wait|upset, biscuit. chPicHead(c, x, y, r) gives the same
    points in stage units for a critter drawn by drawCritter(c, x, y, r) (the transform at that call): { x, y } head
-   centre, w head width, top, eye, chin, hand { x, y }, base (the feet), picture, layout ('counter', 'stand', 'small'),
+   centre, w head width, top, eye, eyes { l, r, w } (the eyes' x and width, or null), chin, hand { x, y }, base (the feet), picture, layout ('counter', 'stand', 'small'),
    and scale (stage units a picture pixel). picName(c) says which picture a critter shows. */
 const CH_PIC_ANCHOR = CHAR_ANCH;
 function chPicHead(c, x, y, r) {
   const n = picName(c); if (!n) return null; const p = picPlace(c, x, y, r, n), A = p.A, X = v => p.ox + v * p.w * p.s, Y = v => p.oy + v * p.h * p.s;
-  return { x: X(A.hx), y: Y(A.hy), w: A.hw * p.w * p.s, top: Y(A.top), eye: Y(A.eye), chin: Y(A.chin), hand: { x: X(A.handx), y: Y(A.handy) }, base: p.base, picture: n, layout: p.layout, scale: p.s };
+  return { x: X(A.hx), y: Y(A.hy), w: A.hw * p.w * p.s, top: Y(A.top), eye: Y(A.eye), chin: Y(A.chin), eyes: A.elx === undefined ? null : { l: X(A.elx), r: X(A.erx), w: A.ew * p.w * p.s }, hand: { x: X(A.handx), y: Y(A.handy) }, base: p.base, picture: n, layout: p.layout, scale: p.s };
 }
 function drawCritter(c, x, y, r, sq = 1) {
   const n = picName(c), a = n && CH_PIC_ART[n];
