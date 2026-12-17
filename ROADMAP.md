@@ -5,7 +5,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 
 ## v0.67 release
 
-Stars that looked lost show again on every setting (one-time save fix, recovery copy first), and the Sharpness test gains part 2 (1 px lines in a small canvas, a picture and pixel mode). My Café decorating is not in this release: Jared asked to hold it while we fix things. No What's new card. `CACHE` is `pocket-cafe-v0.67`.
+Stars that looked lost show again, on the setting they were won on, and the leaderboards agree with the map (one-time save fix, recovery copy first), and the Sharpness test gains part 2 (1 px lines in a small canvas, a picture and pixel mode). My Café decorating is not in this release: Jared asked to hold it while we fix things. No What's new card. `CACHE` is `pocket-cafe-v0.67`.
 
 ## Stars that looked lost (v0.67)
 
