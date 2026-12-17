@@ -3,6 +3,16 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Layout audit (not released yet)
+
+- Jared (Dec 17): "Check for spacing errors and layout errors." Every screen was shot at iPhone 14 Pro Max (camera cutout on the left), 568x320 and iPad and looked at by eye: `tools/test/audit-shots.mjs` (97 screens) and `tools/test/contact-sheet.py`. Findings, ranked, with before crops and before/after sheets: `docs/review/layout-audit/FINDINGS.md`.
+- Album, Dish albums, Critter friends, Advent calendar and Knockout titles sit on the header line (`menuTitle()`), 8–25 px higher on the iPhone. Their text is 11 px or more on 568x320, Knockout's Mix and chef count share one row with 88-tall taps, and the advent doors, album books and Knockout cards keep 8 px between taps.
+- Leaderboard: the tabs span the panels (centred where they'd reach the Back button), Next sits inside the panel, the loading message is centred.
+- Decor collections: the shop chips span the panels; the set book stays centred and on the iPad's screen. New `rowFit()` (r_ui.js) narrows a row instead of sliding it off centre.
+- Grown-up cards keep 8 px from the screen's edge (Family Settings and sign-up touched the top). Goals: Collect and Not yet one height, the two tabs one height. Save & Sync's Account and Family key pages: one column, shared edges, even gaps. The title's Save & Sync label clears the sign. The New Year garland sits inside its card, the join keypad's code row is on the keypad's columns, the Online-is-off card's notes clear its buttons.
+- `layout-lint.mjs` checks rows and columns of buttons now (one height, even gaps, nothing poking out of its panel, rows centred over their panels) and measures the five screens above, a leaderboard page and the Family key page.
+- Not changed (other builders' screens, reported in FINDINGS): My Café (Equipment's empty band, Rewards against the border), the studio's chip row, the results card's tab.
+
 ## Name changes reach the board (not released yet)
 
 - Jared (Dec 17): "when you change the name it doesn't change on the leaderboards." The relay and the game were right (a changed name shows once a grown-up approves it), but the approval step in Family Settings was easy to miss.
