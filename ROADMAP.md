@@ -3,6 +3,15 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Coin balance (not released yet)
+
+- Jared (Dec 17): "fix the issue of coins being earned too fast. My wife is almost at 100k coins already and it's only been a day." Prices are unchanged, so saving up now takes longer. No save loses coins, and star goals and stars are unchanged.
+- **Less per order:** Easy 0.72, Normal 0.85, Relaxed 0.85; Hard goes from 0.69 at level 1 to 1.1 at level 20 (its 3 extra guests matter most in short early shifts). End bonus +5% / +10% / +25%. A perfect shift pays about 35–40% less (Relaxed 29%), and Hard pays about 1.35× Normal a minute at every level (it was 1.9× at level 1).
+- **Replay pay:** a level already 3-starred on the same setting pays half its shift and bonus. The results card says so with a soft gold "Replay pay" tag. First clears and levels not yet 3-starred pay in full. Not in Relaxed, Kids mode or the 2-player and online modes.
+- **Stars didn't move:** orders still count their old value in a star tally (`P.score`, DIFFS `star`), and the star goals, kitchen star bar and results stars use it. The level card shows goals in coins.
+- Goal rewards, the weekly bonus and "Earn N coins" targets ×0.62 for grown-ups (Kids mode unchanged; goals already picked keep their reward). Dish of the day +3 a dish and +15 at five. Café Town Quick play 10 an order, +20 with no mistakes, +5 a green turn.
+- Tests: `coin-balance.mjs` (new: replay pay, first clears, 234 seeded shifts with the same stars under old and new pay, goal scaling, no negative or NaN coins); `coin-income.mjs` prints a summary per level with coins a minute and takes `--replay`; `layout-lint.mjs` adds the results card with Replay pay. Numbers and pictures: `docs/review/coin-balance/`.
+
 ## Name changes reach the board (not released yet)
 
 - Jared (Dec 17): "when you change the name it doesn't change on the leaderboards." The relay and the game were right (a changed name shows once a grown-up approves it), but the approval step in Family Settings was easy to miss.

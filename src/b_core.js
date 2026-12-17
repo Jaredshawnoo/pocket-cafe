@@ -162,13 +162,17 @@ const relaxed = () => (typeof P !== 'undefined' && (P?.practice || P?.coop)) || 
 const DIFFS = {
   easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 0.72, star: 1.05, tops: -0.08, maxTops: 2, bonus: 0.05 },
   normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 0.85, star: 1.2,  tops: 0,     maxTops: 3, bonus: 0.1 },
-  hard:   { pat: 0.74, gap: 0.7,  items: 1,  more: 3, burn: 5,  coin: 0.95, star: 1.3,  tops: 0.14,  maxTops: 4, bonus: 0.25 } };
+  hard:   { pat: 0.74, gap: 0.7,  items: 1,  more: 3, burn: 5,  coin: [0.69, 1.1], star: 1.3,  tops: 0.14,  maxTops: 4, bonus: 0.25 } };
 // Order value per setting. Since v0.57 a customer orders at most 3 things (fitOrder), which cut the coins
 // a level can pay by about 4% on Easy, 16% on Normal and Relaxed and 27% on Hard; the star values put them back.
 // The cap also took more work off Hard than off Normal, so since v0.59 Hard brings one more customer,
 // a bit sooner and a bit less patient, which puts it back at about 1.6 times Normal's pace.
 const RELAXED_COIN = 0.85, RELAXED_STAR = 1.2;
-const coinK = () => (relaxed() ? RELAXED_COIN : D().coin);
+// A [first, last] coin goes from level 1 to level 20. Hard's three extra customers are a big share of a short early
+// shift (7 guests to Normal's 4 at level 1, 20 to 17 at level 20), so its order value grows with the level to keep
+// Hard at about 1.35 times Normal's coins a minute all the way up.
+const coinAt = d => (Array.isArray(d.coin) ? d.coin[0] + (d.coin[1] - d.coin[0]) * clamp(((typeof P !== 'undefined' && P && +P.lvl) || 0) / (LEVEL_N - 1), 0, 1) : d.coin);
+const coinK = () => (relaxed() ? RELAXED_COIN : coinAt(D()));
 const starK = () => (relaxed() ? RELAXED_STAR : D().star);
 // Coins paid for each star point: a shift's coins are its star points (P.score) times this, rounded.
 const payK = () => coinK() / starK();
