@@ -226,9 +226,9 @@ const boardColors=['#cb732d','#9160b8','#248e83'];
 const chipX = i => 656+(i-1)*(140+SP.m), BOARD_CHIPY = 244;
 // the three tabs span the two panels' outer edges (57 to 943), narrowing where they'd reach the Back button (rowFit)
 const boardTabs3 = () => rowFit(3, 886, SP.m, HDR.row2), boardTabX = i => boardTabs3().x(i), BOARD_ROW = HDR.row2+44;
-// the panels end at 592; the page row (Prev, Page n of m, Next: 48 tall on a 4-unit base) sits SP.s under the last row
-// and 12 inside the panel's bottom edge
-const breakTieX = () => hdrRight()-115, BOARD_PANEL_H = 398, BOARD_PAGEY = 552;
+// (layout audit) the page row (Prev, Page n of m, Next: 48 tall on a 4-unit base) sits 6 under the last row and 10
+// inside the panel's bottom edge (Next used to cross it); the rows are 56 apart for that
+const breakTieX = () => hdrRight()-115, BOARD_PAGEY = 546, BOARD_ROWS = 56;
 // Easy, Normal and Hard, with the same chilis as the difficulty buttons.
 function modeChips(color) {
   MODE_NAMES.forEach((name,i)=>{
@@ -272,8 +272,8 @@ screens.board={
     boardTabs.forEach((name,i)=>cafeButton(boardTabX(i),BOARD_ROW,boardTabs3().c,name,i===tab?color:'#876553',57));
     if(d?.mine.tied && pr.ties && onlineOK())
       cafeButton(breakTieX(),HDR.y,224,'Break tie','#238773',HDR.h+8);
-    boardPanel(57,194,290,BOARD_PANEL_H);
-    boardPanel(369,194,574,BOARD_PANEL_H);
+    boardPanel(57,194,290,390);
+    boardPanel(369,194,574,390);
     const u=unameOf(pr);
     fittedLabel('YOUR CHEF',202,229,225,TY.min,'#996447');
     circ(202,307,55,'#ffdf9f',4,'#edaf58');
@@ -286,7 +286,7 @@ screens.board={
     if (state==='ready') {
       if (tab<2&&!ranks.legacy) modeChips(color);
       else fittedLabel(['Most stars across all 100 levels','Most served in one challenge','Online Clash wins'][tab],656,229,520,24,color);
-      d.rows.forEach((row,i)=>boardRow(row,BOARD_CHIPY+44+SP.s+26+i*58,row.id===d.mine.id));
+      d.rows.forEach((row,i)=>boardRow(row,BOARD_CHIPY+44+SP.s+26+i*BOARD_ROWS,row.id===d.mine.id));
       if (!d.total) {
         trophyIcon(656,344,1.7);
         fittedLabel(['Earn a star'+onMode+' to take first place!','Finish a challenge'+onMode+' to join in!','Win an online battle to join in!'][tab],656,430,497,26);

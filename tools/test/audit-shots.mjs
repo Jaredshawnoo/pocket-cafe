@@ -60,6 +60,7 @@ const LIST = [
   ['level-card', `startAny('bakery', 3); screenName = 'play'; P.intro = true; P.introT = 1`],
   ['daily-card', `const d = dailyToday(); startAny(d.shop, 3); screenName = 'play'; P.intro = true; P.introT = 1; P.daily = { n: 0, coins: 0 }`],
   ['pause', `busy('bakery'); P.paused = true`],
+  ['results-relaxed-replay', `save.mode = 'relaxed'; startAny('bakery', 3); screenName = 'play'; P.intro = false; P.served = 5; P.coins = 30; P.lost = 0; finishLevel(); Object.assign(P.result, { stars: 3, coins: 30, newBest: true, replay: true, unlock: '9 more stars to open Pizza Place', t: 3 }); step(20)`],
   ['results-0', `result(0)`], ['results-1', `result(1)`], ['results-2', `result(2)`], ['results-3', `result(3)`], ['results-3-bonus', `result(3, 1)`],
   // shop
   ['shop-kitchen', `curShop = 'bakery'; mkShop = 'bakery'; shopTab = 0; backTo = 'title'; at('shop')`],

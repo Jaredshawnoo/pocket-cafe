@@ -1258,7 +1258,10 @@ function resultButtons() {
 }
 // The results card: everything sits 12 higher than before, so the Shift report / Challenge a friend tab under the
 // card gets an 88-tall tap area SP.m clear of the buttons (and stays out of the home bar).
-const RESULT_BY = 460, RESULT_PILLY = 572;
+// (layout audit, Dec 17) The buttons sit SP.m under the unlock pill ("9 more stars to open ...", which overlapped
+// them on 568x320) and SP.xl above the card's bottom; their tap areas are 96 tall (the buttons are 92), so the tab
+// under the card keeps its 88-tall tap area SP.m clear of them.
+const RESULT_BY = 472, RESULT_PILLY = 580, RESULT_TAP_H = 96;
 function drawResult() {
   if (P.practice) return practiceEnd();
   if (P.result.details) { dim();drawShiftReport();return; }
@@ -1314,7 +1317,7 @@ function resultDown(p) {
   }
   if (P.result.code) return beatCodeDown(p.s);
   for (const [x, w, , , id] of resultPills()) if (inBox(p.s, x, RESULT_PILLY, w + 14, 88)) { if (id === 'report') { P.result.details = true; sfx.paper(); } else beatOpenCode(); return true; }
-  for (const b of resultButtons()) if (inBox(p.s, b.x, b.y, 128, 104)) {
+  for (const b of resultButtons()) if (inBox(p.s, b.x, b.y, 128, RESULT_TAP_H)) {
     stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).kick(-5); sfx.pop(1.1); buzz();
     const result = P.result;
     result.chosen = true;

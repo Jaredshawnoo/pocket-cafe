@@ -79,6 +79,8 @@ const LIST = [
   ['level-card', `startAny('bakery', 3); at('play'); P.intro = true; P.introT = 1`, 'overlay'],
   ['pause', `startAny('bakery', 3); at('play'); P.intro = false; P.paused = true`, 'overlay'],
   ['results', `save.mode = 'normal'; startAny('bakery', 3); at('play'); P.intro = false; P.served = 6; P.coins = 60; P.lost = 0; finishLevel(); P.result.t = 3; step(20)`, 'overlay'],
+  // (layout audit) a Relaxed replay with every line on: New best, Replay pay and the unlock pill over the buttons
+  ['results-unlock', `save.mode = 'relaxed'; startAny('bakery', 3); at('play'); P.intro = false; P.served = 5; P.coins = 30; P.lost = 0; finishLevel(); Object.assign(P.result, { stars: 3, coins: 30, newBest: true, replay: true, unlock: '9 more stars to open Pizza Place', t: 3 }); step(20)`, 'overlay'],
   // a replay of a 3-starred level: "Replay pay" beside the guests served (with lost guests, the widest row) and the bonus
   ['results-replay', `save.mode = 'normal'; ((save.ms ||= {}).normal ||= {}).bakery = { 3: 3 }; startAny('bakery', 3); at('play'); P.intro = false; P.served = 6; P.score = 60; P.coins = 60; P.lost = 2; finishLevel(); P.result.t = 3; step(20)`, 'overlay'],
   ['level-up', `at('title'); save.chefLv = 1; lvCheck(true); lvCard.t = 2`, 'overlay'],
@@ -404,11 +406,11 @@ for (const [size] of [...SIZES, ...MX_SIZES]) {
     });
     // (layout audit, Dec 17) rows and columns of drawn buttons (button() and offPill()), in CSS px:
     //   heights  buttons side by side in a row, or stacked in a column of one width, are drawn the same height
-    //   gaps     three or more in a row (one height) are evenly spaced
+    //   gaps     three or more like buttons in a row (one height, one width) are evenly spaced
     //   inside   a button that sits mostly on a panel stays inside it (nothing pokes through a panel's border)
     //   over     a row of three or more right above panels is centred over them (equal overhang or inset each side)
-    // My Café and the studio belong to claude/mycafe-tidy (Dec 17): their row findings are listed, not failed
-    const scopeKnown = /^(mycafe|studio)/.test(name);
+    // the studio belongs to another builder (Dec 17): its row findings are listed, not failed
+    const scopeKnown = /^studio/.test(name);
     if (m.btns && m.kind !== 'info' && !m.dom && name !== 'pop-up') {
       const B = m.btns.filter(b => b.r[2] - b.r[0] > 12 && b.r[3] - b.r[1] > 12 && b.r[2] > 0 && b.r[0] < m.W && b.r[3] > 0 && b.r[1] < m.H)
         .filter((b, i, a) => a.findIndex(c => c.r.every((v, k) => Math.abs(v - b.r[k]) < 0.5)) === i); // a button redrawn (pressed) counts once
@@ -419,7 +421,8 @@ for (const [size] of [...SIZES, ...MX_SIZES]) {
       for (const b of [...B].sort((a, c) => a.r[0] - c.r[0])) { const row = rows.find(r => Math.abs(cy(r.at(-1)) - cy(b)) < 2 && b.r[0] - r.at(-1).r[2] < Math.max(bw(b), 40) && b.r[0] >= r.at(-1).r[2] - 1); if (row) row.push(b); else rows.push([b]); }
       for (const r of rows) if (r.length > 1) {
         const hs = r.map(bh); if (Math.max(...hs) - Math.min(...hs) > 2) tell(`buttons in a row are ${Math.round(Math.min(...hs))} and ${Math.round(Math.max(...hs))} tall`);
-        if (r.length > 2 && Math.max(...hs) - Math.min(...hs) <= 2) { const g = r.slice(1).map((b, i) => b.r[0] - r[i].r[2]); if (Math.max(...g) - Math.min(...g) > 2) tell(`uneven gaps in a row of ${r.length}: ${g.map(Math.round).join(', ')}`); }
+        const ws = r.map(bw); // (a row of like buttons: one height and one width; a wider button starts another group)
+        if (r.length > 2 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...ws) - Math.min(...ws) <= 2) { const g = r.slice(1).map((b, i) => b.r[0] - r[i].r[2]); if (Math.max(...g) - Math.min(...g) > 2) tell(`uneven gaps in a row of ${r.length}: ${g.map(Math.round).join(', ')}`); }
         if (r.length > 2) { const L = r[0].r[0], R2 = r.at(-1).r[2], under = m.panels.filter(p => p[1] >= r[0].r[3] - 1 && p[1] - r[0].r[3] < 48 && p[2] > L && p[0] < R2);
           if (under.length) { const PL = Math.min(...under.map(p => p[0])), PR = Math.max(...under.map(p => p[2])), off = (L - PL) - (PR - R2); if (Math.abs(off) > 4) tell(`a row of ${r.length} is ${r1(Math.abs(off) / 2)} off centre over its panels (${Math.round(L - PL)} in on the left, ${Math.round(PR - R2)} on the right)`); } }
       }
