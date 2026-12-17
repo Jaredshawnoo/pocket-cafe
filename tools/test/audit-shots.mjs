@@ -136,7 +136,7 @@ for (const size of sz.split(',')) {
   await page.addStyleTag({ content: '#saveStatus { display: none !important; }' });
   await page.evaluate(p => { if (p) { safeProbe.style.padding = p; resize(); } wnShow = false; }, pad);
   // headless Chromium has no env(safe-area-inset-*): give the HTML overlays the same insets the canvas gets
-  if (pad) await page.addStyleTag({ content: `.ov { padding: ${pad} !important; }` });
+  if (pad) await page.addStyleTag({ content: `.ov { padding: ${pad.split(" ").map(v => `max(8px, ${v})`).join(" ")} !important; }` });
   await page.evaluate(HELPERS + SEED);
   for (const [name, js] of LIST) {
     if (re && !re.test(name)) continue;
