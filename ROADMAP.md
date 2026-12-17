@@ -3,7 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Christmas: advent calendar and gingerbread (not released yet)
+## v0.62 release
+
+Released Dec 17 (Jared: "Yes publish"). Christmas: advent calendar and gingerbread cookies (below). What's new card `WN_VER` v0.62: Advent calendar, Gingerbread cookies (both also in Kids mode). `CACHE` is `pocket-cafe-v0.62`.
+
+## Christmas: advent calendar and gingerbread (v0.62)
 
 - Jared (Dec 17): yes to a Christmas event. The Christmas look already reached all 13 kitchens (snowy window, garland, snowman, Santa hats, candy-cane sprinkles), so this adds things to do rather than more decoration.
 - **Advent calendar.** In December a present sits on the café sidewalk, with a red "!" when a door is waiting. It opens a calendar of 25 doors, one per day from Dec 1. Each opened door shows a little picture (star, present, gingerbread, candy cane, bauble, snowflake) and pays +20 coins, +50 on every fifth door and +100 on the 25th (700 in all). Doors for later days stay shut and say when they open. Missed doors can be opened any time until New Year, so nobody loses out for not playing.

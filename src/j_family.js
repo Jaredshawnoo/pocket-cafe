@@ -158,7 +158,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.61', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.62', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -169,10 +169,11 @@ const wnBack = (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 0.5);
 // [title, line, picture, shown in Kids mode]. Kids mode only has the first five shops, so news about
 // Food Street, Online Clash or the leaderboard is left off its card; with nothing left, it skips the card.
 const WN_ITEMS = [
-  ['Dish of the day', 'Gold stars, bonus coins', (x, y) => { drawCupcake({ frost: 'choc', state: 'baked' }, x - 2, y + 12, 0.46); starPath(x + 17, y - 17, 11, 5, 0.5); fs('#ffd23d', 2.5, '#9a6a0a'); }, true],
-  ['See both kitchens', 'Boosts show at 3, 2, 1', (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(1.5, 1.5); boostIcon('slot', 0, 0, true); ctx.restore(); }, false]
+  ['Advent calendar', 'Tap the present outside', (x, y) => drawPresent(x, y + 6, 0.62, 0), true, () => xmas() && new Date().getMonth() === 11],
+  ['Gingerbread cookies', 'In the bakery all December', (x, y) => drawGinger(x, y, 0.72), true, xmas]
 ];
-const wnList = () => WN_ITEMS.filter(it => !isKids() || it[3]);
+// an optional 5th entry says whether the news is in this chef's game right now (the Christmas look can be off)
+const wnList = () => WN_ITEMS.filter(it => (!isKids() || it[3]) && (!it[4] || it[4]()));
 try { const seen = localStorage.getItem(WN_KEY); const played = Object.keys(save.levels || {}).length > 0 || (save.stats && save.stats.served > 0);
   // A Kids chef with nothing to see leaves the card for the next grown-up chef who opens the game.
   if (seen !== WN_VER) { if (played && wnList().length) wnShow = true; else if (!played) localStorage.setItem(WN_KEY, WN_VER); } } catch (e) {}
