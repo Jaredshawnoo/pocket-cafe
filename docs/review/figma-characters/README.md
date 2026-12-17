@@ -12,3 +12,12 @@ What to keep when drawing them in canvas:
 - Painted soft shading: gradient fills, a gloss on top, warm same-hue outlines (never black), and a soft shadow under the feet.
 
 These are concept pictures only. The game still draws its characters in canvas code, with no images.
+
+## The cast as pictures (Jared, Dec 17: the code-drawn versions "look kind of ugly"; the Figma pictures in the game "look way better")
+
+- `sheets/`: the Figma sheets. `chefs2` has the cat, frog, penguin, hedgehog and cloud chefs; each animal's sheet shows it happy, waiting and upset as a customer.
+- `src/art/characters/`: every character cut out, as see-through WebP, ready to build into the game:
+  - `chef-<kind>`: the 10 chefs
+  - `<kind>-happy|wait|upset`: the 10 customers in three moods
+  - `biscuit`: the puppy
+- `full-cast.jpg`: all of them on one page.
