@@ -43,8 +43,9 @@ let ICON_ON = 0, ICON_TINT = null;
 // thin and warm (CHAR_LW, charStroke). Only with ?chars=a|b|c; otherwise CHAR_STYLE is 0 and nothing changes.
 // ?chars=a|b|c (round 2), a1|a2|c1|c2 (round 3: A or C with one or two levels of added detail, CH_DETAIL)
 // and p1|p2 (round 4: A++ heads or C++ chibis painted like the kitchen props, with paws and hands, CH_PAINT)
-const CHAR_Q = (() => { try { const m = /[?&]chars=([abc][12]?|p[12])(&|$)/.exec(location.search); return m ? m[1] : ''; } catch (e) { return ''; } })();
-const CH_PAINT = CHAR_Q[0] === 'p' ? +CHAR_Q[1] : 0;
+// and b1|b2|b3 (round 4b: little full bodies after the Figma concept sheets, CH_BODY: plush, storybook, in between)
+const CHAR_Q = (() => { try { const m = /[?&]chars=([abc][12]?|p[12]|b[123])(&|$)/.exec(location.search); return m ? m[1] : ''; } catch (e) { return ''; } })();
+const CH_BODY = CHAR_Q[0] === 'b' ? +CHAR_Q[1] : 0, CH_PAINT = CHAR_Q[0] === 'p' ? +CHAR_Q[1] : CH_BODY ? 3 : 0;
 const CHAR_STYLE = CH_PAINT ? (CH_PAINT === 1 ? 'a' : 'c') : CHAR_Q ? CHAR_Q[0] : 0, CH_DETAIL = CH_PAINT ? 2 : CHAR_Q ? +(CHAR_Q[1] || 0) : 0;
 let CHAR_ON = 0, CHAR_LW = 2, CHAR_GLOSS = 0;
 const ICON_LW = 2.25;
