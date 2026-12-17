@@ -19,5 +19,6 @@ These are concept pictures only. The game still draws its characters in canvas c
 - `src/art/characters/`: every character cut out, as see-through WebP, ready to build into the game:
   - `chef-<kind>`: the 10 chefs
   - `<kind>-happy|wait|upset`: the 10 customers in three moods
+  - `chefb-<kind>`: the 10 chefs without the chef hat (jacket, neckerchief and apron), for a chef wearing another hat or none
   - `biscuit`: the puppy
 - `full-cast.jpg`: all of them on one page.
