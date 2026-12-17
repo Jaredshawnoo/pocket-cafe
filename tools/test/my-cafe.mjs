@@ -176,7 +176,7 @@ try {
       Object.keys(SHOPS).forEach(k => save.open[k] = true); save.up.ovenSlot = 1; save.mode = 'normal';
       // every decor spot filled (a different set in each), the neon sign and plate set earned and on
       save.stock = {}; collections.forEach(c => save.stock[c.id] = 2047);
-      const full = shop => { save.fitted = { ...save.fitted, [shop]: pieces.map((_, i) => collections[(i * 3 + shop.length) % 31].id) }; save.rooms = { ...save.rooms, [shop]: [2, 3, 4] }; save.mycafe = { ...save.mycafe, [shop]: { c: 3, r: {}, got: 3, on: 3 } }; };
+      const full = (shop, set) => { const one = set && collections.find(c => c.name === set); save.fitted = { ...save.fitted, [shop]: pieces.map((_, i) => one ? one.id : collections[(i * 3 + shop.length) % 31].id) }; save.rooms = { ...save.rooms, [shop]: [2, 3, 4] }; save.mycafe = { ...save.mycafe, [shop]: { c: 3, r: {}, got: 3, on: 3 } }; };
       const plain = shop => { save.fitted = { ...save.fitted, [shop]: pieces.map(() => 0) }; save.rooms = { ...save.rooms, [shop]: [0, 0, 0] }; save.mycafe = { ...save.mycafe, [shop]: { c: 0, r: {}, got: 0, on: 0 } }; };
       const kitchen = (shop, left, hold, photo) => {
         trans = null; screenName = 'play'; S().leftHand = left; timers.length = 0; T = 0; Math.random = mulberry32(342);
@@ -191,8 +191,10 @@ try {
       };
       const cases = []; for (const shop of ['bakery', ...Object.keys(SHOPS)]) for (const left of [false, true]) cases.push([shop, left, false, false]);
       for (const left of [false, true]) cases.push(['bakery', left, true, false], ['bakery', left, false, true], ['bakery', left, true, true], ['pizza', left, true, false], ['district6', left, true, false]);
-      for (const [shop, left, hold, photo] of cases) {
-        const tag = shop + (left ? ' left' : '') + (hold ? ' +hold shelf' : '') + (photo ? ' +photo' : '');
+      // the top sets draw their own pieces (zm_luxe.js): each one whole, in three kitchens, both hands
+      for (const set of ['Solid Gold', 'Candy Castle', 'Northern Lights']) for (const shop of ['bakery', 'pizza', 'district0']) for (const left of [false, true]) cases.push([shop, left, true, false, set]);
+      for (const [shop, left, hold, photo, set] of cases) {
+        const tag = shop + (left ? ' left' : '') + (hold ? ' +hold shelf' : '') + (photo ? ' +photo' : '') + (set ? ' ' + set : '');
         plain(shop); kitchen(shop, left, hold, photo); draw();
         const T0 = JSON.stringify(screens.play.targets().map(t => [t.id, t.x, t.y, t.w, t.h]));
         // what must look exactly the same: each order bubble's inside and each corner button
@@ -200,7 +202,7 @@ try {
           ...hudButtons().map(h => ({ what: 'hud ' + h.id, x: h.x + h.w * 0.25, y: h.y + h.h * 0.25, w: h.w * 0.5, h: h.h * 0.5 }))];
         const px0 = boxes.map(b => pixels(b.x, b.y, b.w, b.h).join());
         const sign0 = (() => { const q = myNeonBox(); return pixels(sx(q.x - q.w / 4), sy(q.y - q.h / 4), q.w * SC / 2, q.h * SC / 2).join(); })();
-        full(shop); P.room = null; bgCache.clear(); draw(); n.kitchens++;
+        full(shop, set); P.room = null; bgCache.clear(); draw(); n.kitchens++;
         if (myExtraShop(MY_NEON) !== shop || myExtraShop(MY_PLATES) !== shop) bad.push(tag + ': neon sign / plate set not on');
         const T1 = JSON.stringify(screens.play.targets().map(t => [t.id, t.x, t.y, t.w, t.h]));
         if (T0 !== T1) bad.push(tag + ': decor moved a tap area');

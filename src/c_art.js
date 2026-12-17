@@ -604,6 +604,8 @@ function drawWallBg(stall) {
     ctx.restore();
     rr(392, 60, 216, 150, 18); fs(null, 10, '#ffffff'); rr(392, 60, 216, 150, 18); fs(null, 3.5, '#c98b6a'); line(500, 64, 500, 206, 8, '#ffffff'); line(396, 135, 604, 135, 8, '#ffffff');
     rr(380, 205, 240, 16, 7); fs(vgrad(205, 221, '#ffffff', '#f0d8c8'), 3, '#c98b6a');
+    luxeLayer('frame', pieceAt(9));
+    if (!luxeLayer('drapes', curtain)) {
     for (const sx of [368, 632]) { ctx.beginPath(); ctx.moveTo(sx - 18, 50); ctx.lineTo(sx + 18, 50); ctx.quadraticCurveTo(sx + 8, 140, sx + 16, 220); ctx.lineTo(sx - 16, 220); ctx.quadraticCurveTo(sx - 8, 140, sx - 18, 50); ctx.closePath(); fs(vgrad(50, 220, shade(trim,0.28), trim), 3, shade(trim,-0.33));
       for(const dx of [-7,5]) line(sx+dx,60,sx+dx,214,3,'rgba(255,255,255,.26)');
       if(curtain) {
@@ -615,6 +617,7 @@ function drawWallBg(stall) {
     if(curtain) for(let j=-4;j<=4;j++) {
       ell(500+j*34,55,18,11,j%2?curtain.a:curtain.b,2,curtain.edge);
     }
+    }
     if(pieceAt(10)) pieceArt(pieceAt(10),10,303,151);
     // Keep the bakery's working shelf clear for the microwave and cocoa.
     for (const sx of gp||stall!=null ? [120, 880] : [880]) {
@@ -624,6 +627,7 @@ function drawWallBg(stall) {
     rr(VX0 - 10, 255, VX1 - VX0 + 20, 80, 0); fs(paint ? vgrad(255,335,paint,shade(paint,-0.18)) : mint ? vgrad(255, 335, '#9fdcc8', '#7fc8b0') : gp ? vgrad(255, 335, gp.wains[0], gp.wains[1]) : vgrad(255, 335, cl.wains[0], cl.wains[1]), 0);
     for (let x = Math.floor(VX0 / 80) * 80; x < VX1; x += 80) { rr(x + 10, 268, 60, 58, 8); fs(null, 3, mint ? 'rgba(40,110,90,.3)' : 'rgba(160,80,60,.35)'); }
     line(VX0, 255, VX1, 255, 5, '#fff2ea');
+    luxeLayer('wainscot', wall); // the top decor sets bring their own (zm_luxe.js)
     if (xm) { // garland along the top of the wall panels
       const n = Math.ceil((VX1 - VX0) / 90) + 1;
       for (let i = 0; i < n; i++) { const x0 = VX0 + i * 90 - 20; ctx.beginPath(); ctx.moveTo(x0, 258); ctx.quadraticCurveTo(x0 + 45, 286, x0 + 90, 258); ctx.lineWidth = 11; ctx.strokeStyle = '#2f8a4a'; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = '#5fbf6a'; ctx.stroke(); circ(x0 + 45, 278, 7, glow(x0 + 45, 278, 7, i % 2 ? '#ffd23d' : '#ff3a4a'), 2, 'rgba(0,0,0,.3)'); }

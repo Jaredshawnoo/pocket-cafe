@@ -148,6 +148,7 @@ function emblem(c,x,y,r) {
 }
 // The catalogue and the kitchens use the same drawings.
 function pieceArt(c,slot,x,y,k=1,variant=0) {
+  if(luxeArt(c,slot,x,y,k,variant))return; // the top sets draw their own pieces (zm_luxe.js)
   if(c.gold&&!GOLD_SHEEN){withGold(true,()=>pieceArt(c,slot,x,y,k,variant));return;}
   ctx.save();ctx.translate(x,y);ctx.scale(k,k);
   const {a,b,edge:e,id}=c, p=c.gold?GOLD_RICH:c.pale, shape=id%4;
@@ -288,6 +289,7 @@ function goldSpots(layer){
   return out;
 }
 function boutiqueWall(c){
+  if(luxeLayer('wall',c))return;
   ctx.save();
   for(let i=Math.floor(VX0/72);i<VX1/72;i++){
     const x=i*72;
@@ -302,6 +304,7 @@ function boutiqueWall(c){
   ctx.restore();
 }
 function boutiqueCounter(c){
+  if(luxeLayer('counter',c))return;
   ctx.save();
   if(c.gold){ctx.globalAlpha=0.7;ctx.beginPath();ctx.rect(VX0-2,318,VX1-VX0+4,34);ctx.fillStyle=goldSheen();ctx.fill();ctx.globalAlpha=1;}
   for(let i=Math.floor(VX0/96);i<VX1/96;i++) {
