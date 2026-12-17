@@ -8887,10 +8887,11 @@ screens.online = {
       txt('Waiting for your friend' + '.'.repeat(1 + ((T * 2) | 0) % 3), 500, 402, TY.min, '#8a5a4a', 'center', 600);
       big('oCancel', 500, 520, 200, 72, '#c3a2f2', '#6a4aa8', 'Cancel');
     } else if (o.st === 'join') {
-      for (let i = 0; i < 4; i++) { const x = 500 + (i - 1.5) * 112; if (o.entry[i] != null) numTile(o.entry[i], x, 196, 96, 96, false); else { rr(x - 48, 148, 96, 96, 20); fs('rgba(255,255,255,.6)', 4, '#c98b6a'); txt(String(i + 1), x, 196, 30, '#c9a896', 'center', 700); } }
-      { const k = bS('oDel').v; ctx.save(); ctx.translate(780, 196); ctx.scale(k, k); button(0, 0, 90, 84, '#ffb3c6'); ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-6, -16); ctx.lineTo(24, -16); ctx.lineTo(24, 16); ctx.lineTo(-6, 16); ctx.closePath(); fs('#ffffff', 3.5, '#9a3a5a'); line(2, -7, 15, 7, 4, '#9a3a5a'); line(15, -7, 2, 7, 4, '#9a3a5a'); ctx.restore(); }
+      // (layout audit) the code boxes and the delete key sit on the keypad's five columns, so the two rows share edges
+      for (let i = 0; i < 4; i++) { const x = numX(i); if (o.entry[i] != null) numTile(o.entry[i], x, 196, 104, 96, false); else { rr(x - 52, 148, 104, 96, 20); fs('rgba(255,255,255,.6)', 4, '#c98b6a'); txt(String(i + 1), x, 196, 30, '#c9a896', 'center', 700); } }
+      { const k = bS('oDel').v; ctx.save(); ctx.translate(numX(4), 196); ctx.scale(k, k); button(0, 0, 104, 84, '#ffb3c6'); ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-6, -16); ctx.lineTo(24, -16); ctx.lineTo(24, 16); ctx.lineTo(-6, 16); ctx.closePath(); fs('#ffffff', 3.5, '#9a3a5a'); line(2, -7, 15, 7, 4, '#9a3a5a'); line(15, -7, 2, 7, 4, '#9a3a5a'); ctx.restore(); }
       for (let i = 0; i < 10; i++) { const k = bS('ok' + i).v; ctx.save(); ctx.translate(numX(i), numY(i)); ctx.scale(k, k); numTile(numKey(i), 0, 0, 104, 92, false); ctx.restore(); }
-      if (o.err) txt(o.err, 500, 112 + 16, TY.min, '#c0501a', 'center', 700);
+      if (o.err) txt(o.err, 500, 114, TY.min, '#c0501a', 'center', 700); // SP.l over the code boxes
       if (o.entry.length === 4) big('oGo', 500, 572, 220, 70, '#4fcf7a', '#1f7a3e', 'Join!');
     } else if (o.st === 'lobby') {
       const other = o.other || { kind: 'bear', col: '#c98a5a' };
@@ -8927,7 +8928,7 @@ screens.online = {
     if (o.st === 'waking' || o.st === 'hosting') { if (inBox(s, 500, 520, 216, 88)) { pressBtn('oCancel'); onlineClose(); o.st = 'menu'; o.err = ''; return true; } return false; }
     if (o.st === 'join') {
       for (let i = 0; i < 10; i++) if (inBox(s, numX(i), numY(i), 112, 100)) { bS('ok' + i).kick(-5); sfx.tap(i % 8); if (o.entry.length < 4) o.entry.push(numKey(i)); o.err = ''; return true; }
-      if (inBox(s, 780, 196, 100, 96)) { pressBtn('oDel'); o.entry.pop(); return true; }
+      if (inBox(s, numX(4), 196, 104, 96)) { pressBtn('oDel'); o.entry.pop(); return true; }
       if (o.entry.length === 4 && inBox(s, 500, 572, 236, 84)) { pressBtn('oGo'); onlineJoin(); return true; }
       return false;
     }
@@ -15261,7 +15262,7 @@ screens.newyear = {
     [['Party garland', 'For My Café'], ['Happy New Year', 'For the sticker book']].forEach(([name, note], i) => {
       const w = 344, x = 500 + (i ? 1 : -1) * (w / 2 + SP.s), y = 392, h = 150, got = owned[i];
       rr(x - w / 2, y - h / 2, w, h, 22); fs(got ? '#fff4c2' : '#ffffff', 3, got ? '#c88a10' : '#e0c0b0');
-      if (i === 0) partyIcon(x - 104, y + 6, 1.15);
+      if (i === 0) partyIcon(x - 100, y + 6, 0.95); // (layout audit) inside the card's border, like the sticker beside it
       else { circ(x - 104, y, 46, '#ece2ff', 2.5, '#b48be8'); ctx.save(); ctx.translate(x - 104, y); ctx.beginPath(); ctx.arc(0, 0, 44, 0, TAU); ctx.clip(); nySticker(44); ctx.restore(); }
       fittedLabel(name, x + 56, y - 36, 212, TY.body, got ? '#a06a00' : INK);
       fittedLabel(note, x + 56, y - 4, 212, TY.min, '#8a5a4a', 600);
@@ -16102,8 +16103,8 @@ function navCardTargets() {
     { id: 'done', x: 500, y: cardBtnY(460), w: 240, h: 88, label: 'Done', col: '#4fcf7a', fn: close }];
   if (navCard === 'sync') return [{ id: 'done', x: 500, y: cardBtnY(460), w: 240, h: 88, label: 'OK', col: '#4fcf7a', fn: close }];
   if (navCard === 'online') return centreRow([
-    { id: 'ask', y: cardBtnY(460), w: 300, h: 88, label: 'Ask a grown-up', col: '#9a6ad8', fn: () => { navCard = null; navAfterGate = 'online'; sfx.pop(1.1); openGate(); } },
-    { id: 'notnow', y: cardBtnY(460), w: 220, h: 88, label: 'Not now', col: '#c3a2f2', fn: close }]);
+    { id: 'ask', y: cardBtnY(460), w: 260, h: 88, label: 'Ask a grown-up', col: '#9a6ad8', fn: () => { navCard = null; navAfterGate = 'online'; sfx.pop(1.1); openGate(); } },
+    { id: 'notnow', y: cardBtnY(460), w: 260, h: 88, label: 'Not now', col: '#c3a2f2', fn: close }]);
   return [];
 }
 const navCardW = () => (navCard === 'settings' && !isKids() ? 680 : 640); // the Settings toggles need a little more room than 640 (Kids mode's card is left as it is)
@@ -16136,13 +16137,14 @@ function drawNavCard() {
     fittedLabel('A grown-up can make a backup code in Family Settings.', 500, 376, 576, TY.min, '#8a5a4a', 600);
     T0.forEach(navBtn);
   } else if (navCard === 'online') {
-    [-1, 1].forEach(sg => { ctx.save(); ctx.translate(500 + sg * 80, 176); rr(-30, -46, 60, 92, 12); fs('#2f2a3a', 4, '#5a4a5a'); rr(-24, -38, 48, 74, 7); fs(vgrad(-38, 36, '#ffe8dc', '#ffd0bc'), 0); ctx.restore(); });
-    wifiIcon(500, 152, 0.9, '#9fd6ff'); lockIcon(500, 196, 0.8);
-    txt('Online play is off', 500, 250, 38, '#3fa0d8', 'center', 700, true, '#1f4a7a');
-    fittedLabel('A grown-up has to switch it on first.', 500, 294, 560, TY.body);
+    [-1, 1].forEach(sg => { ctx.save(); ctx.translate(500 + sg * 80, 164); rr(-30, -46, 60, 92, 12); fs('#2f2a3a', 4, '#5a4a5a'); rr(-24, -38, 48, 74, 7); fs(vgrad(-38, 36, '#ffe8dc', '#ffd0bc'), 0); ctx.restore(); });
+    // (layout audit) everything 12 higher, so the last note keeps about SP.l from the buttons (it was 3 px on 568x320)
+    wifiIcon(500, 140, 0.9, '#9fd6ff'); lockIcon(500, 184, 0.8);
+    txt('Online play is off', 500, 238, 38, '#3fa0d8', 'center', 700, true, '#1f4a7a');
+    fittedLabel('A grown-up has to switch it on first.', 500, 282, 560, TY.body);
     // the two notes wrap rather than shrink (TY.min)
-    wrapLabel('Ask a grown-up to open Family Settings and turn on Online play.', 500, 340, 560, TY.min, '#8a5a4a', 600, 2, 25);
-    wrapLabel('2 Players on this device works without the internet: it\'s in Play.', 500, 398, 560, TY.min, '#8a5a4a', 600, 2, 25);
+    wrapLabel('Ask a grown-up to open Family Settings and turn on Online play.', 500, 328, 560, TY.min, '#8a5a4a', 600, 2, 25);
+    wrapLabel('2 Players on this device works without the internet: it\'s in Play.', 500, 386, 560, TY.min, '#8a5a4a', 600, 2, 25);
     T0.forEach(navBtn);
   }
 }
