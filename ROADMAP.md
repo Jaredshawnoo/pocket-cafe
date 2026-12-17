@@ -3,6 +3,17 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.82 release
+
+- New icons: simple solid symbols, white on the coloured buttons (Jared picked style D)
+
+## Simple icons (v0.82)
+
+- Jared (Dec 17): "Redesign the icons as I don't like the looks of them." Four styles were drawn (Sticker, Bold cartoon, Glossy candy, Simple glyphs), then B and D in the game; Jared: "D looks the best."
+- **Simple glyphs** (`zp_icons.js`): one-colour symbols, white on coloured buttons and brown on light ones and the menu background, with details cut out in the button colour. Coin, star, heart and trophy keep their colour with a thin darker rim so they read on yellow and orange buttons. New music, sound and hand glyphs in Settings.
+- Cut-outs are sturdier at 568x320 (map slits, book spine, keyhole, bulb). Brown glyphs on the light Settings and Leaderboard buttons are 5.2:1 to 5.8:1 contrast. Kitchen art keeps its own icons.
+- Review: `docs/review/icons-v2/` (the four mockups) and `docs/review/icons-v2/final/` (before and after).
+
 ## v0.81 release
 
 - Cleaner Soft buttons and redrawn icons across the menus (kitchens unchanged), HUD corner buttons 16 px from the side

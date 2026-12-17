@@ -697,10 +697,10 @@ function leafPath(x, y, s, rot = 0) { const c = Math.cos(rot), si = Math.sin(rot
 function line(x1, y1, x2, y2, w = 4, c = INK) { if (ICON_ON && iconDark(c)) { w = Math.min(w, ICON_LW); c = iconInk(null); } ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.lineCap = 'round'; ctx.stroke(); }
 // Soft 3D fill: a radial gradient lit from the top left.
 function glow(cx, cy, r, c) {
-  if (ICON_ON) { const g = vgrad(cy - r, cy + r, shade(c, 0.16), shade(c, -0.04)); g.__c = c; return g; }
+  if (ICON_ON) { const g = vgrad(cy - r, cy + r, c, c); g.__c = c; return g; } // icons are flat (STYLE-GUIDE 3)
   const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.45, r * 0.08, cx, cy, r * 1.15); g.addColorStop(0, shade(c, 0.4)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.14)); return g; }
 function vgrad(y0, y1, a, b) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
-function gloss(x, y, rx, ry, a = 0.55) { if (ICON_ON) a *= 0.6; ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
+function gloss(x, y, rx, ry, a = 0.55) { if (ICON_ON) return; /* no shine on icons */ ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
 function txt(s, x, y, size, color = '#ffffff', align = 'center', weight = 700, outline = false, oc = INK) {
   ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
   // a white label with a coloured outline is a button label (STYLE-GUIDE 3): bold white with a soft shadow, no thick outline
@@ -6823,7 +6823,7 @@ function drawHud(dt) {
     roundBtn(46, col);
     const badge = r => { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, r, '#ff5a5a', 3, '#ffffff'); return bb; };
     if (b.id === 'chefs') { const pr = PROF.list[PROF.cur]; drawCritter({ kind: pr.kind, col: pr.col, acc: 'none', mood: 'happy', blink: 0 }, 0, 4, 28);
-      circ(32, 32, 15, '#ffffff', 2.25, '#9a6a0a'); line(25, 32, 39, 32, 3.5, '#9a6a0a'); line(32, 25, 32, 39, 3.5, '#9a6a0a'); }
+      soft(() => iconAt('plus', 32, 32, 32), '#f0a020'); } // the new-chef badge: a white disc with the plus cut out
     else glyph(b.id === 'retryPractice' ? 'retry' : b.id, 0, 0, HUD_GLYPH, col);
     if (b.id === 'book' && save.newSticker) badge(14);
     if (b.id === 'shop' && (screenName==='plaza' ? districtAffordable(plaza.shop) : anyAffordable())) { const bb = badge(16); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); }
@@ -7478,7 +7478,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.81', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.82', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -13907,7 +13907,7 @@ function hangerIcon(x, y, s) {
     big.apply(this, arguments);
     const q = KINDS[friendBig]; if (!q || !d[q.kind]) return;
     const k = bS('frWear').v; ctx.save(); ctx.translate(372, 352); ctx.scale(k, k);
-    shadowOn(5, 3, 0.25); circ(0, 0, 30, glow(0, -6, 30, '#c3a2f2'), 4, '#6a4aa8'); shadowOff(); hangerIcon(0, 2, 1);
+    roundBtn(30, '#c3a2f2'); soft(() => hangerIcon(0, 2, 1), '#c3a2f2');
     ctx.restore();
   };
   const down = screens.friends.down;
@@ -15531,7 +15531,7 @@ function wifiIcon(x, y, k = 1, col = '#ffffff') {
       ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k); BTN_DOWN = bS(b.id).v < 0.97; button(0, 0, b.w, b.h, b.col); BTN_DOWN = false;
       const ix = -b.w / 2 + 44;
       glyph({ mPlay: 'play', mCafe: 'home', mShop: 'shop', mOnline: 'wifi' }[b.id], ix, -4, TITLE_GLYPH, b.col);
-      if (b.id === 'mOnline' && !onlineOK()) { ctx.save(); ctx.translate(ix + 20, 16); lockIcon(0, 0, 0.55); ctx.restore(); }
+      if (b.id === 'mOnline' && !onlineOK()) { ctx.save(); ctx.translate(ix + 20, 16); soft(() => lockIcon(0, 0, 0.55), b.col); ctx.restore(); }
       fittedLabel(b.label, 30, -4, b.w - 108, 36, '#ffffff', 700, oc);
       ctx.restore();
     });
@@ -15587,17 +15587,13 @@ function drawNavCard() {
       if (t.id === 'done') return navBtn(t);
       ctx.save(); ctx.translate(t.x, t.y);
       if (t.id === 'family') {
-        button(0, 0, t.w, t.h, '#9a6ad8'); lockIcon(-t.w / 2 + 46, 4, 0.9);
+        button(0, 0, t.w, t.h, '#9a6ad8'); soft(() => lockIcon(-t.w / 2 + 46, 4, 0.9), '#9a6ad8');
         fittedLabel('Family Settings', 24, -14, t.w - 120, 30, '#ffffff', 700, '#4a2a8a');
         fittedLabel('For grown-ups', 24, 20, t.w - 120, TY.min, '#f3e8ff', 700);
       } else {
         button(0, 0, t.w, t.h, t.on ? '#4fcf7a' : '#cdbfb8');
         const ix = -t.w / 2 + 40;
-        soft(() => {
-        if (t.id === 'tmusic') { circ(ix - 6, 12, 10, '#ffffff', 3, INK); line(ix + 3, 12, ix + 3, -18, 4, INK); line(ix + 3, -18, ix + 16, -12, 4, INK); }
-        else if (t.id === 'tsfx') { rr(ix - 16, -8, 12, 18, 3); fs('#ffffff', 3); ctx.beginPath(); ctx.moveTo(ix - 4, -8); ctx.lineTo(ix + 8, -18); ctx.lineTo(ix + 8, 20); ctx.lineTo(ix - 4, 10); ctx.closePath(); fs('#ffffff', 3); if (t.on) { ctx.beginPath(); ctx.arc(ix + 10, 1, 14, -0.8, 0.8); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke(); } }
-        else { ctx.save(); ctx.translate(ix, -26); ctx.scale(-0.5, 0.5); drawGlove(0, 0, 0); ctx.restore(); }
-        }, t.on ? '#4fcf7a' : '#cdbfb8');
+        glyph({ tmusic: 'music', tsfx: 'sound' }[t.id] || 'hand', ix + 2, 0, 38, t.on ? '#4fcf7a' : '#cdbfb8');
         fittedLabel(t.label, 22, -14, t.w - 80, 24, '#ffffff', 700, t.on ? '#1f7a3e' : '#6a5a54');
         fittedLabel(t.on ? 'On' : 'Off', 22, 18, t.w - 80, 22, '#ffffff', 700, t.on ? '#1f7a3e' : '#6a5a54');
       }
@@ -15935,7 +15931,7 @@ function navResultGo(id, r) {
 { const ci = cardIcon;
   cardIcon = function (id, x, y, col, label) {
     if (id === 'try') { starIcon(x, y - 13, 22, true); return fittedLabel('Try it', x, y + 25, 98, 18, '#ffffff', 700, shade(col, -0.5)); }
-    if (id === 'get') { shopIcon(x, y - 13, col, 0.72); return fittedLabel('Get it', x, y + 25, 112, TY.min, '#ffffff', 700, shade(col, -0.5)); }
+    if (id === 'get') { glyph('shop', x, y - 13, CARD_GLYPH, col); return fittedLabel('Get it', x, y + 25, 112, TY.min, '#ffffff', 700, shade(col, -0.5)); }
     return ci(id, x, y, col, id === 'next' && label === 'Next' ? 'Next shift' : label);
   };
 }
@@ -17631,7 +17627,7 @@ function drawModeTip(dt) {
   const col = DIFF_UI.find(d => d[0] === q.mode)?.[2] || '#ffb03a';
   ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.translate(500, 384); ctx.scale(0.9 + 0.1 * Math.min(1, k), 0.9 + 0.1 * Math.min(1, k));
   shadowOn(14, 6, 0.3); rr(-320, -58, 640, 116, 58); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
-  circ(-252, 0, 40, glow(-252, 0, 40, col), 4, shade(col, -0.45)); lockIcon(-252, 2, 0.9);
+  circ(-252, 0, 40, glow(-252, 0, 40, col), 4, shade(col, -0.45)); soft(() => lockIcon(-252, 2, 0.9), col);
   fittedLabel(a, 44, -18, 500, 28, '#ff5a7a', 700); fittedLabel(b, 44, 20, 500, 22, INK, 600);
   ctx.restore();
 }
@@ -17669,9 +17665,19 @@ const menuHud = () => !(screenName === 'title' && isKids());
 }
 
 /* =====================================================================
-   ICONS (STYLE-GUIDE 3): every UI icon draws with ICON_ON set, so its strokes
-   are one weight and tinted instead of near-black, and its fills are flat or softly tinted (see fs/glow in c_art.js).
-   Food, dish and kitchen pictures are not icons and are never wrapped. Inside a kitchen scene (BTN_LBL false) nothing changes. tintArg: the argument that carries the button colour behind the icon, if any.
+   ICONS (STYLE-GUIDE 3): "Simple glyphs" (Jared's pick, Dec 17 2026: icons v2, direction D).
+   Every UI icon is one simple rounded shape in one colour: white on a coloured button, soft brown (ICON_BROWN) anywhere
+   else and on the light Settings / Leaderboard buttons. Details (a book's star, a bag's coin, a keyhole, the gear's hole)
+   are cut out in the colour behind the icon. Coin, star, heart and trophy keep their own colours (flat, no outline).
+   - ICON_GEO: each icon's shape in a 48-unit box centred on (0, 0), a list of parts
+     { k: 'main' | 'detail' | 'line', c: colour (used by the coloured ones), p: path, w: line width, cut: a cut-out line }.
+   - iconPaint(id) paints one at the current transform; iconAt(id, x, y, box) at a size; glyph() fits button pictures.
+   - The old icon functions keep their signatures and draw these (coinIcon, lockIcon, homeIcon...), except inside a
+     kitchen scene (BTN_LBL false), where kitchen art keeps its own look.
+   - ICON_TINT is the button behind an icon (set by glyph(), soft(col) and drawHud); without it an icon is "off a button".
+   - iconic() / soft() still give the remaining small drawings (chips, map circles, tags, medals) the icon treatment:
+     one thin tinted stroke and flat fills (fs/glow/gloss in c_art.js).
+   Food, dish and kitchen pictures are not icons and are never wrapped.
    ===================================================================== */
 function iconic(fn, tintArg = -1) {
   return function (...a) {
@@ -17681,12 +17687,108 @@ function iconic(fn, tintArg = -1) {
     try { return fn.apply(this, a); } finally { ICON_ON = on; ICON_TINT = tint; }
   };
 }
-coinIcon = iconic(coinIcon); starIcon = iconic(starIcon); lockIcon = iconic(lockIcon); heartIcon = iconic(heartIcon);
-playIcon = iconic(playIcon); retryIcon = iconic(retryIcon); mapIcon = iconic(mapIcon); bookIcon = iconic(bookIcon);
-homeIcon = iconic(homeIcon, 2); shopIcon = iconic(shopIcon, 2); cardIcon = iconic(cardIcon, 3); trophyIcon = iconic(trophyIcon);
-wifiIcon = iconic(wifiIcon); shieldIcon = iconic(shieldIcon); albumIcon = iconic(albumIcon); hangerIcon = iconic(hangerIcon);
-showPlayIcon = iconic(showPlayIcon); cloudIcon = iconic(cloudIcon, 3); deviceIcon = iconic(deviceIcon); boostIcon = iconic(boostIcon);
-diffTag = iconic(diffTag); diffBadge = iconic(diffBadge); diffBonusPill = iconic(diffBonusPill); navCloud = iconic(navCloud);
+cardIcon = iconic(cardIcon, 3); showPlayIcon = iconic(showPlayIcon); boostIcon = iconic(boostIcon);
+diffTag = iconic(diffTag); diffBadge = iconic(diffBadge); diffBonusPill = iconic(diffBonusPill); lvMedal = iconic(lvMedal);
+
+/* ---------- the icon shapes and their one painter ---------- */
+const IG = (k, c, p, w, cut = 0) => ({ k, c, p, w, cut }); // cut: a line drawn as a cut-out (a check mark, a plus)
+const IGpoly = pts => () => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
+const IGcirc = (x, y, r) => () => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); };
+const IGrr = (x, y, w, h, r) => () => rr(x, y, w, h, r);
+const ICON_GEO = {
+  coin: { keep: 1, parts: [IG('main', '#ffc93a', IGcirc(0, 0, 21)), IG('line', '#ffe58a', () => { ctx.beginPath(); ctx.arc(0, 0, 14.5, 0, TAU); }, 2.5), IG('detail', '#fff4c0', () => starPath(0, 0.5, 8, 5, 0.5))] },
+  star: { keep: 1, parts: [IG('main', '#ffd23d', () => starPath(0, 2, 23, 5, 0.52))] },
+  starOff: { keep: 1, parts: [IG('main', '#e8ddd5', () => starPath(0, 2, 23, 5, 0.52))] },
+  lock: { parts: [IG('line', 'T:#8a7a74', () => { ctx.beginPath(); ctx.moveTo(-10, -2); ctx.lineTo(-10, -9); ctx.arc(0, -9, 10, Math.PI, 0); ctx.lineTo(10, -2); }, 6),
+    IG('main', '#c9b9b2', IGrr(-16, -4, 32, 25, 7)), IG('detail', '#6a5a54', () => { ctx.beginPath(); ctx.arc(0, 6, 4.4, 0, TAU); ctx.rect(-2, 7, 4, 7); })] },
+  heart: { keep: 1, parts: [IG('main', '#ff5a7a', () => heartPath(0, 7, 19))] },
+  heartOff: { keep: 1, parts: [IG('main', '#f1e2e6', () => heartPath(0, 7, 19))] },
+  trophy: { keep: 1, parts: [IG('line', '#e8a828', () => { ctx.beginPath(); ctx.arc(-14, -9, 7.5, Math.PI * 0.5, Math.PI * 1.5); ctx.moveTo(14, -16.5); ctx.arc(14, -9, 7.5, -Math.PI * 0.5, Math.PI * 0.5); }, 4),
+    IG('main', '#e8a828', IGrr(-4, 6, 8, 10, 2)), IG('main', '#c98a2a', IGrr(-12, 14, 24, 8, 3)),
+    IG('main', '#ffd23d', () => { ctx.beginPath(); ctx.moveTo(-15, -19); ctx.lineTo(15, -19); ctx.quadraticCurveTo(15, 8, 0, 9); ctx.quadraticCurveTo(-15, 8, -15, -19); ctx.closePath(); }),
+    IG('detail', '#fff4c0', () => starPath(0, -7, 6.5, 5, 0.5))] },
+  map: { parts: [IG('main', '#fffaf0', IGpoly([[-22, -14], [-8, -20], [8, -14], [22, -20], [22, 14], [8, 20], [-8, 14], [-22, 20]])),
+    IG('detail', '#e2c8b4', () => { ctx.beginPath(); ctx.rect(-9.6, -19, 3.2, 33); ctx.rect(6.4, -14, 3.2, 33); }),
+    IG('detail', '#ff5a6a', () => { ctx.beginPath(); ctx.moveTo(14, 8); ctx.quadraticCurveTo(7, -1, 14, -9); ctx.quadraticCurveTo(21, -1, 14, 8); ctx.closePath(); }),
+    IG('detail', '#ff9a7a', () => { ctx.beginPath(); [[-16, 9], [-1, 2]].forEach(([x, y]) => { ctx.moveTo(x + 2.8, y); ctx.arc(x, y, 2.8, 0, TAU); }); })] },
+  book: { parts: [IG('main', '#ffffff', IGrr(-17, -22, 34, 44, 6)), IG('detail', '#e2d6ff', IGrr(-10.5, -18, 3, 36, 1.5)),
+    IG('detail', '#ffd23d', () => starPath(4, -4, 9, 5, 0.5)), IG('detail', '#ff8fb3', IGrr(-3, 11, 15, 4.5, 2.2))] },
+  home: { parts: [IG('main', '#ffffff', IGrr(9, -20, 7, 12, 2)), IG('main', '#ffffff', IGpoly([[-16, -3], [0, -18], [16, -3], [16, 20], [-16, 20]])),
+    IG('line', 'T:#ff8a6a', () => { ctx.beginPath(); ctx.moveTo(-21, -2); ctx.lineTo(0, -21); ctx.lineTo(21, -2); }, 5.5), IG('detail', 'T:#ff8a6a', IGrr(-5, 6, 10, 14, 4))] },
+  shop: { parts: [IG('line', '#ffffff', () => { ctx.beginPath(); ctx.arc(0, -8, 9, Math.PI, 0); }, 4.5), IG('main', '#ffffff', () => { ctx.beginPath(); ctx.moveTo(-17, -8); ctx.lineTo(17, -8); ctx.lineTo(19, 18); ctx.quadraticCurveTo(19, 22, 15, 22); ctx.lineTo(-15, 22); ctx.quadraticCurveTo(-19, 22, -19, 18); ctx.closePath(); }),
+    IG('detail', '#ffcf3d', IGcirc(0, 8, 7.5)), IG('detail', '#fff1a8', () => starPath(0, 8.4, 3.6, 5, 0.5))] },
+  street: { parts: [IG('main', '#ffffff', IGrr(-19, 1, 38, 20, 4)), IG('detail', 'T:#ff8a6a', IGrr(-5, 8, 10, 13, 3)),
+    IG('main', '#ffd23d', () => { ctx.beginPath(); for (let i = 0; i < 4; i++) { const x = -21 + i * 10.5; ctx.moveTo(x, -16); ctx.lineTo(x + 10.5, -16); ctx.lineTo(x + 10.5, -6); ctx.arc(x + 5.25, -6, 5.25, 0, Math.PI); ctx.closePath(); } })] },
+  play: { round: 1, parts: [IG('main', '#ffffff', IGpoly([[-12, -18], [18, 0], [-12, 18]]))] },
+  // retry: a ring open at the top, its arrowhead at the end pointing round (clockwise) into the gap
+  retry: { parts: [IG('line', '#ffffff', () => { ctx.beginPath(); ctx.arc(0, 3, 15, -Math.PI * 0.22, Math.PI * 1.3); }, 6),
+    IG('main', '#ffffff', () => { const a = Math.PI * 1.3, px = 15 * Math.cos(a), py = 3 + 15 * Math.sin(a), dx = -Math.sin(a), dy = Math.cos(a), nx = Math.cos(a), ny = Math.sin(a);
+      IGpoly([[px + dx * 9, py + dy * 9], [px - dx * 2 + nx * 7.5, py - dy * 2 + ny * 7.5], [px - dx * 2 - nx * 7.5, py - dy * 2 - ny * 7.5]])(); })], round: 1 },
+  wifi: { parts: [IG('line', 'T:#6fb4ff', () => { ctx.beginPath(); for (const r of [9, 18, 27]) { ctx.moveTo(Math.cos(-Math.PI * 0.78) * r, 14 + Math.sin(-Math.PI * 0.78) * r); ctx.arc(0, 14, r, -Math.PI * 0.78, -Math.PI * 0.22); } }, 5.5), IG('main', 'T:#6fb4ff', IGcirc(0, 14, 4.5))] },
+  cloud: { parts: [IG('main', '#8fc3ff', () => { ctx.beginPath(); ctx.arc(-11, 4, 10, Math.PI * 0.5, Math.PI * 1.5); ctx.arc(0, -4, 13, Math.PI, 0); ctx.arc(12, 3, 11, Math.PI * 1.5, Math.PI * 0.5); ctx.closePath(); }),
+    IG('line', '#ffffff', () => { ctx.beginPath(); ctx.moveTo(-6, 3); ctx.lineTo(-1, 8); ctx.lineTo(8, -2); }, 4, 1)] },
+  house: { parts: [IG('main', '#fff4e2', IGrr(-14, -3, 28, 22, 3)), IG('main', '#ff8a6a', IGpoly([[-20, -1], [0, -19], [20, -1]])), IG('detail', '#ffc23d', IGrr(-4, 6, 8, 13, 2))] },
+  shield: { parts: [IG('main', '#4fcf9a', () => { ctx.beginPath(); ctx.moveTo(0, -21); ctx.quadraticCurveTo(13, -13, 19, -15); ctx.quadraticCurveTo(19, 9, 0, 22); ctx.quadraticCurveTo(-19, 9, -19, -15); ctx.quadraticCurveTo(-13, -13, 0, -21); ctx.closePath(); }),
+    IG('detail', '#ffffff', () => starPath(0, 0, 8, 5, 0.5))] },
+  album: { parts: [IG('main', '#ffd0dc', () => { ctx.save(); ctx.rotate(-0.16); rr(-20, -18, 28, 34, 4); ctx.restore(); }),
+    IG('main', '#ffffff', () => { ctx.save(); ctx.rotate(0.12); rr(-8, -17, 28, 34, 4); ctx.restore(); }),
+    IG('detail', '#9fd6ff', () => { ctx.save(); ctx.rotate(0.12); rr(-4, -13, 20, 18, 2); ctx.restore(); }), IG('detail', '#ff8a5a', () => { ctx.save(); ctx.rotate(0.12); ctx.beginPath(); ctx.arc(9, -7, 3.6, 0, TAU); ctx.restore(); })] },
+  hanger: { parts: [IG('line', 'T:#9a7a6a', () => { ctx.beginPath(); ctx.moveTo(-21, 14); ctx.lineTo(0, -1); ctx.lineTo(21, 14); ctx.closePath(); ctx.moveTo(0, -1); ctx.lineTo(0, -7); ctx.arc(4, -11, 4.5, Math.PI * 0.75, Math.PI * 2.2); }, 4.5)] },
+  pause: { parts: [IG('main', '#ffffff', IGrr(-14, -18, 10, 36, 4.5)), IG('main', '#ffffff', IGrr(4, -18, 10, 36, 4.5))] },
+  back: { parts: [IG('line', '#ffffff', () => { ctx.beginPath(); ctx.moveTo(8, -19); ctx.lineTo(-10, 0); ctx.lineTo(8, 19); }, 7.5)] },
+  hint: { parts: [IG('main', '#fff6c8', () => { ctx.beginPath(); ctx.arc(0, -5, 14.5, Math.PI * 0.78, Math.PI * 2.22); ctx.lineTo(6, 9); ctx.lineTo(-6, 9); ctx.closePath(); }),
+    IG('main', '#ffffff', IGrr(-7, 11, 14, 5, 2.5)), IG('main', '#ffffff', IGrr(-5, 17.5, 10, 4, 2)),
+    IG('line', '#f0a020', () => { ctx.beginPath(); ctx.moveTo(-6, -3); ctx.lineTo(-2.5, -8); ctx.lineTo(2.5, -3); ctx.lineTo(6, -8); }, 3, 1)] },
+  gear: { parts: [IG('main', '#c49a84', () => { ctx.beginPath(); for (let i = 0; i < 32; i++) { const a = (i / 32) * TAU, t = Math.floor(i / 2) % 2, r = t ? 21.5 : 16; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); }),
+    IG('detail', '#fff8ee', IGcirc(0, 0, 7))] },
+  plus: { parts: [IG('main', '#ffffff', IGcirc(0, 0, 21)), IG('line', '#ffb020', () => { ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.moveTo(0, -9); ctx.lineTo(0, 9); }, 5.5, 1)] },
+  // the Settings toggles
+  music: { parts: [IG('main', '#ffffff', () => { ctx.beginPath(); ctx.ellipse(-6, 13, 8.5, 6.5, -0.35, 0, TAU); }), IG('main', '#ffffff', IGrr(0.5, -19, 5, 32, 2.5)),
+    IG('main', '#ffffff', () => { ctx.beginPath(); ctx.moveTo(3, -19); ctx.bezierCurveTo(16, -14, 18, -6, 12, 2); ctx.quadraticCurveTo(12, -7, 3, -9); ctx.closePath(); })] },
+  sound: { parts: [IG('main', '#ffffff', IGpoly([[-19, -6], [-10, -6], [0, -16], [0, 16], [-10, 6], [-19, 6]])),
+    IG('line', '#ffffff', () => { ctx.beginPath(); ctx.arc(2, 0, 8, -Math.PI * 0.3, Math.PI * 0.3); ctx.moveTo(2 + 15 * Math.cos(-Math.PI * 0.3), 15 * Math.sin(-Math.PI * 0.3)); ctx.arc(2, 0, 15, -Math.PI * 0.3, Math.PI * 0.3); }, 4)], round: 1 },
+  hand: { parts: [IG('main', '#ffffff', IGrr(-12, -3, 22, 24, 8)), IG('main', '#ffffff', IGrr(-12, -15, 5.5, 18, 2.75)), IG('main', '#ffffff', IGrr(-5.5, -20, 5.5, 22, 2.75)),
+    IG('main', '#ffffff', IGrr(1, -19, 5.5, 21, 2.75)), IG('main', '#ffffff', () => { ctx.save(); ctx.translate(10, 6); ctx.rotate(0.7); rr(-2.75, -12, 5.5, 14, 2.75); ctx.restore(); })] },
+};
+const ICON_BROWN = '#8a5a4a', ICON_CREAM = '#fff3e8';
+const ICON_LIGHT = '#c98b6a'; // the tint the light round buttons (Settings, Leaderboard) pass: their icons are drawn as off a button
+// Paint icon id at the current transform (its 48-unit box centred on 0, 0).
+function iconPaint(id) {
+  const ic = ICON_GEO[id]; if (!ic) return;
+  const onBtn = !!ICON_TINT && ICON_TINT !== ICON_LIGHT, g = ctx;
+  const ink = onBtn ? '#ffffff' : ICON_BROWN, hole = onBtn ? ICON_TINT : ICON_CREAM;
+  const fill = (pt, col) => { pt.p(); g.fillStyle = col; g.fill(); if (ic.round) { g.lineWidth = 5; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); } };
+  const stroke = (pt, col) => { pt.p(); g.lineWidth = pt.w; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
+  g.save();
+  for (const pt of ic.parts) {
+    // the coloured ones (coin, star, heart, trophy) get a thin rim of their own darker shade, so they still read on a
+    // yellow or orange button (prices, Challenge)
+    if (ic.keep) { if (pt.k === 'line') stroke(pt, pt.c); else { fill(pt, pt.k === 'detail' ? shade(pt.c, 0.35) : pt.c); if (pt.k === 'main') { pt.p(); g.lineWidth = 2.2; g.strokeStyle = shade(pt.c, -0.3); g.lineJoin = 'round'; g.stroke(); } } }
+    else pt.k === 'line' ? stroke(pt, pt.cut ? hole : ink) : fill(pt, pt.k === 'detail' ? hole : ink);
+  }
+  g.restore();
+}
+// Draw icon id centred at (x, y) so its 48-unit box is `box` units.
+function iconAt(id, x, y, box) { ctx.save(); ctx.translate(x, y); ctx.scale(box / 48, box / 48); iconPaint(id); ctx.restore(); }
+// The icon functions keep their signatures (and draw as before inside a kitchen scene).
+coinIcon = (o => function (x, y, r = 16) { return BTN_LBL ? iconAt('coin', x, y, r * 2.1) : o.apply(this, arguments); })(coinIcon);
+starIcon = (o => function (x, y, r, on) { return BTN_LBL ? iconAt(on ? 'star' : 'starOff', x, y, r * 2.1) : o.apply(this, arguments); })(starIcon);
+lockIcon = (o => function (x, y, k = 1) { return BTN_LBL ? iconAt('lock', x, y - 2 * k, 40 * k) : o.apply(this, arguments); })(lockIcon);
+heartIcon = (o => function (x, y, s, full) { return BTN_LBL ? iconAt(full ? 'heart' : 'heartOff', x, y - 0.33 * s, 2.4 * s) : o.apply(this, arguments); })(heartIcon);
+trophyIcon = (o => function (x, y, k = 1) { return BTN_LBL ? iconAt('trophy', x, y + 3 * k, 50 * k) : o.apply(this, arguments); })(trophyIcon);
+mapIcon = (o => function (x, y, s) { return BTN_LBL ? iconAt('map', x, y, s * 1.2) : o.apply(this, arguments); })(mapIcon);
+bookIcon = (o => function (x, y) { return BTN_LBL ? iconAt('book', x, y, 52) : o.apply(this, arguments); })(bookIcon);
+homeIcon = (o => function (x, y, col, k = 1) { return BTN_LBL ? iconAt('home', x, y, 58 * k) : o.apply(this, arguments); })(homeIcon);
+shopIcon = (o => function (x, y, col, k = 1) { return BTN_LBL ? iconAt('shop', x, y + 3 * k, 54 * k) : o.apply(this, arguments); })(shopIcon);
+playIcon = (o => function (x, y, s) { return BTN_LBL ? iconAt('play', x + s * 0.05, y, s * 1.15) : o.apply(this, arguments); })(playIcon);
+retryIcon = (o => function (x, y, s) { return BTN_LBL ? iconAt('retry', x, y, s * 1.35) : o.apply(this, arguments); })(retryIcon);
+wifiIcon = (o => function (x, y, k = 1) { return BTN_LBL ? iconAt('wifi', x, y - 2 * k, 62 * k) : o.apply(this, arguments); })(wifiIcon);
+cloudIcon = (o => function (x, y, r, col, mark) { return BTN_LBL && (!mark || mark === 'check') ? iconAt('cloud', x, y, 2.2 * r) : soft(() => o.apply(this, arguments)); })(cloudIcon);
+deviceIcon = (o => function (x, y, r) { return BTN_LBL ? iconAt('house', x, y, 1.9 * r) : o.apply(this, arguments); })(deviceIcon);
+shieldIcon = (o => function (x, y, k = 1) { return BTN_LBL ? iconAt('shield', x, y, 46 * k) : o.apply(this, arguments); })(shieldIcon);
+albumIcon = (o => function (x, y, s) { return BTN_LBL ? iconAt('album', x, y, 52 * s) : o.apply(this, arguments); })(albumIcon);
+hangerIcon = (o => function (x, y, s) { return BTN_LBL ? iconAt('hanger', x, y, 40 * s) : o.apply(this, arguments); })(hangerIcon);
+navCloud = (o => function (x, y, k = 1) { return BTN_LBL ? iconAt('cloud', x, y, 46 * k) : o.apply(this, arguments); })(navCloud);
 
 // soft(fn, tint): draws fn as an icon (one stroke weight, tinted outlines, soft fills); used for chips, map circles and
 // the Settings toggles' little pictures.
@@ -17703,17 +17805,11 @@ function soft(fn, tint = null) {
    HUD_GLYPH: the corner buttons (100-unit button, so the 48-unit box of STYLE-GUIDE 3 plus 2 for the rim);
    CARD_GLYPH: the pause and results cards' square buttons; TITLE_GLYPH: the title's four big buttons. */
 const HUD_GLYPH = 50, CARD_GLYPH = 40, TITLE_GLYPH = 40;
-const GLYPHS = {
-  back: () => { ctx.beginPath(); ctx.moveTo(14, -24); ctx.lineTo(-16, 0); ctx.lineTo(14, 24); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; inkStroke(11, 6, '#fff'); },
-  home: c => homeIcon(0, 0, c), shop: c => shopIcon(0, 0, c), book: () => bookIcon(0, 0), map: () => mapIcon(0, 0, 44),
-  play: () => playIcon(0, 0, 40), retry: () => retryIcon(0, 0, 45), trophy: () => trophyIcon(0, 0, 1), wifi: () => wifiIcon(0, 0, 1),
-  street: c => { rr(-26, -10, 52, 36, 6); fs('#ffffff', 3.5); rr(-8, 4, 16, 22, 4); fs(shade(c, -0.25), 3);
-    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-30 + i * 15, -22); ctx.lineTo(-15 + i * 15, -22); ctx.lineTo(-15 + i * 15, -10); ctx.arc(-22.5 + i * 15, -10, 7.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? '#ffffff' : '#ffd23d', 3); } },
-  pause: () => { rr(-17, -20, 12, 40, 5); fs('#ffffff', 4); rr(5, -20, 12, 40, 5); fs('#ffffff', 4); },
-  help: () => { circ(0, -6, 18, '#fff6c8', 4); rr(-9, 10, 18, 12, 4); fs('#ffffff', 4); line(-6, -6, 6, -6, 3, '#e0a020'); },
-  gear: () => { starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); },
-};
-const GLYPH_K = { pause: 0.86, back: 0.86, help: 1, play: 0.9, gear: 0.94, wifi: 0.94 }, GLYPH_NUDGE = { play: [0.06, 0] };
+const GLYPHS = {};
+for (const [g, id] of [['back', 'back'], ['home', 'home'], ['shop', 'shop'], ['book', 'book'], ['map', 'map'], ['play', 'play'], ['retry', 'retry'], ['trophy', 'trophy'],
+  ['wifi', 'wifi'], ['street', 'street'], ['pause', 'pause'], ['help', 'hint'], ['gear', 'gear'], ['music', 'music'], ['sound', 'sound'], ['hand', 'hand'], ['plus', 'plus']])
+  GLYPHS[g] = () => iconPaint(id);
+const GLYPH_K = { pause: 0.86, back: 0.86, help: 1, play: 0.9, gear: 0.94, wifi: 0.94, map: 1.04 }, GLYPH_NUDGE = { play: [0.06, 0] };
 const glyphInk = {};
 function glyphBounds(id, col) {
   const k = 4, S0 = 120, c = document.createElement('canvas'); c.width = c.height = S0 * k;
@@ -17836,7 +17932,7 @@ for (const n of LV_SCREENS) { const t0 = screens[n].targets; if (t0) screens[n].
   ctx.beginPath(); ctx.arc(0, 0, 53, 0, TAU); ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
   if (g.f > 0) { ctx.beginPath(); ctx.arc(0, 0, 53, -Math.PI / 2, -Math.PI / 2 + TAU * g.f); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = '#ff9a2a'; ctx.stroke(); ctx.lineCap = 'butt'; }
   const label = 'Lv ' + g.L; ctx.font = `700 26px ${FONT}`; const w = ctx.measureText(label).width + 22;
-  rr(-34 - w / 2, 26, w, 34, 17); fs(lvHat(g.L), 3, shade(lvHat(g.L), -0.5));
+  rr(-34 - w / 2, 26, w, 34, 17); fs(lvHat(g.L), 1.5, shade(lvHat(g.L), -0.25));
   txt(label, -34, 43, 26, '#ffffff', 'center', 700, true, shade(lvHat(g.L), -0.55));
   ctx.restore();
 }; }

@@ -816,7 +816,7 @@ function hangerIcon(x, y, s) {
     big.apply(this, arguments);
     const q = KINDS[friendBig]; if (!q || !d[q.kind]) return;
     const k = bS('frWear').v; ctx.save(); ctx.translate(372, 352); ctx.scale(k, k);
-    shadowOn(5, 3, 0.25); circ(0, 0, 30, glow(0, -6, 30, '#c3a2f2'), 4, '#6a4aa8'); shadowOff(); hangerIcon(0, 2, 1);
+    roundBtn(30, '#c3a2f2'); soft(() => hangerIcon(0, 2, 1), '#c3a2f2');
     ctx.restore();
   };
   const down = screens.friends.down;

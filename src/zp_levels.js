@@ -98,7 +98,7 @@ for (const n of LV_SCREENS) { const t0 = screens[n].targets; if (t0) screens[n].
   ctx.beginPath(); ctx.arc(0, 0, 53, 0, TAU); ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
   if (g.f > 0) { ctx.beginPath(); ctx.arc(0, 0, 53, -Math.PI / 2, -Math.PI / 2 + TAU * g.f); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = '#ff9a2a'; ctx.stroke(); ctx.lineCap = 'butt'; }
   const label = 'Lv ' + g.L; ctx.font = `700 26px ${FONT}`; const w = ctx.measureText(label).width + 22;
-  rr(-34 - w / 2, 26, w, 34, 17); fs(lvHat(g.L), 3, shade(lvHat(g.L), -0.5));
+  rr(-34 - w / 2, 26, w, 34, 17); fs(lvHat(g.L), 1.5, shade(lvHat(g.L), -0.25));
   txt(label, -34, 43, 26, '#ffffff', 'center', 700, true, shade(lvHat(g.L), -0.55));
   ctx.restore();
 }; }
