@@ -177,7 +177,7 @@ const starK = () => (relaxed() ? RELAXED_STAR : D().star);
 // Coins paid for each star point: a shift's coins are its star points (P.score) times this, rounded.
 const payK = () => coinK() / starK();
 // Replay pay: a level already 3-starred on this setting pays this share of its shift (and its bonus) again.
-// Easy, Normal and Hard only: Relaxed, Kids mode, Free Kitchen and the 2-player modes keep their own rules.
+// On Relaxed, a level already finished there pays it too. Kids mode, Free Kitchen and the 2-player modes keep full pay.
 const REPLAY_PAY = 0.5;
 const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[playMode()] || DIFFS.normal); // battles are always Normal, so it's fair
 // The end-of-level coin bonus for the chef's setting (none in Relaxed, practice, Team Cook or battles).
