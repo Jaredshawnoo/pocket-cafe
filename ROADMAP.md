@@ -3,6 +3,24 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## The last bug-hunt finds fixed (not released yet)
+
+- Jared (Dec 17): "make sure everything else is fixed." The six bugs the overnight hunt found but left open:
+  - **Leaving an online match** goes back to Online (or the title if online play is off), not to 2 Players on this device.
+  - **The online guest never gets stuck at 0:00.** If the host's end message is lost, 8 seconds past the clock the guest ends the match from its own numbers and says "No word from your friend's game, so this may differ". A late message from the host still decides, with no second award.
+  - **Beat a score** shows the friend's target on the goal bar (with a trophy that lights up when beaten), not the 3-star bar.
+  - **The Chefs screen** shows every chef's own outfit pieces, read from their save without changing it.
+  - **A full phone** makes room for a new recovery copy by dropping that chef's oldest copies first, never another chef's while its own are left, and never the new copy.
+  - **A broken chef list** is rebuilt from the saves on the device, so no chef's progress is orphaned. Their faces and Kids flags were in the lost list, so they come back with new critters.
+- Test: `tools/test/bughunt.mjs` checks 14 to 19, each failing without its fix.
+
+## Menu tidy: spacing and centring (not released yet)
+
+- Jared kept today's menus (the redesign stays on `claude/menu-redesign`, unmerged) and asked for a light spacing and centring touch-up instead. Before/after pictures: `docs/review/menu-tidy/`.
+- My Café: the panel is 10 wider each side and the Decor tab moves 11 left, so the right column no longer touches the edge (3 units of margin before, about 25 now). Set names get 86 units instead of 78. The second row has even 25-unit gaps. Equipment centres its tile rows and its Get more button.
+- The Settings card is 680 wide outside Kids mode, so the toggles sit inside its stitched line. The Online-is-off card centres its two buttons.
+- No layout, feature, colour or wording changes, and no tap area got smaller (`menu-shots.mjs` compares them). Kids mode and the kitchens are pixel-identical.
+
 ## Save & Sync: family key (not released yet)
 
 - Jared picked the family key (Dec 17): no email and no accounts. This is stage 2 of Save & Sync: a real cloud on our own relay.
