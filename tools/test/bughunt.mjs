@@ -124,6 +124,22 @@ check('Beat pad starts fresh', async () => {
   await p.close();
 });
 
+// 7. A friend's Beat-a-score run gives no stickers or sticker coins (only Friendly rival, for winning).
+check("no stickers from a friend's run", async () => {
+  const p = await page();
+  const r = await p.evaluate(() => {
+    trans = null; screenName = 'play'; const out = {};
+    BEAT = { shop: 'pizza', lvl: 3, mode: 'normal', target: 100 }; startAny('pizza', 3); P.beat = P.beat || { target: 100, mode: 'normal' };
+    const st0 = Object.keys(save.stickers).length, c0 = save.coins; award('first_juice'); award('combo5');
+    out.beat = [Object.keys(save.stickers).length - st0, save.coins - c0];
+    award('beat_friend'); out.rival = !!save.stickers.beat_friend;
+    BEAT = null; startAny('pizza', 3); award('first_juice'); out.own = !!save.stickers.first_juice;
+    return out;
+  });
+  assert.deepEqual(r, { beat: [0, 0], rival: true, own: true });
+  await p.close();
+});
+
 // ---- end of checks ----
 
 const passed = [];
