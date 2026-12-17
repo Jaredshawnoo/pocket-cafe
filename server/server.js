@@ -1,11 +1,13 @@
 // Pocket Café battle relay.
 // Links two devices with a 4-food code and passes small game messages between them (hearts, rushes, scores).
-// Kid-safe on purpose: no accounts, no names, no chat. Only opted-in leaderboard records and encrypted
-// family-key backups (Save & Sync, set up by a grown-up; see backup.js) persist.
+// Kid-safe on purpose: no chat, and no accounts or names for children. What persists: opted-in leaderboard
+// records (with a username only once a grown-up approves it; board.js, names.js), encrypted family-key backups
+// (Save & Sync; backup.js) and grown-up accounts that hold the family key locked with their password (account.js).
 // Rooms live in memory only and are thrown away when a player leaves or after a time limit.
 const { randomBytes } = require('crypto');
 const board = require('./board');
 const backup = require('./backup');
+const account = require('./account');
 function tryBoard(action) {
   try { return action(); }
   catch { console.warn('Leaderboard unavailable'); return null; }
@@ -27,6 +29,7 @@ const rooms = new Map(); // key "1-4-0-7" -> { host, guest, born, linked }
 const server = http.createServer((req, res) => {
   if (req.url === '/healthz' || req.url === '/') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*' }); res.end('ok'); return; }
   if (req.url === '/backup') return backup.serve(req, res, ALLOWED);
+  if (req.url === '/account') return account.serve(req, res, ALLOWED);
   res.writeHead(404); res.end();
 });
 const wss = new WebSocketServer({ server, maxPayload: MAX_MSG,
