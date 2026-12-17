@@ -3,6 +3,23 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.74 release
+
+- Easy, Normal and Hard each open their levels one by one on their own wins. Relaxed and Kids mode keep best stars.
+
+## Each difficulty is its own run (v0.74)
+
+- Jared: "if they move to easy normal and hard they should have to do them over. So it properly tracks each difficulty." And (Dec 17): "when you switch difficulties the ones we haven't completed stay locked."
+- **Easy, Normal and Hard each open level by level on their own wins.** A level opens once the level before it has stars on that same setting (`modeStarsAt`, so old stars placed by `zj_stars.js` and pre-v0.55 Hard wins still count). Level 1 is always open.
+- **Relaxed and Kids mode keep the old rule** (best stars from any setting), so the littlest chefs never lose a level.
+- **The map:** locked levels show the lock and empty stars. The yellow "next" level is the first one not won on this setting. Stars won on another setting show faint on open levels.
+- **Every way into a level follows it:** map taps, the map hint, the next-level button after a win, the "Expert levels unlocked!" line and its Try it (now said on the first win of level 15 on each setting), and Food Street maps (taps, next level and the next-level button, which now also honours old pre-split access).
+- **Left as they were, on purpose:** shops and kitchens opening (`save.open`, star gates); the Chef Challenge (opens from best stars, and its kitchen starts from the furthest level won on any setting, since it's one shop-wide game with its own per-setting bests); Food Street Quick play (one order at a time, no settings); old pre-split Food Street access (`legacyAccess`, open on every setting because its setting can't be told, like old stars); Beat-a-score codes (a friend's level on the code's own setting); recipe practice, Dish of the day, Team Cook, clashes and Knockout, which don't open map levels.
+- **A small card, once per setting per chef,** the first time a chef switches to a setting where levels they've played lock again: "Hard has its own levels! Win each one on Hard to open the next." A tap puts it away (`zn_modelocks.js`, remembered in `save.modeTip`). Never in Kids mode, no timers.
+- **Nothing in the save changes.** Stars, coins and records stay exactly as they are; switching back shows everything that was won.
+- The shop's menu book follows the map, so a dish shows "Level N" with a lock until that level is open on the chosen setting.
+- Test: `mode-locks.mjs` (with a folder, it saves the screenshots in `docs/review/mode-locks/`).
+
 ## v0.73 release
 
 - Restore and sync never overwrite a save without a kept recovery copy.
