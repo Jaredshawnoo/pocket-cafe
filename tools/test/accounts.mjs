@@ -47,7 +47,7 @@ async function device({ seed = null, welcome = false, kids = false } = {}) {
 }
 const tap = async (page, x, y) => { const p = await page.evaluate(([x, y]) => toScreen(x, y), [x, y]); await page.mouse.click(p.x, p.y); await page.waitForTimeout(150); };
 // the name card opens from the chef screen's Pick a name / Change name (the leaderboard has no name button)
-async function nameCard(page) { await page.evaluate(() => { trans = null; go('chefs'); }); await page.waitForTimeout(700); const q = await page.evaluate(() => cpName()); await tap(page, q.x, q.y); await page.waitForSelector('#uname:not(.hidden)'); }
+async function nameCard(page) { await page.evaluate(() => { trans = null; go('chefs'); }); await page.waitForFunction(() => screenName === 'chefs' && !trans, null, { polling: 50 }); await page.waitForTimeout(150); const q = await page.evaluate(() => cpName()); await tap(page, q.x, q.y); await page.waitForSelector('#uname:not(.hidden)'); }
 async function passGate(page) {
   await page.waitForSelector('#gate:not(.hidden)');
   const n = String(await page.evaluate(() => gateNum));

@@ -13,7 +13,7 @@
    Tests use fakeCloud() (localStorage['pocketcafe.synctest'] = '1'), the same calls answered in this page. */
 const SYNC_KEY = 'pocketcafe.sync', SYNC_V = 2;
 let syncLabelMemo = { t: 0, v: '' }; // syncStatus() cache, cleared whenever sync state is saved
-const CHEF_LOOK = ['kind', 'col', 'hat', 'apron', 'pattern', 'wh', 'wf', 'wb', 'wn', 'wo', 'wc', 'wi', 'wk']; // wh..wk: the wardrobe (zs_wardrobe.js)
+const CHEF_LOOK = ['kind', 'col', 'hat', 'apron', 'pattern', 'wh', 'wl', 'wf', 'wb', 'wn', 'wi', 'wk']; // wh..wk: the wardrobe (zs_wardrobe.js; wo and wc, the old outfit and fabric, are no longer used)
 const chefLook = pr => { const o = {}; for (const k of CHEF_LOOK) if (pr && pr[k] !== undefined && /^[#\w-]{0,24}$/.test(String(pr[k]))) o[k] = pr[k]; return o; };
 
 /* ---- the family key: 16 numbers (Dec 2026) ----

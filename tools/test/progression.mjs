@@ -47,11 +47,11 @@ try {
     tap(cpDress());advance(16);
     check(screenName==='wardrobe','Wardrobe entry');
     const wtile=(tab,id)=>{tap({x:wardTabX(tab),y:wardTabY()});const t=wardGrid('wardrobe').tiles.find(q=>q.it.id===id);tap(t);};
-    wtile(0,'beanie');wtile(3,'stripes');wtile(4,'fab1');wtile(4,'furPink');
+    wtile(0,'beanie');wtile(1,'glasses');wtile(2,'whisk');
     tap(wardAction('wardrobe'));advance(16);
     const look=loadProfiles().list[3];
-    check(look.hat===1 && look.pattern===1 && look.apron===1 && look.col==='#ffbfcf' && look.wh==='beanie' && look.wo==='stripes','Wardrobe persistence');
-    check(!loadProfiles().list[0].apron,'Chef isolation');
+    check(look.hat===1 && look.wh==='beanie' && look.wf==='glasses' && look.wi==='whisk','Wardrobe persistence');
+    check(!loadProfiles().list[0].wh,'Chef isolation');
     reset('play');
     for(const shop of SHOP_LIST.slice(1)) {
       startFree(shop);

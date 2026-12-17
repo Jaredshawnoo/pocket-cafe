@@ -20,35 +20,36 @@ const HELPERS = `
 const SEED = `(() => {
   ['bakery', 'pizza', 'taco', 'pasta'].forEach(k => save.open[k] = true); save.coins = 2480; save.mode = 'normal';
   for (let i = 0; i < 15; i++) levelsOf('bakery')[i] = 3; for (let i = 0; i < 12; i++) levelsOf('pizza')[i] = 3; for (let i = 0; i < 6; i++) levelsOf('taco')[i] = 2;
-  save.ward = ['partyhat', 'sunhat', 'shades', 'starcheek', 'blushPeach', 'scarf', 'bowtie', 'heartapron', 'sweater', 'fabTeal', 'fabSun', 'furMint', 'lollipop', 'balloon', 'cardStars', 'cardDots'];
-  const pr = PROF.list[PROF.cur]; Object.assign(pr, lookFields({ ...lookOf(pr), hat: 'sunhat', face: 'starcheek', blush: 'blushPeach', neck: 'bowtie', body: 'heartapron', fab: 'fabTeal', held: 'lollipop', card: 'cardDots' }));
+  save.ward = ['partyhat', 'sunhat', 'cap', 'bunnyband', 'starclip', 'cherryclip', 'shades', 'starcheek', 'monocle', 'blushPeach', 'bowtie', 'lollipop', 'balloon', 'cardStars', 'cardDots'];
+  const pr = PROF.list[PROF.cur]; Object.assign(pr, lookFields({ ...lookOf(pr), hat: 'sunhat', clip: 'starclip', face: 'starcheek', blush: 'blushPeach', neck: 'bowtie', held: 'lollipop', card: 'cardDots' }));
   pr.uname = { want: 'Waffle7' }; saveProfiles(); persist();
   S().reduceMotion = true; Math.random = mulberry32(7); T = 10; curShop = 'bakery';
 })()`;
 const LOOKBOOK = `screens.__look = { draw() { drawMapBg(false); menuTitle('Every animal, dressed');
   const looks = [
-    { hat: 'crown', face: 'diamondspecs', neck: 'medal', body: 'coat', fab: 'fabGold', held: 'balloon' },
-    { hat: 'tiara', face: 'pinkspecs', neck: 'pearls', body: 'sweater', fab: 'fabTeal', held: 'flowerheld', blush: 'blushLilac' },
-    { hat: 'beret', face: 'shades', neck: 'bowtie', body: 'overalls', fab: 'fabNavy', held: 'goldwhisk' },
-    { hat: 'witch', face: 'starcheek', neck: 'bandana', body: 'gingham', fab: 'fabRed', held: 'lollipop', blush: 'blushPeach' },
-    { hat: 'partyhat', face: 'heartcheek', neck: 'scarf', body: 'starapron', fab: 'fab2', held: 'spoon', blush: 'blushCoral' },
-    { hat: 'santa', face: 'glasses', neck: 'platmedal', body: 'heartapron', fab: 'fabSun', held: 'whisk' },
-    { hat: 'phones', face: 'noface', neck: 'noneck', body: 'dots', fab: 'fab4', held: 'nohold' },
-    { hat: 'sunhat', face: 'shades', neck: 'pearls', body: 'stripes', fab: 'fabCocoa', held: 'balloon' },
-    { hat: 'flowercrown', face: 'glasses', neck: 'bowtie', body: 'sweater', fab: 'fab0', held: 'flowerheld' },
-    { hat: 'nightcap', face: 'diamondspecs', neck: 'medal', body: 'coat', fab: 'fab1', held: 'whisk' }];
+    { hat: 'crown', face: 'diamondspecs', neck: 'medal', held: 'balloon' },
+    { hat: 'tiara', face: 'pinkspecs', clip: 'pearlclip', neck: 'bowtie', held: 'flowerheld', blush: 'blushLilac' },
+    { hat: 'cap', face: 'shades', neck: 'bowtie', held: 'goldwhisk' },
+    { hat: 'witch', face: 'starcheek', held: 'lollipop', blush: 'blushPeach' },
+    { hat: 'partyhat', face: 'heartcheek', clip: 'cherryclip', held: 'spoon', blush: 'blushCoral' },
+    { hat: 'santa', face: 'glasses', neck: 'platmedal', held: 'whisk' },
+    { hat: 'earmuffs', face: 'monocle', held: 'nohold' },
+    { hat: 'visor', face: 'shades', clip: 'starclip', held: 'balloon' },
+    { hat: 'bunnyband', face: 'glasses', neck: 'bowtie', held: 'flowerheld' },
+    { hat: 'starcrown', face: 'diamondspecs', neck: 'medal', held: 'whisk' }];
   const cards = ['cardPlain', 'cardDots', 'cardStripes', 'cardHearts', 'cardStars', 'cardSky', 'cardRainbow', 'cardGold', 'cardPlain', 'cardDots'];
   KINDS.forEach((k, i) => { const x = 500 + ((i % 5) - 2) * 184, y = 228 + ((i / 5) | 0) * 252;
     wardCard(cards[i], x - 84, y - 116, 168, 236, 20); drawChefLook({ ...lookOf({ kind: k.kind }), ...looks[i] }, x - 6, y - 8, 50); }); } };`;
 const LIST = [
   ['chef-screen', `chefPick = false; at('chefs')`],
   ['chef-screen-kids', `PROF.list[PROF.cur].kids = true; chefPick = false; at('chefs')`],
-  ...['hats', 'face', 'neck', 'outfit', 'colours', 'hold', 'card'].map((t, i) => ['wardrobe-' + t, `at('wardrobe'); WD.tab = ${i}; ${i === 0 ? "wardTap(WARD_BY.partyhat, 'wardrobe', 0, 0)" : i === 4 ? "wardTap(WARD_BY.furMint, 'wardrobe', 0, 0)" : ''}`]),
+  ...['hats', 'face', 'hold', 'card'].map((t, i) => ['wardrobe-' + t, `at('wardrobe'); WD.tab = ${i}; ${i === 0 ? "wardTap(WARD_BY.bunnyband, 'wardrobe', 0, 0)" : ''}`]),
+  ['chef-refund-note', `save.wardNote = { coins: 10500, items: ['Chef coat', 'Gold fabric', 'Scarf', 'Sweater'] }; chefPick = false; at('chefs')`],
   ['shop-chef', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; wardTap(WARD_BY.witch, 'shop', 0, 0)`],
   ['shop-chef-locked', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; WD.page = 1; wardTap(WARD_BY.crown, 'shop', 0, 0)`],
-  ['shop-chef-outfit', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 3; wardTap(WARD_BY.overalls, 'shop', 0, 0)`],
+  ['shop-chef-face', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 1; wardTap(WARD_BY.monocle, 'shop', 0, 0)`],
   ['kitchen-team-cook', `ONLINE.host = true; ONLINE.other = { kind: 'bear', col: '#c98a5a' }; ONLINE.ws = { readyState: 0, send() {}, close() {} }; startOnlineBattle('bakery', true); step(120); P.intro = false`],
-  ['title', `at('title')`],
+  ['title', `delete save.wardNote; at('title')`],
   ['leaderboard', `ranks.from = 'title'; at('board')`], // no name button: the name is changed on the chef screen
   ['lookbook', LOOKBOOK + `; at('__look')`],
 ];

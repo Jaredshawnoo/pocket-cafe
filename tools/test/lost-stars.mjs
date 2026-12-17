@@ -119,7 +119,7 @@ try {
     await page.close(); }
 
   // Two chefs: chef 0 is up to date, the second is the old v0.48 save; it is copied first and fixed on switching.
-  { const old = FIX[0].save, cur = { ...FIX[3].save, stars1: 1 };
+  { const old = FIX[0].save, cur = { ...FIX[3].save, stars1: 1, ward2: 1 }; // (ward2: the chef-item refund, also a one-time fix)
     const page = await open({ 'pocketcafe.v1': JSON.stringify(cur), 'pocketcafe.v1.p2': JSON.stringify(old), 'pocketcafe.whatsnew': '9',
       'pocketcafe.profiles': JSON.stringify({ cur: 0, list: [{ id: 0, kind: 'bunny', col: '#fff3f6' }, { id: 2, kind: 'bear', col: '#c98b6a' }] }) });
     const r = await page.evaluate(() => { const copies = readBackups().map(b => b.key), coins = save.coins, ok = switchChef(1); save.mode = 'hard';

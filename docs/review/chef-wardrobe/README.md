@@ -6,12 +6,13 @@ Made with `node tools/test/wardrobe-shots.mjs index.html docs/review/chef-wardro
 |---|---|
 | `chef-screen` | The chef screen: the chef's card, Chef Level, leaderboard name with "Waffle7 waits for a grown-up", Dress up and Change name, the family's chefs beside it |
 | `chef-screen-kids` | Kids mode: no name, Dress up stays |
-| `wardrobe-hats`, `-face`, `-neck`, `-outfit`, `-colours`, `-hold`, `-card` | The wardrobe's seven tabs: owned items, the live preview and Wear it (a party hat and mint fur tried on in two of them) |
+| `wardrobe-hats`, `-face`, `-hold`, `-card` | The wardrobe's four tabs (Hats with clips, Face with blush, Hold & pins, Card): owned items, the live preview and Wear it (bunny ears tried on) |
+| `chef-refund-note` | The one-time note after the refund of the items taken out: "Outfits changed! You got 10,500 coins back for ..." |
 | `shop-chef` | The Shop's Chef tab: a witch hat tried on, Buy 900 |
 | `shop-chef-locked` | Page 2 of hats: the gold crown, "Opens at Lv 30", and the Crystal tiara, earned not sold |
-| `shop-chef-outfit` | Outfits: overalls tried on |
+| `shop-chef-face` | Face: the monocle tried on |
 | `kitchen-team-cook` | The dressed chef in a kitchen: online Team Cook's bar (made locally, nothing sent) |
 | `kitchen-clash-ipad` | Kitchen Clash's bar on the iPad (player 1 is the dressed chef) |
 | `leaderboard` | The leaderboard's YOUR CHEF panel with no name button (Jared: the chef screen is the only place to change it): the name or "Chef ####" and "Waffle7 waits for a grown-up" |
 | `title` | The title's chef button and the door window |
-| `lookbook` | All ten animals in full outfits, one card background each: the pieces hang off anchor points, so they fit every head |
+| `lookbook` | All ten animals in head pieces, pins and things to hold, one card background each: the pieces hang off anchor points, so they fit every head |

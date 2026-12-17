@@ -359,7 +359,7 @@ function defaultSave() {
 }
 // A brand-new or reset chef has nothing to convert: mark every one-time save fix as done.
 // A new chef starts on Normal (Jared, Dec 17); Relaxed is one tap away, and Kids mode switches to it.
-const freshSave = () => ({ ...defaultSave(), mode: 'normal', menu2: 1, up2: 1, up3: 1, up4: 1, up5: 1, stars1: 1 });
+const freshSave = () => ({ ...defaultSave(), mode: 'normal', menu2: 1, up2: 1, up3: 1, up4: 1, up5: 1, stars1: 1, ward2: 1 });
 // A Kids mode chef always plays on Relaxed (no timers), whatever save it gets: a fresh one, a reset, a code or a copy.
 const kidsSafe = (s, pr = PROF.list[PROF.cur]) => { if (pr && pr.kids && s && typeof s === 'object') s.mode = 'relaxed'; return s; };
 const UNREADABLE_MSG = "This café couldn't be opened, so it starts fresh. A copy was kept in Save & Sync.";
@@ -382,7 +382,7 @@ function loadSave() {
 // save fix, a café brought back from Save & Sync, a sync choice, a restore). Never leaves the device.
 // SAVE_FLAGS lists the one-time fixes (z_district.js, za_album.js, e_screens.js). Add the flag of any new fix here,
 // so an old save gets copied before that fix changes it.
-const BACKUP_KEY = 'pocketcafe.backups', BACKUP_V = 1, BACKUP_MAX = 12, SAVE_FLAGS = ['menu2', 'up2', 'up3', 'up4', 'up5', 'stars1'];
+const BACKUP_KEY = 'pocketcafe.backups', BACKUP_V = 1, BACKUP_MAX = 12, SAVE_FLAGS = ['menu2', 'up2', 'up3', 'up4', 'up5', 'stars1', 'ward2']; // ward2: the chef items taken out, refunded (zs_wardrobe.js)
 function readBackups() {
   try { const b = JSON.parse(localStorage.getItem(BACKUP_KEY)); if (b && b.v === BACKUP_V && Array.isArray(b.list)) return b.list; } catch (e) {}
   return [];
@@ -16546,7 +16546,7 @@ function navResultGo(id, r) {
    Tests use fakeCloud() (localStorage['pocketcafe.synctest'] = '1'), the same calls answered in this page. */
 const SYNC_KEY = 'pocketcafe.sync', SYNC_V = 2;
 let syncLabelMemo = { t: 0, v: '' }; // syncStatus() cache, cleared whenever sync state is saved
-const CHEF_LOOK = ['kind', 'col', 'hat', 'apron', 'pattern', 'wh', 'wf', 'wb', 'wn', 'wo', 'wc', 'wi', 'wk']; // wh..wk: the wardrobe (zs_wardrobe.js)
+const CHEF_LOOK = ['kind', 'col', 'hat', 'apron', 'pattern', 'wh', 'wl', 'wf', 'wb', 'wn', 'wi', 'wk']; // wh..wk: the wardrobe (zs_wardrobe.js; wo and wc, the old outfit and fabric, are no longer used)
 const chefLook = pr => { const o = {}; for (const k of CHEF_LOOK) if (pr && pr[k] !== undefined && /^[#\w-]{0,24}$/.test(String(pr[k]))) o[k] = pr[k]; return o; };
 
 /* ---- the family key: 16 numbers (Dec 2026) ----
@@ -19527,21 +19527,13 @@ const WARD = [
   ['heartcheek', 'face', 'Heart sticker', 200], ['pinkspecs', 'face', 'Pink specs', 350], ['diamondspecs', 'face', 'Diamond specs', 0, { pre: 'diamond' }],
   ['blushPink', 'blush', 'Pink blush', 0, null, '#ff7896'], ['blushPeach', 'blush', 'Peach blush', 150, null, '#ff9a5a'],
   ['blushCoral', 'blush', 'Coral blush', 200, null, '#ff5a5a'], ['blushLilac', 'blush', 'Lilac blush', 250, null, '#b46ae6'],
-  // neck
-  ['noneck', 'neck', 'Nothing', 0], ['bowtie', 'neck', 'Bow tie', 200], ['scarf', 'neck', 'Scarf', 300], ['bandana', 'neck', 'Bandana', 350],
-  ['pearls', 'neck', 'Necklace', 600], ['medal', 'neck', 'Gold medal', 1200, { lv: 15 }], ['platmedal', 'neck', 'Platinum medal', 0, { pre: 'platinum' }],
-  // outfit (an apron in today's three looks, more patterns, then whole outfits), in the fabric colour
-  ['apron', 'body', 'Apron', 0], ['stripes', 'body', 'Striped apron', 0], ['dots', 'body', 'Dotty apron', 0], ['heartapron', 'body', 'Heart apron', 300],
-  ['gingham', 'body', 'Picnic apron', 450], ['starapron', 'body', 'Star apron', 600], ['sweater', 'body', 'Sweater', 750], ['overalls', 'body', 'Overalls', 900],
-  ['coat', 'body', 'Chef coat', 1200],
-  // colours: fabric (today's five first, in their old order) and fur or feathers
-  ['fab0', 'fab', 'Pink fabric', 0, null, '#ee7085'], ['fab1', 'fab', 'Mint fabric', 0, null, '#4abfa1'], ['fab2', 'fab', 'Blue fabric', 0, null, '#689eea'],
-  ['fab3', 'fab', 'Orange fabric', 0, null, '#ffaf48'], ['fab4', 'fab', 'Lilac fabric', 0, null, '#b990ec'], ['fabRed', 'fab', 'Red fabric', 150, null, '#e4505e'],
-  ['fabSun', 'fab', 'Sunny fabric', 150, null, '#f4c22e'], ['fabTeal', 'fab', 'Teal fabric', 200, null, '#2a9d96'], ['fabCocoa', 'fab', 'Cocoa fabric', 200, null, '#9a6a4a'],
-  ['fabNavy', 'fab', 'Navy fabric', 250, null, '#4a5a9a'], ['fabGold', 'fab', 'Gold fabric', 2000, { lv: 25 }, '#e3a91c'],
-  ['fur0', 'fur', 'Fur', 0], ['fur1', 'fur', 'Fur', 0], ['furPink', 'fur', 'Pink fur', 0, null, '#ffbfcf'], ['furBlue', 'fur', 'Blue fur', 0, null, '#b4deef'],
-  ['furLilac', 'fur', 'Lilac fur', 0, null, '#d2b4fa'], ['furMint', 'fur', 'Mint fur', 300, null, '#bfeedd'], ['furPeach', 'fur', 'Peach fur', 300, null, '#ffd2b0'],
-  ['furSilver', 'fur', 'Starry fur', 1500, { lv: 20 }, '#dde4f0'],
+  // pins below the chin (on the Hold & pins tab)
+  ['noneck', 'neck', 'No pin', 0], ['bowtie', 'neck', 'Bow tie', 200], ['medal', 'neck', 'Gold medal', 1200, { lv: 15 }], ['platmedal', 'neck', 'Platinum medal', 0, { pre: 'platinum' }],
+  // more for the head (Dec 17, Jared picked head pieces over full-body outfits: the characters become fixed pictures)
+  ['cap', 'hat', 'Cap', 300], ['headband', 'hat', 'Chef headband', 350], ['visor', 'hat', 'Visor', 400], ['earmuffs', 'hat', 'Earmuffs', 450],
+  ['bunnyband', 'hat', 'Bunny ears', 650], ['starcrown', 'hat', 'Star crown', 1100], ['monocle', 'face', 'Monocle', 700],
+  // a clip in the hair, worn with any hat
+  ['noclip', 'clip', 'No clip', 0], ['starclip', 'clip', 'Star clip', 200], ['cherryclip', 'clip', 'Cherry clip', 250], ['pearlclip', 'clip', 'Pearl clip', 500],
   // something to hold
   ['nohold', 'held', 'Nothing', 0], ['whisk', 'held', 'Whisk', 0], ['spoon', 'held', 'Spoon', 150], ['lollipop', 'held', 'Lollipop', 300],
   ['flowerheld', 'held', 'Flower', 300], ['balloon', 'held', 'Balloon', 500], ['goldwhisk', 'held', 'Gold whisk', 1500, { st: 'chal_25', how: 'Serve 25 in a Chef Challenge' }],
@@ -19551,41 +19543,59 @@ const WARD = [
   ['cardGold', 'card', 'Gold frame', 2500, { lv: 33 }]
 ].map(([id, slot, name, price, gate, col]) => ({ id, slot, name, price, gate: gate || null, col: col || null }));
 const WARD_BY = Object.fromEntries(WARD.map(it => [it.id, it]));
-// where each slot is kept on the chef's profile (col: the fur colour, as before)
-const WARD_KEY = { hat: 'wh', face: 'wf', blush: 'wb', neck: 'wn', body: 'wo', fab: 'wc', fur: 'col', held: 'wi', card: 'wk' };
+// where each slot is kept on the chef's profile
+const WARD_KEY = { hat: 'wh', clip: 'wl', face: 'wf', blush: 'wb', neck: 'wn', held: 'wi', card: 'wk' };
 const WARD_TABS = [
-  { id: 'hat', name: 'Hats', slots: ['hat'], col: '#ff8fb3' }, { id: 'face', name: 'Face', slots: ['face', 'blush'], col: '#ffb03a' },
-  { id: 'neck', name: 'Neck', slots: ['neck'], col: '#3fb59a' }, { id: 'body', name: 'Outfit', slots: ['body'], col: '#7a96e6' },
-  { id: 'colour', name: 'Colours', slots: ['fab', 'fur'], col: '#a77ee0' }, { id: 'held', name: 'Hold', slots: ['held'], col: '#ef9a2a' },
-  { id: 'card', name: 'Card', slots: ['card'], col: '#4fb86a' }];
-const OLD_HAT = ['toque', 'beanie', 'bow', 'flower', 'nohat'], OLD_BODY = ['apron', 'stripes', 'dots'];
+  { id: 'hat', name: 'Hats', slots: ['hat', 'clip'], col: '#ff8fb3' }, { id: 'face', name: 'Face', slots: ['face', 'blush'], col: '#ffb03a' },
+  { id: 'held', name: 'Hold & pins', slots: ['held', 'neck'], col: '#ef9a2a' }, { id: 'card', name: 'Card', slots: ['card'], col: '#4fb86a' }];
+// Taken out Dec 17 (the characters become fixed pictures, so nothing can be worn on the body): the outfits, fabric and fur
+// colours and the neck wraps. A chef who bought one gets its price back once (wardRefund); one that was worn falls back to nothing.
+const WARD_GONE = { heartapron: ['Heart apron', 300], gingham: ['Picnic apron', 450], starapron: ['Star apron', 600], sweater: ['Sweater', 750],
+  overalls: ['Overalls', 900], coat: ['Chef coat', 1200], fabRed: ['Red fabric', 150], fabSun: ['Sunny fabric', 150], fabTeal: ['Teal fabric', 200],
+  fabCocoa: ['Cocoa fabric', 200], fabNavy: ['Navy fabric', 250], fabGold: ['Gold fabric', 2000], furMint: ['Mint fur', 300], furPeach: ['Peach fur', 300],
+  furSilver: ['Starry fur', 1500], scarf: ['Scarf', 300], bandana: ['Bandana', 350], pearls: ['Necklace', 600] };
+const OLD_HAT = ['toque', 'beanie', 'bow', 'flower', 'nohat'];
 const kindOf = k => KINDS.find(q => q.kind === k) || KINDS[0];
-// a fur item's colour for this animal (the first two are the animal's own)
-const wardCol = (it, kind) => (it.id === 'fur0' ? kindOf(kind).cols[0] : it.id === 'fur1' ? kindOf(kind).cols[1] : it.col);
 const goodHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
-// The chef's whole look, from the profile. Old saves (hat, pattern and apron numbers only) map across.
+// The chef's whole look, from the profile. Old saves (the hat number) map across; an item no longer in the table is nothing.
 function lookOf(pr) {
   pr = pr || {};
   const pick = (slot, v, def) => (WARD_BY[v] && WARD_BY[v].slot === slot ? v : def);
   const kind = kindOf(pr.kind).kind;
   return {
     kind, col: goodHex(pr.col) ? pr.col : kindOf(kind).cols[0],
-    hat: pick('hat', pr.wh, OLD_HAT[pr.hat | 0] || 'toque'), face: pick('face', pr.wf, 'noface'), blush: pick('blush', pr.wb, 'blushPink'),
-    neck: pick('neck', pr.wn, 'noneck'), body: pick('body', pr.wo, OLD_BODY[pr.pattern | 0] || 'apron'), fab: pick('fab', pr.wc, 'fab' + (boardNumber(pr.apron, 4) ? pr.apron : 0)),
-    held: pick('held', pr.wi, 'nohold'), card: pick('card', pr.wk, 'cardPlain')
+    hat: pick('hat', pr.wh, OLD_HAT[pr.hat | 0] || 'toque'), clip: pick('clip', pr.wl, 'noclip'), face: pick('face', pr.wf, 'noface'), blush: pick('blush', pr.wb, 'blushPink'),
+    neck: pick('neck', pr.wn, 'noneck'), held: pick('held', pr.wi, 'nohold'), card: pick('card', pr.wk, 'cardPlain')
   };
 }
-// the profile fields for a look (and the old numbers when the item is one of today's, for an older game reading a synced look)
+// the profile fields for a look (and the old hat number when it's one of the first five, for an older game reading a synced look)
 function lookFields(L) {
-  const o = { col: L.col }; for (const s in WARD_KEY) if (s !== 'fur') o[WARD_KEY[s]] = L[s];
-  const h = OLD_HAT.indexOf(L.hat), b = OLD_BODY.indexOf(L.body), f = /^fab[0-4]$/.test(L.fab) ? +L.fab[3] : -1;
-  if (h >= 0) o.hat = h; if (b >= 0) o.pattern = b; if (f >= 0) o.apron = f;
+  const o = {}; for (const s in WARD_KEY) o[WARD_KEY[s]] = L[s];
+  const h = OLD_HAT.indexOf(L.hat); if (h >= 0) o.hat = h;
   return o;
 }
-const wardFur = L => WARD.find(it => it.slot === 'fur' && wardCol(it, L.kind) === L.col);
-// what slot an item fills in a look, and whether the look is wearing it
-const wearsIt = (L, it) => (it.slot === 'fur' ? wardCol(it, L.kind) === L.col : L[it.slot] === it.id);
-function putOn(L, it) { if (it.slot === 'fur') L.col = wardCol(it, L.kind); else L[it.slot] = it.id; }
+// whether the look is wearing an item, and putting one on
+const wearsIt = (L, it) => L[it.slot] === it.id;
+function putOn(L, it) { L[it.slot] = it.id; }
+// The refund (once): every taken-out item in the save goes, its price comes back, and a note waits for the chef screen.
+// It runs on every save as it loads (normalizeSave), so a café from another device or an old save code is settled the same
+// way; with nothing taken out in the save it does nothing, so it can never pay twice. ward2 marks a save as checked.
+function wardRefund(s) {
+  if (!s || typeof s !== 'object') return s;
+  const list = Array.isArray(s.ward) ? s.ward : [], gone = [...new Set(list.filter(id => typeof id === 'string' && WARD_GONE[id]))];
+  if (gone.length) {
+    const coins = gone.reduce((n, id) => n + WARD_GONE[id][1], 0), was = s.wardNote && typeof s.wardNote === 'object' ? s.wardNote : { coins: 0, items: [] };
+    s.ward = list.filter(id => !WARD_GONE[id]);
+    s.coins = (Number.isSafeInteger(s.coins) && s.coins > 0 ? s.coins : 0) + coins;
+    s.wardNote = { coins: (boardNumber(was.coins) ? was.coins : 0) + coins, items: [...(Array.isArray(was.items) ? was.items : []), ...gone.map(id => WARD_GONE[id][0])].slice(0, 24) };
+  }
+  s.ward2 = 1;
+  return s;
+}
+// Every save is settled as it loads (a chef switch, a café from Save & Sync or an account, a save code); the chef already
+// loaded before this file ran is settled here (its recovery copy was taken first: ward2 is in SAVE_FLAGS).
+{ const ns = normalizeSave; normalizeSave = function (s) { return wardRefund(ns(s)); };
+  const had = save.ward2, before = JSON.stringify(save.ward || null); wardRefund(save); if (!had || before !== JSON.stringify(save.ward || null)) persist(); }
 
 /* ---- owning and unlocking ---- */
 const wardList = (s = save) => (Array.isArray(s.ward) ? s.ward.filter(id => typeof id === 'string' && WARD_BY[id]) : []);
@@ -19657,7 +19667,28 @@ function wardHat(id, A, r) {
     if (gold) circ(0, -R * 0.08, R * 0.06, '#ff5a7a', 2, '#9a1a3a');
     else { ctx.save(); ctx.translate(0, -R * 0.12); ctx.rotate(Math.PI / 4); rr(-R * 0.07, -R * 0.07, R * 0.14, R * 0.14, 2); fs('#7fe0f0', 2, '#2a7a9a'); ctx.restore(); for (const sg of [-1, 1]) circ(sg * R * 0.24, -R * 0.06, R * 0.04, '#ffffff', 1.5, edge); }
     ctx.restore(); }
+  else if (id === 'cap' || id === 'visor') { // a brim to the front right, a crown (the cap) or a band (the visor)
+    const c = id === 'cap' ? '#ff6f61' : '#7fd6c2', e = shade(c, -0.5);
+    ctx.save(); ctx.translate(0, -R * 0.66);
+    if (id === 'cap') { ctx.beginPath(); ctx.arc(0, R * 0.08, R * 0.6, Math.PI, TAU); ctx.closePath(); fs(glow(-R * 0.1, -R * 0.2, R * 0.6, c), 3, e); circ(0, -R * 0.52, R * 0.07, c, 2.5, e); }
+    else { rr(-R * 0.62, -R * 0.06, R * 1.24, R * 0.18, R * 0.09); fs(c, 3, e); }
+    ctx.beginPath(); ctx.ellipse(R * 0.42, R * 0.08, R * 0.42, R * 0.12, 0.1, 0, TAU); fs(shade(c, -0.12), 3, e);
+    ctx.restore(); }
+  else if (id === 'headband') { ctx.save(); ctx.translate(0, -R * 0.62); rr(-R * 0.66, -R * 0.1, R * 1.32, R * 0.22, R * 0.11); fs(glow(0, -R * 0.06, R * 0.6, '#ffffff'), 3, '#b8a49a'); line(-R * 0.6, R * 0.01, R * 0.6, R * 0.01, 2.5, '#ff8fb3'); ctx.translate(R * 0.66, R * 0.02); ctx.rotate(0.5); ell(R * 0.14, -R * 0.06, R * 0.16, R * 0.08, '#ffffff', 2.5, '#b8a49a'); ell(R * 0.14, R * 0.1, R * 0.16, R * 0.08, '#ffffff', 2.5, '#b8a49a'); ctx.restore(); }
+  else if (id === 'earmuffs') { ctx.beginPath(); ctx.arc(0, -R * 0.18, R * 0.84, Math.PI * 1.12, Math.PI * 1.88); ctx.lineWidth = R * 0.09; ctx.strokeStyle = '#a77ee0'; ctx.lineCap = 'round'; ctx.stroke(); for (const sg of [-1, 1]) { circ(sg * R * 0.84, -R * 0.2, R * 0.2, glow(sg * R * 0.8, -R * 0.26, R * 0.2, '#ffd0e4'), 3, '#a8587a'); circ(sg * R * 0.84 - R * 0.05, -R * 0.26, R * 0.05, '#ffffff', 0); } }
+  else if (id === 'bunnyband') { ctx.beginPath(); ctx.arc(0, -R * 0.1, R * 0.86, Math.PI * 1.15, Math.PI * 1.85); ctx.lineWidth = R * 0.08; ctx.strokeStyle = '#ff8fb3'; ctx.lineCap = 'round'; ctx.stroke(); for (const sg of [-1, 1]) { ctx.save(); ctx.translate(sg * R * 0.32, -R * 0.86); ctx.rotate(sg * 0.22); ell(0, -R * 0.3, R * 0.14, R * 0.34, glow(0, -R * 0.36, R * 0.3, '#ffffff'), 3, '#c98ba0'); ell(0, -R * 0.28, R * 0.06, R * 0.22, '#ffc4d4', 0); ctx.restore(); } }
+  else if (id === 'starcrown') { for (let i = -2; i <= 2; i++) { const a = -Math.PI / 2 + i * 0.36, x = Math.cos(a) * R * 0.92, y2 = Math.sin(a) * R * 0.92 - R * 0.04; starPath(x, y2, R * (i ? 0.13 : 0.19), 5, 0.5); fs(i ? '#ffe066' : '#ffd23d', 2.5, '#a8760a'); } }
   else if (id !== 'nohat') seasonAcc(id, R); // party hat, nightcap, sun hat, flower crown, witch hat, heart boppers
+  ctx.restore();
+}
+// a hair clip on the head's upper left, worn with any hat
+function wardClip(id, A, r) {
+  if (id === 'noclip' || !WARD_BY[id]) return;
+  const R = A.head.r * r, lw = Math.max(1.5, r * 0.035);
+  ctx.save(); ctx.translate(A.head.x * r - R * 0.62, A.head.y * r - R * 0.5); ctx.rotate(-0.4);
+  if (id === 'starclip') { starPath(0, 0, R * 0.14, 5, 0.5); fs('#ffd23d', lw, '#a8760a'); }
+  else if (id === 'cherryclip') { line(-R * 0.08, R * 0.02, 0, -R * 0.14, lw, '#3f8a3a'); line(R * 0.08, R * 0.02, 0, -R * 0.14, lw, '#3f8a3a'); for (const sg of [-1, 1]) circ(sg * R * 0.09, R * 0.06, R * 0.08, glow(sg * R * 0.09 - R * 0.02, R * 0.04, R * 0.08, '#ff4a5a'), lw, '#8a1428'); }
+  else if (id === 'pearlclip') { rr(-R * 0.16, -R * 0.04, R * 0.32, R * 0.08, R * 0.04); fs('#e8d0b8', lw, '#a8866a'); for (const k of [-1, 0, 1]) circ(k * R * 0.1, 0, R * 0.055, glow(k * R * 0.1 - R * 0.015, -R * 0.015, R * 0.06, '#fff8f0'), lw * 0.8, '#b8a49a'); }
   ctx.restore();
 }
 function wardFace(id, A, r) {
@@ -19665,15 +19696,13 @@ function wardFace(id, A, r) {
   if (id === 'glasses' || id === 'pinkspecs') { const c = id === 'glasses' ? '#3a3a5a' : '#e0508a'; for (const sg of [-1, 1]) circ(sg * dx, y, L, hexA(id === 'glasses' ? '#ffffff' : '#ffd0e4', 0.18), Math.max(2.5, r * 0.055), c); line(-dx + L, y - L * 0.1, dx - L, y - L * 0.1, Math.max(2.5, r * 0.055), c); }
   else if (id === 'shades') { for (const sg of [-1, 1]) { rr(sg * dx - L, y - L * 0.6, 2 * L, L * 1.2, L * 0.5); fs('#2a2a3a', Math.max(2, r * 0.05), '#1a1a24'); ell(sg * dx - L * 0.4, y - L * 0.25, L * 0.32, L * 0.14, 'rgba(255,255,255,.5)', 0); } line(-dx + L, y - L * 0.2, dx - L, y - L * 0.2, Math.max(2.5, r * 0.055), '#1a1a24'); }
   else if (id === 'diamondspecs') { for (const sg of [-1, 1]) { ctx.save(); ctx.translate(sg * dx, y); ctx.beginPath(); ctx.moveTo(0, -L * 1.05); ctx.lineTo(L * 1.1, 0); ctx.lineTo(0, L * 1.05); ctx.lineTo(-L * 1.1, 0); ctx.closePath(); fs(hexA('#8fdcff', 0.55), Math.max(2.5, r * 0.055), '#2a7ab0'); ell(-L * 0.35, -L * 0.3, L * 0.3, L * 0.12, 'rgba(255,255,255,.75)', 0); ctx.restore(); } line(-dx + L * 1.1, y, dx - L * 1.1, y, Math.max(2.5, r * 0.055), '#2a7ab0'); starPath(dx + L * 1.1, y - L * 1.1, r * 0.07, 4, 0.35); fs('#ffffff', 1.5, '#2a7ab0'); }
+  else if (id === 'monocle') { circ(dx, y, L * 1.05, 'rgba(255,255,255,.18)', Math.max(2.5, r * 0.055), '#c8a040'); ctx.beginPath(); ctx.moveTo(dx + L * 0.9, y + L * 0.5); ctx.quadraticCurveTo(dx + L * 1.6, y + L * 2.2, dx + L * 0.8, y + L * 3); ctx.lineWidth = Math.max(1.5, r * 0.025); ctx.strokeStyle = '#c8a040'; ctx.stroke(); }
   else if (id === 'starcheek') { starPath(A.cheek.dx * r, A.cheek.y * r, r * 0.12, 5, 0.48); fs('#ffd23d', Math.max(1.5, r * 0.035), '#a8760a'); }
   else if (id === 'heartcheek') { ctx.save(); ctx.translate(A.cheek.dx * r, A.cheek.y * r - r * 0.02); heartPath(0, 0, r * 0.11); fs('#ff6f93', Math.max(1.5, r * 0.035), '#a8284a'); ctx.restore(); }
 }
 function wardNeck(id, A, r) {
   const y = A.neck.y * r, w = A.neck.w * r, lw = Math.max(2, r * 0.05);
-  if (id === 'scarf') { ctx.beginPath(); ctx.ellipse(0, y, w, r * 0.17, 0, 0, TAU); fs(glow(0, y - r * 0.04, w * 0.9, '#ff6a6a'), lw, '#9a1a2a'); for (let i = -2; i <= 2; i++) line(i * w / 3, y - r * 0.14, i * w / 3, y + r * 0.14, lw * 0.8, 'rgba(255,255,255,.55)'); rr(w * 0.42, y, r * 0.2, r * 0.36, r * 0.08); fs('#ff6a6a', lw, '#9a1a2a'); }
-  else if (id === 'bowtie') { ctx.save(); ctx.translate(0, y); for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sg * r * 0.26, -r * 0.14); ctx.quadraticCurveTo(sg * r * 0.3, 0, sg * r * 0.26, r * 0.14); ctx.closePath(); fs(glow(sg * r * 0.12, -r * 0.04, r * 0.2, '#ff6f93'), lw, '#9a2a5a'); } circ(0, 0, r * 0.07, '#ff9ab5', lw, '#9a2a5a'); ctx.restore(); }
-  else if (id === 'bandana') { ctx.beginPath(); ctx.moveTo(-w * 0.78, y - r * 0.06); ctx.quadraticCurveTo(0, y + r * 0.06, w * 0.78, y - r * 0.06); ctx.lineTo(0, y + r * 0.42); ctx.closePath(); fs(glow(0, y + r * 0.1, r * 0.4, '#4a8ad8'), lw, '#1e4a8a'); for (const [a, b] of [[-0.24, 0.06], [0.24, 0.06], [0, 0.2]]) circ(a * r, y + b * r, r * 0.04, '#ffffff', 0); }
-  else if (id === 'pearls') { for (let i = 0; i <= 8; i++) { const a = Math.PI * (0.12 + i * 0.095); circ(Math.cos(a) * w * 0.78, y - r * 0.12 + Math.sin(a) * r * 0.2, r * 0.065, glow(Math.cos(a) * w * 0.78, y - r * 0.12 + Math.sin(a) * r * 0.2, r * 0.07, '#fff8f0'), Math.max(1.5, lw * 0.6), '#b8a49a'); } }
+  if (id === 'bowtie') { ctx.save(); ctx.translate(0, y); for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sg * r * 0.26, -r * 0.14); ctx.quadraticCurveTo(sg * r * 0.3, 0, sg * r * 0.26, r * 0.14); ctx.closePath(); fs(glow(sg * r * 0.12, -r * 0.04, r * 0.2, '#ff6f93'), lw, '#9a2a5a'); } circ(0, 0, r * 0.07, '#ff9ab5', lw, '#9a2a5a'); ctx.restore(); }
   else if (id === 'medal' || id === 'platmedal') {
     const gold = id === 'medal', disc = gold ? '#ffd23d' : '#dfe6f0', edge = gold ? '#9a6a0a' : '#5a6a84';
     ctx.beginPath(); ctx.moveTo(-r * 0.26, y - r * 0.12); ctx.lineTo(0, y + r * 0.16); ctx.lineTo(r * 0.26, y - r * 0.12); ctx.lineWidth = r * 0.1; ctx.strokeStyle = gold ? '#4a8ad8' : '#8f6fe0'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
@@ -19681,43 +19710,6 @@ function wardNeck(id, A, r) {
     if (gold) { starPath(0, y + r * 0.26, r * 0.08, 5, 0.5); fs('#fff3b0', 0); }
     else { ctx.save(); ctx.translate(0, y + r * 0.26); ctx.rotate(Math.PI / 4); rr(-r * 0.055, -r * 0.055, r * 0.11, r * 0.11, 2); fs('#8fdcff', 1.5, '#2a7ab0'); ctx.restore(); }
   }
-}
-// The outfit, in the old apron's units (r / 60), below the head.
-function wardBody(id, fabId, r) {
-  const tint = WARD_BY[fabId]?.col || '#ee7085', edge = shade(tint, -0.5), lite = shade(tint, 0.22);
-  ctx.save(); ctx.scale(r / 60, r / 60);
-  const apronPath = () => { ctx.beginPath(); ctx.moveTo(-31, 39); ctx.quadraticCurveTo(0, 54, 31, 39); ctx.lineTo(39, 73); ctx.quadraticCurveTo(0, 87, -39, 73); ctx.closePath(); };
-  const inside = (path, fn) => { ctx.save(); path(); ctx.clip(); fn(); ctx.restore(); };
-  if (id === 'sweater') {
-    const path = () => { ctx.beginPath(); ctx.moveTo(-40, 42); ctx.quadraticCurveTo(0, 30, 40, 42); ctx.quadraticCurveTo(50, 64, 44, 86); ctx.quadraticCurveTo(0, 94, -44, 86); ctx.quadraticCurveTo(-50, 64, -40, 42); ctx.closePath(); };
-    path(); fs(glow(-8, 52, 56, tint), 3.5, edge);
-    inside(path, () => { for (let x = -40; x <= 40; x += 12) for (let y = 52; y < 82; y += 12) { ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x, y + 4); ctx.lineTo(x + 4, y); ctx.lineWidth = 2.2; ctx.strokeStyle = hexA('#ffffff', 0.45); ctx.stroke(); } rr(-50, 80, 100, 14, 4); fs(lite, 0); for (let x = -44; x <= 44; x += 6) line(x, 81, x, 92, 1.6, hexA(edge, 0.45)); });
-    path(); fs(null, 3.5, edge);
-    ctx.beginPath(); ctx.moveTo(-22, 38); ctx.quadraticCurveTo(0, 50, 22, 38); ctx.lineWidth = 6; ctx.strokeStyle = lite; ctx.stroke();
-  } else if (id === 'overalls') {
-    for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * 30, 38); ctx.lineTo(sg * 18, 52); ctx.lineWidth = 8; ctx.strokeStyle = edge; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = tint; ctx.stroke(); }
-    rr(-24, 48, 48, 26, 8); fs(glow(-6, 54, 36, tint), 3.5, edge);
-    rr(-40, 68, 80, 20, 9); fs(glow(-8, 72, 50, tint), 3.5, edge); line(0, 74, 0, 88, 2.5, edge);
-    rr(-11, 54, 22, 13, 4); fs(lite, 2, edge);
-    for (const sg of [-1, 1]) circ(sg * 17, 53, 3.6, '#ffd23d', 2, '#9a6a0a');
-  } else if (id === 'coat') {
-    const path = () => { ctx.beginPath(); ctx.moveTo(-38, 42); ctx.quadraticCurveTo(0, 32, 38, 42); ctx.quadraticCurveTo(46, 66, 42, 88); ctx.quadraticCurveTo(0, 94, -42, 88); ctx.quadraticCurveTo(-46, 66, -38, 42); ctx.closePath(); };
-    path(); fs(glow(-8, 52, 56, '#ffffff'), 3.5, '#a89a92');
-    for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * 26, 38); ctx.lineTo(sg * 4, 46); ctx.lineTo(sg * 10, 56); ctx.closePath(); fs(tint, 2.5, edge); }
-    for (const sg of [-1, 1]) for (const y of [58, 70, 82]) circ(sg * 11, y, 3.6, tint, 2, edge);
-  } else {
-    apronPath(); fs(glow(0, 41, 47, tint), 3.5, edge);
-    for (const dir of [-1, 1]) line(dir * 26, 38, dir * 26, 45, 7, edge);
-    inside(apronPath, () => {
-      if (id === 'stripes') for (let i = -2; i <= 2; i++) line(i * 12, 49, i * 14, 71, 4, 'rgba(255,255,255,.55)');
-      if (id === 'dots') for (const y of [51, 66]) for (let i = -2; i <= 2; i++) circ(i * 13, y, 3, '#fff6de', 0);
-      if (id === 'heartapron') for (const [x, y] of [[-24, 50], [24, 50], [-28, 70], [28, 70], [0, 80]]) { ctx.save(); ctx.translate(x, y); heartPath(0, 0, 8); fs('rgba(255,255,255,.6)', 0); ctx.restore(); }
-      if (id === 'gingham') { ctx.globalAlpha = 0.3; for (let x = -44; x < 44; x += 10) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x, 36, 5, 56); } for (let y = 40; y < 92; y += 10) { ctx.fillStyle = '#ffffff'; ctx.fillRect(-44, y, 88, 5); } ctx.globalAlpha = 1; }
-      if (id === 'starapron') for (const [x, y] of [[-24, 52], [24, 52], [-26, 72], [26, 72]]) { starPath(x, y, 6, 5, 0.5); fs('#fff3b0', 0); }
-    });
-    rr(-15, 53, 30, 20, 7); fs(lite, 2, edge); heartIcon(0, 62, 6, true);
-  }
-  ctx.restore();
 }
 function wardHeld(id, A, L, r) {
   if (id === 'nohold') return;
@@ -19741,10 +19733,9 @@ function drawChefLook(L, x, y, r, o = {}) {
   const A = chefAnchors(L.kind), full = o.full !== false;
   drawCritter({ kind: L.kind, col: L.col, acc: 'none', mood: o.mood || 'happy', arr: 0, blink: o.blink || 0, blush: wardBlush(L) }, x, y, r);
   ctx.save(); ctx.translate(x, y);
-  if (full) wardBody(L.body, L.fab, r);
   wardNeck(L.neck, A, r);
   ctx.restore();
-  ctx.save(); breatheFrame(x, y, r); wardFace(L.face, A, r); if (!o.noHat) wardHat(L.hat, A, r); ctx.restore();
+  ctx.save(); breatheFrame(x, y, r); wardFace(L.face, A, r); if (!o.noHat) wardHat(L.hat, A, r); wardClip(L.clip, A, r); ctx.restore();
   if (full) { ctx.save(); ctx.translate(x, y); wardHeld(L.held, A, L, r); ctx.restore(); }
 }
 // The old helper keeps its name and arguments (couture, Save & Sync and the account page call it).
@@ -19753,7 +19744,7 @@ function dressedChef(pr, x, y, r) { drawChefLook(lookOf(pr), x, y, r, { noHat: p
 function chefHead(pr, x, y, r, mood) { drawChefLook(lookOf(pr), x, y, r, { full: false, mood }); }
 // Kitchens: the playing chef's head from a cached sprite, so a shift draws no critter or pieces every frame.
 function chefFace(pr, x, y, r, mood = 'happy') {
-  const L = lookOf(pr), key = 'chefFace|' + [L.kind, L.col, L.hat, L.face, L.blush, L.neck, mood, r].join('|');
+  const L = lookOf(pr), key = 'chefFace|' + [L.kind, L.col, L.hat, L.clip, L.face, L.blush, L.neck, mood, r].join('|');
   blit(sprite(key, r * 3.2, r * 3.4, (cx, cy) => { const T0 = T; T = 0; try { drawChefLook(L, cx, cy + r * 0.2, r, { full: false, mood }); } finally { T = T0; } }), x, y - r * 0.2, r * 3.2, r * 3.4);
 }
 // The chef card's background.
@@ -19776,8 +19767,8 @@ function wardCard(id, x, y, w, h, rad = 24) {
 const WD = { tab: 0, page: 0, draft: null, sel: null, mode: '', chef: -1 };
 function wardReset(mode) { Object.assign(WD, { page: 0, draft: lookOf(PROF.list[PROF.cur]), sel: null, mode, chef: PROF.cur }); wardKeepEarned(); }
 const wardEnsure = mode => { if (WD.mode !== mode || WD.chef !== PROF.cur || !WD.draft) wardReset(mode); };
-// The tabs: 7 across, 120 wide, SP.m apart, under the header (and under the Back button where it reaches lower).
-const WT_W = 120, WT_N = WARD_TABS.length, WT_ROW = WT_N * WT_W + (WT_N - 1) * SP.m;
+// The tabs: 4 across, 222 wide (the row is as wide as the preview and grid), SP.m apart, under the header (and under the Back button where it reaches lower).
+const WT_W = 222, WT_N = WARD_TABS.length, WT_ROW = WT_N * WT_W + (WT_N - 1) * SP.m;
 function wardTop() { const x0 = rowLeft(WT_ROW, HDR.row2); return x0 + WT_ROW <= hdrRight() ? { top: HDR.row2, x0 } : { top: Math.ceil(backBox().b + SP.m), x0: 500 - WT_ROW / 2 }; }
 const wardTabX = i => wardTop().x0 + i * (WT_W + SP.m) + WT_W / 2;
 const wardTabY = () => wardTop().top + 44;
@@ -19800,19 +19791,16 @@ function wardGrid(mode) {
 }
 // what an item's tile shows, as a cached picture (the chef's animal, colour and fabric go into the key)
 function wardThumb(it, L, w, h) {
-  const key = 'wthumb|' + [it.id, L.kind, L.col, L.fab, L.body, w, h].join('|');
+  const key = 'wthumb|' + [it.id, L.kind, L.col, w, h].join('|');
   return sprite(key, w, h, (cx, cy) => {
     const T0 = T; T = 0;
     try {
-      const base = { ...L, hat: 'nohat', face: 'noface', neck: 'noneck', held: 'nohold', blush: 'blushPink' }, r = Math.min(w / 2.6, h / 2.7);
+      const base = { ...L, hat: 'nohat', clip: 'noclip', face: 'noface', neck: 'noneck', held: 'nohold', blush: 'blushPink' }, r = Math.min(w / 2.6, h / 2.7);
       if (it.id === 'toShop') { const R = Math.min(w, h) * 0.36; circ(cx, cy, R, '#ffc23d', 2, shade('#ffc23d', -0.2)); glyph('shop', cx, cy, R * 1.15, '#ffc23d'); return; }
       if (it.slot === 'card') { wardCard(it.id, cx - w * 0.3, cy - h * 0.42, w * 0.6, h * 0.84, 10); return; }
-      if (it.slot === 'fab') { ctx.save(); ctx.translate(cx, cy - h * 0.62); wardBody('apron', it.id, h * 0.48); ctx.restore(); return; }
-      if (it.slot === 'body') { drawChefLook({ ...base, body: it.id }, cx, cy - h * 0.12, h * 0.27); return; }
-      if (it.slot === 'held') { drawChefLook({ ...base, held: it.id, body: 'apron' }, cx - w * 0.06, cy - h * 0.12, h * 0.27); return; }
-      if (it.slot === 'fur') { drawChefLook({ ...base, col: wardCol(it, L.kind) }, cx, cy + r * 0.12, r, { full: false }); return; }
+      if (it.slot === 'held') { drawChefLook({ ...base, held: it.id }, cx - w * 0.08, cy - h * 0.06, h * 0.3); return; }
       const one = { ...base }; one[it.slot] = it.id;
-      drawChefLook(one, cx, cy + r * (it.slot === 'hat' ? 0.3 : it.slot === 'neck' ? -0.12 : 0.12), r * (it.slot === 'hat' ? 0.92 : 1), { full: false });
+      drawChefLook(one, cx, cy + r * (it.slot === 'hat' || it.slot === 'clip' ? 0.3 : it.slot === 'neck' ? -0.12 : 0.12), r * (it.slot === 'hat' || it.slot === 'clip' ? 0.92 : 1), { full: false });
     } finally { T = T0; }
   });
 }
@@ -19826,14 +19814,14 @@ function wardTile(t, tw, th, mode) {
     // the price, or the lock and what opens it
     if (!open) { lockIcon(-tw / 2 + 20, -th / 2 + 20, 0.42); fittedLabel(it.gate.lv ? 'Lv ' + it.gate.lv : it.gate.pre ? 'Earned' : 'Sticker', 0, nameY, tw - 16, TY.min, '#876e60', 700); }
     else { ctx.font = `700 ${TY.min}px ${FONT}`; const s = String(it.price), pw = ctx.measureText(s).width + 26; coinIcon(-pw / 2 + 9, nameY, 9); fittedLabel(s, 13, nameY, pw - 20, TY.min, save.coins >= it.price ? '#653603' : '#a08070', 700); }
-  } else fittedLabel(it.id === 'fur0' || it.id === 'fur1' ? capName(L.kind) + (it.id === 'fur0' ? ' fur' : ' fur 2') : it.name, 0, nameY, tw - 16, TY.min, it.id === 'toShop' ? '#a0600a' : mode === 'shop' && it.price ? '#257449' : INK, 700);
+  } else fittedLabel(it.name, 0, nameY, tw - 16, TY.min, it.id === 'toShop' ? '#a0600a' : mode === 'shop' && it.price ? '#257449' : INK, 700);
   if (on) selectionMark(tw / 2 - 16, -th / 2 + 16);
   else if (mode === 'shop' && own && it.price) { circ(-tw / 2 + 16, -th / 2 + 16, 11, '#52c581', 2, '#ffffff'); line(-tw / 2 + 11, -th / 2 + 16, -tw / 2 + 15, -th / 2 + 20, 3, '#fff'); line(-tw / 2 + 15, -th / 2 + 20, -tw / 2 + 21, -th / 2 + 12, 3, '#fff'); } // owned: a green tick, away from the picture
   ctx.restore();
 }
 // the button under the preview: Wear it in the wardrobe; in the Shop, Buy for the item last tapped, then Wear it
 function wardAction(mode) {
-  const B = wardBox(), y = B.b - SP.m - 36, worn = lookOf(PROF.list[PROF.cur]), same = WARD_TABS.every(t => t.slots.every(s => (s === 'fur' ? WD.draft.col === worn.col : WD.draft[s] === worn[s])));
+  const B = wardBox(), y = B.b - SP.m - 36, worn = lookOf(PROF.list[PROF.cur]), same = WARD_TABS.every(t => t.slots.every(s => WD.draft[s] === worn[s]));
   const it = WD.sel && WARD_BY[WD.sel], w = B.pw - 2 * SP.m, x = B.px + B.pw / 2;
   if (mode === 'shop' && it && !wardOwns(it)) {
     if (!wardOpen(it)) return { x, y, w, kind: 'locked', label: wardLockText(it), col: '#cdbfb8' };
@@ -19903,7 +19891,7 @@ function wardDown(s, mode) {
     } else if (act.kind === 'wear') {
       // only what's owned is put on: anything just tried on in the Shop goes back to what was worn
       const worn = lookOf(PROF.list[PROF.cur]), next = { ...WD.draft };
-      for (const it of WARD) if (wearsIt(next, it) && !wardOwns(it)) { if (it.slot === 'fur') next.col = worn.col; else next[it.slot] = worn[it.slot]; }
+      for (const it of WARD) if (wearsIt(next, it) && !wardOwns(it)) next[it.slot] = worn[it.slot];
       if (!wardWear(next)) return true;
       WD.draft = lookOf(PROF.list[PROF.cur]); WD.sel = null; sfx.fanfare(); saveNotice(true, 'Looking good!');
       if (mode === 'wardrobe') go('chefs');
@@ -19990,6 +19978,10 @@ function chefPanel() {
   const ch = screens.chefs, d0 = ch.draw, dn0 = ch.down, h0 = ch.hint;
   ch.draw = function () {
     if (chefPick) return d0.call(this);
+    if (save.wardNote) { drawMapBg(false); wardNoteCard(); drawParts(); return; } // the note alone, on the menu background
+    chefDraw();
+  };
+  const chefDraw = function () {
     drawMapBg(false);
     menuTitle("Who's cooking?");
     if (!isKids()) cafeButton(hdrRight() - 120, HDR.y, 236, 'Leaderboard', '#268778', HDR.h + 8);
@@ -20014,6 +20006,7 @@ function chefPanel() {
   ch.down = function (p) {
     if (chefPick || chefPending) return dn0.call(this, p);
     const s = p.s;
+    if (save.wardNote) { const b = wardNoteBtn(); if (inBox(s, b.x, b.y, b.w, 88)) { delete save.wardNote; persist(); sfx.pop(1.1); } return true; } // the note takes every tap
     if (!isKids() && inBox(s, hdrRight() - 120, HDR.y, 240, 88)) { openBoard('chefs'); return true; }
     const d = cpDress(); if (inBox(s, d.x, d.y, d.w, 88)) { sfx.pop(1.1); go('wardrobe'); return true; }
     const n = cpName(); if (!isKids() && inBox(s, n.x, n.y, n.w, 88)) { sfx.pop(); unameCard(); return true; }
@@ -20027,6 +20020,21 @@ function chefPanel() {
     return false;
   };
   ch.hint = function () { if (chefPick) return h0.call(this); const d = cpDress(); showHint({ type: 'tap', x: d.x, y: d.y }); };
+}
+// The one-time note after the refund: "Outfits changed! You got 10,500 coins back for ...". OK clears it (it lives in the
+// save, so a synced device shows it only if it wasn't read yet).
+const WN_W = 640, WN_H = 344;
+const wardNoteBtn = () => ({ x: 500, y: cardBtnY(WN_H), w: 220 });
+function wardNoteCard() {
+  const n = save.wardNote, items = Array.isArray(n.items) ? n.items : [], coins = boardNumber(n.coins) ? n.coins : 0;
+  drawCard(WN_W, WN_H);
+  const top = 320 - WN_H / 2;
+  fittedLabel('Outfits changed!', 500, top + SP.xl + 20, WN_W - 64, TY.title, '#ff5a7a', 700, '#8a3a2e');
+  { const t = coins.toLocaleString('en-US') + ' coins back'; ctx.font = `700 ${TY.label}px ${FONT}`; const tw = Math.min(400, ctx.measureText(t).width), x0 = 500 - (36 + SP.s + tw) / 2;
+    coinIcon(x0 + 18, top + 112, 18); fittedLabel(t, x0 + 36 + SP.s + tw / 2, top + 112, tw, TY.label, '#9a6a0a', 700); }
+  const names = items.length > 3 ? items.slice(0, 3).join(', ') + ' and ' + (items.length - 3) + ' more' : items.length > 1 ? items.slice(0, -1).join(', ') + ' and ' + items.at(-1) : items[0] || '';
+  wrapLabel('You got ' + coins.toLocaleString('en-US') + ' coins back for ' + names + '. Chefs now dress up with hats, faces, things to hold and pins.', 500, top + 172, WN_W - 80, TY.min, '#8a5a4a', 700, 3, 26);
+  const b = wardNoteBtn(); cafeButton(b.x, b.y, b.w, 'OK', '#4fcf7a', 72);
 }
 // The name card is HTML: while it's open over the chef screen, the panel shows the saved name as soon as it's kept.
 // Kitchens and the title show the dressed chef (the HUD's face, Team Cook's and the clashes' bars: see e_screens.js,

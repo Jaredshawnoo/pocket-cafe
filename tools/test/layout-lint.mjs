@@ -39,7 +39,7 @@ const SEED = `(() => {
   })()`;
 // [name, setup, kind]: 'menu' screens follow the header standard; 'overlay' cards follow the card rules; 'dom' is HTML
 const NAVB = `navBought = { name: 'Turbo oven', shop: 'bakery', tab: 'equipment', icon: 'ovenSpeed', t: -9, line: 'Yours to use in this shop.', equipped: () => true }`;
-const WARD_TAB_IDS = ['hats', 'face', 'neck', 'outfit', 'colours', 'hold', 'card'];
+const WARD_TAB_IDS = ['hats', 'face', 'hold', 'card'];
 const LIST = [
   ['title', `at('title')`, 'title'],
   ['kids-title', `PROF.list[PROF.cur].kids = true; at('title')`, 'info'], // kept as it was (Kids mode): measured, not judged
@@ -74,14 +74,15 @@ const LIST = [
   // each of the wardrobe's seven tabs, a second page, and the Shop's Chef tab (an item to buy, a locked one, Kids mode)
   ['chef-screen-waiting', `PROF.list[PROF.cur].uname = { name: 'Cookie9', want: 'Waffle7' }; chefPick = false; at('chefs')`, 'menu'],
   ['chef-screen-kids', `PROF.list[PROF.cur].kids = true; chefPick = false; at('chefs')`, 'menu'],
-  ...WARD_TAB_IDS.map((t, i) => ['wardrobe-' + t, `save.ward = ['partyhat', 'shades', 'scarf', 'sweater', 'fabTeal', 'balloon', 'cardStars', 'furMint', 'blushPeach']; at('wardrobe'); WD.tab = ${i}`, 'menu']),
+  ...WARD_TAB_IDS.map((t, i) => ['wardrobe-' + t, `save.ward = ['partyhat', 'cap', 'starclip', 'shades', 'monocle', 'bowtie', 'balloon', 'cardStars', 'blushPeach']; at('wardrobe'); WD.tab = ${i}`, 'menu']),
   ['wardrobe-kids', `PROF.list[PROF.cur].kids = true; at('wardrobe'); WD.tab = 0`, 'menu'],
   ['shop-chef', `shopTab = 4; backTo = 'title'; at('shop'); wardDraw('shop'); WD.tab = 0; wardTap(WARD_BY.partyhat, 'shop', 0, 0)`, 'menu'],
   ['shop-chef-page2', `shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; WD.page = 1; wardTap(WARD_BY.goldcrown || WARD_BY.crown, 'shop', 0, 0)`, 'menu'],
-  ['shop-chef-short', `shopTab = 4; at('shop'); save.coins = 40; wardDraw('shop'); WD.tab = 3; wardTap(WARD_BY.coat, 'shop', 0, 0)`, 'menu'],
+  ['shop-chef-short', `shopTab = 4; at('shop'); save.coins = 40; wardDraw('shop'); WD.tab = 0; wardTap(WARD_BY.starcrown, 'shop', 0, 0)`, 'menu'],
   ['shop-chef-kids', `PROF.list[PROF.cur].kids = true; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; WD.page = 1`, 'menu'],
-  ['shop-chef-card', `shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 6`, 'menu'],
-  ['chef-reset', `delete PROF.list[PROF.cur].uname; save.ward = []; save.coins = 3480; chefPick = false; at('chefs')`, 'menu'],
+  ['shop-chef-card', `shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 3`, 'menu'],
+  ['chef-refund-note', `save.wardNote = { coins: 10500, items: ['Chef coat', 'Gold fabric', 'Scarf', 'Sweater'] }; chefPick = false; at('chefs')`, 'overlay'],
+  ['chef-reset', `delete save.wardNote; delete PROF.list[PROF.cur].uname; save.ward = []; save.coins = 3480; chefPick = false; at('chefs')`, 'menu'],
   ['goals-today', `save.goals = {}; goalsState(); save.goals.d[0].got = save.goals.d[0].n; save.goals.d[1].got = 1; save.goals.d[2].got = save.goals.d[2].n; save.goals.d[2].paid = 1; goalsTab = 'day'; at('goals')`, 'menu'],
   ['goals-week', `save.goals = {}; goalsWeek(); save.goals.w.forEach(q => { q.got = q.n; q.paid = 1; }); goalsTab = 'week'; at('goals')`, 'menu'],
   ['goals-week-open', `save.goals = {}; goalsWeek(); save.goals.w[0].got = save.goals.w[0].n; goalsTab = 'week'; at('goals')`, 'menu'],
@@ -342,7 +343,7 @@ for (const [size, w, h, pad] of CL_SIZES) {
 }
 // The chef screen, the wardrobe and the Shop's Chef tab (zs_wardrobe.js) on the same 8 screens, both hands, with Kids mode:
 // judged below with every other menu (header, text, taps, panels).
-const CHEF_SCREENS = ['chef-screen-waiting', 'chef-screen-kids', 'wardrobe-hats', 'wardrobe-colours', 'wardrobe-kids', 'shop-chef', 'shop-chef-short', 'shop-chef-card', 'shop-chef-kids', 'chef-reset'];
+const CHEF_SCREENS = ['chef-screen-waiting', 'chef-screen-kids', 'wardrobe-hats', 'wardrobe-hold', 'chef-refund-note', 'wardrobe-kids', 'shop-chef', 'shop-chef-short', 'shop-chef-card', 'shop-chef-kids', 'chef-reset'];
 const EXTRA = [];
 for (const [size, w, h, pad] of CL_SIZES) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 1 });
