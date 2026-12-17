@@ -43,10 +43,10 @@ try {
       check(mine.every(u => u.max === 1 && u.cost[0] > 0 && u.name && u.info), s + ' play upgrades have a price, name and info');
       check(mine.find(u => (u.base || u.id) === 'ticketRail')?.tab === 3 && mine.filter(u => u.tab === 0).length === 2, s + ' tray and shelf on Kitchen, rail on Guests');
     }
-    // buy by a real tap on the card: the bakery's Kitchen tab has ten cards, four across
+    // buy by a real tap on the card: the bakery's Kitchen tab has ten cards, in smaller rows of three
     trans = null; townUps = null; go('shop'); trans = null; screenName = 'shop'; mkShop = 'bakery'; shopTab = 0; adv(4);
-    check(tabUps().length === 10 && shopPos(0).k < 1, 'bakery Kitchen tab: ten cards, four across');
-    const boxes = tabUps().map((u, i) => { const c = shopPos(i); return [c.x - 142 * c.k, c.x + 142 * c.k, c.y - 70 * c.k, c.y + 70 * c.k]; });
+    check(tabUps().length === 10 && shopCardK() < 1, 'bakery Kitchen tab: ten cards, smaller');
+    const K = shopCardK(), boxes = tabUps().map((u, i) => { const c = shopPos(i); return [c.x - 142 * K, c.x + 142 * K, c.y - 70 * K, c.y + 70 * K]; });
     check(boxes.every((a, i) => boxes.every((b, j) => i === j || a[1] <= b[0] || b[1] <= a[0] || a[3] <= b[2] || b[3] <= a[2])), 'shop cards do not overlap');
     check(boxes.every(b => b[0] >= VX0 && b[1] <= VX1 && b[3] <= VY1), 'shop cards stay on screen');
     for (const [s, id] of [['bakery', 'prepTray'], ['bakery', 'holdShelf'], ['district2', 'prepTray']]) {
@@ -55,6 +55,7 @@ try {
       const i = tabUps().findIndex(u => (u.base || u.id) === id), c = shopPos(i), coins = save.coins, cost = tabUps()[i].cost[0];
       tap(c); adv(4);
       check(upLv(id, s) === 1 && save.coins === coins - cost, `${s} ${id} bought by a tap (${coins} -> ${save.coins}, cost ${cost})`);
+      check(!!navBought, s + ' ' + id + ': the "is yours!" card'); navBought = null;
       check(upLv(id, 'pizza') === 0, s + ' ' + id + ' is that shop\'s own');
     }
     townUps = null; all.forEach(s => own(s, 0));
