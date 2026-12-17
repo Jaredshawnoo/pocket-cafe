@@ -7,13 +7,13 @@ food-street       | iphone | title y21 h31 coins x158 y21 | 14.4     | 57.6    |
 free-kitchen      | iphone | title y21 h31                | 17       | 57.6    | 10.5    | -                   | ok        
 map               | iphone | no title pill coins x158 y21 | 14.4     | 57.6    | 10.5    | -                   | ok (known)
 mycafe-decor      | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | 0 / 89,89           | ok        
-mycafe-equipment  | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | 0 / 99,99           | ok        
-mycafe-inventory  | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | 0 / 99,99           | ok        
+mycafe-equipment  | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | 0 / 89,89           | ok        
+mycafe-inventory  | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | 0 / 89,89           | ok        
 mycafe-rewards    | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | 0 / 99,99           | ok        
 shop-kitchen      | iphone | no title pill coins x158 y21 | 14.4     | 57.6    | 10.5    | -                   | ok        
 shop-guests       | iphone | no title pill coins x158 y21 | 14.4     | 57.6    | 10.5    | -                   | ok        
 shop-decor        | iphone | no title pill coins x158 y21 | 14.4     | 56.3    | 10.5    | -                   | ok        
-shop-makeovers    | iphone | no title pill coins x158 y21 | 14.4     | 57.6    | 10.5    | +0 / 185,185        | ok        
+shop-makeovers    | iphone | no title pill coins x158 y21 | 14.4     | 57.6    | 10.5    | -                   | ok        
 decor-collections | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | 0 / 101,101         | ok        
 decor-setbook     | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | -                   | ok        
 studio            | iphone | title y21 h31                | 14.4     | 56.3    | 10.5    | 0 / 114,114         | ok        
@@ -39,13 +39,13 @@ food-street       | ipad   | title y81 h57 coins x131 y81 | 26       | 96      |
 free-kitchen      | ipad   | title y81 h57                | 30.7     | 96      | 18.9    | -                   | ok        
 map               | ipad   | no title pill coins x131 y81 | 26       | 96      | 12      | -                   | ok        
 mycafe-decor      | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | 0 / 17,17           | ok        
-mycafe-equipment  | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | 0 / 35,35           | ok        
-mycafe-inventory  | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | 0 / 35,35           | ok        
+mycafe-equipment  | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | 0 / 17,17           | ok        
+mycafe-inventory  | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | 0 / 17,17           | ok        
 mycafe-rewards    | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | 0 / 35,35           | ok        
 shop-kitchen      | ipad   | no title pill coins x131 y81 | 26       | 96      | 18.9    | -                   | ok        
 shop-guests       | ipad   | no title pill coins x131 y81 | 26       | 96      | 18.9    | -                   | ok        
 shop-decor        | ipad   | no title pill coins x131 y81 | 26       | 96      | 18.9    | -                   | ok        
-shop-makeovers    | ipad   | no title pill coins x131 y81 | 26       | 96      | 18.9    | 0 / 189,189         | ok        
+shop-makeovers    | ipad   | no title pill coins x131 y81 | 26       | 96      | 18.9    | -                   | ok        
 decor-collections | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | 0 / 39,39           | ok        
 decor-setbook     | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | -                   | ok        
 studio            | ipad   | title y81 h57                | 26       | 96      | 18.9    | 0 / 61,61           | ok        
@@ -71,13 +71,13 @@ food-street       | small  | title y16 h25 coins x81 y16  | 11.3     | 45.1    |
 free-kitchen      | small  | title y16 h25                | 13.3     | 45.1    | 8.2     | -                   | ok        
 map               | small  | no title pill coins x81 y16  | 11.3     | 45.1    | 8.2     | -                   | ok (known)
 mycafe-decor      | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | +0 / 35,35          | ok        
-mycafe-equipment  | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | +0 / 43,43          | ok        
-mycafe-inventory  | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | +0 / 43,43          | ok        
+mycafe-equipment  | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | +0 / 35,35          | ok        
+mycafe-inventory  | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | +0 / 35,35          | ok        
 mycafe-rewards    | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | +0 / 43,43          | ok        
 shop-kitchen      | small  | no title pill coins x81 y16  | 11.3     | 45.1    | 8.2     | -                   | ok        
 shop-guests       | small  | no title pill coins x81 y16  | 11.3     | 45.1    | 8.2     | -                   | ok        
 shop-decor        | small  | no title pill coins x81 y16  | 11.3     | 44      | 8.2     | -                   | ok        
-shop-makeovers    | small  | no title pill coins x81 y16  | 11.3     | 45.1    | 8.2     | +0 / 110,110        | ok        
+shop-makeovers    | small  | no title pill coins x81 y16  | 11.3     | 45.1    | 8.2     | -                   | ok        
 decor-collections | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | +0 / 45,45          | ok (known)
 decor-setbook     | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | -                   | ok        
 studio            | small  | title y16 h25                | 11.3     | 44      | 8.2     | +0 / 55,55          | ok        
