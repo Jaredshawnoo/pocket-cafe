@@ -26,7 +26,7 @@ The smaller drawings (chips, the +25% tag, the level-card badge, the Chef Level 
 
 ## Small sizes and contrast (568x320)
 - **D**: the cut-outs were made sturdier and checked: the map's 3.2-unit slits and bigger dots, the book's spine as a slit, a bigger keyhole and filament. The shop coin, shield star and gear hole read as they were. Brown `#8a5a4a` on the light Settings and Leaderboard buttons is 5.2:1 to 5.8:1 contrast.
-- **B**: its dark INK outline (7 units at 48) and the 2.2-unit lines on details read at 568x320, including the book's star, the bag's coin, the keyhole, the shield star and the map's dots. On the light buttons the INK outline is about 11:1 contrast.
+- **B**: its dark INK outline (7 units at 48) and the 2.2-unit lines on details read at 568x320, including the book's star, the bag's coin, the keyhole, the shield star and the map's dots. On the light buttons the INK outline is about 12:1 contrast.
 
 ## Tests (this branch's index.html)
 - `layout-lint.mjs`: D 111 screen checks, 0 problems, page errors []. B (`?icons=b`): 111 screen checks, 0 problems, page errors [].
