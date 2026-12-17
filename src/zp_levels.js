@@ -60,22 +60,27 @@ function drawLvCard(dt) {
   const k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, c.t * 3));
   dim(); ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
   drawCard(LV_W, LV_H);
-  fittedLabel(c.intro ? 'Your Chef Level' : 'Level up!', 500, 128, 560, TY.title, '#ff5a7a', 700, '#8a3a2e');
-  lvMedal(500, 208, 44, c.L);
-  fittedLabel(c.title && !c.intro ? 'New title: ' + c.title : lvTitle(c.L), 500, 284, 560, TY.label, INK, 700);
+  // rows on the 8-point grid, from the card's top (88): heading, medal, title, what opens, the set row, then the buttons
+  const top = 320 - LV_H / 2, yHead = top + SP.xl + 20, yMed = yHead + 20 + SP.m + 50, yName = yMed + 50 + SP.m + 14, yLine = yName + 14 + SP.s + 12, yRow = yLine + 12 + SP.m + 28;
+  fittedLabel(c.intro ? 'Your Chef Level' : 'Level up!', 500, yHead, 560, TY.title, '#ff5a7a', 700, '#8a3a2e');
+  lvMedal(500, yMed, 40, c.L);
+  fittedLabel(c.title && !c.intro ? 'New title: ' + c.title : lvTitle(c.L), 500, yName, 560, TY.label, INK, 700);
+  // an emblem and a label, centred together as one group in a slot of width `room`
+  const chip = (set, cx, room, label, col, faded) => {
+    ctx.font = `700 ${TY.body}px ${FONT}`; const tw = Math.min(room - 56 - SP.s, ctx.measureText(label).width), x0 = cx - (56 + SP.s + tw) / 2;
+    ctx.save(); if (faded) ctx.globalAlpha = 0.6; circ(x0 + 28, yRow, 28, set.gold ? '#fff6d0' : set.pale, 2.5, set.edge); emblem(set, x0 + 28, yRow, 20); ctx.restore();
+    fittedLabel(label, x0 + 56 + SP.s + tw / 2, yRow, tw, TY.body, col, 700);
+  };
   // what it opens: up to two sets, each with its emblem and name; else what comes next
   const show = c.sets.slice(-2);
   if (show.length && !c.intro) {
-    fittedLabel(show.length > 1 || c.sets.length > 1 ? 'New decor sets open!' : 'A new decor set opens!', 500, 326, 560, TY.body, '#207355', 700);
-    show.forEach((s, i) => { const x = 500 + (i - (show.length - 1) / 2) * 270;
-      circ(x - 92, 380, 30, s.gold ? '#fff6d0' : s.pale, 2.5, s.edge); emblem(s, x - 92, 380, 22);
-      fittedLabel(s.name, x + 30, 380, show.length > 1 ? 170 : 300, TY.body, INK, 700); });
+    fittedLabel(show.length > 1 || c.sets.length > 1 ? 'New decor sets open!' : 'A new decor set opens!', 500, yLine, 560, TY.body, '#207355', 700);
+    show.forEach((st, i) => chip(st, 500 + (i - (show.length - 1) / 2) * 280, show.length > 1 ? 264 : 520, st.name, INK, false));
   } else if (c.next) {
     const n = c.next, s0 = lvStars(setLv(n)) - totalStars();
-    fittedLabel('Next: ' + n.name + ' at Lv ' + setLv(n), 500, 326, 560, TY.body, '#207355', 700);
-    ctx.save(); ctx.globalAlpha = 0.6; circ(380, 380, 30, n.pale, 2.5, n.edge); emblem(n, 380, 380, 22); ctx.restore();
-    fittedLabel(s0 > 0 ? s0 + ' more \u2605 to go' : 'Open now', 540, 380, 260, TY.body, '#8a5a4a', 700);
-  } else fittedLabel('The top level! Every set has opened.', 500, 360, 560, TY.body, '#207355', 700);
+    fittedLabel('Next: ' + n.name + ' at Lv ' + setLv(n), 500, yLine, 560, TY.body, '#207355', 700);
+    chip(n, 500, 520, s0 > 0 ? s0 + ' more \u2605 to go' : 'Open now', '#8a5a4a', true);
+  } else fittedLabel('The top level! Every set has opened.', 500, yLine + 24, 560, TY.body, '#207355', 700);
   lvTargets().forEach(navBtn);
   ctx.restore();
 }
@@ -88,17 +93,22 @@ for (const n of LV_SCREENS) { const d0 = screens[n].down; screens[n].down = func
 for (const n of LV_SCREENS) { const t0 = screens[n].targets; if (t0) screens[n].targets = function (...a) { return lvCard ? lvTargets() : t0.apply(this, a); }; }
 { const hud = hudButtons; hudButtons = function () { return lvCard && LV_SCREENS.includes(screenName) ? [] : hud(); }; }
 { const en = screens.boutique.enter; screens.boutique.enter = function (...a) { en.apply(this, a); if (lvGoSet >= 0 && collections[lvGoSet]) Object.assign(decorStore, { set: lvGoSet, full: true, slot: 0 }); lvGoSet = -1; }; }
-// The title: a ring round the chef's button, filled as far as the next level, and a "Lv 18" tag on it.
+// The title: a ring round the chef's button, filled as far as the next level, and the level on a round medal in the
+// button's lower-left corner (the "+" for a new chef is lower-right), all inside the button's own box.
 { const dh = drawHud; drawHud = function (dt) {
   dh(dt);
   if (screenName !== 'title' || wnShow || navCard || lvCard) return;
   const b = hudButtons().find(q => q.id === 'chefs'); if (!b) return;
-  const g = lvProgress(), k = b.w / 100;
+  const g = lvProgress(), k = b.w / 100, col = lvHat(g.L);
   ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h / 2); ctx.scale(k, k);
-  ctx.beginPath(); ctx.arc(0, 0, 53, 0, TAU); ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
-  if (g.f > 0) { ctx.beginPath(); ctx.arc(0, 0, 53, -Math.PI / 2, -Math.PI / 2 + TAU * g.f); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = '#ff9a2a'; ctx.stroke(); ctx.lineCap = 'butt'; }
-  const label = 'Lv ' + g.L; ctx.font = `700 26px ${FONT}`; const w = ctx.measureText(label).width + 22;
-  rr(-34 - w / 2, 26, w, 34, 17); fs(lvHat(g.L), 1.5, shade(lvHat(g.L), -0.25));
-  txt(label, -34, 43, 26, '#ffffff', 'center', 700, true, shade(lvHat(g.L), -0.55));
+  // the ring stops short of the "+" badge (lower right) so the badge stays whole
+  const a0 = -Math.PI / 2, gap0 = Math.PI / 4 - 0.5, gap1 = Math.PI / 4 + 0.5, a1 = a0 + TAU;
+  const arc = (from, to, w, col, cap) => { if (to <= from) return; ctx.beginPath(); ctx.arc(0, 0, 48, from, to); ctx.lineWidth = w; ctx.lineCap = cap; ctx.strokeStyle = col; ctx.stroke(); ctx.lineCap = 'butt'; };
+  const ring = (to, w, col, cap) => { arc(a0, Math.min(to, gap0), w, col, cap); arc(gap1, Math.min(to, a1), w, col, cap); };
+  ring(a1, 4, 'rgba(255,255,255,.9)', 'butt');
+  // the progress runs over the visible ring only: f of the way round, jumping the gap
+  if (g.f > 0) { const t = a0 + (TAU - 1) * g.f; ring(t <= gap0 ? t : t + 1, 4, '#ff9a2a', 'round'); }
+  circ(-31, 31, 18, col, 2, shade(col, -0.3));
+  txt(String(g.L), -31, 32, TY.min, '#ffffff', 'center', 700, true, shade(col, -0.55));
   ctx.restore();
 }; }

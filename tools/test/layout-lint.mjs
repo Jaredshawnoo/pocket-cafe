@@ -182,6 +182,32 @@ for (const [size, w, h, pad, dpr] of SIZES) {
     (res[name] ||= {})[size] = { ...m, kind };
   }
   await page.evaluate(() => { PROF.list[PROF.cur].kids = false; });
+  // Chef Level: the title's level medal stays inside the chef button (and so inside the safe area), and the Food Street
+  // level pill stays 16 inside the safe area, above the shop cards, with its two labels apart and inside its padding.
+  // Checked at a short, a long and the top title.
+  for (const st of [105, 185, 780]) {
+    const lv = await page.evaluate(`(() => { ${HELPERS}
+      const ids = allShops(); ids.forEach(id => { const l = levelsOf(id); for (let i = 0; i < 20; i++) l[i] = 0; }); let left = ${st};
+      for (const id of ids) { const l = levelsOf(id); for (let i = 0; i < 20 && left > 0; i++) { const s = Math.min(3, left); l[i] = s; left -= s; } }
+      const P = [], sl = safe.l, sr = W - safe.r, stp = safe.t, sb = H - safe.b, r1 = v => Math.round(v * 10) / 10;
+      at('title'); const b = hudButtons().find(q => q.id === 'chefs'), k = b.w / 100, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      const med = [cx + (-31 - 19) * k, cy + (31 - 19) * k, cx + (-31 + 19) * k, cy + (31 + 19) * k];
+      if (med[0] < b.x - 0.5 || med[1] < b.y - 0.5 || med[2] > b.x + b.w + 0.5 || med[3] > b.y + b.h + 0.5) P.push('level medal outside the chef button ' + med.map(r1));
+      if (med[0] < sl + 16 - 0.5 || med[3] > sb) P.push('level medal ' + r1(med[0] - sl) + ' from the safe edge');
+      if (22 * k < 11) P.push('medal number ' + r1(22 * k) + 'px < 11');
+      townFree = false; at('town');
+      const q = lvPillParts(), x0 = 500 - q.w / 2, x1 = 500 + q.w / 2, top = HDR.row2, bot = top + LV_PILL_H;
+      const a = toScreen(x0, top), c = toScreen(x1, bot), cardTop = toScreen(0, townPos(0).y - 89).y;
+      if (a.x < sl + 16 - 0.5 || c.x > sr - 16 + 0.5 || a.y < stp + 16 - 0.5) P.push('level pill ' + r1(Math.min(a.x - sl, sr - c.x, a.y - stp)) + ' from the safe edge');
+      if (c.y + 8 > cardTop) P.push('level pill ' + r1(cardTop - c.y) + ' above the shop cards < 8');
+      const nameEnd = x0 + SP.m + 40 + SP.s + q.nw, rightStart = x1 - SP.m - q.rw;
+      if (nameEnd + SP.s > rightStart + 0.5) P.push('level and stars labels ' + r1(rightStart - nameEnd) + ' apart < 8');
+      if (TY.min * SC < 11 - 0.05) P.push('pill label ' + r1(TY.min * SC) + 'px < 11');
+      return { L: q.L, P };
+    })()`);
+    lv.P.forEach(p => problems.push(`chef-level ${size} Lv ${lv.L}: ${p}`));
+    rows.push(['chef-level', size, 'Lv ' + lv.L, '', '', '', '', lv.P.length ? lv.P.length + ' problems' : 'ok']);
+  }
   await page.close();
 }
 await browser.close();

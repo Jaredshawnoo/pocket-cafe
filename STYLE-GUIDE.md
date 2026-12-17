@@ -344,7 +344,7 @@ Locked prestige cards show the rule and the count ("Stickers 97/115"). Each fini
 ## Chef Level
 
 The stars as 34 numbered levels (`LV_STARS` in `h_challenge.js`): small steps early (3 to 5 stars), 40 to 60 at the top, ending at 780. The steps sit on the totals that open decor sets and on the rank totals, so most levels open a set and the rank names (`RANKS`) are titles across bands of levels (`lvTitle`). Kids mode scales them to its 300 stars (`lvStars`). The rank stickers still go by raw stars (`checkRanks`).
-- Shown as "Lv 17 · Master Chef" with a bar and the stars to go on Food Street (`drawRankBadge`) and Chef records, and as a ring and a "Lv 17" tag on the chef's button on the title (`zp_levels.js`).
+- Shown on Food Street as a 72-tall pill under the header (`drawRankBadge`, `lvPillParts`): SP.m padding, the hat and "Lv 17 · Master Chef" (TY.body) with "15 ★ to Lv 18" (TY.min) right-aligned on the first row, and the bar the full inside width under them. Chef records show "Lv 17 · Master Chef". The title shows the level on a round medal in the chef button's lower-left corner, opposite the "+", inside the button's box, with a progress ring that leaves a gap for the "+" (`zp_levels.js`). `layout-lint.mjs` checks both stay inside their boxes and the safe area at a short, a long and the top title.
 - The level-up card (`zp_levels.js`) shows the first time each level is reached (`save.chefLv`, `save.chefLvK` for Kids mode's scale), only on the title, Food Street, the level map or Play after a shift that earned stars, never in a kitchen. It names what opened (sets with their emblems, a new title) or what's next, with See decor and Hooray!. A chef from before levels gets one "Your Chef Level" card. `chef-levels.mjs` tests it all.
 
 ## Café Town

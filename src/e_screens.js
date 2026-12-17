@@ -528,7 +528,7 @@ let townFree = false; // Food Street opened from the Free Kitchen button: every 
 function streetBackground() {
   bgLayer('town' + (xmas() ? 'x' : ''), () => {
     ctx.fillStyle = vgrad(VY0, 470, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 480 - VY0);
-    [[120, 70, 0.9], [880, 60, 1.1], [620, 120, 0.7]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); });
+    [[120, 70, 0.9], [880, 60, 1.1], [812, 182, 0.6]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); }); // the third cloud sits right of the level pill, not under it
     // rolling hills and round trees behind the shops
     const hill = (y, amp, per, ph, col) => { ctx.beginPath(); ctx.moveTo(VX0 - 2, 450); for (let x = VX0 - 2; x <= VX1 + 2; x += 10) ctx.lineTo(x, y - Math.sin(x / per + ph) * amp - Math.sin(x / (per * 0.43) + ph * 2) * amp * 0.35); ctx.lineTo(VX1 + 2, 450); ctx.closePath(); fs(col, 0); };
     hill(372, 26, 150, 1, '#c8ecb0'); [[90, 352], [360, 338], [640, 346], [930, 336]].forEach(([x, y]) => { rr(x - 5, y, 10, 40, 4); fs('#b98a6a', 0); circ(x, y - 6, 26, glow(x, y - 6, 26, '#8fd67a'), 0); gloss(x - 9, y - 16, 8, 5, 0.35); });
@@ -549,7 +549,7 @@ function streetCard(id, open) {
 // and the chef's rank centred on the first row under the header.
 function streetHeader() {
   if (!opening || T-opening.start >= 2.4) menuTitle('Food Street');
-  menuCoins(); drawRankBadge(HDR.row2 + 29);
+  menuCoins(); drawRankBadge(HDR.row2);
 }
 // Town kitchens open with coins straight from their card, like the Food Street shops.
 // All 13 shops open in one line down Food Street: the first five, then the eight kitchens after

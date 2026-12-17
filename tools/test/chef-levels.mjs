@@ -83,7 +83,7 @@ try {
   ok(await run(`!lvCard&&save.chefLv===1`), 'a new chef gets no card');
   // the title shows the level by the chef
   await run(`stars(152);at('title')`); await p.waitForTimeout(150);
-  ok(await run(`(()=>{const T0=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...a){T0.push(String(s));return f.call(this,s,...a);};drawHud(0);CanvasRenderingContext2D.prototype.fillText=f;return T0.includes('Lv 17');})()`), 'title shows Lv 17');
+  ok(await run(`(()=>{const T0=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...a){T0.push(String(s));return f.call(this,s,...a);};drawHud(0);CanvasRenderingContext2D.prototype.fillText=f;return T0.includes('17');})()`), 'title shows the level (17) on the chef button');
   ok(await run(`(()=>{const T0=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...a){T0.push(String(s));return f.call(this,s,...a);};at('town');townFree=false;screen().draw();CanvasRenderingContext2D.prototype.fillText=f;return T0.includes('Lv 17 \\u00b7 Master Chef');})()`), 'Food Street badge');
 
   // ---- prestige rules, by seeded saves
