@@ -1209,7 +1209,7 @@ function finishLevel() {
   stickersAfterLevel(stars);
   const bonus = Math.round(P.coins * diffBonus());
   save.coins += P.coins + bonus; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();
-  if (stars > prev && boardProfile()) refreshBoard();
+  boardSync(); // every setting's total, not only a new best across settings (a Hard win after an Easy one counts)
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up
   const nextShop = openableNow()[0], fresh = stars > 0 && !prev;
