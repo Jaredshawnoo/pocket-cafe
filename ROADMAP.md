@@ -10,7 +10,9 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - **Knockout standings cards** (after each round and at the end) spread their rows over the card instead of bunching at the top over a big empty gap. Rows are a little taller and easier to read.
   - **Pause and hint buttons step aside** while a Knockout standings card is up, and Home and hint step aside on the Team Cook results card (they sat bright on top of the dimmed card, Home over its edge on small phones). Each card has its own Done / Next round buttons, as after a solo shift.
   - **Level intro:** the "+25% coins" difficulty tag sat squeezed against the card's left edge over the stitching. It's now a small tab centred on the card's top edge, clear of the title.
-- No rules, timing, prices or saves changed. Before/after pictures: `docs/review/polish/`.
+  - **Knockout bar after you're out** said "0th" (you're no longer in the ranking). It now says "Out" and "watching".
+- Waiting for Jared to pick what ships (Dec 17): the screen changes are for him to see first.
+- No rules, timing, prices or saves changed. Before/after pictures (same state, iPhone 932x430 at 3x and iPad 1180x820): `docs/review/polish/`.
 
 ## Save & Sync: family key (not released yet)
 

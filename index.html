@@ -14485,6 +14485,7 @@ function koBar() {
   koFace(me, 214, 37, 20, '#3f8fd8');
   txt(String(me.score), 296, 30, 26, INK, 'center', 700); txt('points', 296, 52, 13, '#8a5a4a', 'center', 700);
   if (danger) { const pul = S().reduceMotion ? 1 : 1 + Math.sin(T * 8) * 0.06; ctx.save(); ctx.translate(390, 37); ctx.scale(pul, pul); rr(-46, -16, 92, 32, 16); fs('#ff5a5a', 3, '#9a1a1a'); txt('Danger!', 0, 1, 18, '#ffffff', 'center', 700); ctx.restore(); }
+  else if (!rank) { txt('Out', 390, 30, 24, '#a3473a', 'center', 700); txt('watching', 390, 52, 13, '#8a5a4a', 'center', 700); } // knocked out: not in the ranking, so no "0th"
   else { txt(koOrdinal(rank), 390, 30, 24, rank === 1 ? '#e8a020' : '#3f8fd8', 'center', 700); txt('of ' + r.length, 390, 52, 13, '#8a5a4a', 'center', 700); }
   const left = Math.max(0, KO.time - KO.t), tot = Math.ceil(left), lowTime = KO.state === 'play' && left <= 10;
   circ(500, 37, 31, lowTime ? glow(493, 30, 31, '#ff8a6a') : glow(493, 30, 31, '#ffd23d'), 4, '#9a6a0a');
