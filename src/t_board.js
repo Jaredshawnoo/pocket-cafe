@@ -224,8 +224,11 @@ const boardTabs=['Campaign stars','Chef Challenge','Battle wins'];
 const boardColors=['#cb732d','#9160b8','#248e83'];
 // Easy, Normal and Hard chips: 140 wide, SP.m apart, centred over the right panel
 const chipX = i => 656+(i-1)*(140+SP.m), BOARD_CHIPY = 244;
-const boardTabX = i => rowLeft(3*278+2*SP.m,HDR.row2)+139+i*(278+SP.m), BOARD_ROW = HDR.row2+44;
-const breakTieX = () => hdrRight()-115, BOARD_PAGEY = 566;
+// the three tabs span the two panels' outer edges (57 to 943), narrowing where they'd reach the Back button (rowFit)
+const boardTabs3 = () => rowFit(3, 886, SP.m, HDR.row2), boardTabX = i => boardTabs3().x(i), BOARD_ROW = HDR.row2+44;
+// (layout audit) the page row (Prev, Page n of m, Next: 48 tall on a 4-unit base) sits 6 under the last row and 10
+// inside the panel's bottom edge (Next used to cross it); the rows are 56 apart for that
+const breakTieX = () => hdrRight()-115, BOARD_PAGEY = 546, BOARD_ROWS = 56;
 // Easy, Normal and Hard, with the same chilis as the difficulty buttons.
 function modeChips(color) {
   MODE_NAMES.forEach((name,i)=>{
@@ -266,7 +269,7 @@ screens.board={
     drawMapBg(false);
     const {tab,data:d,state}=ranks, color=boardColors[tab], pr=boardChef();
     menuTitle('World leaderboard','#b84e48',(x,y)=>trophyIcon(x+4,y,0.62));
-    boardTabs.forEach((name,i)=>cafeButton(boardTabX(i),BOARD_ROW,278,name,i===tab?color:'#876553',57));
+    boardTabs.forEach((name,i)=>cafeButton(boardTabX(i),BOARD_ROW,boardTabs3().c,name,i===tab?color:'#876553',57));
     if(d?.mine.tied && pr.ties && onlineOK())
       cafeButton(breakTieX(),HDR.y,224,'Break tie','#238773',HDR.h+8);
     boardPanel(57,194,290,390);
@@ -276,14 +279,14 @@ screens.board={
     circ(202,307,55,'#ffdf9f',4,'#edaf58');
     boardFace(d?d.mine.id:0,202,320,37);
     fittedLabel(d?boardName(d.mine):u.name||'Your chef',202,394,259,28);
-    fittedLabel(u.want?'Waiting for a grown-up':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'Pick a name',202,431,246,TY.min,u.want?'#8958aa':'#90624a');
+    fittedLabel(u.want?u.want+' waits for a grown-up':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'Pick a name',202,431,246,TY.min,u.want?'#8958aa':'#90624a');
     const onMode=tab<2&&!ranks.legacy?' on '+MODE_NAMES[ranks.diff]:'';
     fittedLabel(d?d.mine.score+' '+['stars','served','wins'][tab]+onMode:'',202,469,241,26,color);
     cafeButton(202,535,232,u.name||u.want?'Change name':'Pick a name','#9462b8',55);
     if (state==='ready') {
       if (tab<2&&!ranks.legacy) modeChips(color);
       else fittedLabel(['Most stars across all 100 levels','Most served in one challenge','Online Clash wins'][tab],656,229,520,24,color);
-      d.rows.forEach((row,i)=>boardRow(row,BOARD_CHIPY+44+SP.s+26+i*58,row.id===d.mine.id));
+      d.rows.forEach((row,i)=>boardRow(row,BOARD_CHIPY+44+SP.s+26+i*BOARD_ROWS,row.id===d.mine.id));
       if (!d.total) {
         trophyIcon(656,344,1.7);
         fittedLabel(['Earn a star'+onMode+' to take first place!','Finish a challenge'+onMode+' to join in!','Win an online battle to join in!'][tab],656,430,497,26);
@@ -293,10 +296,10 @@ screens.board={
       if ((d.page+1)*4<d.total) cafeButton(851,BOARD_PAGEY,131,'Next',color,48);
       fittedLabel(d.total>4?'Page '+(d.page+1)+' of '+Math.ceil(d.total/4):d.total+' ranked',656,BOARD_PAGEY,218,TY.min);
     } else {
-      trophyIcon(656,292,1.85);
-      const off=state==='off', busy=state==='loading';
-      fittedLabel(busy?'Finding chefs...':off?'Sharing is off':'Could not connect',656,379,498,32,color);
-      fittedLabel(busy?'Your game stays saved here.':off?'Ask a grown-up to turn on global scores.':'Your scores are safe on this device.',656,427,503,23);
+      const off=state==='off', busy=state==='loading', dy=busy?52:0; // with no button, the message is centred in the panel
+      trophyIcon(656,292+dy,1.85);
+      fittedLabel(busy?'Finding chefs...':off?'Sharing is off':'Could not connect',656,379+dy,498,32,color);
+      fittedLabel(busy?'Your game stays saved here.':off?'Ask a grown-up to turn on global scores.':'Your scores are safe on this device.',656,427+dy,503,23);
       if (!busy) cafeButton(656,509,285,off?'Parent area':'Try again','#328c6a',62);
     }
   },
@@ -306,8 +309,8 @@ screens.board={
       go('rival');return true;
     }
     if (inBox(s,202,535,240,86)) { sfx.pop(); unameCard(); }
-    else if (inBox(s,656,509,285,86) && ranks.state==='off') openGate();
-    else if (inBox(s,656,509,285,86) && ranks.state==='offline') refreshBoard();
+    else if (ranks.state==='off' && inBox(s,656,509,285,86)) openGate(); // (state first: the box is only there then)
+    else if (ranks.state==='offline' && inBox(s,656,509,285,86)) refreshBoard();
     else if (d?.page && inBox(s,460,BOARD_PAGEY,139,88)) refreshBoard(d.page-1);
     else if (d && (d.page+1)*4<d.total && inBox(s,851,BOARD_PAGEY,139,88)) refreshBoard(d.page+1);
     else if (ranks.tab<2 && !ranks.legacy && ranks.state!=='off' && MODE_NAMES.some((_,i)=>{
@@ -316,7 +319,7 @@ screens.board={
       return true;
     })) {}
     else boardTabs.forEach((_,i)=>{
-      if (inBox(s,boardTabX(i),BOARD_ROW,278,88) && (i!==ranks.tab || ranks.state!=='loading')) {
+      if (inBox(s,boardTabX(i),BOARD_ROW,boardTabs3().c,88) && (i!==ranks.tab || ranks.state!=='loading')) {
         ranks.tab=i; ranks.page=0; sfx.pop(); refreshBoard();
       }
     });
@@ -360,8 +363,21 @@ function unameCard() {
   if (isKids()) return;
   const u=unameOf();
   unIn.value=u.want||u.name||''; unMsg.textContent=u.want?'Waiting for a grown-up to say yes.':'';
-  unEl.classList.remove('hidden'); unIn.focus();
+  unAskShow(!!u.want); unEl.classList.remove('hidden'); if (!u.want) unIn.focus();
 }
+// A new name waits for a grown-up. Right after it's saved (or while it waits) the card offers the grown-up a
+// shortcut: the parent gate, then Family Settings opened at the name, where they approve it (Jared, Dec 17:
+// "when you change the name it doesn't change on the leaderboards": the approval step was easy to miss).
+const unAsk=document.getElementById('unAsk');
+function unAskShow(on) {
+  unAsk.classList.toggle('hidden',!on); document.getElementById('unSave').classList.toggle('hidden',on);
+  document.getElementById('unCancel').textContent=on?'Later':'Cancel';
+}
+unAsk.addEventListener('click',()=>{
+  unEl.classList.add('hidden');
+  openGate(()=>{ openParent(); requestAnimationFrame(()=>nameEls.nameBox.scrollIntoView({block:'center'})); });
+});
+unIn.addEventListener('focus',()=>{ if (!unAsk.classList.contains('hidden')) unAskShow(false); });
 // only letters and numbers can be typed; say kindly what's wrong, never why a word is blocked
 unIn.addEventListener('input',()=>{
   const v=unIn.value.replace(/[^A-Za-z0-9]/g,'').slice(0,12); if (v!==unIn.value) unIn.value=v;
@@ -374,8 +390,8 @@ function unameSave() {
   pr.uname={...u,want:r.name===u.name?undefined:r.name};
   if (!pr.uname.want) delete pr.uname.want;
   if (!saveProfiles()) { pr.uname=was; unMsg.textContent='Could not save. Check device storage.'; return; }
-  unEl.classList.add('hidden');
-  saveNotice(true,pr.uname.want?'Saved! A grown-up will check it in Family Settings.':'Name kept.');
+  if (pr.uname.want) { unMsg.textContent='Saved! It shows on the leaderboard once a grown-up says yes.'; unAskShow(true); unIn.blur(); return; }
+  unEl.classList.add('hidden'); saveNotice(true,'Name kept.');
 }
 document.getElementById('unSave').addEventListener('click',unameSave);
 document.getElementById('unCancel').addEventListener('click',()=>unEl.classList.add('hidden'));

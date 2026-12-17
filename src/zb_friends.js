@@ -61,13 +61,13 @@ function friendsCover(x, y) {
   if (first) blit(friendPic(first.who, 120), 10, -4, 74, 81);
   else txt('?', 10, -4, 50, shade(col, -0.3), 'center', 700);
   heartIcon(-34, 34, 9, true); heartIcon(54, 30, 7, true);
-  circ(60, -54, 19, '#ffd23d', 3, '#a8740a'); fittedLabel(met + '/' + KINDS.length, 60, -53, 30, 15, '#7a4a00');
   if ((save.postcards || []).some(pc => pc.u)) { // new mail waits inside
     ctx.save(); ctx.translate(-50, -52); ctx.rotate(-0.12); rr(-22, -15, 44, 30, 5); fs('#ffffff', 3, '#e05a80');
     ctx.beginPath(); ctx.moveTo(-21, -13); ctx.lineTo(0, 3); ctx.lineTo(21, -13); ctx.lineWidth = 2.5; ctx.strokeStyle = '#e05a80'; ctx.stroke(); ctx.restore(); }
   if (bday && d[bday]) { ctx.save(); ctx.translate(-12, 38); ctx.rotate(-0.08); rr(-44, -13, 88, 26, 13); fs('#ff6f93', 3, '#9a2a5a'); fittedLabel('Birthday!', 0, 0, 76, 15, '#ffffff'); ctx.restore(); }
   ctx.restore();
-  fittedLabel('Critter friends', x, y + 72, 172, 19, met ? INK : '#a58a7e');
+  // the count sits in the label (a badge poking out of the cover's corner was too small to read on a small phone)
+  fittedLabel('Friends ' + met + '/' + KINDS.length, x, y + 72, 172, TY.min, met ? INK : '#a58a7e');
 }
 {
   // Make room for the friends book and draw it after the covers.
@@ -79,7 +79,7 @@ function friendsCover(x, y) {
   };
   screens.albums.down = function (e) {
     const p = shelfSpot(ALBUM_SHOPS().length);
-    if (inBox(e.s, p.x, p.y - 4, 170, 150)) {
+    if (inBox(e.s, p.x, p.y, 168, 141)) { // the same tap area as the album books
       const met = friendsMet(friendsMemo || (friendsMemo = friendsData()));
       if (met) { bS('albFriends').kick(5); sfx.pop(1.1); go('friends'); } else { bS('albFriends').kick(-4); sfx.tap(0); }
       return true;
@@ -94,9 +94,7 @@ screens.friends = {
   draw() {
     drawMapBg(false);
     const d = friendsMemo || (friendsMemo = friendsData()), met = friendsMet(d), mo = S().reduceMotion;
-    pill(280, 66, 440, 58, '#fff8ee');
-    fittedLabel('Critter friends', 460, 96, 280, 30, '#8a5ae0');
-    fittedLabel(met + '/' + KINDS.length, 650, 96, 70, 24, INK);
+    menuTitle('Critter friends', '#8a5ae0', null, [met + '/' + KINDS.length, 64]);
     KINDS.forEach((q, i) => {
       const p = friendSpot(i), f = d[q.kind], k = bS('fr' + q.kind).v, bob = mo ? 0 : Math.sin(T * 2 + i) * 2;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
@@ -112,11 +110,11 @@ screens.friends = {
       } else {
         blit(friendShadow(q.kind, 120), 0, -26, 120, 132);
         txt('?', 0, -22, 40, '#ffffff', 'center', 700, true, '#b9a092');
-        fittedLabel('Not met yet', 0, 66, 140, 18, '#a58a7e');
+        fittedLabel('Not met yet', 0, 66, 140, TY.min, '#a58a7e');
       }
       ctx.restore();
     });
-    if (!friendSing) fittedLabel('Each critter who tastes a new dish first becomes your friend!', 500, 592, 760, 20, '#8a6a5a');
+    if (!friendSing) fittedLabel('Each critter who tastes a new dish first becomes your friend!', 500, 592, 760, TY.min, '#8a6a5a');
     if (friendBig >= 0) this.drawBig(d);
     drawParts();
   },

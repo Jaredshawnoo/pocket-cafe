@@ -75,13 +75,13 @@ function districtLevels(){
   townAction(500,sectionY,w+10,68,()=>townPage('recipes',{shop,quick}));
   menuCoins();
   if(!quick){
-    drawDiffButtons(headerY);
-    for(const [id] of DIFF_UI)townAction(diffBtnX(id),headerY,DIFF_TW[id],88,()=>{
-      diffDown({s:{x:diffBtnX(id),y:headerY}},headerY);
+    drawDiffButtons(HDR.y);
+    for(const [id] of DIFF_UI)townAction(diffBtnX(id),HDR.y,DIFF_TW[id],88,()=>{
+      diffDown({s:{x:diffBtnX(id),y:HDR.y}},HDR.y);
     });
   }else{
     pill(diffLeft(),HDR.top,DIFF_GW,HDR.h,'#fff8ee');
-    fittedLabel('One order at a time',diffLeft()+DIFF_GW/2,headerY,DIFF_GW-SP.xl,24);
+    fittedLabel('One order at a time',diffLeft()+DIFF_GW/2,HDR.y,DIFF_GW-SP.xl,24);
   }
   // Kitchen and Quick play sit either side of the shop's ribbon, on the map's top edge.
   const tab=(x,label,on,col,fn)=>{townBtn(x,sectionY,176,label,fn,on?col:'#ac8570',50);};

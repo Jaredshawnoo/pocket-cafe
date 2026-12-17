@@ -51,6 +51,7 @@ try {
   await shot(a,'43-names');
   await a.fill('#unInput','Waffle7'); await a.click('#unSave');
   assert.deepEqual(await a.evaluate('boardChef().uname'),{want:'Waffle7'});
+  assert(await a.locator('#unAsk').isVisible()); await a.click('#unCancel'); // "Later": the grown-up shortcut is accounts.mjs's
   for (const [p,alias,stars,best] of [[a,13,3,24],[b,13,2,32]]) {
     await p.evaluate(([alias,stars,best])=>{
       boardChef().alias=alias;

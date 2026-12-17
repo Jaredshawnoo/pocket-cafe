@@ -27,9 +27,9 @@ try {
     screens.duo.down({ s: { x: card.x, y: 330 } }); adv(10); check(screenName === 'knockout', 'card opens Knockout: ' + screenName);
     const kid = PROF.list[PROF.cur]; kid.kids = true; duoPick = null; screens.duo.enter(); check(duoPick === 'team', 'Kids mode skips the menu, so no Knockout'); kid.kids = false; duoPick = null; screenName = 'knockout';
     // setup: 6 chefs, Pizza, Start
-    screens.knockout.down({ s: { x: 330 + 1 * 120, y: 432 } }); check(koSize === 6, 'pick 6 chefs');
+    screens.knockout.down({ s: { x: koSizeX(1), y: KO_ROW } }); check(koSize === 6, 'pick 6 chefs');
     screens.knockout.down({ s: { x: 500 - 170, y: 232 } }); check(duoShop === 'pizza' && !koMix, 'pick Pizza Place');
-    screens.knockout.down({ s: { x: 500, y: 570 } }); adv(10);
+    screens.knockout.down({ s: { x: 500, y: KO_GO } }); adv(10);
     check(KO.on && screenName === 'play' && P.ko && P.shop === 'pizza' && KO.players.length === 6 && KO.state === 'count', 'Knockout starts with 6 chefs');
     check(new Set(KO.players.map(p => p.look.kind)).size === 6, 'every chef a different animal');
     // a real round, played by following the hint rings
