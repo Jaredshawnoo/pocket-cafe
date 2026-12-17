@@ -1,0 +1,54 @@
+// node tools/test/bughunt.mjs index.html
+// Bugs found by the overnight bot hunt (Dec 17 2026), one check each, so they can't come back.
+// Each check opens its own page; each one fails on the build before its fix.
+import { chromium } from 'playwright';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+
+const url = pathToFileURL(resolve(process.argv[2] || 'index.html')).href;
+const browser = await chromium.launch();
+const errors = [];
+async function page(init, size = { width: 932, height: 430 }) {
+  const p = await browser.newPage({ viewport: size, hasTouch: true });
+  p.on('pageerror', e => errors.push(e.message));
+  await p.addInitScript(() => { window.fetch = () => Promise.reject(Error('offline')); window.WebSocket = function () { throw Error('offline'); }; });
+  if (init) await p.addInitScript(init);
+  await p.goto(url); await p.waitForFunction("typeof restoreCopy === 'function'");
+  await p.evaluate(() => { wnShow = false; });
+  return p;
+}
+const click = (p, id) => p.evaluate(id => document.getElementById(id).click(), id);
+const checks = [];
+const check = (name, fn) => checks.push([name, fn]);
+
+// 1. A Kids mode chef is always on Relaxed: after an erase, a save code, a recovery copy, a chef switch and an unreadable save.
+check('kids chefs stay on Relaxed', async () => {
+  let p = await page();
+  await p.evaluate(() => { PROF.list[0].kids = true; saveProfiles(); save.mode = 'hard'; save.coins = 4321; persist(); });
+  await click(p, 'resetBtn'); await click(p, 'resetBtn');
+  let r = await p.evaluate(() => ({ mode: save.mode, stored: JSON.parse(localStorage.getItem(SAVE_KEY)).mode, coins: save.coins }));
+  assert.deepEqual(r, { mode: 'relaxed', stored: 'relaxed', coins: 0 }, 'an erase');
+  const code = await p.evaluate(() => { save.mode = 'hard'; save.coins = 77; const c = saveCodeOf(); save.mode = 'relaxed'; save.coins = 5; persist(); return c; });
+  await p.evaluate(code => { document.getElementById('saveCode').value = code; }, code);
+  await click(p, 'loadCode'); await click(p, 'loadCode');
+  r = await p.evaluate(() => [save.coins, save.mode]);
+  assert.deepEqual(r, [77, 'relaxed'], 'a save code made on Hard');
+  r = await p.evaluate(() => { const raw = JSON.stringify({ ...save, mode: 'hard', coins: 999 }); keepBackup(SAVE_KEY, raw, 'update', 0); return [restoreCopy(chefCopies().find(c => c.raw === raw)), save.mode, save.coins]; });
+  assert.deepEqual(r, [true, 'relaxed', 999], 'a recovery copy made on Hard');
+  r = await p.evaluate(() => { addChef('bear', '#c98b6a'); save.mode = 'hard'; persist(); PROF.list[1].kids = true; saveProfiles(); switchChef(0); switchChef(1); return save.mode; });
+  assert.equal(r, 'relaxed', 'switching to a kids chef');
+  await p.close();
+  p = await page(() => { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', 1); localStorage.setItem('pocketcafe.profiles', JSON.stringify({ cur: 0, list: [{ id: 0, kind: 'bunny', col: '#ffffff', kids: true }] })); localStorage.setItem('pocketcafe.v1', '{"coins":3'); } });
+  assert.equal(await p.evaluate(() => save.mode), 'relaxed', 'an unreadable save at start-up');
+  await p.close();
+});
+
+// ---- end of checks ----
+
+const passed = [];
+try {
+  for (const [name, fn] of checks) { await fn(); passed.push(name); }
+  assert.deepEqual(errors, []);
+  console.log('bughunt passed: ' + passed.join(', '));
+} finally { await browser.close(); }

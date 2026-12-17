@@ -54,6 +54,8 @@ function defaultSave() {
 // A brand-new or reset chef has nothing to convert: mark every one-time save fix as done.
 // A new chef starts on Normal (Jared, Dec 17); Relaxed is one tap away, and Kids mode switches to it.
 const freshSave = () => ({ ...defaultSave(), mode: 'normal', menu2: 1, up2: 1, up3: 1, up4: 1, up5: 1, stars1: 1 });
+// A Kids mode chef always plays on Relaxed (no timers), whatever save it gets: a fresh one, an erase, a code or a copy.
+const kidsSafe = (s, pr = PROF.list[PROF.cur]) => { if (pr && pr.kids && s && typeof s === 'object') s.mode = 'relaxed'; return s; };
 function normalizeSave(s) {
   const d = defaultSave();
   return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, burger: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) };
@@ -66,7 +68,7 @@ function loadSave() {
   try { return readChef(SAVE_KEY); } catch (e) {
     // The stored save couldn't be opened. Keep it as a recovery copy before the fresh one can write over it.
     try { keepBackup(SAVE_KEY, localStorage.getItem(SAVE_KEY), 'unreadable', (PROF.list[PROF.cur] || {}).id); } catch (e2) {}
-    saveNotice(false); return freshSave();
+    saveNotice(false); return kidsSafe(freshSave());
   }
 }
 // Recovery copies: a versioned local copy of a chef's save, taken before anything rewrites it (a one-time

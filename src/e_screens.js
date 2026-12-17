@@ -1509,7 +1509,7 @@ document.getElementById('loadCode').addEventListener('click', () => {
     return;
   }
   clearRestore();
-  const next = normalizeSave(o);
+  const next = kidsSafe(normalizeSave(o));
   next.settings = save.settings;
   // keep this chef's progress as a recovery copy first (Save & Sync > Recovery copies brings it back)
   // If the copy can't be kept (storage full or refused), stop: nothing is replaced.
@@ -1532,7 +1532,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     return;
   }
   clearReset();
-  const next = freshSave();
+  const next = kidsSafe(freshSave());
   next.settings = save.settings;
   const msg = document.getElementById('resetMsg');
   if (!writeVerified(SAVE_KEY, next)) {

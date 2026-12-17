@@ -11,6 +11,7 @@ function switchChef(i, list = PROF.list) {
   let next;
   try { next = readChef(key); }
   catch (e) { saveNotice(false, 'Could not load that chef. Staying here.'); return false; }
+  kidsSafe(next, list[i]);
   next.settings = save.settings;
   const profiles = { cur: i, list };
   if (!writeVerified(key, next) || !saveProfiles(profiles)) {

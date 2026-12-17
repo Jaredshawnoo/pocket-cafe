@@ -407,7 +407,7 @@ function restoreCopy(b) {
   const key = SAVE_KEY, now = localStorage.getItem(key); let o;
   try { o = JSON.parse(b.raw); } catch (e) { return false; }
   if (!keptCopy(key, now, 'restore', curChefId())) return false;
-  const next = normalizeSave(o); next.settings = save.settings;
+  const next = kidsSafe(normalizeSave(o)); next.settings = save.settings;
   if (!writeVerified(key, next)) return false;
   save = next; bgCache.clear(); curShop = 'bakery';
   return true;
