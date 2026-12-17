@@ -160,24 +160,24 @@ function cafeUpList(shop) {
   if (mk) L.push({ u: mk, g: 'Makeover', c: '#7fd6c2', mk: true });
   return L;
 }
-const MY_UP_N = 6;
+const MY_UP_N = 4;
 function upCard(e, x, y, w, h, id) {
   const { u, g, c } = e, lv = upNow(u), maxed = lv >= u.max, cost = maxed ? 0 : u.cost[lv], locked = upLocked(u), can = !maxed && !locked && save.coins >= cost;
-  const done = menuCard(x, y, w, h, false, id), s = Math.min(1, h / 110);
-  rr(-w / 2 + 8, -h / 2 + 8, h - 16, h - 16, 16); fs(vgrad(-h / 2, h / 2, '#ffdfb0', '#fff5dd'), 0);
-  ctx.save(); ctx.translate(-w / 2 + h / 2, 2); ctx.scale(0.66 * s, 0.66 * s);
-  if (e.mk) { ctx.scale(1.5, 1.5); const bak = u.shop === 'bakery' || u.id === 'cafe'; blit(bak ? storeMini(Math.min(3, lv + (maxed ? 0 : 1))) : shopMini(u.shop, Math.min(3, lv + (maxed ? 0 : 1))), 0, 0, 300, bak ? 200 : 230, 0.3); } else upIcon(u.id, 0, 0);
+  const done = menuCard(x, y, w, h, false, id), pw = h - 16;
+  rr(-w / 2 + 8, -h / 2 + 8, pw, pw, 16); fs(vgrad(-h / 2, h / 2, '#ffdfb0', '#fff5dd'), 0);
+  ctx.save(); ctx.translate(-w / 2 + h / 2, 2); ctx.scale(0.72 * pw / 102, 0.72 * pw / 102);
+  if (e.mk) { const bak = u.shop === 'bakery' || u.id === 'cafe', t = Math.min(3, lv + (maxed ? 0 : 1)); blit(bak ? storeMini(t) : shopMini(u.shop, t), 0, 0, 300, bak ? 200 : 230, 0.45); } else upIcon(u.id, 0, 0);
   ctx.restore();
-  const tx = -w / 2 + h + (w - h) / 2 - 6, tw = w - h - 16, gw = Math.min(tw, 14 + g.length * 9.5);
-  rr(tx - tw / 2, -h / 2 + 9, gw, 22, 11); fs(c, 2, shade(c, -0.45)); fittedLabel(g, tx - tw / 2 + gw / 2, -h / 2 + 20, gw - 8, 14, '#ffffff', 700, shade(c, -0.55));
-  if (lv > 0 && !maxed && !e.mk) fittedLabel('Yours', tx + tw / 2 - 26, -h / 2 + 20, 50, 15, '#257449');
-  fittedLabel(e.mk ? (maxed ? tierName(u.shop, lv) : tierName(u.shop, lv + 1)) : u.name, tx, -h / 2 + 48, tw, 21);
-  if (u.max > 1) for (let d = 0; d < u.max; d++) { rr(tx - u.max * 13 + d * 26, -h / 2 + 64, 22, 8, 4); fs(d < lv ? '#52c581' : '#f3e4d8', 1.8, d < lv ? '#257449' : '#c6a28c'); }
-  const py = h / 2 - 22;
-  rr(tx - 68, py - 16, 136, 32, 16); fs(locked ? '#e2d8d2' : maxed ? '#97dec0' : can ? '#ffd23d' : '#efe4dc', 2.5, locked ? '#a8968c' : maxed ? '#257449' : can ? '#a8740a' : '#c6a28c');
-  if (locked) { lockIcon(tx - 44, py + 1, 0.42); fittedLabel('Locked', tx + 12, py, 84, 18, '#6a5a54'); }
-  else if (maxed) { selectionMark(tx - 46, py); fittedLabel(e.mk ? 'Best in town' : 'Equipped', tx + 12, py, 88, 18, '#20513d'); }
-  else { coinIcon(tx - 44, py, 12); fittedLabel(String(cost), tx + 10, py, 84, 20, can ? '#653603' : '#65493e'); }
+  // the text: 26 stage units or more, so 18 CSS px or more on a 932x430 phone
+  const x0 = -w / 2 + h + 2, tw = w / 2 - 12 - x0, tx = x0 + tw / 2;
+  fittedLabel(e.mk ? (maxed ? tierName(u.shop, lv) : tierName(u.shop, lv + 1)) : u.name, tx, -h / 2 + 26, tw, 28);
+  const line2 = e.mk ? (maxed ? 'Makeover · done' : `Makeover ${lv + 1} of ${u.max}`) : u.max > 1 ? `${g} · ${lv} of ${u.max}` : `${g}${lv ? ' · yours' : ''}`;
+  circ(x0 + 9, -h / 2 + 60, 8, c, 2.5, shade(c, -0.45)); fittedLabel(line2, tx + 12, -h / 2 + 60, tw - 26, 27, '#7a4a3a', 700);
+  const py = h / 2 - 24, bw = Math.min(tw, 190);
+  rr(tx - bw / 2, py - 19, bw, 38, 19); fs(locked ? '#e2d8d2' : maxed ? '#97dec0' : can ? '#ffd23d' : '#efe4dc', 2.5, locked ? '#a8968c' : maxed ? '#257449' : can ? '#a8740a' : '#c6a28c');
+  if (locked) { lockIcon(tx - bw / 2 + 24, py + 1, 0.5); fittedLabel('Locked', tx + 14, py, bw - 60, 27, '#6a5a54'); }
+  else if (maxed) { selectionMark(tx - bw / 2 + 22, py); fittedLabel(e.mk ? 'Best in town' : 'Equipped', tx + 14, py, bw - 56, 27, '#20513d'); }
+  else { coinIcon(tx - bw / 2 + 24, py, 14); fittedLabel(String(cost), tx + 14, py, bw - 60, 28, can ? '#653603' : '#65493e'); }
   done();
 }
 // Buy from a card: the same purchase, stickers and sounds as the Shop.

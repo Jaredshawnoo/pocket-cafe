@@ -158,7 +158,8 @@ let navBought = null; // the "It's yours!" card after buying something
       const gear = list.find(b => b.id === 'gear'), ch = list.find(b => b.id === 'chefs');
       // the gear opens Settings (with Save & Sync and Family Settings); in Kids mode it's the small card
       if (gear) gear.tap = () => { if (isKids()) { navCard = 'settings'; sfx.pop(1.1); } else go('settings'); };
-      void ch;
+      // Food Street, one tap from home, beside the chef: the same storefront button the level map uses to go there
+      if (ch && !isKids()) list.push({ id: 'street', x: ch.x + ch.w + 14, y: ch.y, w: ch.w, h: ch.h, label: 'Food Street', tap: () => { townFree = false; go('town'); } });
     }
     if (screenName === 'online') { const b = list.find(q => q.id === 'back'); if (b) b.tap = () => { if (ONLINE.st === 'join') { ONLINE.st = 'menu'; ONLINE.err = ''; } else { onlineClose(); ONLINE.st = 'menu'; go(isKids() ? 'title' : 'playhub'); } }; }
     // 2 Players lives inside Play now, so its Back goes there (Kids mode has no Play screen).
@@ -263,16 +264,16 @@ const MYCAFE_TABS = [
   { id: 'equipment', label: 'Upgrades', col: '#ffc23d',
     targets(shop) {
       const all = cafeUpList(shop), pages = Math.max(1, Math.ceil(all.length / MY_UP_N)); myCafe.page = Math.min(myCafe.page, pages - 1);
-      const list = all.slice(myCafe.page * MY_UP_N, myCafe.page * MY_UP_N + MY_UP_N).map((e, i) => ({ id: 'mu' + i, press: 'mu' + i, e, x: 230 + (i % 3) * 270, y: [388, 510][(i / 3) | 0], w: 258, h: 112, fn() { cafeBuy(e, this); } }));
-      if (pages > 1) list.push({ id: 'ePrev', press: 'ePrev', x: 52, y: 449, w: 86, h: 120, fn: () => { myCafe.page = (myCafe.page + pages - 1) % pages; sfx.pop(); } },
-        { id: 'eNext', press: 'eNext', x: 948, y: 449, w: 86, h: 120, fn: () => { myCafe.page = (myCafe.page + 1) % pages; sfx.pop(); } });
+      const list = all.slice(myCafe.page * MY_UP_N, myCafe.page * MY_UP_N + MY_UP_N).map((e, i) => ({ id: 'mu' + i, press: 'mu' + i, e, x: [292, 708][i % 2], y: [389, 517][(i / 2) | 0], w: 404, h: 120, fn() { cafeBuy(e, this); } }));
+      if (pages > 1) list.push({ id: 'ePrev', press: 'ePrev', x: 46, y: 453, w: 86, h: 120, fn: () => { myCafe.page = (myCafe.page + pages - 1) % pages; sfx.pop(); } },
+        { id: 'eNext', press: 'eNext', x: 954, y: 453, w: 86, h: 120, fn: () => { myCafe.page = (myCafe.page + 1) % pages; sfx.pop(); } });
       return list;
     },
     draw(shop, T0) {
       const pages = Math.max(1, Math.ceil(cafeUpList(shop).length / MY_UP_N));
       if (!cafeUpList(shop).length) fittedLabel('Nothing here yet', 500, 440, 600, 30);
       T0.forEach(t => { if (t.e) upCard(t.e, t.x, t.y, t.w, t.h, t.id); else roundArrow(t.x, t.y, t.id === 'ePrev' ? -1 : 1, t.id); });
-      fittedLabel(`Tap a card to get it${pages > 1 ? `  ·  page ${myCafe.page + 1} of ${pages}` : ''}`, 500, 589, 600, 19, '#8a5a4a', 600);
+      if (pages > 1) for (let i = 0; i < pages; i++) circ(500 + (i - (pages - 1) / 2) * 22, 596, i === myCafe.page ? 7 : 5, i === myCafe.page ? '#ff8f3d' : '#e8d2c4', 2, '#c98b6a');
     } },
   { id: 'inventory', label: 'My things', col: '#7fd6c2',
     targets: shop => [

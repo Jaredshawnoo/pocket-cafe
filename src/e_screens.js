@@ -1356,6 +1356,7 @@ function drawHud(dt) {
     else if (b.id === 'retryPractice') retryIcon(0, 0, 45);
     else if (b.id === 'pause') { rr(-17, -20, 12, 40, 5); fs('#ffffff', 4); rr(5, -20, 12, 40, 5); fs('#ffffff', 4); }
     else if (b.id === 'help') { circ(0, -6, 18, '#fff6c8', 4); rr(-9, 10, 18, 12, 4); fs('#ffffff', 4); line(-6, -6, 6, -6, 3, '#e0a020'); }
+    if (b.label) { rr(-80, 54, 160, 44, 18); fs('#fff8ee', 3, '#ac6f51'); fittedLabel(b.label, 0, 76, 146, 25); } // a name under the button (Food Street on home)
     ctx.restore();
   }
 }

@@ -10,6 +10,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - **More** (was Play): Food Street, Free Kitchen, 2 Players, Online (the "Ask a grown-up" card while it's off), Sticker book, Leaderboard.
 - **Settings** is a page: Music, Sounds, Left hand, Save & Sync, Leaderboard, Family Settings (parent gate). Kids mode keeps the small card.
 - **My Café:** Decor, **Upgrades** (every kitchen, guest and decor-bonus upgrade for the café plus its makeover, bought right there with the Shop's own `buyTier()`), **My things** (was Inventory), Rewards; Paint (was Customize).
+- Polish (Dec 17, later): Food Street button with its name beside the chef on home; four bigger Upgrades cards a page (18 px+ text on a 932x430 iPhone); picture tiles in My things; green is the one "do it" colour. B and C mockup pictures kept in `docs/review/menu-redesign/alternatives/`.
 - One look for tabs (`menuTab`) and café pickers (`cafeChip`) in My Café, the Shop, Decor collections, Shop studio and the leaderboard. Tap areas unchanged.
 - No changes to saves, prices, rules or kitchens (kitchen-style renders pixel-identical). Kids mode's title is unchanged.
 - Tests: `navigation.mjs` updated for the new places (every old check kept), `menu-shots.mjs <html> <outdir> <before|after>` (pictures, tap areas on iPhone, iPad and 568x320 in both hands, Kids mode), `menu-png.py`.

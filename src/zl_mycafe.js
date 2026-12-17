@@ -407,12 +407,13 @@ Object.assign(inventoryTab, {
         ctx.restore(); return; }
       if (t.it) {
         const it = t.it; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 6, t.h - 6, it.on);
-        ctx.save(); ctx.beginPath(); ctx.rect(-t.w / 2 + 6, -t.h / 2 + 6, 64, t.h - 12); ctx.clip();
-        if (it.c) { ctx.translate(-36, 2); ctx.scale(0.58, 0.58); decorThumb(it.c, it.slot, 0, 0); }
-        else if (it.bit === MY_NEON) neonBoard(it.shop, -36, 0, 52, 44); else plateIcon(it.shop, -36, 2, 0.62, true);
+        // a picture tile: the piece big, its name under it, the set's badge in the corner
+        ctx.save(); ctx.beginPath(); ctx.rect(-t.w / 2 + 6, -t.h / 2 + 6, t.w - 12, t.h - 34); ctx.clip();
+        if (it.c) { ctx.translate(0, -10); ctx.scale(0.62, 0.62); decorThumb(it.c, it.slot, 0, 0); }
+        else if (it.bit === MY_NEON) neonBoard(it.shop, 0, -10, 50, 40); else plateIcon(it.shop, 0, -8, 0.6, true);
         ctx.restore();
-        fittedLabel(it.c ? pieces[it.slot] : it.bit === MY_NEON ? 'Neon sign' : 'Plate set', 30, -10, 66, 18);
-        fittedLabel(it.c ? it.c.name : 'Earned here', 30, 14, 66, 14, '#8a5a4a', 600);
+        if (it.c) { circ(-t.w / 2 + 20, -t.h / 2 + 20, 13, it.c.pale, 2, it.c.a); emblem(it.c, -t.w / 2 + 20, -t.h / 2 + 20, 9); }
+        fittedLabel(it.c ? pieces[it.slot] : it.bit === MY_NEON ? 'Neon sign' : 'Plate set', 0, t.h / 2 - 19, t.w - 20, 20);
         if (it.isNew) { rr(t.w / 2 - 52, -t.h / 2 - 2, 46, 22, 11); fs('#ff5a7a', 2, '#ffffff'); fittedLabel('New', t.w / 2 - 29, -t.h / 2 + 9, 36, 14, '#ffffff'); }
         if (it.on) selectionMark(t.w / 2 - 14, t.h / 2 - 14);
         ctx.restore(); return;
@@ -449,7 +450,7 @@ MYCAFE_TABS.push({ id: 'rewards', label: 'Rewards', col: '#b48be8',
   targets(shop) {
     return [MY_NEON, MY_PLATES].map((bit, i) => {
       const got = myHas(shop, bit), x = 275 + i * 450;
-      return got ? { id: i ? 'rPlates' : 'rNeon', x, y: 562, w: 380, h: 86, label: 'Show in my café', col: '#ff8fb3', fn: () => { const L = draftOf(shop); L[bit === MY_NEON ? 'neon' : 'plates'] = 1; markSeen([{ shop, bit }]); myCafe.tab = 'decor'; myDeco.page = 1; sfx.pop(1.2); myMsg('Here it is! Tap Apply to keep it up'); } }
+      return got ? { id: i ? 'rPlates' : 'rNeon', x, y: 562, w: 380, h: 86, label: 'Show in my café', col: '#4fcf7a', fn: () => { const L = draftOf(shop); L[bit === MY_NEON ? 'neon' : 'plates'] = 1; markSeen([{ shop, bit }]); myCafe.tab = 'decor'; myDeco.page = 1; sfx.pop(1.2); myMsg('Here it is! Tap Apply to keep it up'); } }
         : { id: 'rPlay' + i, x, y: 562, w: 380, h: 86, label: 'Play ' + SHOP_NAME(shop), col: '#4fcf7a', fn: () => leaveMy(() => { townFree = false; streetShow(shop); go('town'); }) };
     });
   },

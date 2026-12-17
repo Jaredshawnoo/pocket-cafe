@@ -2,9 +2,11 @@
 
 Jared asked (Dec 17): "I want to redesign the menu and where we can see the decor and upgrades for shops." Three mockup directions were drawn first (A Café hub, B Tab bar, C Food Street home; see the git history, commit cec6bde). Then Jared said to build the best one for real, so this is **direction A, built into the game**. It's not behind a flag.
 
-Pictures: `before-*` is v0.72 and `after-*` is this branch. Each is on an iPhone 14 Pro Max (`-iphone`, 932x430 taken at 3x with the notch and home-bar safe areas), an iPad (`-ipad`, 1180x820 taken at 2x) and a small phone (`-small`, 568x320 taken at 2x). The PNGs are saved at 1 CSS px per pixel with 256 colours, to keep the folder small.
+Pictures: `before-*` is v0.74 (the current working branch) and `after-*` is this branch. Each is on an iPhone 14 Pro Max (`-iphone`, 932x430 taken at 3x with the notch and home-bar safe areas), an iPad (`-ipad`, 1180x820 taken at 2x) and a small phone (`-small`, 568x320 taken at 2x). The PNGs are saved at 1 CSS px per pixel with 256 colours, to keep the folder small.
 
 Screens that look the same before and after aren't pictured: Food Street, the level map, the set book and Save & Sync. `after-kids-title` shows the Kids title is unchanged.
+
+The B and C mockups are kept for comparison in `alternatives/` (pictures only).
 
 **Look at these first:** `before-title-iphone` → `after-title-iphone`, `before-mycafe-equipment-iphone` → `after-mycafe-equipment-iphone`, `before-settings-iphone` → `after-settings-iphone`, and `before-play-iphone` → `after-play-iphone`.
 
@@ -62,7 +64,7 @@ Screens that look the same before and after aren't pictured: Food Street, the le
   - **More** (blue).
 
   On wide phones they grow by up to a quarter.
-- **Corners:** the chef (top left), and the trophy and the gear (top right). Save & Sync moved into Settings, so the busy cloud-and-label corner is gone.
+- **Corners:** the chef and a **Food Street** button with its name under it (top left; it's the same storefront button the level map uses), and the trophy and the gear (top right). Save & Sync moved into Settings.
 - **Kept where they were:**
   - Biscuit the puppy sits at the left end of the sidewalk and the advent present at the right, inside the safe area.
   - Walkers, seasonal effects and What's new.
@@ -78,13 +80,16 @@ Screens that look the same before and after aren't pictured: Food Street, the le
 
 ### My Café: one place per café (`after-mycafe-*`)
 - **Tabs:** Decor, **Upgrades**, **My things** (was Inventory) and Rewards, in the shared tab look with an icon each.
+- **My things** shows picture tiles: the piece big, its name under it and the set's badge in the corner.
 - **Upgrades** (was Equipment, which only listed things) now shows every upgrade the café has: Kitchen, Guests and Decor bonus (each tagged), and the café's makeover.
   - Each card shows the level, Equipped or the price, and **buys right there**. It's the same `buyTier()` purchase as the Shop, with the same stickers and sounds.
   - The makeover card opens the Shop's before/after page.
-  - There are six to a page, with ‹ › to turn.
+  - There are four big cards to a page, with ‹ › to turn and page dots. Every word on a card is 18.6 px or more on a 932x430 iPhone (checked for all 13 cafés).
 - **Paint** (was "Customize") is the paint screen, with a brush icon.
 
-### One look for tabs and café pickers
+### One look for tabs, café pickers and "do it"
+- Green means "do it" (Play, Apply, Show in my café, Play this café, Done). The other colours mark places (pink My Café, gold Shop, blue More, teal Paint).
+- Every redesigned screen leaves by the same round purple Back button, top left.
 - Every tab (Shop, My Café, leaderboard) is the same glossy pill:
   - the open tab is in its colour, a little taller, with a white label;
   - the others are cream with a brown label.
@@ -108,23 +113,25 @@ Screens that look the same before and after aren't pictured: Food Street, the le
 - The tabs and café pickers match.
 
 **Honest downsides:**
-- **Food Street moved into More** (one tap deeper from home). Play now goes straight to the café that's showing, and the map's top-left button still goes to Food Street.
+- **Food Street is no longer a big button.** It's the small labelled button beside the chef on home, and the first card in More. Play goes straight to the café that's showing.
 - **The home window is smaller on a 430 px-tall phone** than the old storefront art. The room is 690 stage units wide on every screen.
 - **The old bakery storefront and the big "Pocket Café" sign aren't on the home screen** outside Kids mode. They're still on the Kids title.
+- **Upgrades take more paging:** four bigger cards a page, so the bakery's 23 upgrades are 6 pages.
 - **Not everything is one style yet.** Decor collections' inner buttons (Use free, All sets, Try set) and the set book's page buttons are still their old colours, and the Shop's grid is the same as before.
 - **The makeover still opens the Shop** rather than being bought inside My Café, to keep its before/after page and receipts.
 
 ## 4. Rules checked
 - **No changes to saves, prices or game rules.** Buying in My Café calls the Shop's own `buyTier()`, and a locked or unaffordable card says so and does nothing.
 - **Kids mode:** the three-button title is unchanged. Kids mode has no Shop, My Café, More, Online, Save & Sync or leaderboard, and its gear opens the small card with Family Settings behind the gate.
-- **Tap areas:** `tools/test/menu-shots.mjs` checks the home, More (with and without the Online card), Settings, every My Café tab, the Shop, Decor collections, the studio and the leaderboard on iPhone 932x430 (safe areas), iPad 1180x820 and 568x320, in both hands. Every area is 44 px or more, inside the safe area, with no overlaps and nothing under the corner buttons. `navigation.mjs` checks 236 menu tap areas on four screens, in both hands.
+- **Tap areas:** `tools/test/menu-shots.mjs` checks the home, More (with and without the Online card), Settings, every My Café tab, the Shop, Decor collections, the studio and the leaderboard on iPhone 932x430 (safe areas), iPad 1180x820 and 568x320, in both hands. Every area is 44 px or more, inside the safe area, with no overlaps and nothing under the corner buttons. `navigation.mjs` checks 228 menu tap areas on four screens, in both hands.
 - **The live leaderboard is never written to.** The tests use a local relay.
 
 ## Tests (all pass on this branch)
 - **Updated for the new places, with every old check kept:**
-  - `navigation.mjs`: 236 menu tap areas on 4 screens, both hands, 0 problems.
-- **Passing as they were:**
+  - `navigation.mjs`: 228 menu tap areas on 4 screens, both hands, 0 problems.
+- **Passing as they were (re-run after merging v0.74):**
   - `my-cafe.mjs`
+  - `mode-locks.mjs` (142 checks)
   - `boutique.mjs`
   - `play-upgrades.mjs`
   - `saves.mjs`
@@ -133,7 +140,7 @@ Screens that look the same before and after aren't pictured: Food Street, the le
   - `leaderboard.mjs`
   - `teamcook.mjs` (all against a local relay)
   - `audit7.mjs` (page errors [])
-- **`kitchen-style.mjs`:** all 13 kitchens render pixel-identical to v0.72.
+- **`kitchen-style.mjs`:** all 13 kitchens render pixel-identical to v0.74.
 - **New, `menu-shots.mjs`:** tap areas OK, Kids mode OK, page errors [].
 
 ## Files
