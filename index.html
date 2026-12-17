@@ -1063,6 +1063,27 @@ function bgLayer(key, draw) {
   else keepRecent(cache, key, c);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
 }
+// A still piece of the scene that sits between live layers (worktops, lamp glows, booths): painted once into a
+// small canvas lined up with the screen's own pixels, then copied 1:1, so it looks the same as drawing it each
+// frame but costs one copy (soft shadows and big gradients are slow to paint, on iPhones most of all).
+// x0..y1 is a generous box in stage units around everything draw() paints. Falls back to drawing directly
+// while rotated or see-through, and in My Café's live preview.
+function paintOnce(key, x0, y0, x1, y1, draw) {
+  const t = ctx.getTransform();
+  if (previewRoom || t.b || t.c || t.a <= 0 || t.d <= 0 || ctx.globalAlpha !== 1 || ctx.globalCompositeOperation !== 'source-over') return draw();
+  const fx = t.e - Math.floor(t.e), fy = t.f - Math.floor(t.f);
+  const px0 = Math.floor(t.a * x0 + fx), py0 = Math.floor(t.d * y0 + fy), pw = Math.ceil(t.a * x1 + fx) - px0, ph = Math.ceil(t.d * y1 + fy) - py0;
+  if (pw <= 0 || ph <= 0) return;
+  const k = 'once|' + key + '|' + t.a.toFixed(4) + ',' + t.d.toFixed(4) + ',' + fx.toFixed(3) + ',' + fy.toFixed(3) + '|' + x0 + ',' + y0 + ',' + x1 + ',' + y1;
+  let c = spriteCache.get(k);
+  if (c) keepRecent(spriteCache, k, c);
+  else {
+    c = document.createElement('canvas'); c.width = pw; c.height = ph;
+    const g = c.getContext('2d'); g.setTransform(t.a, 0, 0, t.d, fx - px0, fy - py0);
+    withCtx(g, draw); spriteCache.set(k, c); trimSprites();
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, Math.floor(t.e) + px0, Math.floor(t.f) + py0); ctx.restore();
+}
 function fillView(c) { ctx.fillStyle = c; ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, VY1 - VY0 + 4); }
 // Painted once into the wall layer. Muted outlines separate decor from tap targets.
 // hold: the holding shelf upgrade takes the jar's half of this shelf (zk_playups.js draws it live)
@@ -1288,7 +1309,7 @@ function drawLamps() {
     ell(0,y+36,10,6,'#fffef5',1.6,'#efb851');
     if (roomStyle()[4] >= 3) for (let k = -2; k <= 2; k++) { line(k * 13, y + 38, k * 13, y + 50 - Math.abs(k) * 3, 1.5, 'rgba(154,106,10,.6)'); circ(k * 13, y + 52 - Math.abs(k) * 3, 3.5, '#ffffff', 1.5, '#9fd6ff'); }
     ctx.restore();
-    const g = ctx.createRadialGradient(x, 80, 5, x, 140, 170); g.addColorStop(0, 'rgba(255,230,150,.35)'); g.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = g; ctx.fillRect(x - 180, 60, 360, 260);
+    paintOnce('lampglow' + x, x - 180, 60, x + 180, 320, () => { const g = ctx.createRadialGradient(x, 80, 5, x, 140, 170); g.addColorStop(0, 'rgba(255,230,150,.35)'); g.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = g; ctx.fillRect(x - 180, 60, 360, 260); });
   }
 }
 
@@ -1533,8 +1554,9 @@ function trayGlowSprite(sel) {
 function drawDecor() {
   const u = roomDecor();
   const flag=pieceAt(0), pot=pieceAt(1), lights=pieceAt(2);
-  if(pot) for(const x of [426,574]) pieceArt(pot,1,x,205);
-  else if (u.plants) for (const px of [418, 582]) { rr(px - 15, 186, 30, 22, 6); fs('#e98a5f', 3, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 12 + k * 6, 176 - (k % 2) * 9, 11, (k - 2) * 0.45); fs('#6fc25c', 2.5, '#2f7a2a'); } }
+  // the pots and a set's string of lights never move: painted once (paintOnce() in c_art.js)
+  if(pot) paintOnce('pots|'+pot,340,100,660,260,()=>{for(const x of [426,574]) pieceArt(pot,1,x,205);});
+  else if (u.plants) paintOnce('plants',380,150,620,225,()=>{for (const px of [418, 582]) { rr(px - 15, 186, 30, 22, 6); fs('#e98a5f', 3, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 12 + k * 6, 176 - (k % 2) * 9, 11, (k - 2) * 0.45); fs('#6fc25c', 2.5, '#2f7a2a'); } }});
   if (flag && luxeLayer('flags', flag)) { /* drawn by zm_luxe.js */ } else if (flag || u.bunting) for (const side of [0, 1]) {
     const x0 = side ? 650 : VX0 - 10, x1 = side ? VX1 + 10 : 350, n = Math.max(4, Math.round((x1 - x0) / 46));
     ctx.beginPath(); ctx.moveTo(x0, 62); ctx.quadraticCurveTo((x0 + x1) / 2, 94, x1, 62); ctx.lineWidth = 3; ctx.strokeStyle = '#8a5a4a'; ctx.stroke();
@@ -1542,7 +1564,11 @@ function drawDecor() {
       if(flag){pieceArt(flag,0,fx+sw,fy,0.82,i%3);continue;}
       ctx.beginPath(); ctx.moveTo(fx - 13, fy); ctx.lineTo(fx + 13, fy); ctx.lineTo(fx + sw, fy + 22); ctx.closePath(); fs(['#ff8fb3', '#ffd56b', '#7fd6c2', '#9fd6ff', '#c3a2f2'][i % 5], 2.5, '#8a5a4a'); }
   }
-  if (lights || u.lights) {
+  if (lights) { const x0 = VX0 - 10, x1 = VX1 + 10; paintOnce('lights|' + lights + '|' + x0 + ',' + x1, x0 - 40, 180, x1 + 40, 300, () => stringLights(lights, u)); }
+  else if (u.lights) stringLights(lights, u);
+}
+function stringLights(lights, u) {
+  {
     const x0 = VX0 - 10, x1 = VX1 + 10, n = Math.round((x1 - x0) / 40);
     ctx.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; ctx.lineTo(lerp(x0, x1, t), 226 + Math.sin(t * Math.PI * 6) * 3); } ctx.lineWidth = 2.5; ctx.strokeStyle = '#5a6a4a'; ctx.stroke();
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, bx = lerp(x0, x1, t), by = 226 + Math.sin(t * Math.PI * 6) * 3 + 8, c = ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0'][i % 4], tw = S().reduceMotion ? 1 : 0.65 + 0.35 * Math.sin(T * 3 + i * 1.7);
@@ -1599,16 +1625,20 @@ function drawKitchenZones(L) {
   const bins = P.g ? [...L.choice, ...L.tops] : [];
   const k = L.KS, items = P.g ? [L.base, ...bins.filter(q => !q.row)] : [...ING.map(i => L.ing[i]), L.bowl];
   const lower = P.g ? bins.filter(q => q.row) : Object.values(L.disp);
-  prepBoard(items[0].x, L.juicer.x, items[0].y + 41 * k, k, (items[5].x + L.juicer.x) / 2);
-  prepBoard(lower[0].x, lower[2].x, lower[0].y + 41 * k, k);
+  const b1 = [items[0].x, L.juicer.x, items[0].y + 41 * k, k, (items[5].x + L.juicer.x) / 2], b2 = [lower[0].x, lower[2].x, lower[0].y + 41 * k, k];
   // Leave a rim around the outer plates, even with all five slots unlocked.
   const xs = L.trays.map(t => t.x), ty = L.trays[0].y;
   const half = 51 * k + (COL(trayInset(xs.length)) - COL(0)) * L.KX;
   const tx = Math.min(...xs) - half;
   const tw = Math.max(...xs) - Math.min(...xs) + 2 * half, th = 32 * k;
-  shadowOn(7, 5, 0.2); rr(tx, ty - th, tw, th * 2, 19);
-  fs(vgrad(ty - th, ty + th, '#ecf3f8', '#afbdca'), 3, '#748798'); shadowOff();
-  rr(tx + 5, ty - th + 5, tw - 10, th * 2 - 10, 15); fs(null, 2, '#f7fbff');
+  // The worktops and the plate tray never move, so their soft shadows are painted once each (paintOnce() in c_art.js).
+  const board = b => paintOnce('board|' + b.join(), Math.min(b[0], b[1]) - 51 * k - 20, b[2] - 25 * k - 20, Math.max(b[0], b[1]) + 51 * k + 20, b[2] + 14 * k + 30, () => prepBoard(...b));
+  board(b1); board(b2);
+  paintOnce('plates|' + [tx, ty, tw, th].join(), tx - 25, ty - th - 25, tx + tw + 25, ty + th + 30, () => {
+    shadowOn(7, 5, 0.2); rr(tx, ty - th, tw, th * 2, 19);
+    fs(vgrad(ty - th, ty + th, '#ecf3f8', '#afbdca'), 3, '#748798'); shadowOff();
+    rr(tx + 5, ty - th + 5, tw - 10, th * 2 - 10, 15); fs(null, 2, '#f7fbff');
+  });
 }
 function counterItem(p, k, pulse, scale, foot, width, draw) {
   const y = p.y + 41 * k;
@@ -6312,7 +6342,7 @@ function drawIntro() {
   drawCard(560, 420);
   if (P.chal) { drawChalIntro(); ctx.save(); ctx.translate(500, 466); const gk0 = stS('go').v * (1 + Math.sin(T * 4) * 0.03); ctx.scale(gk0, gk0); button(0, 0, 230, 96, '#4fcf7a'); txt('Go!', 0, -4, 46, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore(); ctx.restore(); return; }
   txt(`Level ${P.lvl + 1}`, 500, 158, 46, P.lvl >= MAIN_N ? '#a070e0' : '#ff5a7a', 'center', 700, true, P.lvl >= MAIN_N ? '#3a1a6a' : '#8a3a2e');
-  if (diffBonus() && !P.chal && !P.beat) diffBadge(300, 157, save.mode);
+  if (diffBonus() && !P.chal && !P.beat) diffBadge(500, 106, save.mode); // a tab on the card's top edge, clear of the title and the stitching
   if (P.lvl >= MAIN_N) { rr(640, 138, 120, 36, 18); fs('#c3a2f2', 3, '#4a2a8a'); txt('Expert', 700, 157, 20, '#ffffff', 'center', 700, true, '#4a2a8a'); }
   const ni = P.sp.newItem && !save.seenNew[P.sp.newItem] ? P.sp.newItem : null;
   const recipe = P.g ? (P.lvl === 0 ? 'g' : null) : P.lvl === 0 ? 'cup' : ni === 'cookie' ? 'cookie' : ni === 'juice' ? 'juice' : null;
@@ -6542,7 +6572,8 @@ function hudButtons() {
   if (screenName === 'play' && P?.ended) return [];
   if (screenName === 'play' && P && P.online) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: requestOnlineExit }];
   if (screenName === 'duo') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { if (duoPick && !isKids()) duoPick = null; else go('title'); } }];
-  if (screenName === 'play' && P && (P.free || P.team)) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => P.team && !P.result ? leaveTeam() : go('title') }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
+  // Team Cook's results card has its own Done button, so the corner buttons step aside like they do after a solo shift.
+  if (screenName === 'play' && P && (P.free || P.team) && !P.result) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => P.team ? leaveTeam() : go('title') }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
   if (screenName === 'play' && P && !P.intro && !P.result && !P.paused) return [{ id: 'pause', x: Lx, y: Ty, w: B, h: B, tap: () => { cancelGestures(); P.paused = true; } }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
   return [];
 }
@@ -7237,7 +7268,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.75', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.76', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -8950,13 +8981,15 @@ function trim(x,y,w,col) {
 }
 function furnishings(front) {
   const tint=fabrics[roomStyle()[1]] || ({pizza:'#df6652',taco:'#47b598',pasta:'#a180c8',burger:'#5899c5'})[P.shop]||'#ea7996';
+  // The booths and the counter rail never move: painted once (paintOnce() in c_art.js), drawn the same way in My Café's preview.
+  const dy=previewRoom?0:DYf(), key=[pieceAt(6),pieceAt(7),roomDecor().booth,roomDecor().inlay,tint,dy].join();
   if(front) {
-    if(pieceAt(7)) for(let x=60;x<1000;x+=80) pieceArt(pieceAt(7),7,x,359+(previewRoom?0:DYf()),1,(x-60)%240);
-    else if(roomDecor().inlay) trim(500,357 + DYf(),960,tint);
+    if(pieceAt(7)) paintOnce('rail|'+key,0,250+dy,1000,470+dy,()=>{for(let x=60;x<1000;x+=80) pieceArt(pieceAt(7),7,x,359+dy,1,(x-60)%240);});
+    else if(roomDecor().inlay) paintOnce('inlay|'+key,0,330+dy,1000,385+dy,()=>trim(500,357 + DYf(),960,tint));
   } else if(pieceAt(6)) {
-    for(let i=0;i<3;i++) pieceArt(pieceAt(6),6,300+i*200,265);
+    paintOnce('booth|'+key,100,120,900,400,()=>{for(let i=0;i<3;i++) pieceArt(pieceAt(6),6,300+i*200,265);});
   } else if(roomDecor().booth) {
-    for(let i=0;i<3;i++)seatBack(300+i*200,266,198,70,tint);
+    paintOnce('seats|'+key,180,250,820,350,()=>{for(let i=0;i<3;i++)seatBack(300+i*200,266,198,70,tint);});
   }
 }
 function steamOverPlates(L) {
@@ -11798,7 +11831,9 @@ function districtMachine(g,n,oven){
 function drawDistrictCooker(L){
   const {g,oven}=P,{x,y}=L.oven;
   ctx.save();ctx.translate(x,y);ctx.scale(L.KS,L.KS);
-  districtMachine(g,oven.length,oven);
+  // The machine only changes when a slot's state does, so each look is painted once (paintOnce() in c_art.js).
+  if(g.index===7)districtMachine(g,oven.length,oven);
+  else paintOnce('dmach|'+g.id+'|'+oven.map(o=>o?o.st:'-').join(),-150,-140,180,130,()=>districtMachine(g,oven.length,oven));
   ctx.restore();
   oven.forEach((o,i)=>{
     if(!o||o.st==='fly')return;
@@ -14456,7 +14491,7 @@ function koQuit(to = 'duo') { KO.on = false; KO.state = ''; P = null; spriteCach
     if (!koLive()) return dn0.call(this, p);
     if (KO.state === 'roundEnd' || KO.state === 'final') { if (KO.endT > 0.8) koCardDown(p.s); return true; }
     if (KO.state === 'count') return true;
-    if (inBox(p.s, 500, 50, 640, 84)) return true;
+    if (inBox(p.s, 500, 37, 640, 62)) return true;
     return dn0.call(this, p);
   };
   screens.play.move = function (p) { if (koLive() && KO.state !== 'play') return; return mv0.call(this, p); };
@@ -14486,24 +14521,26 @@ function koFace(p, x, y, r, ring) {
   drawCritter({ ...p.look, acc: 'none', mood: p.out ? 'sad' : 'happy', blink: 0, arr: p.id + 1 }, x, y + r * 0.1, r * 0.72);
 }
 function koBar() {
+  // Same height as the goal bar in an ordinary shift (y 10-64), so the order bubbles and their photo badges stay clear.
   const me = KO.me, r = koRanked(), rank = r.indexOf(me) + 1, last = r[r.length - 1], danger = !me.out && last === me && KO.state === 'play' && r.length > 1;
-  shadowOn(10, 4, 0.25); rr(180, 10, 640, 80, 40); fs(danger ? '#ffe3e0' : 'rgba(255,248,240,.97)', 4, danger ? '#ff5a5a' : '#c98b6a'); shadowOff();
-  if (KO.hurt > 0) { ctx.save(); ctx.globalAlpha = KO.hurt; rr(180, 10, 640, 80, 40); fs(null, 6, '#ff3a3a'); ctx.restore(); }
-  koFace(me, 222, 50, 26, '#3f8fd8');
-  txt(String(me.score), 300, 42, 30, INK, 'center', 700); txt('points', 300, 68, 13, '#8a5a4a', 'center', 700);
-  if (danger) { const pul = S().reduceMotion ? 1 : 1 + Math.sin(T * 8) * 0.06; ctx.save(); ctx.translate(390, 50); ctx.scale(pul, pul); rr(-46, -16, 92, 32, 16); fs('#ff5a5a', 3, '#9a1a1a'); txt('Danger!', 0, 1, 18, '#ffffff', 'center', 700); ctx.restore(); }
-  else { txt(koOrdinal(rank), 390, 42, 26, rank === 1 ? '#e8a020' : '#3f8fd8', 'center', 700); txt('of ' + r.length, 390, 68, 13, '#8a5a4a', 'center', 700); }
+  shadowOn(10, 4, 0.25); rr(180, 8, 640, 58, 29); fs(danger ? '#ffe3e0' : 'rgba(255,248,240,.97)', 4, danger ? '#ff5a5a' : '#c98b6a'); shadowOff();
+  if (KO.hurt > 0) { ctx.save(); ctx.globalAlpha = KO.hurt; rr(180, 8, 640, 58, 29); fs(null, 6, '#ff3a3a'); ctx.restore(); }
+  koFace(me, 214, 37, 20, '#3f8fd8');
+  txt(String(me.score), 296, 30, 26, INK, 'center', 700); txt('points', 296, 52, 13, '#8a5a4a', 'center', 700);
+  if (danger) { const pul = S().reduceMotion ? 1 : 1 + Math.sin(T * 8) * 0.06; ctx.save(); ctx.translate(390, 37); ctx.scale(pul, pul); rr(-46, -16, 92, 32, 16); fs('#ff5a5a', 3, '#9a1a1a'); txt('Danger!', 0, 1, 18, '#ffffff', 'center', 700); ctx.restore(); }
+  else if (!rank) { txt('Out', 390, 30, 24, '#a3473a', 'center', 700); txt('watching', 390, 52, 13, '#8a5a4a', 'center', 700); } // knocked out: not in the ranking, so no "0th"
+  else { txt(koOrdinal(rank), 390, 30, 24, rank === 1 ? '#e8a020' : '#3f8fd8', 'center', 700); txt('of ' + r.length, 390, 52, 13, '#8a5a4a', 'center', 700); }
   const left = Math.max(0, KO.time - KO.t), tot = Math.ceil(left), lowTime = KO.state === 'play' && left <= 10;
-  circ(500, 50, 36, lowTime ? glow(492, 42, 36, '#ff8a6a') : glow(492, 42, 36, '#ffd23d'), 4, '#9a6a0a');
-  txt(`${(tot / 60) | 0}:${String(tot % 60).padStart(2, '0')}`, 500, 44, 19, INK, 'center', 700);
-  txt(koIsFinal() ? 'FINAL' : 'Round ' + KO.round, 500, 64, 11, '#8a5a4a', 'center', 700);
+  circ(500, 37, 31, lowTime ? glow(493, 30, 31, '#ff8a6a') : glow(493, 30, 31, '#ffd23d'), 4, '#9a6a0a');
+  txt(`${(tot / 60) | 0}:${String(tot % 60).padStart(2, '0')}`, 500, 31, 18, INK, 'center', 700);
+  txt(koIsFinal() ? 'FINAL' : 'Round ' + KO.round, 500, 50, 11, '#8a5a4a', 'center', 700);
   // everyone still cooking, best first; the last place is ringed red
   const n = r.length, step = Math.min(27, 232 / Math.max(1, n - 1)), x0 = 560 + (232 - step * (n - 1)) / 2;
-  r.forEach((p, i) => koFace(p, x0 + i * step, 40, 10, p.me ? '#3f8fd8' : i === n - 1 ? '#ff4a4a' : '#e0c8b8'));
-  if (n > 1) fittedLabel('Lowest: ' + last.score, 676, 72, 220, 14, '#a3473a', 700);
+  r.forEach((p, i) => koFace(p, x0 + i * step, 28, 10, p.me ? '#3f8fd8' : i === n - 1 ? '#ff4a4a' : '#e0c8b8'));
+  if (n > 1) fittedLabel('Lowest: ' + last.score, 676, 54, 220, 14, '#a3473a', 700);
 }
 function koCountdown() {
-  ctx.fillStyle = 'rgba(70,30,25,.35)'; ctx.fillRect(VX0 - 2, 96, VX1 - VX0 + 4, VY1 - 94);
+  ctx.fillStyle = 'rgba(70,30,25,.35)'; ctx.fillRect(VX0 - 2, 72, VX1 - VX0 + 4, VY1 - 70);
   const n = Math.max(1, Math.ceil(KO.count - 1)), k = 1 + (KO.count - Math.floor(KO.count)) * 0.3;
   ctx.save(); ctx.translate(500, 250); ctx.scale(k, k); txt(String(n), 0, 0, 120, '#ffffff', 'center', 700, true, '#8a3a2e'); ctx.restore();
   const shop = koShopOf(KO.round);
@@ -14536,7 +14573,7 @@ function koRoundCard() {
     txt(KO.round === 1 ? 'Round 1 done!' : 'Round ' + KO.round + ' done!', 500, 86, 38, '#4fa0d8', 'center', 700, true, '#ffffff');
     txt(capName(out.look.kind) + ' is out. You\'re safe!', 500, 122, 20, '#8a5a4a', 'center', 700);
   }
-  const rowH = Math.min(36, 300 / list.length); koStandings(list, 160 + rowH / 2, rowH);
+  const rowH = Math.min(46, 330 / list.length); koStandings(list, 150 + (350 - rowH * list.length) / 2 + rowH / 2, rowH);
   koCardButtons(); ctx.restore();
 }
 function koFinalCard() {
@@ -14545,8 +14582,8 @@ function koFinalCard() {
   const c = KO.champ; drawCrown(500, 44, 0.8);
   txt(capName(c.look.kind) + ' wins!', 500, 94, 38, '#ffb020', 'center', 700, true, '#8a3a2e');
   txt('You came ' + koOrdinal(KO.me.place) + ' of ' + KO.size, 500, 128, 20, '#8a5a4a', 'center', 700);
-  const list = KO.players.slice().sort((a, b) => a.place - b.place), rowH = Math.min(34, 300 / list.length);
-  list.forEach((p, i) => { const y = 164 + rowH / 2 + i * rowH;
+  const list = KO.players.slice().sort((a, b) => a.place - b.place), rowH = Math.min(44, 320 / list.length), y0 = 150 + (330 - rowH * list.length) / 2;
+  list.forEach((p, i) => { const y = y0 + rowH / 2 + i * rowH;
     rr(316, y - rowH / 2 + 3, 368, rowH - 6, (rowH - 6) / 2); fs(p.me ? '#e3f1ff' : '#ffffff', 2.5, p.me ? '#3f8fd8' : '#e0c8b8');
     txt(koOrdinal(p.place), 350, y + 1, Math.min(18, rowH * 0.5), '#8a5a4a', 'center', 700); koFace(p, 400, y, Math.min(12, rowH * 0.32), p.me ? '#3f8fd8' : '#e0c8b8');
     fittedLabel(p.me ? 'You' : capName(p.look.kind), 500, y + 1, 150, Math.min(19, rowH * 0.5), INK, 700); if (p.place === 1) drawCrown(620, y - 2, 0.22); });
@@ -14617,7 +14654,8 @@ screens.knockout = {
   hint() { showHint({ type: 'tap', x: 500, y: 570 }); }
 };
 { const hud = hudButtons; hudButtons = function () {
-  if (screenName === 'play' && koLive() && (KO.state === 'roundEnd' || KO.state === 'final')) return []; // nothing to pause or hint on the round cards
+  // between rounds the standings card has its own buttons, so pause and the hint bulb step aside
+  if (screenName === 'play' && koLive() && (KO.state === 'roundEnd' || KO.state === 'final')) return [];
   if (screenName !== 'knockout') return hud();
   const B = hudB(), m = 14;
   return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => go('duo') }];

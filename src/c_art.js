@@ -442,6 +442,27 @@ function bgLayer(key, draw) {
   else keepRecent(cache, key, c);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
 }
+// A still piece of the scene that sits between live layers (worktops, lamp glows, booths): painted once into a
+// small canvas lined up with the screen's own pixels, then copied 1:1, so it looks the same as drawing it each
+// frame but costs one copy (soft shadows and big gradients are slow to paint, on iPhones most of all).
+// x0..y1 is a generous box in stage units around everything draw() paints. Falls back to drawing directly
+// while rotated or see-through, and in My Café's live preview.
+function paintOnce(key, x0, y0, x1, y1, draw) {
+  const t = ctx.getTransform();
+  if (previewRoom || t.b || t.c || t.a <= 0 || t.d <= 0 || ctx.globalAlpha !== 1 || ctx.globalCompositeOperation !== 'source-over') return draw();
+  const fx = t.e - Math.floor(t.e), fy = t.f - Math.floor(t.f);
+  const px0 = Math.floor(t.a * x0 + fx), py0 = Math.floor(t.d * y0 + fy), pw = Math.ceil(t.a * x1 + fx) - px0, ph = Math.ceil(t.d * y1 + fy) - py0;
+  if (pw <= 0 || ph <= 0) return;
+  const k = 'once|' + key + '|' + t.a.toFixed(4) + ',' + t.d.toFixed(4) + ',' + fx.toFixed(3) + ',' + fy.toFixed(3) + '|' + x0 + ',' + y0 + ',' + x1 + ',' + y1;
+  let c = spriteCache.get(k);
+  if (c) keepRecent(spriteCache, k, c);
+  else {
+    c = document.createElement('canvas'); c.width = pw; c.height = ph;
+    const g = c.getContext('2d'); g.setTransform(t.a, 0, 0, t.d, fx - px0, fy - py0);
+    withCtx(g, draw); spriteCache.set(k, c); trimSprites();
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, Math.floor(t.e) + px0, Math.floor(t.f) + py0); ctx.restore();
+}
 function fillView(c) { ctx.fillStyle = c; ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, VY1 - VY0 + 4); }
 // Painted once into the wall layer. Muted outlines separate decor from tap targets.
 // hold: the holding shelf upgrade takes the jar's half of this shelf (zk_playups.js draws it live)
@@ -667,7 +688,7 @@ function drawLamps() {
     ell(0,y+36,10,6,'#fffef5',1.6,'#efb851');
     if (roomStyle()[4] >= 3) for (let k = -2; k <= 2; k++) { line(k * 13, y + 38, k * 13, y + 50 - Math.abs(k) * 3, 1.5, 'rgba(154,106,10,.6)'); circ(k * 13, y + 52 - Math.abs(k) * 3, 3.5, '#ffffff', 1.5, '#9fd6ff'); }
     ctx.restore();
-    const g = ctx.createRadialGradient(x, 80, 5, x, 140, 170); g.addColorStop(0, 'rgba(255,230,150,.35)'); g.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = g; ctx.fillRect(x - 180, 60, 360, 260);
+    paintOnce('lampglow' + x, x - 180, 60, x + 180, 320, () => { const g = ctx.createRadialGradient(x, 80, 5, x, 140, 170); g.addColorStop(0, 'rgba(255,230,150,.35)'); g.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = g; ctx.fillRect(x - 180, 60, 360, 260); });
   }
 }
 

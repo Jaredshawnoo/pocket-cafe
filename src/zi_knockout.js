@@ -128,7 +128,7 @@ function koQuit(to = 'duo') { KO.on = false; KO.state = ''; P = null; spriteCach
     if (!koLive()) return dn0.call(this, p);
     if (KO.state === 'roundEnd' || KO.state === 'final') { if (KO.endT > 0.8) koCardDown(p.s); return true; }
     if (KO.state === 'count') return true;
-    if (inBox(p.s, 500, 50, 640, 84)) return true;
+    if (inBox(p.s, 500, 37, 640, 62)) return true;
     return dn0.call(this, p);
   };
   screens.play.move = function (p) { if (koLive() && KO.state !== 'play') return; return mv0.call(this, p); };
@@ -158,24 +158,26 @@ function koFace(p, x, y, r, ring) {
   drawCritter({ ...p.look, acc: 'none', mood: p.out ? 'sad' : 'happy', blink: 0, arr: p.id + 1 }, x, y + r * 0.1, r * 0.72);
 }
 function koBar() {
+  // Same height as the goal bar in an ordinary shift (y 10-64), so the order bubbles and their photo badges stay clear.
   const me = KO.me, r = koRanked(), rank = r.indexOf(me) + 1, last = r[r.length - 1], danger = !me.out && last === me && KO.state === 'play' && r.length > 1;
-  shadowOn(10, 4, 0.25); rr(180, 10, 640, 80, 40); fs(danger ? '#ffe3e0' : 'rgba(255,248,240,.97)', 4, danger ? '#ff5a5a' : '#c98b6a'); shadowOff();
-  if (KO.hurt > 0) { ctx.save(); ctx.globalAlpha = KO.hurt; rr(180, 10, 640, 80, 40); fs(null, 6, '#ff3a3a'); ctx.restore(); }
-  koFace(me, 222, 50, 26, '#3f8fd8');
-  txt(String(me.score), 300, 42, 30, INK, 'center', 700); txt('points', 300, 68, 13, '#8a5a4a', 'center', 700);
-  if (danger) { const pul = S().reduceMotion ? 1 : 1 + Math.sin(T * 8) * 0.06; ctx.save(); ctx.translate(390, 50); ctx.scale(pul, pul); rr(-46, -16, 92, 32, 16); fs('#ff5a5a', 3, '#9a1a1a'); txt('Danger!', 0, 1, 18, '#ffffff', 'center', 700); ctx.restore(); }
-  else { txt(koOrdinal(rank), 390, 42, 26, rank === 1 ? '#e8a020' : '#3f8fd8', 'center', 700); txt('of ' + r.length, 390, 68, 13, '#8a5a4a', 'center', 700); }
+  shadowOn(10, 4, 0.25); rr(180, 8, 640, 58, 29); fs(danger ? '#ffe3e0' : 'rgba(255,248,240,.97)', 4, danger ? '#ff5a5a' : '#c98b6a'); shadowOff();
+  if (KO.hurt > 0) { ctx.save(); ctx.globalAlpha = KO.hurt; rr(180, 8, 640, 58, 29); fs(null, 6, '#ff3a3a'); ctx.restore(); }
+  koFace(me, 214, 37, 20, '#3f8fd8');
+  txt(String(me.score), 296, 30, 26, INK, 'center', 700); txt('points', 296, 52, 13, '#8a5a4a', 'center', 700);
+  if (danger) { const pul = S().reduceMotion ? 1 : 1 + Math.sin(T * 8) * 0.06; ctx.save(); ctx.translate(390, 37); ctx.scale(pul, pul); rr(-46, -16, 92, 32, 16); fs('#ff5a5a', 3, '#9a1a1a'); txt('Danger!', 0, 1, 18, '#ffffff', 'center', 700); ctx.restore(); }
+  else if (!rank) { txt('Out', 390, 30, 24, '#a3473a', 'center', 700); txt('watching', 390, 52, 13, '#8a5a4a', 'center', 700); } // knocked out: not in the ranking, so no "0th"
+  else { txt(koOrdinal(rank), 390, 30, 24, rank === 1 ? '#e8a020' : '#3f8fd8', 'center', 700); txt('of ' + r.length, 390, 52, 13, '#8a5a4a', 'center', 700); }
   const left = Math.max(0, KO.time - KO.t), tot = Math.ceil(left), lowTime = KO.state === 'play' && left <= 10;
-  circ(500, 50, 36, lowTime ? glow(492, 42, 36, '#ff8a6a') : glow(492, 42, 36, '#ffd23d'), 4, '#9a6a0a');
-  txt(`${(tot / 60) | 0}:${String(tot % 60).padStart(2, '0')}`, 500, 44, 19, INK, 'center', 700);
-  txt(koIsFinal() ? 'FINAL' : 'Round ' + KO.round, 500, 64, 11, '#8a5a4a', 'center', 700);
+  circ(500, 37, 31, lowTime ? glow(493, 30, 31, '#ff8a6a') : glow(493, 30, 31, '#ffd23d'), 4, '#9a6a0a');
+  txt(`${(tot / 60) | 0}:${String(tot % 60).padStart(2, '0')}`, 500, 31, 18, INK, 'center', 700);
+  txt(koIsFinal() ? 'FINAL' : 'Round ' + KO.round, 500, 50, 11, '#8a5a4a', 'center', 700);
   // everyone still cooking, best first; the last place is ringed red
   const n = r.length, step = Math.min(27, 232 / Math.max(1, n - 1)), x0 = 560 + (232 - step * (n - 1)) / 2;
-  r.forEach((p, i) => koFace(p, x0 + i * step, 40, 10, p.me ? '#3f8fd8' : i === n - 1 ? '#ff4a4a' : '#e0c8b8'));
-  if (n > 1) fittedLabel('Lowest: ' + last.score, 676, 72, 220, 14, '#a3473a', 700);
+  r.forEach((p, i) => koFace(p, x0 + i * step, 28, 10, p.me ? '#3f8fd8' : i === n - 1 ? '#ff4a4a' : '#e0c8b8'));
+  if (n > 1) fittedLabel('Lowest: ' + last.score, 676, 54, 220, 14, '#a3473a', 700);
 }
 function koCountdown() {
-  ctx.fillStyle = 'rgba(70,30,25,.35)'; ctx.fillRect(VX0 - 2, 96, VX1 - VX0 + 4, VY1 - 94);
+  ctx.fillStyle = 'rgba(70,30,25,.35)'; ctx.fillRect(VX0 - 2, 72, VX1 - VX0 + 4, VY1 - 70);
   const n = Math.max(1, Math.ceil(KO.count - 1)), k = 1 + (KO.count - Math.floor(KO.count)) * 0.3;
   ctx.save(); ctx.translate(500, 250); ctx.scale(k, k); txt(String(n), 0, 0, 120, '#ffffff', 'center', 700, true, '#8a3a2e'); ctx.restore();
   const shop = koShopOf(KO.round);
@@ -208,7 +210,7 @@ function koRoundCard() {
     txt(KO.round === 1 ? 'Round 1 done!' : 'Round ' + KO.round + ' done!', 500, 86, 38, '#4fa0d8', 'center', 700, true, '#ffffff');
     txt(capName(out.look.kind) + ' is out. You\'re safe!', 500, 122, 20, '#8a5a4a', 'center', 700);
   }
-  const rowH = Math.min(36, 300 / list.length); koStandings(list, 160 + rowH / 2, rowH);
+  const rowH = Math.min(46, 330 / list.length); koStandings(list, 150 + (350 - rowH * list.length) / 2 + rowH / 2, rowH);
   koCardButtons(); ctx.restore();
 }
 function koFinalCard() {
@@ -217,8 +219,8 @@ function koFinalCard() {
   const c = KO.champ; drawCrown(500, 44, 0.8);
   txt(capName(c.look.kind) + ' wins!', 500, 94, 38, '#ffb020', 'center', 700, true, '#8a3a2e');
   txt('You came ' + koOrdinal(KO.me.place) + ' of ' + KO.size, 500, 128, 20, '#8a5a4a', 'center', 700);
-  const list = KO.players.slice().sort((a, b) => a.place - b.place), rowH = Math.min(34, 300 / list.length);
-  list.forEach((p, i) => { const y = 164 + rowH / 2 + i * rowH;
+  const list = KO.players.slice().sort((a, b) => a.place - b.place), rowH = Math.min(44, 320 / list.length), y0 = 150 + (330 - rowH * list.length) / 2;
+  list.forEach((p, i) => { const y = y0 + rowH / 2 + i * rowH;
     rr(316, y - rowH / 2 + 3, 368, rowH - 6, (rowH - 6) / 2); fs(p.me ? '#e3f1ff' : '#ffffff', 2.5, p.me ? '#3f8fd8' : '#e0c8b8');
     txt(koOrdinal(p.place), 350, y + 1, Math.min(18, rowH * 0.5), '#8a5a4a', 'center', 700); koFace(p, 400, y, Math.min(12, rowH * 0.32), p.me ? '#3f8fd8' : '#e0c8b8');
     fittedLabel(p.me ? 'You' : capName(p.look.kind), 500, y + 1, 150, Math.min(19, rowH * 0.5), INK, 700); if (p.place === 1) drawCrown(620, y - 2, 0.22); });
@@ -289,7 +291,8 @@ screens.knockout = {
   hint() { showHint({ type: 'tap', x: 500, y: 570 }); }
 };
 { const hud = hudButtons; hudButtons = function () {
-  if (screenName === 'play' && koLive() && (KO.state === 'roundEnd' || KO.state === 'final')) return []; // nothing to pause or hint on the round cards
+  // between rounds the standings card has its own buttons, so pause and the hint bulb step aside
+  if (screenName === 'play' && koLive() && (KO.state === 'roundEnd' || KO.state === 'final')) return [];
   if (screenName !== 'knockout') return hud();
   const B = hudB(), m = 14;
   return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => go('duo') }];
