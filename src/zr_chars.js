@@ -352,7 +352,7 @@ function chHand(c, s, palm, sg) {
 // Character pictures live in their own pool of canvases, all made the first time a character is drawn, and the oldest
 // picture's canvas is redrawn for a new one (a new guest, mood or glance), so characters never make a canvas in play and
 // their memory has a fixed cap (CH_POOL_N pictures). chPic(key, w, h, dens, draw): the picture, w x h units at dens pixels a unit.
-const CH_POOL_N = 80, chPool = new Map(); let chFree = null;
+const CH_POOL_N = CH_PICS ? 120 : 80, chPool = new Map(); let chFree = null;
 function chPic(key, w, h, dens, draw) {
   let cv = chPool.get(key);
   if (cv) { chPool.delete(key); chPool.set(key, cv); return cv; }
@@ -817,6 +817,74 @@ function bAnchor(kind, layout = 'stand') {
     hands: hands.map(([a, b]) => [X(a), Y(b)]), feet: layout === 'counter' ? null : [[X(-g.bw * 0.42), Y(g.feet)], [X(g.bw * 0.42), Y(g.feet)]] };
 }
 if (CH_BODY) CH_ANCHOR.body = { variant: CH_BV.name, shape: CH_BV, geo: kind => bGeo({ kind }), at: bAnchor };
+/* ---------- Round 5 (?chars=pic): the characters are the Figma pictures themselves ----------
+   Jared (Dec 17 2026): the Figma pictures in the game "look way better" than the drawn ones. src/art/characters holds the
+   cut-out pictures (chefs, each customer happy / waiting / upset, Biscuit); build.py turns them into o_charpics.js
+   (CHAR_SRC, resized WebP, and CHAR_ANCH, each picture's head measured by hand), so the game stays offline.
+   A critter is drawn from its picture in one of three layouts:
+     at the counter (kitchen guests): the head at about today's size, the chest above the counter edge (y + r) and the
+       rest hidden behind it;
+     standing (cards, the chef picker, the title's walkers, dressedChef): the whole figure, from the top of the head at
+       y - r to the feet at y + 1.45r;
+     head and shoulders (small badges and avatars, r <= 30).
+   Each picture is drawn once per size into the fixed canvas pool (chPic), and a frame only copies it, with the
+   critter's breathing, a small sway, its squash (sq) and a little bounce when its mood changes. The pictures already
+   have a soft shadow under the feet. The critic's beret and monocle and the star guest's crown go on top. */
+const CH_PIC_ART = {};
+if (CH_PICS) for (const n in CHAR_SRC) { const [w, h, b] = CHAR_SRC[n], im = new Image(); im.src = 'data:image/webp;base64,' + b; ART['ch_' + n] = CH_PIC_ART[n] = { im, w, h }; }
+// Which picture: the chef's when they wear the toque (or are drawn as a chef), else the mood's.
+function picName(c) {
+  const k = c.kind === 'dog' ? 'biscuit' : c.kind;
+  if (k === 'biscuit') return 'biscuit';
+  if ((c.chef || c.acc === 'chefhat' || c.outfit?.type === 'chef') && CHAR_SRC['chef-' + k]) return 'chef-' + k;
+  const m = c.mood, mm = m === 'sad' ? 'upset' : m === 'idle' || m === 'eat' || m === 'calm' ? 'wait' : 'happy';
+  return CHAR_SRC[k + '-' + mm] ? k + '-' + mm : null;
+}
+// Where the picture goes for a critter drawn at (x, y) with radius r: its scale (stage units a picture pixel) and top left.
+function picPlace(c, x, y, r, n) {
+  const [w, h] = CHAR_SRC[n], A = CHAR_ANCH[n], walker = c.hopT !== undefined;
+  const counter = !walker && (c.state !== undefined || c.window), small = !counter && !walker && !c.full && r <= 30;
+  let s, ox, oy;
+  if (counter || small) { s = 2 * r * (small ? 1.04 : 0.96) / (A.hw * w); ox = x - A.hx * w * s; oy = y - r * (small ? 0.1 : 0.12) - A.hy * h * s; }
+  else { s = 2.45 * r / ((A.foot - A.top) * h); ox = x - A.hx * w * s; oy = y - r - A.top * h * s; }
+  return { s, ox, oy, w, h, A, layout: counter ? 'counter' : small ? 'small' : 'stand', base: oy + A.foot * h * s };
+}
+// The head in stage units for a critter drawn at (x, y, r): for the wardrobe's hats and face pieces.
+// { x, y } head centre, w head width, top (top of the head, under ears and hat), eye (eye line), chin, base (the feet).
+function chPicHead(c, x, y, r) {
+  const n = picName(c); if (!n) return null; const p = picPlace(c, x, y, r, n), A = p.A, Y = v => p.oy + v * p.h * p.s;
+  return { x: p.ox + A.hx * p.w * p.s, y: Y(A.hy), w: A.hw * p.w * p.s, top: Y(A.top), eye: Y(A.eye), chin: Y(A.chin), base: p.base, picture: n, layout: p.layout };
+}
+function picCritter(c, x, y, r, sq = 1) {
+  const n = picName(c), a = n && CH_PIC_ART[n];
+  if (!a || !(a.im.complete && a.im.naturalWidth)) return chCritter(c, x, y, r, sq); // until the picture has loaded
+  const p = picPlace(c, x, y, r, n), m = ctx.getTransform(), dens = Math.ceil((Math.hypot(m.a, m.b) || 1) * 8) / 8;
+  const W = p.w * p.s, top = p.oy, bot = p.layout === 'counter' ? Math.min(p.base, y + r * 1.3) : p.layout === 'small' ? Math.min(p.base, y + r * 1.15) : p.base, Hh = bot - top;
+  const key = `chp|${n}|${p.layout}|${p.s.toFixed(4)}|${Hh.toFixed(1)}|${dens}|${c.critic ? 1 : 0}${c.vip ? 1 : 0}`;
+  const cv = chPic(key, W, Hh, dens, () => {
+    ctx.imageSmoothingQuality = 'high'; ctx.drawImage(a.im, 0, 0, W, p.h * p.s);
+    if (c.critic || c.vip) { const A = p.A; ctx.save(); ctx.translate(A.hx * W, A.hy * p.h * p.s); critterAcc({ kind: c.kind, acc: 'none', critic: c.critic, vip: c.vip }, A.hw * W / 2); ctx.restore(); }
+  });
+  const mo = S().reduceMotion, seed = c.arr || 0, breathe = mo ? 1 : 1 + Math.sin(T * 2.2 + seed) * 0.012, sway = mo ? 0 : Math.sin(T * 1.6 + seed * 1.3) * 0.018, sv = clamp(sq, 0.7, 1.4);
+  if (c._pm !== n) { if (c._pm) c._pmT = T; c._pm = n; } // a little bounce when the mood (picture) changes
+  const bt = c._pmT === undefined || mo ? 1 : (T - c._pmT) / 0.35, bounce = bt < 1 ? 1 + Math.sin(bt * Math.PI) * 0.07 : 1;
+  const px = x, py = p.layout === 'counter' ? y + r : p.base;
+  ctx.save(); ctx.translate(px, py); if (sway) ctx.rotate(sway); ctx.scale(sv / breathe * bounce, breathe / sv * bounce); ctx.translate(-px, -py);
+  ctx.drawImage(cv, p.ox, top, W, Hh); ctx.restore();
+}
+// Biscuit, as his picture, doing his tricks as before (jump, spin, roll, beg).
+function picPuppy(x, y, r, o = {}) {
+  const tr = o.trick, t = o.t || 0; let jy = 0, rot = 0, sx = o.look || 1;
+  if (tr === 'jump') jy = -Math.sin(Math.min(1, t / 0.7) * Math.PI) * r * 1.6;
+  if (tr === 'spin') sx *= Math.cos(Math.min(1, t / 0.7) * TAU);
+  if (tr === 'roll') rot = Math.min(1, t / 0.8) * TAU;
+  const beg = tr === 'beg' ? Math.sin(Math.min(1, t / 0.25) * Math.PI / 2) : 0, R = r * 2.1 / 2.45;
+  ctx.save(); ctx.translate(x, y + r * 0.95 + jy); ctx.scale(sx, 1); if (rot) { ctx.translate(0, -r); ctx.rotate(rot); ctx.translate(0, r); } if (beg) ctx.rotate(-beg * 0.25);
+  picCritter({ kind: 'dog', mood: tr ? 'happy' : o.mood || 'happy', arr: 3, full: true }, 0, -1.45 * R, R);
+  ctx.restore();
+}
+// The chef (dressedChef: the title's door window, the chef picker, Save & Sync): their chef picture.
+function picChef(pr, x, y, r) { picCritter({ ...pr, chef: true, mood: 'happy', arr: 0, full: true, window: screenName === 'title' }, x, y, r); }
 // Style C's sticker-free parts are all in chCritter; the old round-1 sticker helper is gone.
 if (CHAR_STYLE) {
   const charWrap = (fn, rOf) => function (...a) {
@@ -825,10 +893,11 @@ if (CHAR_STYLE) {
     CHAR_ON++; CHAR_LW = Math.max(1.1, R * (CH_PAINT ? 0.042 : 0.034));
     try { return fn.apply(this, a); } finally { [CHAR_ON, CHAR_LW, CHAR_GLOSS] = saved; }
   };
-  drawCritter = charWrap(CH_BODY ? bodyCritter : CH_PAINT ? chCritterCached : chCritter, a => a[3]);
-  drawPaws = charWrap(CH_BODY ? bodyPaws : chPaws, a => a[3]);
-  drawPuppy = charWrap(CH_BODY ? bodyPuppy : chPuppy, a => a[2]);
-  if (CH_BODY) dressedChef = charWrap(bodyChef, a => a[3]);
+  drawCritter = charWrap(CH_PICS ? picCritter : CH_BODY ? bodyCritter : CH_PAINT ? chCritterCached : chCritter, a => a[3]);
+  drawPaws = CH_PICS ? () => {} : charWrap(CH_BODY ? bodyPaws : chPaws, a => a[3]); // the pictures have no counter paws
+  drawPuppy = charWrap(CH_PICS ? picPuppy : CH_BODY ? bodyPuppy : chPuppy, a => a[2]);
+  if (CH_PICS) dressedChef = charWrap(picChef, a => a[3]);
+  else if (CH_BODY) dressedChef = charWrap(bodyChef, a => a[3]);
   else { const dc0 = dressedChef; dressedChef = charWrap(function (pr, x, y, r) { // round 3: a fold line and a stitch on the apron
     dc0.apply(this, arguments); if (!CH_DETAIL) return;
     ctx.save(); ctx.translate(x, y); ctx.scale(r / 60, r / 60); ctx.lineCap = 'round';

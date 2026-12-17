@@ -44,9 +44,11 @@ let ICON_ON = 0, ICON_TINT = null;
 // ?chars=a|b|c (round 2), a1|a2|c1|c2 (round 3: A or C with one or two levels of added detail, CH_DETAIL)
 // and p1|p2 (round 4: A++ heads or C++ chibis painted like the kitchen props, with paws and hands, CH_PAINT)
 // and b3 (round 4b: little full bodies after the Figma concept sheets, CH_BODY)
-const CHAR_Q = (() => { try { const m = /[?&]chars=([abc][12]?|p[12]|b3)(&|$)/.exec(location.search); return m ? m[1] : ''; } catch (e) { return ''; } })();
+// and pic (round 5: the Figma pictures themselves, src/art/characters, CH_PICS)
+const CHAR_Q = (() => { try { const m = /[?&]chars=([abc][12]?|p[12]|b3|pic)(&|$)/.exec(location.search); return m ? m[1] : ''; } catch (e) { return ''; } })();
 const CH_BODY = CHAR_Q[0] === 'b' ? +CHAR_Q[1] : 0, CH_PAINT = CHAR_Q[0] === 'p' ? +CHAR_Q[1] : CH_BODY ? 3 : 0;
-const CHAR_STYLE = CH_PAINT ? (CH_PAINT === 1 ? 'a' : 'c') : CHAR_Q ? CHAR_Q[0] : 0, CH_DETAIL = CH_PAINT ? 2 : CHAR_Q ? +(CHAR_Q[1] || 0) : 0;
+const CH_PICS = CHAR_Q === 'pic';
+const CHAR_STYLE = CH_PICS ? 'a' : CH_PAINT ? (CH_PAINT === 1 ? 'a' : 'c') : CHAR_Q ? CHAR_Q[0] : 0, CH_DETAIL = CH_PICS || CH_PAINT ? 2 : CHAR_Q ? +(CHAR_Q[1] || 0) : 0;
 let CHAR_ON = 0, CHAR_LW = 2, CHAR_GLOSS = 0;
 const ICON_LW = 2.25;
 const iconDark = c => c === INK || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) && hexRGB(c).reduce((a, v, i) => a + v * [0.299, 0.587, 0.114][i], 0) < 70);
