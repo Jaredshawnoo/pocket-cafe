@@ -18570,6 +18570,7 @@ const CH_ANCHOR = {
   p1: { R: 1, headY: 0 }, p2: { R: 0.92, headY: -0.08 }, hands: CH_HANDS,
 };
 function chAnchor(kind, version = CH_PAINT || 1) {
+  if (CH_BODY) return bAnchor(kind, version === 'counter' ? 'counter' : 'stand'); // round 4b: the full bodies
   const A = CH_ANCHOR, v = version === 2 ? A.p2 : A.p1, f = { ...A.face, ...(A.kinds[kind] || {}) }, R = v.R, hy = v.headY;
   const pt = ([x, y]) => version === 2 ? [x * R, hy + y * R] : [x, y], hands = {};
   for (const p of ['rest', 'tap', 'wave', 'up', 'face']) hands[p] = (version === 2 ? A.hands.p2 : A.hands.p1)[p].map(pt);
@@ -18648,7 +18649,8 @@ function bArm(c, g, sg, hand, sleeve, palm, rot) {
   if (wing) { // a soft wing from the shoulder, its tip where the hand would be
     const col = c.kind === 'penguin' ? c.col : shade(c.col, -0.06), ang = Math.atan2(hy - sy, hx - sx), len = Math.hypot(hx - sx, hy - sy) + s * 0.6;
     ctx.save(); ctx.translate(sx, sy); ctx.rotate(ang - Math.PI / 2);
-    bPaint(() => { ctx.beginPath(); ctx.moveTo(-s * 0.9, 0); ctx.quadraticCurveTo(-s * 1.1, len * 0.6, 0, len); ctx.quadraticCurveTo(s * 1.1, len * 0.6, s * 0.9, 0); ctx.closePath(); }, col, 0, len * 0.4, len * 0.6);
+    bPaint(() => { ctx.beginPath(); ctx.moveTo(-s * 0.8, 0); ctx.bezierCurveTo(-s * 1.5, len * 0.45, -s * 0.9, len, 0, len); ctx.bezierCurveTo(s * 0.9, len, s * 1.5, len * 0.45, s * 0.8, 0); ctx.closePath(); }, col, 0, len * 0.4, len * 0.6);
+    ctx.strokeStyle = charStroke(col); ctx.lineWidth = B_LW * 0.6; ctx.beginPath(); ctx.moveTo(-s * 0.3, len * 0.55); ctx.quadraticCurveTo(0, len * 0.75, s * 0.3, len * 0.55); ctx.stroke();
     ctx.restore(); return;
   }
   const mx = (sx + hx) / 2 + sg * 0.14, my = (sy + hy) / 2 + 0.08;
@@ -18700,8 +18702,8 @@ function bNeck(c, g, o) {
   if (o.type === 'chef' || o.type === 'bandana') { // a neckerchief: a folded band, a knot and two tips
     bPaint(() => { ctx.beginPath(); ctx.moveTo(-g.tw * 0.86, t - 0.06); ctx.quadraticCurveTo(0, t + 0.16, g.tw * 0.86, t - 0.06); ctx.quadraticCurveTo(0, t + (o.type === 'bandana' ? 0.62 : 0.3), -g.tw * 0.86, t - 0.06); ctx.closePath(); }, tint, 0, t + 0.1, 0.5);
     if (o.type === 'bandana') { ctx.save(); ctx.translate(0, t + 0.3); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0.02, 0.05, 0, TAU); ctx.fill(); for (const [px, py] of [[-0.07, -0.05], [0, -0.08], [0.07, -0.05]]) { ctx.beginPath(); ctx.arc(px, py, 0.025, 0, TAU); ctx.fill(); } ctx.restore(); return; }
-    for (const sg of [-1, 1]) bPaint(() => { ctx.beginPath(); ctx.moveTo(sg * 0.04, t + 0.14); ctx.lineTo(sg * 0.22, t + 0.38); ctx.lineTo(sg * 0.06, t + 0.4); ctx.closePath(); }, tint, sg * 0.1, t + 0.3, 0.2, B_LW * 0.8);
-    bPaint(bEll(0, t + 0.13, 0.09, 0.08), shade(tint, 0.1), 0, t + 0.12, 0.1, B_LW * 0.8);
+    for (const sg of [-1, 1]) bPaint(() => { ctx.beginPath(); ctx.moveTo(sg * 0.05, t + 0.16); ctx.quadraticCurveTo(sg * 0.2, t + 0.3, sg * 0.3, t + 0.46); ctx.lineTo(sg * 0.08, t + 0.42); ctx.closePath(); }, tint, sg * 0.12, t + 0.32, 0.24, B_LW * 0.8);
+    bPaint(bEll(0, t + 0.14, 0.12, 0.1), shade(tint, 0.1), 0, t + 0.12, 0.12, B_LW * 0.8);
   } else if (o.type === 'scarf') {
     bPaint(() => { rr(-g.tw * 0.95, t - 0.12, g.tw * 1.9, 0.24, 0.12); }, tint, 0, t, 0.6);
     bPaint(() => { rr(0.08, t, 0.2, 0.62, 0.06); }, tint, 0.18, t + 0.3, 0.4);
@@ -18806,7 +18808,7 @@ function bHead(c, V, look) {
 }
 // The chef's tall toque, in head radii.
 function bToque() {
-  ctx.save(); ctx.translate(0.08, -0.86); ctx.rotate(0.06);
+  ctx.save(); ctx.translate(0.06, -0.8); ctx.rotate(0.06); ctx.scale(0.8, 0.84);
   const puff = [[-0.32, -0.42, 0.3], [0, -0.56, 0.36], [0.32, -0.42, 0.3]];
   ctx.beginPath(); for (const [px, py, pr] of puff) { ctx.moveTo(px + pr, py); ctx.arc(px, py, pr, 0, TAU); } ctx.rect(-0.46, -0.44, 0.92, 0.36); ctx.fillStyle = chG(-0.1, -0.5, 0.7, '#ffffff'); ctx.lineWidth = B_LW; ctx.strokeStyle = '#c4b0a6'; ctx.stroke(); ctx.fill();
   ctx.strokeStyle = '#e2d6ce'; ctx.lineWidth = 0.035; ctx.beginPath(); for (const px of [-0.16, 0.16]) { ctx.moveTo(px, -0.58); ctx.quadraticCurveTo(px * 1.1, -0.4, px, -0.2); } ctx.stroke();
@@ -18859,15 +18861,15 @@ function bFigure(c, layout, ctr, part, look) {
   const armsLater = pose === 'face';
   if (!armsLater) for (const i of [0, 1]) { if (part === 'still' && live && i === 1) continue; bArm(c, g, i ? 1 : -1, hands[i], sleeve, palm(i), rotOf(i)); }
   if (hold) bHeld(c, g, o, hands);
-  bNeck(c, g, o);
   if (o.type === 'raincoat') bPaint(bEll(0, -0.06, V.hrx * 1.08, V.hry * 1.04), o.tint, 0, -0.2, 1.1); // the hood behind the head
   bHead(c, V, look);
+  ctx.save(); ctx.translate(0, 0.14); bNeck(c, g, o); ctx.restore(); // the neck piece over the chin's edge, as on the sheets
   if (c.acc === 'chefhat' && !c.critic && !c.vip && c.kind !== 'frog') bToque();
   if (armsLater) for (const i of [0, 1]) bArm(c, g, i ? 1 : -1, hands[i], sleeve, false, rotOf(i));
 }
 // Where the figure goes for a critter drawn at (x, y) with radius r: its head radius H and head centre, in px.
 function bPlace(c, x, y, r) {
-  const V = CH_BV, counter = c.state !== undefined && c.hopT === undefined;
+  const V = CH_BV, counter = c.hopT === undefined && (c.state !== undefined || (r <= 30 && !c.full)); // small ones (badges, avatars) show from the waist up
   if (counter) { const H = r * V.ctr; return { H, hx: x, hy: y - r * 0.86 + V.hry * H, layout: 'counter', ctr: (y + r + 2 - (y - r * 0.86 + V.hry * H)) / H }; }
   const H = r * 2.45 / V.total; return { H, hx: x, hy: y - r + V.hry * H, layout: 'stand', ctr: null };
 }
@@ -18921,20 +18923,22 @@ function bodyPuppy(x, y, r, o = {}) {
 // The chef (the title's door window, the chef picker, Save & Sync): standing, in the chef's jacket in their apron colour.
 function bodyChef(pr, x, y, r) {
   const tint = typeof apronColours !== 'undefined' ? apronColours[pr.apron || 0] : '#ee7085', hat = typeof hatStyles !== 'undefined' ? hatStyles[pr.hat || 0] : 'chefhat';
-  bodyCritter({ ...pr, acc: hat, mood: 'happy', arr: 0, blink: 0, outfit: { type: 'chef', tint, pattern: pr.pattern || 0 }, noShadow: screenName === 'title' }, x, y, r);
+  const win = screenName === 'title'; // in the title's door window: from the waist up
+  bodyCritter({ ...pr, acc: hat, mood: 'happy', arr: 0, blink: 0, outfit: { type: 'chef', tint, pattern: pr.pattern || 0 }, state: win ? 'window' : undefined, full: !win, noShadow: win }, x, y, r);
 }
 /* Anchor points for the wardrobe (claude/chef-wardrobe): bAnchor(kind, layout) in units of r from the point passed to
    drawCritter (y down), for the standing figure (layout 'stand', the default) or the one at the counter ('counter'):
    head {x, y, r} (centre and radius), eyeY, eyeX, cheek {dx, y}, mouthY, hatTop, neck {y, w}, shoulders [[l], [r]],
    torso {x, y, w, h} (the chest box an outfit wraps), waist (where an apron ties), hands [[l], [r]] (resting), feet [[l], [r]]
-   (standing). CH_ANCHOR.body holds the same in head radii from the head's centre (the variant's shape). */
+   (standing). With ?chars=b1|b2|b3, chAnchor(kind, 'stand' | 'counter') gives these and CH_ANCHOR.body is the variant's shape. */
 function bAnchor(kind, layout = 'stand') {
-  const V = CH_BV, c = { kind, col: '#ffffff', mood: 'idle', state: layout === 'counter' ? 'wait' : undefined }, p = bPlace(c, 0, 0, 1), g = bGeo(c), H = p.H, Y = v => p.hy + v * H, X = v => v * H;
+  const V = CH_BV, c = { kind, col: '#ffffff', mood: 'idle', state: layout === 'counter' ? 'wait' : undefined, full: layout !== 'counter' }, p = bPlace(c, 0, 0, 100), g = bGeo(c), H = p.H / 100, hy0 = p.hy / 100, Y = v => hy0 + v * H, X = v => v * H;
   const hands = bHands(g, 'rest', layout === 'counter' ? p.ctr : null, false);
-  return { head: { x: 0, y: p.hy, r: V.hry * H, rx: V.hrx * H }, eyeY: Y(V.eyeY), eyeX: X(V.eyeX), cheek: { dx: X(V.eyeX + 0.22), y: Y(V.eyeY + 0.26) }, mouthY: Y(0.44), hatTop: Y(-0.86),
+  return { head: { x: 0, y: hy0, r: V.hry * H, rx: V.hrx * H }, eyeY: Y(V.eyeY), eyeX: X(V.eyeX), cheek: { dx: X(V.eyeX + 0.22), y: Y(V.eyeY + 0.26) }, mouthY: Y(0.44), hatTop: Y(-0.86),
     neck: { y: Y(g.top), w: X(g.tw * 1.7) }, shoulders: g.sh.map(([a, b]) => [X(a), Y(b)]), torso: { x: X(-g.bw), y: Y(g.top), w: X(g.bw * 2), h: (g.bot - g.top) * H }, waist: Y(g.top + (g.bot - g.top) * 0.5),
     hands: hands.map(([a, b]) => [X(a), Y(b)]), feet: layout === 'counter' ? null : [[X(-g.bw * 0.42), Y(g.feet)], [X(g.bw * 0.42), Y(g.feet)]] };
 }
+if (CH_BODY) CH_ANCHOR.body = { variant: CH_BV.name, shape: CH_BV, geo: kind => bGeo({ kind }), at: bAnchor };
 // Style C's sticker-free parts are all in chCritter; the old round-1 sticker helper is gone.
 if (CHAR_STYLE) {
   const charWrap = (fn, rOf) => function (...a) {
