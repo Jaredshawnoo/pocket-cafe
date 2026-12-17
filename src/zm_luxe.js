@@ -525,11 +525,11 @@ function lxGlints(spots) {
     if (!b.party) return db();
     const c = b.party, k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, (T - b.t) * 2.5));
     dim(); ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
-    rr(150, 52, 700, 530, 34); fs(c.gold ? lxGold(52, 582) : vgrad(52, 582, '#efe2ff', '#c9a8f2'), 5, c.gold ? LX_INK : '#553080');
+    rr(150, 52, 700, 530, 34); fs(c.gold ? lxGold(52, 582) : c.prestige ? prestMetal(c, 52, 582) : vgrad(52, 582, '#efe2ff', '#c9a8f2'), 5, c.gold ? LX_INK : c.prestige ? c.edge : '#553080');
     rr(164, 66, 672, 502, 26); fs('#fffaf0', 2, c.gold ? '#e0a418' : '#9b6ad0');
-    if (c.gold) goldSweep(150, 52, 700, 530, 34);
+    if (c.gold || c.prestige) goldSweep(150, 52, 700, 530, 34);
     rankTag(c, 500, 66, 1.2);
-    fittedLabel(c.gold ? 'Solid Gold café!' : c.name + ' café!', 500, 116, 600, 44, c.gold ? '#8a5200' : '#6a3fa0', 700);
+    fittedLabel(c.gold ? 'Solid Gold café!' : c.name + ' café!', 500, 116, 600, 44, c.gold ? '#8a5200' : c.prestige ? shade(c.edge, -0.2) : '#6a3fa0', 700);
     fittedLabel('You collected every piece. It\'s the best in town!', 500, 156, 600, 22, '#8a5a4a', 600);
     const room = shopRoom(b.shop); room.splice(5, 11, ...pieces.map(() => c.id));
     roomPreview(b.shop, room, 216, 180, 568);

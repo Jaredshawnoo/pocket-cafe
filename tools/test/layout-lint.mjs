@@ -25,7 +25,7 @@ const MIN_TEXT = 11, MIN_TAP = 44, MIN_GAP = 8, SAFE_IN = 16, CENTRE_TOL = 4;
 const SIZES = [['iphone', 932, 430, '0px 59px 21px 59px', 3], ['ipad', 1180, 820, '24px 0px 20px 0px', 2], ['small', 568, 320, null, 2]];
 const HELPERS = `
   var step = (n = 30) => { for (let i = 0; i < n; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); } };
-  var at = id => { trans = null; navCard = null; navBought = null; screenName = id; screen().enter?.(); step(2); };
+  var at = id => { trans = null; navCard = null; navBought = null; if (typeof lvCard !== 'undefined') lvCard = null; screenName = id; screen().enter?.(); step(2); };
   var own = (name, slots) => { const c = collections.find(c => c.name === name); save.stock = { ...save.stock, [c.id]: slots.reduce((m, s) => m | (1 << s), save.stock?.[c.id] | 0) }; return c; };
 `;
 const SEED = `(() => {
@@ -56,6 +56,9 @@ const LIST = [
   ['shop-makeovers', `mkShop = 'bakery'; shopTab = 2; at('shop')`, 'menu'],
   ['decor-collections', `mkShop = 'bakery'; at('boutique')`, 'menu'],
   ['decor-setbook', `mkShop = 'bakery'; at('boutique'); decorStore.book = true`, 'menu'],
+  ['decor-locked', `mkShop = 'bakery'; at('boutique'); Object.assign(decorStore, { set: 22, slot: 0 })`, 'menu'],
+  ['decor-prestige', `mkShop = 'bakery'; at('boutique'); Object.assign(decorStore, { set: collections.findIndex(c => c.icon === 'diamond'), slot: 0, full: true })`, 'menu'],
+  ['decor-setbook-3', `mkShop = 'bakery'; at('boutique'); decorStore.book = true; decorStore.page = 2`, 'menu'],
   ['studio', `mkShop = 'bakery'; at('studio')`, 'menu'],
   ['leaderboard', `ranks.from = 'title'; at('board')`, 'menu'],
   ['sync', `at('sync')`, 'menu'],
@@ -69,6 +72,8 @@ const LIST = [
   ['level-card', `startAny('bakery', 3); at('play'); P.intro = true; P.introT = 1`, 'overlay'],
   ['pause', `startAny('bakery', 3); at('play'); P.intro = false; P.paused = true`, 'overlay'],
   ['results', `save.mode = 'normal'; startAny('bakery', 3); at('play'); P.intro = false; P.served = 6; P.coins = 60; P.lost = 0; finishLevel(); P.result.t = 3; step(20)`, 'overlay'],
+  ['level-up', `at('title'); save.chefLv = 1; lvCheck(true); lvCard.t = 2`, 'overlay'],
+  ['level-intro', `at('title'); delete save.chefLv; lvCheck(true); lvCard.t = 2`, 'overlay'],
   ['pop-up', `townFree = false; at('town'); popups.length = 0; popup(500, 320, 'Time for a little break?', '#ffffff', 40); step(3)`, 'overlay'],
   ['parent-gate', `at('title'); openGate()`, 'dom'],
   ['family-settings', `at('title'); gateEl.classList.add('hidden'); openParent()`, 'dom'],

@@ -3,6 +3,15 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Chef Level and prestige decor (not released yet)
+
+- Jared (Dec 17): "Let's make a leveling system ... you have to have a certain amount of stars to open up the decor collection ... complete all the achievements, you get the diamond style."
+- **Chef Level:** the 780 stars as 34 levels, easy early, steeper later. "Lv 17 · Master Chef" with a bar on Food Street and Chef records, a ring and "Lv 17" tag on the chef's button on the title. A level-up card the first time each level is reached, on the next menu after a shift (never in a kitchen), naming the decor set it opens with its emblem, or a new title, or what's next. Chefs from before get one "Your Chef Level" card.
+- **Sets open at a level** instead of a star count ("Opens at Lv 23" with a bar). Every set opens at or before its old star total. Anything owned or started stays open. Solid Gold: Lv 33 and every other set.
+- **Prestige sets** after Solid Gold (Mythic tag, own sheen, own sticker): Crystal (25 served in every shop's Chef Challenge), Platinum (every level of the first five shops on Hard), Diamond (every sticker that can be earned offline: 115 of 131). Hidden in Kids mode.
+- **Relay:** nothing changes for the leaderboard (it never sends decor). Online Clash rooms carry set ids: older games show ids 33 to 35 as the plain café, and the relay's ranked check already caps decor ids at 24 (from before; raise it to 35 when the relay is next deployed).
+- Test: `chef-levels.mjs`. Review: `docs/review/chef-levels/`.
+
 ## Save & Sync: family key (not released yet)
 
 - Jared picked the family key (Dec 17): no email and no accounts. This is stage 2 of Save & Sync: a real cloud on our own relay.

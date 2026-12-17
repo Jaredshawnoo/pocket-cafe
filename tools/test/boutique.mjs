@@ -73,18 +73,18 @@ try {
   const cost=await p.evaluate(()=>{
     for(const id of [...SHOP_LIST,...TOWN_IDS])for(let i=0;i<LEVEL_N;i++)levelsOf(id)[i]=3;
     if(totalStars()!==780)throw Error('stars '+totalStars());
-    const gold=collections[collections.length-1];
+    const gold=collections.find(c=>c.gold), plain=collections.filter(c=>!c.prestige); // the prestige sets (after Solid Gold) open by feats: chef-levels.mjs
     if(setOpen(gold))throw Error('gold opened early');
-    const price=collections.reduce((sum,c)=>sum+pieces.reduce((n,_,i)=>n+pieceCost(c,i),0),0);
+    const price=plain.reduce((sum,c)=>sum+pieces.reduce((n,_,i)=>n+pieceCost(c,i),0),0);
     save.coins=price-coinCost(60);
-    for(const [set,c] of collections.entries()){
+    for(const c of plain){const set=c.id-1;
       for(let slot=0;slot<10;slot++){
         Object.assign(decorStore,{set,slot});
         if(!hasPiece(c,slot) && !decorCommit('buy'))throw Error(c.name+' '+slot);
         if(hasPiece(c,10)!==(slot===9))throw Error('bonus clock');
       }
       if(!decorCommit('set'))throw Error('set');
-      if(c!==gold && collections.slice(0,-1).every(o=>setCount(o)===10)!==setOpen(gold))throw Error('gold gate');
+      if(c!==gold && plain.filter(o=>o!==gold).every(o=>setCount(o)===10)!==setOpen(gold))throw Error('gold gate');
       roomPreview('pizza',shopRoom('pizza'),0,0,400);
     }
     parts.length=0;
