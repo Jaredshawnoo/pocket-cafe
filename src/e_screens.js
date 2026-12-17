@@ -1127,9 +1127,9 @@ function drawPlayHud() {
     for (let i = 0; i < P.sp.n; i++) { const x = bx + 9 + (i * (bw - 18)) / Math.max(1, P.sp.n - 1); miniFace(x, 37, fr, i < P.served ? 2 : -1); }
   } else {
     rr(bx, 28, bw, 18, 9); fs('#f3e3d8', 3, '#c9a896');
-    const max = P.goals[2] * 1.08, f = clamp(P.coins / max, 0, 1);
+    const max = P.goals[2] * 1.08, f = clamp(starPoints() / max, 0, 1); // the bar and its stars follow the star points
     if (f > 0) { rr(bx, 28, Math.max(18, bw * f), 18, 9); fs(vgrad(28, 46, '#ffe066', '#ffb020'), 0); }
-    P.goals.forEach((g, i) => starIcon(bx + bw * (g / max), 37, 11, P.coins >= g));
+    P.goals.forEach((g, i) => starIcon(bx + bw * (g / max), 37, 11, starPoints() >= g));
   }
 }
 function drawCard(w, h) { blit(sprite('cardBig|' + w + '|' + h, w + 60, h + 60, (cx, cy) => { shadowOn(20, 10, 0.35); rr(cx - w / 2, cy - h / 2, w, h, 40); fs(vgrad(cy - h / 2, cy + h / 2, '#fffdf8', '#fff0e2'), 6, '#8a3a2e'); shadowOff(); stitch(cx - w / 2 + 12, cy - h / 2 + 12, w - 24, h - 24, 30, 'rgba(201,139,106,.45)', 3); rr(cx - w / 2 + 30, cy - h / 2 + 8, w - 60, 14, 7); fs('rgba(255,255,255,.8)', 0); }), 500, 320, w + 60, h + 60); }
@@ -1166,7 +1166,7 @@ function drawIntro() {
   const gy = recipe ? 11 : 0;
   // A friend's code run has one goal: more coins than the friend.
   if (P.beat) { ctx.font = `700 28px ${FONT}`; const label = `Beat ${P.beat.target} coins on ${beatModeName(P.beat.mode)}`, tw = ctx.measureText(label).width, x0 = 500 - (40 + tw) / 2; coinIcon(x0 + 16, 376 + gy, 16); txt(label, x0 + 40, 378 + gy, 28, INK, 'left', 700); }
-  else if (!relaxed()) P.goals.forEach((g, i) => { const x = 370 + i * 130; for (let s = 0; s <= i; s++) starIcon(x - i * 12 + s * 24, 360 + gy, 12, true); coinIcon(x - 29, 388 + gy, 12); fittedLabel(String(g), x + 12, 389 + gy, 50, 22); });
+  else if (!relaxed()) P.goals.forEach((g, i) => { const x = 370 + i * 130; for (let s = 0; s <= i; s++) starIcon(x - i * 12 + s * 24, 360 + gy, 12, true); coinIcon(x - 29, 388 + gy, 12); fittedLabel(String(goalCoins(g)), x + 12, 389 + gy, 50, 22); });
   ctx.save(); ctx.translate(500, 466); const gk = stS('go').v * (1 + Math.sin(T * 4) * 0.03); ctx.scale(gk, gk); button(0, 0, 230, 96, '#4fcf7a'); txt('Go!', 0, -4, 46, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore();
   ctx.restore();
 }
@@ -1199,6 +1199,16 @@ function scheduleFinish(delay) {
     if (P === shift && !shift.result && screenName === 'play') finishLevel();
   });
 }
+// A shift's star points: P.score counts each order at the setting's star value (DIFFS star, the coin values from
+// before Dec 17 2026), so coin balance never moves a star. A shift with no orders paid through payCustomer (old saves'
+// paths, tests) falls back to its coins.
+const starPoints = () => P.score || P.coins;
+// A star goal as the coins the chef sees: once its star lights, the shift's coins are at least this.
+const goalCoins = g => Math.round(g * payK());
+// Replay pay applies to a level this chef has already 3-starred on this same setting (save.ms), on Easy, Normal or Hard.
+// Levels not yet 3-starred there, and the first 3-star clear, pay in full. Never in Kids mode, Free Kitchen or battles.
+const replayPay = () => BOARD_MODES.includes(save.mode) && !isKids() && !P.free && !P.online && !relaxed()
+  && !(typeof BATTLE !== 'undefined' && BATTLE.on) && (+save.ms?.[save.mode]?.[P.shop || 'bakery']?.[P.lvl] || 0) >= 3;
 function finishLevel() {
   if (P.practice) { P.result = {t:0,practice:true}; return; }
   if (P.beat) return finishBeat();
@@ -1206,16 +1216,18 @@ function finishLevel() {
   if (P.team) return finishTeam();
   if (P.chal) return finishChallenge();
   const rush = !relaxed();
-  let stars = 3; if (rush) stars = P.goals.filter(g => P.coins >= g).length;
+  let stars = 3; if (rush) { const pts = starPoints(); stars = P.goals.filter(g => pts >= g).length; }
   if (!rush && P.served === 0) stars = 0;
+  const replay = replayPay(); // read before this shift's stars are written
   const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0, prevHere = modeStarsAt(P.shop || 'bakery', P.lvl, prev); lv[P.lvl] = Math.max(prev, stars);
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
   // Best stars on each difficulty, for the Easy, Normal and Hard leaderboards (Relaxed has no timers, so no board).
   if (BOARD_MODES.includes(save.mode) && !P.free && !(typeof BATTLE !== 'undefined' && BATTLE.on)) {
     const byShop = ((save.ms ||= {})[save.mode] ||= {}), lvm = (byShop[P.shop || 'bakery'] ||= {}); lvm[P.lvl] = Math.max(lvm[P.lvl] || 0, stars); }
   stickersAfterLevel(stars);
-  const bonus = Math.round(P.coins * diffBonus());
-  save.coins += P.coins + bonus; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();
+  // Replay pay: a level already 3-starred on this setting pays REPLAY_PAY of the shift and of its bonus.
+  const k = replay ? REPLAY_PAY : 1, coins = Math.round(P.coins * k), bonus = Math.round(Math.round(P.coins * diffBonus()) * k);
+  save.coins += coins + bonus; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();
   boardSync(); // every setting's total, not only a new best across settings (a Hard win after an Easy one counts)
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up
@@ -1224,7 +1236,7 @@ function finishLevel() {
     : fresh && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!'
     : stars > 0 && !prevHere && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' // first win of level 15 on this setting
     : nextShop ? `You can open ${SHOP_NAME(nextShop)}!` : null;
-  P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock, bonus, mode: save.mode };
+  P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock, coins, bonus, replay, mode: save.mode };
   stickersExpert();
   if (stars > 0) { sfx.fanfare(); burst(500, 100, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); } else sfx.aww();
   if (stars === 3) celebrate3();
@@ -1257,19 +1269,27 @@ function drawResult() {
     if (on && !r.snd[i]) { r.snd[i] = true; sfx.star(); burst(380 + i * 120, 246, 14, { shape: 'star', colors: ['#ffd23d', '#ffffff'], speed: 300, g: 300, size: 10 }); }
     ctx.save(); ctx.translate(380 + i * 120, 240 - (i === 1 ? 12 : 0)); ctx.scale(sk, sk); starIcon(0, 0, i === 1 ? 50 : 42, on); ctx.restore();
   }
-  { ctx.font = `700 40px ${FONT}`; const tw = ctx.measureText(`+${P.coins}`).width, bw = r.bonus ? diffBonusPillW(r) + 16 : 0, x0 = 500 - (52 + tw + bw) / 2; coinIcon(x0 + 22, 320, 22); txt(`+${P.coins}`, x0 + 52, 322, 40, INK, 'left', 700);
+  { const got = r.coins ?? P.coins; ctx.font = `700 40px ${FONT}`; const tw = ctx.measureText(`+${got}`).width, bw = r.bonus ? diffBonusPillW(r) + 16 : 0, x0 = 500 - (52 + tw + bw) / 2; coinIcon(x0 + 22, 320, 22); txt(`+${got}`, x0 + 52, 322, 40, INK, 'left', 700);
     // The difficulty bonus pops in beside the coins once the stars have landed.
     if (r.bonus && r.t > 1.3) { const bk = S().reduceMotion ? 1 : easeOutBack(Math.min(1, (r.t - 1.3) * 3)); if (!r.bonusSnd) { r.bonusSnd = true; sfx.cash(); } ctx.save(); ctx.translate(x0 + 52 + tw + 16, 321); ctx.scale(bk, bk); diffBonusPill(r, 0, 0); ctx.restore(); } }
-  const best = r.newBest && r.stars > 0;
-  const hx = 500 - ((P.lost ? 74 : 0) + (best ? 138 : 0) + 28) / 2;
+  const best = r.newBest && r.stars > 0, rpw = r.replay ? replayTagW() + 24 : 0;
+  const hx = 500 - ((P.lost ? 74 : 0) + (best ? 138 : 0) + rpw + 28) / 2;
   miniFace(hx, 362, 11, 2);
   txt(String(P.served), hx + 28, 363, 22, INK);
   if (P.lost) { miniFace(hx + 74, 362, 11, 0); txt(String(P.lost), hx + 102, 363, 22, INK); }
   if (best) txt('New best!', hx + (P.lost ? 74 : 0) + 112, 363, 22, '#237049');
+  if (r.replay) replayTag(hx + (P.lost ? 74 : 0) + (best ? 138 : 0) + 52, 362);
   if (r.unlock && r.t > 1.2) { const uk = easeOutBack(Math.min(1, (r.t - 1.2) * 3)); ctx.save(); ctx.translate(500, 402); ctx.scale(uk, uk); ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(r.unlock).width + 56; shadowOn(8, 3, 0.25); rr(-w / 2, -20, w, 40, 20); fs(glow(0, -6, w / 2, '#c3a2f2'), 3, '#4a2a8a'); shadowOff(); starPath(-w / 2 + 22, 0, 9, 5, 0.5); fs('#fff1a8', 0); txt(r.unlock, 12, 1, TY.min, '#ffffff', 'center', 700, true, '#4a2a8a'); ctx.restore(); }
   ctx.restore();
   resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, CARD_SQ, 92, b.c); cardIcon(b.id, 0, 0, b.c, { map: 'Map', retry: 'Again', next: 'Next', shop: 'Shop' }[b.id]); ctx.restore(); });
   ctx.restore();
+}
+// Results card: a soft gold "Replay pay" tag beside the guests served, when a 3-starred level is played again.
+const REPLAY_TXT = 'Replay pay';
+function replayTagW() { ctx.font = `700 ${TY.min}px ${FONT}`; return ctx.measureText(REPLAY_TXT).width + 44; }
+function replayTag(x, y) {
+  const w = replayTagW();
+  rr(x, y - 16, w, 32, 16); fs('#fff6c8', 2.5, '#b98a1a'); coinIcon(x + 16, y, 9); txt(REPLAY_TXT, x + 30, y + 1, TY.min, '#7a5208', 'left', 700);
 }
 // The icon and a short label inside a square card button (pause and results cards), label outlined like the menu buttons.
 function cardIcon(id, x, y, col, label) {

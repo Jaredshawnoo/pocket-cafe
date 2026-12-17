@@ -445,19 +445,33 @@ const playMode = () => (BEAT ? BEAT.mode : save.mode);
 const relaxed = () => (typeof P !== 'undefined' && (P?.practice || P?.coop)) || (playMode() === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
 // Difficulty: Relaxed (no timers) for little kids, then Easy / Normal / Hard (1-3 chili peppers) for grown-ups who want a challenge.
 // pat = patience, gap = time between customers, items = order size change, more = extra customers, burn = seconds before food burns,
-// coin = price of each order (goals scale with it too), tops = extra chance of each topping, maxTops = most toppings on one dish,
+// coin = what each order pays, star = the order's value for the star goals (the pre-Dec 17 coin values, so stars never moved),
+// tops = extra chance of each topping, maxTops = most toppings on one dish,
 // bonus = extra coins at the end of a level, on top of what was earned: the harder the setting, the bigger the bonus.
 // It doesn't move the star goals, so it is only ever a reward. Relaxed has no bonus (and no timers).
+// Coin balance (Jared, Dec 17 2026: coins came too fast, Hard about twice Normal's pay a minute): pay went down about
+// 35-40% and Hard pays about 1.35 times Normal a minute (docs/review/coin-balance). The star goals still count orders at
+// `star` (P.score), so the same play earns the same stars as before.
 const DIFFS = {
-  easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 1.05, tops: -0.08, maxTops: 2, bonus: 0.1 },
-  normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 1.2, tops: 0,     maxTops: 3, bonus: 0.25 },
-  hard:   { pat: 0.74, gap: 0.7,  items: 1,  more: 3, burn: 5,  coin: 1.3,  tops: 0.14,  maxTops: 4, bonus: 0.5 } };
+  easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 0.72, star: 1.05, tops: -0.08, maxTops: 2, bonus: 0.05 },
+  normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 0.85, star: 1.2,  tops: 0,     maxTops: 3, bonus: 0.1 },
+  hard:   { pat: 0.74, gap: 0.7,  items: 1,  more: 3, burn: 5,  coin: [0.69, 1.1], star: 1.3,  tops: 0.14,  maxTops: 4, bonus: 0.25 } };
 // Order value per setting. Since v0.57 a customer orders at most 3 things (fitOrder), which cut the coins
-// a level can pay by about 4% on Easy, 16% on Normal and Relaxed and 27% on Hard; these put them back.
+// a level can pay by about 4% on Easy, 16% on Normal and Relaxed and 27% on Hard; the star values put them back.
 // The cap also took more work off Hard than off Normal, so since v0.59 Hard brings one more customer,
 // a bit sooner and a bit less patient, which puts it back at about 1.6 times Normal's pace.
-const RELAXED_COIN = 1.2;
-const coinK = () => (relaxed() ? RELAXED_COIN : D().coin);
+const RELAXED_COIN = 0.85, RELAXED_STAR = 1.2;
+// A [first, last] coin goes from level 1 to level 20. Hard's three extra customers are a big share of a short early
+// shift (7 guests to Normal's 4 at level 1, 20 to 17 at level 20), so its order value grows with the level to keep
+// Hard at about 1.35 times Normal's coins a minute all the way up.
+const coinAt = d => (Array.isArray(d.coin) ? d.coin[0] + (d.coin[1] - d.coin[0]) * clamp(((typeof P !== 'undefined' && P && +P.lvl) || 0) / (LEVEL_N - 1), 0, 1) : d.coin);
+const coinK = () => (relaxed() ? RELAXED_COIN : coinAt(D()));
+const starK = () => (relaxed() ? RELAXED_STAR : D().star);
+// Coins paid for each star point: a shift's coins are its star points (P.score) times this, rounded.
+const payK = () => coinK() / starK();
+// Replay pay: a level already 3-starred on this setting pays this share of its shift (and its bonus) again.
+// Easy, Normal and Hard only: Relaxed, Kids mode, Free Kitchen and the 2-player modes keep their own rules.
+const REPLAY_PAY = 0.5;
 const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[playMode()] || DIFFS.normal); // battles are always Normal, so it's fair
 // The end-of-level coin bonus for the chef's setting (none in Relaxed, practice, Team Cook or battles).
 const diffBonus = () => (relaxed() || (typeof BATTLE !== 'undefined' && BATTLE.on) ? 0 : D().bonus || 0);
@@ -2212,7 +2226,7 @@ const whisks = () => 3 - kitUp('mixer'), bowlServ = () => 3 + kitUp('bigBowl'), 
 const ING = ['flour', 'egg', 'sugar', 'milk', 'chips'];
 function startLevel(i) {
   const sp = levelSpec(i), q = genCustomers(sp), u = save.up;
-  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * coinK();
+  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * starK(); // star goals count orders at the star value (P.score)
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
     oven: Array(2 + upLv('ovenSlot', 'bakery')).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
@@ -2458,19 +2472,22 @@ function payCustomer(c) {
     P.served=1; c.state='eat'; c.t=0; c.bite=-1; c.mood='giggle'; sfx.star();
     scheduleFinish(0.9); return;
   }
-  const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * coinK() * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
+  const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * starK() * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
   const tip = Math.round(base * 0.5 * (relaxed() ? 1 : frac) * (1 + 0.25 * upLv('tips')) * (c.close ? 0.6 : 1) * (c.vip ? 2 : c.critic ? 3 : 1));
   let bonus = 0;
   if (!relaxed()) { P.combo = P.t - P.lastPay < comboWindow() ? P.combo + 1 : 0; P.lastPay = P.t; if (P.combo > 0) { bonus = P.combo * 3; later(0.25, () => { popup(500, 200, `Combo ×${P.combo + 1}!`, '#ffd23d', 44); sfx.combo(P.combo); }); } }
   let total = base + tip + bonus + serviceBonus(c);
   if (Math.random() < [0, 0.08, 0.15][perk('lucky')]) { total *= 2; later(0.55, () => { popup(c.x, c.y - 164, 'Lucky cat ×2!', '#ffd23d', 32); sfx.star(); }); }
-  P.coins += total; P.served++; { const st = save.stats; st.dish = st.dish || {}; const sk = P.shop || 'bakery'; st.dish[sk] = (st.dish[sk] || 0) + c.items.length; } if (P.chal) chalServed(); stickerCustomer(c); if (c.critic) award('critic'); if (c.twin) award('twins'); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');
+  // total is in star points (P.score, for the star goals); the shift's coins are its points × payK(), rounded once,
+  // so the coins shown always match the points and nothing is lost to rounding customer by customer.
+  const pts = total; P.score = (P.score || 0) + pts; { const was = P.coins; P.coins = Math.round(P.score * payK()); total = P.coins - was; }
+  P.served++; { const st = save.stats; st.dish = st.dish || {}; const sk = P.shop || 'bakery'; st.dish[sk] = (st.dish[sk] || 0) + c.items.length; } if (P.chal) chalServed(); stickerCustomer(c); if (c.critic) award('critic'); if (c.twin) award('twins'); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');
   c.state = 'eat'; c.t = 0; c.bite = -1; c.mood = 'giggle'; c.moodT = 9; c.sq.kick(4); later(1.0, () => sfx.giggle(critterPitch(c.kind) * (1 + (c.arr % 3) * 0.05)));
   popup(c.x, c.y - 60, `+${total}`, '#ffd23d', 42);
   const word = c.golden ? 'Golden tip +8!' : c.regular && !c.close ? c.thanks : c.perfect ? 'Perfect serve +2!' : c.close ? 'Thanks!' : c.critic ? 'Five stars!' : c.twin ? pick(['Yum yum!', 'Double yum!']) : c.vip ? 'Star tip!' : relaxed() ? pick(['Yum!', 'Yummy!', 'Thank you!']) : frac > 0.6 ? 'Perfect!' : frac > 0.3 ? 'Thanks!' : 'Phew!';
   later(0.35, () => popup(c.x, c.y - 112, word, c.vip ? '#ffd23d' : frac > 0.6 || relaxed() ? '#4fcf7a' : '#ffffff', 30));
   burst(c.x, c.y - 30, 10, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5', '#ffd23d'], speed: 260, g: -40, size: 13, life: 1 });
-  for (let k = 0; k < Math.min(8, 2 + (total / 6) | 0); k++) P.flyers.push({ kind: 'coin', x0: c.x + rnd(-30, 30), y0: c.y - 30, x1: 352, y1: 31, t: -k * 0.06, dur: 0.6, done: () => { stS('coins').kick(2); sfx.coin(k % 4); } });
+  for (let k = 0; k < Math.min(8, 2 + (pts / 6) | 0); k++) P.flyers.push({ kind: 'coin', x0: c.x + rnd(-30, 30), y0: c.y - 30, x1: 352, y1: 31, t: -k * 0.06, dur: 0.6, done: () => { stS('coins').kick(2); sfx.coin(k % 4); } });
 }
 function serveTo(r, fx, fy, drawFn, it) {
   if (r.free) { freeServe(r.c, fx, fy, drawFn, it || { t: 'cup' }); return; }
@@ -3165,7 +3182,7 @@ function genCustomersG(sp) {
 }
 function startLevelG(shop, i) {
   const sp = levelSpecG(shop, i), q = genCustomersG(sp), u = save.up;
-  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + (it.t === 'main' ? SHOPS[shop].price + 2 * it.tops.length : itemPrice(it)), 0), 0) * 1.45 * coinK();
+  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + (it.t === 'main' ? SHOPS[shop].price + 2 * it.tops.length : itemPrice(it)), 0), 0) * 1.45 * starK(); // star goals count orders at the star value (P.score)
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { shop, g: SHOPS[shop], lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
     oven: Array(2 + upLv('ovenSlot', shop)).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
@@ -6690,9 +6707,9 @@ function drawPlayHud() {
     for (let i = 0; i < P.sp.n; i++) { const x = bx + 9 + (i * (bw - 18)) / Math.max(1, P.sp.n - 1); miniFace(x, 37, fr, i < P.served ? 2 : -1); }
   } else {
     rr(bx, 28, bw, 18, 9); fs('#f3e3d8', 3, '#c9a896');
-    const max = P.goals[2] * 1.08, f = clamp(P.coins / max, 0, 1);
+    const max = P.goals[2] * 1.08, f = clamp(starPoints() / max, 0, 1); // the bar and its stars follow the star points
     if (f > 0) { rr(bx, 28, Math.max(18, bw * f), 18, 9); fs(vgrad(28, 46, '#ffe066', '#ffb020'), 0); }
-    P.goals.forEach((g, i) => starIcon(bx + bw * (g / max), 37, 11, P.coins >= g));
+    P.goals.forEach((g, i) => starIcon(bx + bw * (g / max), 37, 11, starPoints() >= g));
   }
 }
 function drawCard(w, h) { blit(sprite('cardBig|' + w + '|' + h, w + 60, h + 60, (cx, cy) => { shadowOn(20, 10, 0.35); rr(cx - w / 2, cy - h / 2, w, h, 40); fs(vgrad(cy - h / 2, cy + h / 2, '#fffdf8', '#fff0e2'), 6, '#8a3a2e'); shadowOff(); stitch(cx - w / 2 + 12, cy - h / 2 + 12, w - 24, h - 24, 30, 'rgba(201,139,106,.45)', 3); rr(cx - w / 2 + 30, cy - h / 2 + 8, w - 60, 14, 7); fs('rgba(255,255,255,.8)', 0); }), 500, 320, w + 60, h + 60); }
@@ -6729,7 +6746,7 @@ function drawIntro() {
   const gy = recipe ? 11 : 0;
   // A friend's code run has one goal: more coins than the friend.
   if (P.beat) { ctx.font = `700 28px ${FONT}`; const label = `Beat ${P.beat.target} coins on ${beatModeName(P.beat.mode)}`, tw = ctx.measureText(label).width, x0 = 500 - (40 + tw) / 2; coinIcon(x0 + 16, 376 + gy, 16); txt(label, x0 + 40, 378 + gy, 28, INK, 'left', 700); }
-  else if (!relaxed()) P.goals.forEach((g, i) => { const x = 370 + i * 130; for (let s = 0; s <= i; s++) starIcon(x - i * 12 + s * 24, 360 + gy, 12, true); coinIcon(x - 29, 388 + gy, 12); fittedLabel(String(g), x + 12, 389 + gy, 50, 22); });
+  else if (!relaxed()) P.goals.forEach((g, i) => { const x = 370 + i * 130; for (let s = 0; s <= i; s++) starIcon(x - i * 12 + s * 24, 360 + gy, 12, true); coinIcon(x - 29, 388 + gy, 12); fittedLabel(String(goalCoins(g)), x + 12, 389 + gy, 50, 22); });
   ctx.save(); ctx.translate(500, 466); const gk = stS('go').v * (1 + Math.sin(T * 4) * 0.03); ctx.scale(gk, gk); button(0, 0, 230, 96, '#4fcf7a'); txt('Go!', 0, -4, 46, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore();
   ctx.restore();
 }
@@ -6762,6 +6779,16 @@ function scheduleFinish(delay) {
     if (P === shift && !shift.result && screenName === 'play') finishLevel();
   });
 }
+// A shift's star points: P.score counts each order at the setting's star value (DIFFS star, the coin values from
+// before Dec 17 2026), so coin balance never moves a star. A shift with no orders paid through payCustomer (old saves'
+// paths, tests) falls back to its coins.
+const starPoints = () => P.score || P.coins;
+// A star goal as the coins the chef sees: once its star lights, the shift's coins are at least this.
+const goalCoins = g => Math.round(g * payK());
+// Replay pay applies to a level this chef has already 3-starred on this same setting (save.ms), on Easy, Normal or Hard.
+// Levels not yet 3-starred there, and the first 3-star clear, pay in full. Never in Kids mode, Free Kitchen or battles.
+const replayPay = () => BOARD_MODES.includes(save.mode) && !isKids() && !P.free && !P.online && !relaxed()
+  && !(typeof BATTLE !== 'undefined' && BATTLE.on) && (+save.ms?.[save.mode]?.[P.shop || 'bakery']?.[P.lvl] || 0) >= 3;
 function finishLevel() {
   if (P.practice) { P.result = {t:0,practice:true}; return; }
   if (P.beat) return finishBeat();
@@ -6769,16 +6796,18 @@ function finishLevel() {
   if (P.team) return finishTeam();
   if (P.chal) return finishChallenge();
   const rush = !relaxed();
-  let stars = 3; if (rush) stars = P.goals.filter(g => P.coins >= g).length;
+  let stars = 3; if (rush) { const pts = starPoints(); stars = P.goals.filter(g => pts >= g).length; }
   if (!rush && P.served === 0) stars = 0;
+  const replay = replayPay(); // read before this shift's stars are written
   const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0, prevHere = modeStarsAt(P.shop || 'bakery', P.lvl, prev); lv[P.lvl] = Math.max(prev, stars);
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
   // Best stars on each difficulty, for the Easy, Normal and Hard leaderboards (Relaxed has no timers, so no board).
   if (BOARD_MODES.includes(save.mode) && !P.free && !(typeof BATTLE !== 'undefined' && BATTLE.on)) {
     const byShop = ((save.ms ||= {})[save.mode] ||= {}), lvm = (byShop[P.shop || 'bakery'] ||= {}); lvm[P.lvl] = Math.max(lvm[P.lvl] || 0, stars); }
   stickersAfterLevel(stars);
-  const bonus = Math.round(P.coins * diffBonus());
-  save.coins += P.coins + bonus; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();
+  // Replay pay: a level already 3-starred on this setting pays REPLAY_PAY of the shift and of its bonus.
+  const k = replay ? REPLAY_PAY : 1, coins = Math.round(P.coins * k), bonus = Math.round(Math.round(P.coins * diffBonus()) * k);
+  save.coins += coins + bonus; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();
   boardSync(); // every setting's total, not only a new best across settings (a Hard win after an Easy one counts)
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up
@@ -6787,7 +6816,7 @@ function finishLevel() {
     : fresh && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!'
     : stars > 0 && !prevHere && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' // first win of level 15 on this setting
     : nextShop ? `You can open ${SHOP_NAME(nextShop)}!` : null;
-  P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock, bonus, mode: save.mode };
+  P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock, coins, bonus, replay, mode: save.mode };
   stickersExpert();
   if (stars > 0) { sfx.fanfare(); burst(500, 100, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); } else sfx.aww();
   if (stars === 3) celebrate3();
@@ -6820,19 +6849,27 @@ function drawResult() {
     if (on && !r.snd[i]) { r.snd[i] = true; sfx.star(); burst(380 + i * 120, 246, 14, { shape: 'star', colors: ['#ffd23d', '#ffffff'], speed: 300, g: 300, size: 10 }); }
     ctx.save(); ctx.translate(380 + i * 120, 240 - (i === 1 ? 12 : 0)); ctx.scale(sk, sk); starIcon(0, 0, i === 1 ? 50 : 42, on); ctx.restore();
   }
-  { ctx.font = `700 40px ${FONT}`; const tw = ctx.measureText(`+${P.coins}`).width, bw = r.bonus ? diffBonusPillW(r) + 16 : 0, x0 = 500 - (52 + tw + bw) / 2; coinIcon(x0 + 22, 320, 22); txt(`+${P.coins}`, x0 + 52, 322, 40, INK, 'left', 700);
+  { const got = r.coins ?? P.coins; ctx.font = `700 40px ${FONT}`; const tw = ctx.measureText(`+${got}`).width, bw = r.bonus ? diffBonusPillW(r) + 16 : 0, x0 = 500 - (52 + tw + bw) / 2; coinIcon(x0 + 22, 320, 22); txt(`+${got}`, x0 + 52, 322, 40, INK, 'left', 700);
     // The difficulty bonus pops in beside the coins once the stars have landed.
     if (r.bonus && r.t > 1.3) { const bk = S().reduceMotion ? 1 : easeOutBack(Math.min(1, (r.t - 1.3) * 3)); if (!r.bonusSnd) { r.bonusSnd = true; sfx.cash(); } ctx.save(); ctx.translate(x0 + 52 + tw + 16, 321); ctx.scale(bk, bk); diffBonusPill(r, 0, 0); ctx.restore(); } }
-  const best = r.newBest && r.stars > 0;
-  const hx = 500 - ((P.lost ? 74 : 0) + (best ? 138 : 0) + 28) / 2;
+  const best = r.newBest && r.stars > 0, rpw = r.replay ? replayTagW() + 24 : 0;
+  const hx = 500 - ((P.lost ? 74 : 0) + (best ? 138 : 0) + rpw + 28) / 2;
   miniFace(hx, 362, 11, 2);
   txt(String(P.served), hx + 28, 363, 22, INK);
   if (P.lost) { miniFace(hx + 74, 362, 11, 0); txt(String(P.lost), hx + 102, 363, 22, INK); }
   if (best) txt('New best!', hx + (P.lost ? 74 : 0) + 112, 363, 22, '#237049');
+  if (r.replay) replayTag(hx + (P.lost ? 74 : 0) + (best ? 138 : 0) + 52, 362);
   if (r.unlock && r.t > 1.2) { const uk = easeOutBack(Math.min(1, (r.t - 1.2) * 3)); ctx.save(); ctx.translate(500, 402); ctx.scale(uk, uk); ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(r.unlock).width + 56; shadowOn(8, 3, 0.25); rr(-w / 2, -20, w, 40, 20); fs(glow(0, -6, w / 2, '#c3a2f2'), 3, '#4a2a8a'); shadowOff(); starPath(-w / 2 + 22, 0, 9, 5, 0.5); fs('#fff1a8', 0); txt(r.unlock, 12, 1, TY.min, '#ffffff', 'center', 700, true, '#4a2a8a'); ctx.restore(); }
   ctx.restore();
   resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, CARD_SQ, 92, b.c); cardIcon(b.id, 0, 0, b.c, { map: 'Map', retry: 'Again', next: 'Next', shop: 'Shop' }[b.id]); ctx.restore(); });
   ctx.restore();
+}
+// Results card: a soft gold "Replay pay" tag beside the guests served, when a 3-starred level is played again.
+const REPLAY_TXT = 'Replay pay';
+function replayTagW() { ctx.font = `700 ${TY.min}px ${FONT}`; return ctx.measureText(REPLAY_TXT).width + 44; }
+function replayTag(x, y) {
+  const w = replayTagW();
+  rr(x, y - 16, w, 32, 16); fs('#fff6c8', 2.5, '#b98a1a'); coinIcon(x + 16, y, 9); txt(REPLAY_TXT, x + 30, y + 1, TY.min, '#7a5208', 'left', 700);
 }
 // The icon and a short label inside a square card button (pause and results cards), label outlined like the menu buttons.
 function cardIcon(id, x, y, col, label) {
@@ -11004,10 +11041,13 @@ function beginTownCook(mode,shop=0,level=0){
   shiftTown={mode:'stalls',shop,level,score:0,errors:0,seed:townDay()%stalls.length,target:3+Math.floor(level/2),paused:false};
   townOrder();townPage('cook');Snd.setMood('calm');
 }
+// Quick play pay. It has no clock, so a fast grown-up could earn faster here than in any kitchen: since the coin
+// balance (Dec 17 2026) an order pays 10 (was 24), a shift with no mistakes 20 more (was 50), a green turn 5 (was 10).
+const QUICK_EACH=10,QUICK_CLEAN=20,QUICK_TURN=5;
 function townFinish(){
   const p=shiftTown,v=village();
   if(p.ended)return;
-  p.ended=true;p.coins=(p.bonus||0)+p.score*24+(p.score&&!p.errors?50:0);
+  p.ended=true;p.coins=(p.bonus||0)+p.score*QUICK_EACH+(p.score&&!p.errors?QUICK_CLEAN:0);
   v.quickWins={...v.quickWins,[p.shop]:(v.quickWins?.[p.shop]||0)|(1<<p.level)};
   save.village=v;save.coins+=p.coins;persist();sfx.fanfare();
   burst(500,200,38,{shape:'star',colors:CONFETTI});
@@ -11064,7 +11104,7 @@ function simpleBin(shop,i,x,y,lit){
 function grillPosition(p){return S().reduceMotion?0.5:1-Math.abs(1-(p.heat*(0.75+0.05*p.level))%2);}
 function turnSkewers(p){
   const pos=grillPosition(p);
-  if(pos>=0.32&&pos<=0.68){p.bonus=(p.bonus||0)+10;townNote('Perfect turn! +10 coins');}
+  if(pos>=0.32&&pos<=0.68){p.bonus=(p.bonus||0)+QUICK_TURN;townNote('Perfect turn! +'+QUICK_TURN+' coins');}
   p.wait=0.8;
 }
 function drawTownCook(){
@@ -11180,7 +11220,7 @@ function drawTownCook(){
     rr(460,506,300,19,9);fs('#ffe4a4',2,'#80432b');
     rr(556,506,108,19,6);fs('#309165',0);
     circ(460+300*pos,515,11,'#fff',3,'#80432b');
-    townBtn(610,568,350,'Turn in green for +10',()=>turnSkewers(p),'#b55535',58);
+    townBtn(610,568,350,'Turn in green for +'+QUICK_TURN,()=>turnSkewers(p),'#b55535',58);
   }else if(ready)townBtn(610,553,325,g.verb+' & serve',()=>p.wait=0.8,'#24835b',74);
   else{
     const message=T<p.warnUntil?p.warning:help?'Tap '+g.foods[p.recipe[index]]:'Choose ingredients in order';
@@ -14776,12 +14816,13 @@ screens.beat = {
 /* =====================================================================
    DISH OF THE DAY (v0.61)
    Each day one open shop features one flavour the chef already has. Customers there ask for it more often,
-   and each special dish served puts +5 coins straight in the coin jar. That's outside the level's own coins,
-   so stars, leaderboards and friends' score codes stay fair. Five in a day pays +25 more, and the sticker
+   and each special dish served puts +3 coins straight in the coin jar. That's outside the level's own coins,
+   so stars, leaderboards and friends' score codes stay fair. Five in a day pays +15 more, and the sticker
    comes after five such days (any days, never a streak). Offline, every mode including Relaxed and Kids,
    and no timers: the special just waits for whenever the chef plays.
    ===================================================================== */
-const DAILY_EACH = 5, DAILY_GOAL = 5, DAILY_DONE = 25, DAILY_DAYS = 5;
+// +3 and +15 since the coin balance (Dec 17 2026; were +5 and +25), the same share of a shift as before.
+const DAILY_EACH = 3, DAILY_GOAL = 5, DAILY_DONE = 15, DAILY_DAYS = 5;
 // Kids chefs only see the first five shops, so Food Street kitchens are never their special
 const dailyShopOpen = id => id === 'bakery' || (SHOPS[id]?.district ? !isKids() && townOpen(SHOPS[id].index + 5) : !!save.open[id]);
 // the flavours this chef can already make in a shop (those of the furthest level they can play)
@@ -16499,10 +16540,10 @@ function navResultGo(id, r) {
     if (!r || P.practice || r.details || r.code || r.chal || r.team || r.beat || r.unlock || !r.goal || r.t < 1.2) return;
     const k = easeOutBack(Math.min(1, r.t * 3)), gk = S().reduceMotion ? 1 : easeOutBack(Math.min(1, (r.t - 1.2) * 3)), t = goalText(r.goal);
     ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(0, 82); ctx.scale(gk, gk);
-    ctx.font = `700 20px ${FONT}`; const w = Math.min(540, ctx.measureText(t).width + 70);
+    ctx.font = `700 ${TY.min}px ${FONT}`; const w = Math.min(540, ctx.measureText(t).width + 70); // TY.min: 11 CSS px on a 568x320 phone
     rr(-w / 2, -20, w, 40, 20); fs(r.goal.ready ? '#fff1a8' : '#fff8ee', 3, r.goal.ready ? '#c88a10' : '#c98b6a');
     if (r.goal.kind === 'stars') starIcon(-w / 2 + 24, 0, 12, true); else coinIcon(-w / 2 + 24, 0, 12);
-    fittedLabel(t, 14, 1, w - 66, 20, r.goal.ready ? '#7a4a00' : INK);
+    fittedLabel(t, 14, 1, w - 66, TY.min, r.goal.ready ? '#7a4a00' : INK);
     ctx.restore();
   };
 }
@@ -19140,6 +19181,11 @@ const goalsKey = () => (isKids() ? 'goalsK' : 'goals');
 const r5 = v => Math.max(5, Math.round(v / 5) * 5);
 // Coins grow gently with the Chef Level: x1 at Lv 1, x2 at the top (late shifts pay about 6 times early ones).
 const goalK = () => (isKids() ? 1 : 1 + (chefLevel() - 1) / (LV_MAX - 1));
+// Coin balance (Dec 17 2026): shifts pay about 0.62 of what they did, so grown-ups' goal rewards and the
+// "Earn N coins" targets shrink by the same share and stay the same part of a shift. Kids mode's pay didn't change.
+// Goals already picked keep the reward they showed.
+const GOAL_PAY_K = 0.62;
+const goalPayK = () => (isKids() ? 1 : GOAL_PAY_K);
 const GOAL_MODES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 // the shops this chef has open (Kids mode plays none of them)
 function goalShops() {
@@ -19149,7 +19195,7 @@ function goalShops() {
 function goalCan() {
   const L = chefLevel(), shops = goalShops(), relax = save.mode === 'relaxed';
   return { L, shops, relax, hard: !relax && Object.keys(save.hard || {}).length > 0, chal: !relax && shops.some(id => chalOpen(id)),
-    dish: typeof dailyToday === 'function' && !!dailyToday(), coinN: Math.round((150 + L * 15) / 50) * 50 };
+    dish: typeof dailyToday === 'function' && !!dailyToday(), coinN: Math.max(50, Math.round((150 + L * 15) * GOAL_PAY_K / 50) * 50) };
 }
 // Each pool entry: [kind, can(c), make(c, r)] -> { n, pay, ... }. Pays are before goalK().
 const GOALS_DAY = [
@@ -19178,12 +19224,12 @@ const GOALS_KIDS_WEEK = [
   ['kSnack', () => true, () => ({ n: 40, pay: 60 })], ['kFull', () => true, () => ({ n: 5, pay: 70 })],
   ['kFree', () => true, () => ({ n: 30, pay: 60 })], ['kTeam', () => true, () => ({ n: 15, pay: 70 })]];
 const GOAL_BONUS = 100, GOAL_BONUS_KIDS = 60;
-const goalBonus = () => r5((isKids() ? GOAL_BONUS_KIDS : GOAL_BONUS) * goalK());
+const goalBonus = () => r5((isKids() ? GOAL_BONUS_KIDS : GOAL_BONUS) * goalK() * goalPayK());
 // Three different kinds from the pool, seeded by the date and the chef.
 function goalPick(pool, seed) {
   const c = isKids() ? {} : goalCan(), r = mulberry32(seed), k = goalK(), out = [];
   const ok = pool.filter(([, can]) => can(c));
-  while (out.length < 3 && ok.length) { const [kind, , make] = ok.splice((r() * ok.length) | 0, 1)[0]; const q = make(c, r); out.push({ k: kind, got: 0, paid: 0, ...q, pay: r5(q.pay * k) }); }
+  while (out.length < 3 && ok.length) { const [kind, , make] = ok.splice((r() * ok.length) | 0, 1)[0]; const q = make(c, r); out.push({ k: kind, got: 0, paid: 0, ...q, pay: r5(q.pay * k * goalPayK()) }); }
   return out;
 }
 const goalChef = () => (PROF.list[PROF.cur] || {}).id | 0;
@@ -19300,7 +19346,7 @@ const goalShift = () => !!P && !isKids() && !P.practice && !P.team && !P.coop &&
   if (r.chal) { goalBump('chal'); goalBump('coins', P.coins); return; }
   if (r.team || r.beat || r.practice) return;
   if (r.stars > 0) goalBump('win', 1, { shop, mode, stars: r.stars });
-  goalBump('coins', P.coins + (r.bonus | 0));
+  goalBump('coins', (r.coins ?? P.coins) + (r.bonus | 0)); // what was banked (after Replay pay)
 }; }
 { const ds = dailyServed; dailyServed = function (c) {
   const st = dailyState(), n0 = st.n, d0 = st.done; ds(c);
