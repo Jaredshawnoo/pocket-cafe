@@ -22,6 +22,7 @@ try {
     };
     const reset = name => {trans=null;timers.length=0;screenName=name;};
     reset('play');
+    save.mode='relaxed'; // a win on any setting opens the next level here (Easy, Normal and Hard each need their own: mode-locks.mjs)
     save.levels[0]=3;
     startAny('bakery',0);
     P.intro=false;P.ended=true;P.result={stars:3,t:1};

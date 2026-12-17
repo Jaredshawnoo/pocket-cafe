@@ -80,7 +80,13 @@ screens.title = {
 const nodePos = i => { const row = (i / 5) | 0, col = i % 5, x = [150, 325, 500, 675, 850][row % 2 ? 4 - col : col]; return { x, y: [222, 330, 438, 546][row] }; };
 const NODE_K = 0.75; // 4 rows of level nodes
 let curShop = save.shop && save.open[save.shop] ? save.shop : 'bakery';
-const unlocked = (i, shop = curShop) => i === 0 || (levelsOf(shop)[i - 1] || 0) > 0;
+// Each timed difficulty is its own run: on Easy, Normal and Hard a level opens once the one before it is won on that
+// same setting (modeStarsAt, so old stars whose setting can't be told still count everywhere). Relaxed and Kids mode
+// keep the old rule, best stars from any setting, so the littlest chefs never lose a level. Nothing in the save changes.
+const modeLocks = () => save.mode !== 'relaxed' && !isKids();
+const unlocked = (i, shop = curShop) => i === 0 || (modeLocks() ? modeStarsAt(shop, i - 1, levelsOf(shop)[i - 1] || 0) : levelsOf(shop)[i - 1] || 0) > 0;
+// Shop-wide things (the Chef Challenge's kitchen) still go by best stars from any setting.
+const unlockedAny = (i, shop = curShop) => i === 0 || (levelsOf(shop)[i - 1] || 0) > 0;
 function levelMapBackground(curShop, count = LEVEL_N, height = 472) {
   // each shop's map takes the colours of that shop's walls
   const mc = curShop === 'bakery' ? ['#ffe3d3', '#ffd9c6'] : [SHOPS[curShop].pal.wall[0], SHOPS[curShop].pal.wall[1]];
@@ -100,7 +106,7 @@ function levelRibbon(curShop) {
 // Stars under a level are for the chosen difficulty, which is what the Easy, Normal and Hard leaderboards count.
 // Relaxed shows the best from any difficulty. Hard wins from before v0.55 count one star.
 // Stars from before stars were kept per setting, whose setting can't be told (save.oldStars, zj_stars.js), show on every setting.
-const modeStarsAt = (shop, i, best) => save.mode === 'relaxed' ? best
+const modeStarsAt = (shop, i, best) => !modeLocks() ? best
   : Math.min(best, Math.max(save.ms?.[save.mode]?.[shop]?.[i] || 0, save.mode === 'hard' && save.hard[shop + ':' + i] ? 1 : 0, save.oldStars?.[shop]?.[i] || 0));
 function drawLevelNode(curShop, i, p, open, st, isNext, ex, quick = false) {
   const available = open && !isNext && !st;
@@ -115,9 +121,10 @@ function drawLevelNode(curShop, i, p, open, st, isNext, ex, quick = false) {
   if (quick) {
     if (st) { circ(0, 63, 15, '#41bc7c', 3, '#226f49'); line(-7,63,-2,68,5,'white'); line(-2,68,8,57,5,'white'); }
   } else { const shown = modeStarsAt(curShop, i, st);
-    // Stars earned on another difficulty but not this one show faint, so it's clear what's left to win here.
+    // Stars earned on another difficulty but not this one show faint on open levels, so it's clear what's left to win here.
+    // A level locked on this difficulty shows empty stars, as a level not played yet.
     for (let s = 0; s < 3; s++) { const x = -30 + s * 30, y = 65 - (s === 1 ? 2 : 0);
-      if (s >= shown && s < st) { ctx.globalAlpha = 0.35; starIcon(x, y, 12, true); ctx.globalAlpha = 1; } else starIcon(x, y, 12, s < shown); } }
+      if (open && s >= shown && s < st) { ctx.globalAlpha = 0.35; starIcon(x, y, 12, true); ctx.globalAlpha = 1; } else starIcon(x, y, 12, s < shown); } }
   if (!quick && save.hard[curShop + ':' + i]) drawChili(34, -36, 0.8);
   ctx.restore();
 }
@@ -134,7 +141,7 @@ screens.map = {
     coinPill(192, headerY - 29);
     drawDiffButtons(headerY);
     for (let i = 0; i < LEVEL_N; i++) {
-      const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !st, ex = i >= MAIN_N;
+      const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !modeStarsAt(curShop, i, st), ex = i >= MAIN_N;
       drawLevelNode(curShop, i, p, open, st, isNext, ex);
     }
     drawParts();
@@ -1140,7 +1147,7 @@ function finishLevel() {
   const rush = !relaxed();
   let stars = 3; if (rush) stars = P.goals.filter(g => P.coins >= g).length;
   if (!rush && P.served === 0) stars = 0;
-  const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0; lv[P.lvl] = Math.max(prev, stars);
+  const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0, prevHere = modeStarsAt(P.shop || 'bakery', P.lvl, prev); lv[P.lvl] = Math.max(prev, stars);
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
   // Best stars on each difficulty, for the Easy, Normal and Hard leaderboards (Relaxed has no timers, so no board).
   if (BOARD_MODES.includes(save.mode) && !P.free && !(typeof BATTLE !== 'undefined' && BATTLE.on)) {
@@ -1154,7 +1161,7 @@ function finishLevel() {
   const nextShop = openableNow()[0], fresh = stars > 0 && !prev;
   const unlock = P.g?.district && fresh && districtCleared(P.g.index, LEVEL_N) ? P.g.name + ' complete!'
     : fresh && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!'
-    : fresh && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!'
+    : stars > 0 && !prevHere && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' // first win of level 15 on this setting
     : nextShop ? `You can open ${SHOP_NAME(nextShop)}!` : null;
   P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock, bonus, mode: save.mode };
   stickersExpert();
@@ -1164,7 +1171,7 @@ function finishLevel() {
 function resultButtons() {
   const a = [{ id: 'map', c: '#c3a2f2' }, { id: 'retry', c: '#ffc23d' }];
   if (P.chal || P.team || P.beat) { a.forEach((b, i) => { b.x = 500 + (i - 0.5) * 140; b.y = 476; }); return a; }
-  if (P.lvl < LEVEL_N - 1 && unlocked(P.lvl + 1, P.shop || 'bakery')) a.push({ id: 'next', c: '#4fcf7a' });
+  if (P.lvl < LEVEL_N - 1 && (P.g?.district ? districtOpen(P.g.index, P.lvl + 1) : unlocked(P.lvl + 1, P.shop || 'bakery'))) a.push({ id: 'next', c: '#4fcf7a' });
   if (P.g?.district ? !plaza.quick && districtAffordable(P.g.index) : anyAffordable()) a.splice(1, 0, { id: 'shop', c: '#ff9ab5' });
   a.forEach((b, i) => { b.x = 500 + (i - (a.length - 1) / 2) * 140; b.y = 484; });
   return a;
@@ -1505,7 +1512,9 @@ document.getElementById('loadCode').addEventListener('click', () => {
   const next = normalizeSave(o);
   next.settings = save.settings;
   // keep this chef's progress as a recovery copy first (Save & Sync > Recovery copies brings it back)
-  try { keepBackup(SAVE_KEY, localStorage.getItem(SAVE_KEY), 'code', PROF.list[PROF.cur].id); } catch (e) {}
+  // If the copy can't be kept (storage full or refused), stop: nothing is replaced.
+  let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (!keptCopy(SAVE_KEY, raw, 'code', PROF.list[PROF.cur].id)) { codeMsg.textContent = NO_COPY_MSG; return; }
   if (!writeVerified(SAVE_KEY, next)) {
     codeMsg.textContent = "Couldn't verify the save. Keep your code and check device storage.";
     return;

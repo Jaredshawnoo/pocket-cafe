@@ -12,16 +12,6 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - **Level intro:** the "+25% coins" difficulty tag sat squeezed against the card's left edge over the stitching. It's now a small tab centred on the card's top edge, clear of the title.
 - No rules, timing, prices or saves changed. Before/after pictures: `docs/review/polish/`.
 
-## A save that can't be opened is kept (not released yet)
-
-- Jared (Dec 17) said his game reset. While looking for causes: if a stored save ever failed to open (broken JSON, or a shape `normalizeSave` can't read), `loadSave` started a fresh save, and its first write replaced the old one with no copy. Now the unreadable save is kept as a recovery copy first ("A save that could not be opened" in Save & Sync, Recovery copies). Checked with a broken save and with `null`.
-
-## New chefs start on Normal (not released yet)
-
-- Jared (Dec 17): "Start new chefs on Normal instead of Relaxed." A first install, a new chef and an erased chef start on Normal (`freshSave` in `b_core.js`). Existing chefs keep the difficulty they're on. Relaxed (no timers) is one tap away on every level map.
-- Kid-safe: when a grown-up switches Kids mode on for a chef, that chef goes to Relaxed, so a little kid never meets timers by surprise. Switching Kids mode off leaves the difficulty as it is.
-- `navigation.mjs`'s next-goal check now sets Relaxed itself: Normal pays more per shift, so a fresh chef could already afford the next item.
-
 ## Save & Sync: family key (not released yet)
 
 - Jared picked the family key (Dec 17): no email and no accounts. This is stage 2 of Save & Sync: a real cloud on our own relay.
@@ -34,6 +24,48 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - The released game now shows the full Save & Sync screen. It sends nothing until a grown-up backs up or continues. The pretend cloud stays for tests (`localStorage['pocketcafe.synctest'] = '1'`).
 - Fixed a flaky check in `savesync.mjs` (about 1 run in 4 here, the whole save gone after a reload): the test's Playwright init script touched localStorage at the very start of the reloaded file:// page, which sometimes swapped in a fresh, empty storage area. The game wasn't at fault. The init script now only runs on the first load.
 - Test: `savesync.mjs` (pretend cloud and a local relay), `backup-server.mjs`.
+
+## v0.74 release
+
+- Easy, Normal and Hard each open their levels one by one on their own wins. Relaxed and Kids mode keep best stars.
+
+## Each difficulty is its own run (v0.74)
+
+- Jared: "if they move to easy normal and hard they should have to do them over. So it properly tracks each difficulty." And (Dec 17): "when you switch difficulties the ones we haven't completed stay locked."
+- **Easy, Normal and Hard each open level by level on their own wins.** A level opens once the level before it has stars on that same setting (`modeStarsAt`, so old stars placed by `zj_stars.js` and pre-v0.55 Hard wins still count). Level 1 is always open.
+- **Relaxed and Kids mode keep the old rule** (best stars from any setting), so the littlest chefs never lose a level.
+- **The map:** locked levels show the lock and empty stars. The yellow "next" level is the first one not won on this setting. Stars won on another setting show faint on open levels.
+- **Every way into a level follows it:** map taps, the map hint, the next-level button after a win, the "Expert levels unlocked!" line and its Try it (now said on the first win of level 15 on each setting), and Food Street maps (taps, next level and the next-level button, which now also honours old pre-split access).
+- **Left as they were, on purpose:** shops and kitchens opening (`save.open`, star gates); the Chef Challenge (opens from best stars, and its kitchen starts from the furthest level won on any setting, since it's one shop-wide game with its own per-setting bests); Food Street Quick play (one order at a time, no settings); old pre-split Food Street access (`legacyAccess`, open on every setting because its setting can't be told, like old stars); Beat-a-score codes (a friend's level on the code's own setting); recipe practice, Dish of the day, Team Cook, clashes and Knockout, which don't open map levels.
+- **A small card, once per setting per chef,** the first time a chef switches to a setting where levels they've played lock again: "Hard has its own levels! Win each one on Hard to open the next." A tap puts it away (`zn_modelocks.js`, remembered in `save.modeTip`). Never in Kids mode, no timers.
+- **Nothing in the save changes.** Stars, coins and records stay exactly as they are; switching back shows everything that was won.
+- The shop's menu book follows the map, so a dish shows "Level N" with a lock until that level is open on the chosen setting.
+- Test: `mode-locks.mjs` (with a folder, it saves the screenshots in `docs/review/mode-locks/`).
+
+## v0.73 release
+
+- Restore and sync never overwrite a save without a kept recovery copy.
+
+## Restore never overwrites without a recovery copy (v0.73)
+
+- Restore from code, bringing back a recovery copy, and every Save & Sync step that writes over a café now check the
+  recovery copy was really kept first. If the device's storage refuses it, nothing is replaced and the grown-up sees
+  "Couldn't keep a recovery copy, so nothing was changed." Found by an outside scan of v0.71 (a 437-coin chef was
+  replaced by a 90-coin code while the copy failed). `savesync.mjs` now fills storage on purpose to check it.
+
+## v0.72 release
+
+Published overnight on Jared's go-ahead ("what happens tonight is all on you"). New chefs start on Normal (Kids mode switches a chef to Relaxed), and a save that can't be opened is kept as a recovery copy before a fresh one is used. No What's new card. `CACHE` is `pocket-cafe-v0.72`.
+
+## A save that can't be opened is kept (v0.72)
+
+- Jared (Dec 17) said his game reset. While looking for causes: if a stored save ever failed to open (broken JSON, or a shape `normalizeSave` can't read), `loadSave` started a fresh save, and its first write replaced the old one with no copy. Now the unreadable save is kept as a recovery copy first ("A save that could not be opened" in Save & Sync, Recovery copies). Checked with a broken save and with `null`.
+
+## New chefs start on Normal (v0.72)
+
+- Jared (Dec 17): "Start new chefs on Normal instead of Relaxed." A first install, a new chef and an erased chef start on Normal (`freshSave` in `b_core.js`). Existing chefs keep the difficulty they're on. Relaxed (no timers) is one tap away on every level map.
+- Kid-safe: when a grown-up switches Kids mode on for a chef, that chef goes to Relaxed, so a little kid never meets timers by surprise. Switching Kids mode off leaves the difficulty as it is.
+- `navigation.mjs`'s next-goal check now sets Relaxed itself: Normal pays more per shift, so a fresh chef could already afford the next item.
 
 ## v0.71 release
 
