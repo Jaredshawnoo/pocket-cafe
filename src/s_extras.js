@@ -386,13 +386,15 @@ function trim(x,y,w,col) {
 }
 function furnishings(front) {
   const tint=fabrics[roomStyle()[1]] || ({pizza:'#df6652',taco:'#47b598',pasta:'#a180c8',burger:'#5899c5'})[P.shop]||'#ea7996';
+  // The booths and the counter rail never move: painted once (paintOnce() in c_art.js), drawn the same way in My Café's preview.
+  const dy=previewRoom?0:DYf(), key=[pieceAt(6),pieceAt(7),roomDecor().booth,roomDecor().inlay,tint,dy].join();
   if(front) {
-    if(pieceAt(7)) for(let x=60;x<1000;x+=80) pieceArt(pieceAt(7),7,x,359+(previewRoom?0:DYf()),1,(x-60)%240);
-    else if(roomDecor().inlay) trim(500,357 + DYf(),960,tint);
+    if(pieceAt(7)) paintOnce('rail|'+key,0,250+dy,1000,470+dy,()=>{for(let x=60;x<1000;x+=80) pieceArt(pieceAt(7),7,x,359+dy,1,(x-60)%240);});
+    else if(roomDecor().inlay) paintOnce('inlay|'+key,0,330+dy,1000,385+dy,()=>trim(500,357 + DYf(),960,tint));
   } else if(pieceAt(6)) {
-    for(let i=0;i<3;i++) pieceArt(pieceAt(6),6,300+i*200,265);
+    paintOnce('booth|'+key,100,120,900,400,()=>{for(let i=0;i<3;i++) pieceArt(pieceAt(6),6,300+i*200,265);});
   } else if(roomDecor().booth) {
-    for(let i=0;i<3;i++)seatBack(300+i*200,266,198,70,tint);
+    paintOnce('seats|'+key,180,250,820,350,()=>{for(let i=0;i<3;i++)seatBack(300+i*200,266,198,70,tint);});
   }
 }
 function steamOverPlates(L) {

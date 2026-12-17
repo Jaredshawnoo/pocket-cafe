@@ -238,8 +238,9 @@ function trayGlowSprite(sel) {
 function drawDecor() {
   const u = roomDecor();
   const flag=pieceAt(0), pot=pieceAt(1), lights=pieceAt(2);
-  if(pot) for(const x of [426,574]) pieceArt(pot,1,x,205);
-  else if (u.plants) for (const px of [418, 582]) { rr(px - 15, 186, 30, 22, 6); fs('#e98a5f', 3, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 12 + k * 6, 176 - (k % 2) * 9, 11, (k - 2) * 0.45); fs('#6fc25c', 2.5, '#2f7a2a'); } }
+  // the pots and a set's string of lights never move: painted once (paintOnce() in c_art.js)
+  if(pot) paintOnce('pots|'+pot,340,100,660,260,()=>{for(const x of [426,574]) pieceArt(pot,1,x,205);});
+  else if (u.plants) paintOnce('plants',380,150,620,225,()=>{for (const px of [418, 582]) { rr(px - 15, 186, 30, 22, 6); fs('#e98a5f', 3, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 12 + k * 6, 176 - (k % 2) * 9, 11, (k - 2) * 0.45); fs('#6fc25c', 2.5, '#2f7a2a'); } }});
   if (flag && luxeLayer('flags', flag)) { /* drawn by zm_luxe.js */ } else if (flag || u.bunting) for (const side of [0, 1]) {
     const x0 = side ? 650 : VX0 - 10, x1 = side ? VX1 + 10 : 350, n = Math.max(4, Math.round((x1 - x0) / 46));
     ctx.beginPath(); ctx.moveTo(x0, 62); ctx.quadraticCurveTo((x0 + x1) / 2, 94, x1, 62); ctx.lineWidth = 3; ctx.strokeStyle = '#8a5a4a'; ctx.stroke();
@@ -247,7 +248,11 @@ function drawDecor() {
       if(flag){pieceArt(flag,0,fx+sw,fy,0.82,i%3);continue;}
       ctx.beginPath(); ctx.moveTo(fx - 13, fy); ctx.lineTo(fx + 13, fy); ctx.lineTo(fx + sw, fy + 22); ctx.closePath(); fs(['#ff8fb3', '#ffd56b', '#7fd6c2', '#9fd6ff', '#c3a2f2'][i % 5], 2.5, '#8a5a4a'); }
   }
-  if (lights || u.lights) {
+  if (lights) { const x0 = VX0 - 10, x1 = VX1 + 10; paintOnce('lights|' + lights + '|' + x0 + ',' + x1, x0 - 40, 180, x1 + 40, 300, () => stringLights(lights, u)); }
+  else if (u.lights) stringLights(lights, u);
+}
+function stringLights(lights, u) {
+  {
     const x0 = VX0 - 10, x1 = VX1 + 10, n = Math.round((x1 - x0) / 40);
     ctx.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40; ctx.lineTo(lerp(x0, x1, t), 226 + Math.sin(t * Math.PI * 6) * 3); } ctx.lineWidth = 2.5; ctx.strokeStyle = '#5a6a4a'; ctx.stroke();
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, bx = lerp(x0, x1, t), by = 226 + Math.sin(t * Math.PI * 6) * 3 + 8, c = ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0'][i % 4], tw = S().reduceMotion ? 1 : 0.65 + 0.35 * Math.sin(T * 3 + i * 1.7);
@@ -304,16 +309,20 @@ function drawKitchenZones(L) {
   const bins = P.g ? [...L.choice, ...L.tops] : [];
   const k = L.KS, items = P.g ? [L.base, ...bins.filter(q => !q.row)] : [...ING.map(i => L.ing[i]), L.bowl];
   const lower = P.g ? bins.filter(q => q.row) : Object.values(L.disp);
-  prepBoard(items[0].x, L.juicer.x, items[0].y + 41 * k, k, (items[5].x + L.juicer.x) / 2);
-  prepBoard(lower[0].x, lower[2].x, lower[0].y + 41 * k, k);
+  const b1 = [items[0].x, L.juicer.x, items[0].y + 41 * k, k, (items[5].x + L.juicer.x) / 2], b2 = [lower[0].x, lower[2].x, lower[0].y + 41 * k, k];
   // Leave a rim around the outer plates, even with all five slots unlocked.
   const xs = L.trays.map(t => t.x), ty = L.trays[0].y;
   const half = 51 * k + (COL(trayInset(xs.length)) - COL(0)) * L.KX;
   const tx = Math.min(...xs) - half;
   const tw = Math.max(...xs) - Math.min(...xs) + 2 * half, th = 32 * k;
-  shadowOn(7, 5, 0.2); rr(tx, ty - th, tw, th * 2, 19);
-  fs(vgrad(ty - th, ty + th, '#ecf3f8', '#afbdca'), 3, '#748798'); shadowOff();
-  rr(tx + 5, ty - th + 5, tw - 10, th * 2 - 10, 15); fs(null, 2, '#f7fbff');
+  // The worktops and the plate tray never move, so their soft shadows are painted once each (paintOnce() in c_art.js).
+  const board = b => paintOnce('board|' + b.join(), Math.min(b[0], b[1]) - 51 * k - 20, b[2] - 25 * k - 20, Math.max(b[0], b[1]) + 51 * k + 20, b[2] + 14 * k + 30, () => prepBoard(...b));
+  board(b1); board(b2);
+  paintOnce('plates|' + [tx, ty, tw, th].join(), tx - 25, ty - th - 25, tx + tw + 25, ty + th + 30, () => {
+    shadowOn(7, 5, 0.2); rr(tx, ty - th, tw, th * 2, 19);
+    fs(vgrad(ty - th, ty + th, '#ecf3f8', '#afbdca'), 3, '#748798'); shadowOff();
+    rr(tx + 5, ty - th + 5, tw - 10, th * 2 - 10, 15); fs(null, 2, '#f7fbff');
+  });
 }
 function counterItem(p, k, pulse, scale, foot, width, draw) {
   const y = p.y + 41 * k;
