@@ -149,7 +149,10 @@ let navBought = null; // the "It's yours!" card after buying something
     if (screenName === 'title' && list.length) {
       const gear = list.find(b => b.id === 'gear'), ch = list.find(b => b.id === 'chefs');
       if (gear) gear.tap = () => { navCard = 'settings'; sfx.pop(1.1); };
-      if (ch && gear && !isKids()) list.push({ id: 'sync', x: ch.x + ch.w + 12, y: gear.y, w: gear.w, h: gear.h, tap: openSync, draw: () => {
+      // The label under the cloud is wider than the cloud, so the button moves right until the label clears
+      // the chef by as much as the cloud does, never past the sign's left edge (stage x 228).
+      const room = ch && gear ? OX + 228 * SC - 10 - (ch.x + ch.w + 12 + gear.w * 1.32) : 0, shift = clamp(room, 0, gear.w * 0.32 + 8);
+      if (ch && gear && !isKids()) list.push({ id: 'sync', x: ch.x + ch.w + 12 + shift, y: gear.y, w: gear.w, h: gear.h, tap: openSync, draw: () => {
         circ(0, 0, 45, glow(0, 0, 45, '#eef8ff'), 4, '#5a8ab0'); navCloud(0, 0, 1.25);
         rr(-82, 52, 164, 56, 18); fs('#fff8ee', 3, '#ac6f51');
         fittedLabel('Save & Sync', 0, 68, 150, 24); fittedLabel(syncLabel(), 0, 93, 150, 19, '#8a5a4a', 600); } });
