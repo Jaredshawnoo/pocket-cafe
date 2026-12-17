@@ -62,7 +62,7 @@ screens.studio={
     fittedLabel('Shop studio',500,54,355,36,'#bd5550');
     const {id,room}=studio;
     if(SHOPS[id]?.district) fittedLabel('Choose colours for your kitchen',500,131,650,26);
-    else SHOP_LIST.forEach((shop,i)=>cafeButton(156+i*172,131,159,SHOP_NAME(shop),shop===id?'#238773':'#98705d',55));
+    else SHOP_LIST.forEach((shop,i)=>cafeChip(156+i*172,131,159,52,SHOP_NAME(shop),shop===id));
     boardPanel(52,189,472,308);
     fittedLabel(SHOP_NAME(id),288,224,414,27);
     roomPreview(id,room,70,253,436);

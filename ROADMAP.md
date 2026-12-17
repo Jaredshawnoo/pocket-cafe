@@ -3,12 +3,16 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Menu redesign mockups (test only, not released)
+## Menu redesign: home screen and one place per café (not released yet)
 
-- Jared (Dec 17): "I want to redesign the menu and where we can see the decor and upgrades for shops", with mockups for a new Home Screen and the decor, upgrade and other menus. This round is mockups to choose from.
-- Audit of today's menus, three directions (A Café hub, B Tab bar, C Food Street home) built as real screens, and a recommendation (A): `docs/review/menu-redesign/README.md`.
-- Behind a test flag only: `localStorage['pocketcafe.menutest'] = 'A' | 'B' | 'C'` (`src/zn_menutest.js`). With the flag off nothing is hooked in. Kids mode keeps its own title. Nothing buys or changes the save.
-- Test and pictures: `tools/test/menu-shots.mjs <html> <outdir> <before|A|B|C> [small]` (tap areas on 3 screens, both hands, tap-through, Kids mode), `tools/test/menu-png.py`.
+- Jared (Dec 17): "I want to redesign the menu and where we can see the decor and upgrades for shops." Three mockup directions were drawn (commit cec6bde); then Jared asked for the best one built for real. This is direction A, the café hub. Audit, before/after pictures and an honest list of downsides: `docs/review/menu-redesign/README.md`.
+- **Home** (outside Kids mode): your café through its own shop window (its room, decor, chef and guests, stars and decor chips), ‹ › to switch café, and My Café, Play (straight to that café's levels), Shop and More. Save & Sync moved into Settings; the trophy and gear stay top right. Biscuit and the advent present sit at the two ends of the sidewalk.
+- **More** (was Play): Food Street, Free Kitchen, 2 Players, Online (the "Ask a grown-up" card while it's off), Sticker book, Leaderboard.
+- **Settings** is a page: Music, Sounds, Left hand, Save & Sync, Leaderboard, Family Settings (parent gate). Kids mode keeps the small card.
+- **My Café:** Decor, **Upgrades** (every kitchen, guest and decor-bonus upgrade for the café plus its makeover, bought right there with the Shop's own `buyTier()`), **My things** (was Inventory), Rewards; Paint (was Customize).
+- One look for tabs (`menuTab`) and café pickers (`cafeChip`) in My Café, the Shop, Decor collections, Shop studio and the leaderboard. Tap areas unchanged.
+- No changes to saves, prices, rules or kitchens (kitchen-style renders pixel-identical). Kids mode's title is unchanged.
+- Tests: `navigation.mjs` updated for the new places (every old check kept), `menu-shots.mjs <html> <outdir> <before|after>` (pictures, tap areas on iPhone, iPad and 568x320 in both hands, Kids mode), `menu-png.py`.
 
 ## Save & Sync: family key (not released yet)
 

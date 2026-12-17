@@ -215,7 +215,7 @@ screens.board={
     if (ranks.picking) {
       pill(209,112,582,53,'#fff8ee');
       fittedLabel('Pick two words or shuffle for a surprise!',500,139,545,25);
-    } else boardTabs.forEach((name,i)=>cafeButton(205+i*295,140,278,name,i===tab?color:'#876553',57));
+    } else boardTabs.forEach((name,i)=>menuTab(205+i*295,140,278,62,name,color,i===tab,null,'btab'+i));
     if(!ranks.picking && d?.mine.tied && pr.ties && onlineOK())
       cafeButton(847,58,224,'Break tie','#238773',58);
     boardPanel(57,194,290,390);

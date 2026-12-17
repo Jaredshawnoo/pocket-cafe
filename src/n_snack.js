@@ -226,7 +226,7 @@ function drawPuppy(x, y, r, o = {}) {
 }
 { const tUpd = screens.title.update, tDraw = screens.title.draw, tDown = screens.title.down;
   screens.title.update = function (dt) {
-    tUpd.call(this, dt); PUP.sq.update(dt); PUP.x = Math.min(100, VX0 + 130);
+    tUpd.call(this, dt); PUP.sq.update(dt); PUP.x = isKids() ? Math.min(100, VX0 + 130) : homeEdgeL();
     if (PUP.trick) { PUP.t += dt; if (PUP.t > (PUP.trick === 'beg' || PUP.trick === 'wag' ? 1.2 : 0.95)) PUP.trick = null; }
     // Biscuit turns to look at whoever walks by
     const w = this.walkers[0]; PUP.look = w ? (w.x < PUP.x ? -1 : 1) : 1;

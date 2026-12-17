@@ -47,6 +47,8 @@ screens.title = {
       this.walkers.forEach(w => (w.x += w.d * w.sp * dt)); this.walkers = this.walkers.filter(w => w.x > VX0 - 60 && w.x < VX1 + 60); }
     ['play', 'free', 'duo', 'team'].forEach(id => bS(id).update(dt)); this.walkers.forEach(w => { if (w.hopT > 0) w.hopT -= dt; }); chef.blink = Math.sin(T * 0.9) > 0.97 ? 1 : 0; if (Math.random() < dt * 1.5) burst(rnd(200, 800), VY1 + 15, 1, { shape: 'confetti', colors: CONFETTI, speed: 40, g: -60, size: 10, life: 4, drag: 0.995 }); },
   draw() {
+    if (!isKids()) drawHomeBackdrop(); // the home screen: your café through its shop window (zo_home.js)
+    else {
     bgLayer('title' + cafeTier() + (season() || ''), () => {
       ctx.fillStyle = vgrad(VY0, 560, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 570 - VY0);
       [[140, 90, 1], [860, 70, 1.2], [700, 150, 0.8]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); });
@@ -67,6 +69,7 @@ screens.title = {
     const cy = 401 + (S().reduceMotion ? 0 : Math.abs(Math.sin(T * 2.2)) * -8);
     couture(682,cy-41,26);
     ctx.restore();
+    }
     this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 6 + (w.hopT > 0 ? Math.sin(w.hopT / 0.5 * Math.PI) * 40 : 0); ell(w.x, 524, 18, 5, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, 500 - hop, 22); });
     drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 60, 3.2);
     drawTitleButtons();
@@ -312,10 +315,8 @@ function drawMkPills() {
   pillRow().forEach((id, i) => {
     const more = id === 'more', open = more || isOpen(id), on = id === mkShop, k = bS('pill' + id).v;
     ctx.save(); ctx.translate(mkPillX(i), sectionY); ctx.scale(k, k);
-    if (on) { rr(-pw / 2, -21, pw, 42, 21); fs('#fff1a8', 4, '#ffb020'); } else { rr(-pw / 2, -21, pw, 42, 21); fs(more ? '#f3e8ff' : open ? '#ffffff' : 'rgba(255,255,255,.55)', 3, more ? '#b48be8' : open ? '#e0c0b0' : '#e8d8d0'); }
-    if (on) selectionMark(-pw / 2 + 21, 0);
-    if (more) fittedLabel('More  \u203a', 0, 0, pw - 30, 22, '#6a4aa8');
-    else fittedLabel(MK_PILL[id] || SHOP_NAME(id), on ? 12 : open ? 0 : 10, 0, pw - 42, 22, open ? INK : '#876e60');
+    if (more) { rr(-pw / 2, -21, pw, 42, 21); fs('#f3e8ff', 3, '#b48be8'); fittedLabel('More  \u203a', 0, 0, pw - 30, 22, '#6a4aa8'); }
+    else cafeChip(0, 0, pw, 42, MK_PILL[id] || SHOP_NAME(id), on, open);
     if (!open) lockIcon(-pw / 2 + 28, 2, 0.5); else if (!more && !on && shopHasBuy(id, shopTab)) circ(pw / 2 - 8, -16, 8, '#ff5a5a', 3, '#ffffff');
     ctx.restore();
   });
@@ -335,12 +336,8 @@ screens.shop = {
     // coins + Kitchen/Decor tabs, centred as one group (same as the map's top bar)
     coinPill(122, headerY - 29, 156);
     SHOP_TABS.forEach(t => {
-      const on = shopTab === t[0], k = bS('tab' + t[0]).v;
-      ctx.save(); ctx.translate(t[1], headerY); ctx.scale(k, k);
-      if (on) button(0, 0, 140, 70, t[3]); else { pill(-70, -35, 140, 64, '#ffffff', '#e0c0b0'); }
-      txt(t[2], 0, -4, t[0] === 2 ? 22 : 26, on ? '#ffffff' : '#885344', 'center', 700, on, shade(t[3], -0.5));
-      if (!on && UPS.some(u => u.tab === t[0] && inScope(u) && canBuy(u))) circ(60, -28, 9, '#ff5a5a', 3, '#ffffff');
-      ctx.restore();
+      const on = shopTab === t[0];
+      menuTab(t[1], headerY, 140, 72, t[2], t[3], on, null, 'tab' + t[0], !on && UPS.some(u => u.tab === t[0] && inScope(u) && canBuy(u)));
     });
     if (!shopUsable(mkShop)) mkShop = townUps || 'bakery';
     drawMkPills();

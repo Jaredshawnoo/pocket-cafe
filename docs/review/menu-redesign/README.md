@@ -1,127 +1,148 @@
-# Menu redesign: three directions to choose from
+# Menu redesign: home screen and one place per café
 
-Jared asked (Dec 17): "I want to redesign the menu and where we can see the decor and upgrades for shops", with mockups for the new Home Screen and a rework of the decor, upgrades and other menus. This folder has the audit of today's menus and three ways to organise them. Each direction is built as real screens in the game, with the game's own art. It's behind a test flag, so players never see it.
+Jared asked (Dec 17): "I want to redesign the menu and where we can see the decor and upgrades for shops." Three mockup directions were drawn first (A Café hub, B Tab bar, C Food Street home; see the git history, commit cec6bde). Then Jared said to build the best one for real, so this is **direction A, built into the game**. It's not behind a flag.
 
-**Look at these first (iPhone):** `before-mycafe-decor`, `before-shop-decor`, `before-decor-collections`, then `A-home`, `A-look`, `A-upgrades`, `B-home`, `B-shop-upgrades`, `C-home`, `C-decorate-preview` and `C-upgrades`.
+Pictures: `before-*` is v0.72 and `after-*` is this branch. Each is on an iPhone 14 Pro Max (`-iphone`, 932x430 taken at 3x with the notch and home-bar safe areas), an iPad (`-ipad`, 1180x820 taken at 2x) and a small phone (`-small`, 568x320 taken at 2x). The PNGs are saved at 1 CSS px per pixel with 256 colours, to keep the folder small.
 
-Pictures are 1 CSS px per pixel, so iPhone 14 Pro Max is 932x430 (taken at 3x, with the notch and home-bar safe areas) and iPad is 1180x820 (taken at 2x). `-small` is a 568x320 phone. `X-kids-*` shows that Kids mode keeps its own title in every direction.
+Screens that look the same before and after aren't pictured: Food Street, the level map, the set book and Save & Sync. `after-kids-title` shows the Kids title is unchanged.
 
-## 1. Audit: what's wrong today (v0.70 + My Café)
+**Look at these first:** `before-title-iphone` → `after-title-iphone`, `before-mycafe-equipment-iphone` → `after-mycafe-equipment-iphone`, `before-settings-iphone` → `after-settings-iphone`, and `before-play-iphone` → `after-play-iphone`.
+
+## 1. What was wrong (audit of v0.72)
 
 ### Decor and upgrades are split across too many screens
 - **How a café looks is spread over six screens, and they use three names.**
   - My Café > Decor has the themed sets, the decor spots and Apply/Reset.
   - My Café > Customize opens the paint screen. The Shop calls the same screen "Shop studio".
-  - Shop > Decor has six "Happier guests" decor upgrades (Party flags, Window plants and so on).
+  - Shop > Decor has six "Happier guests" decor upgrades.
   - Shop > Makeovers has the café look tiers.
   - Decor collections is where you try and buy pieces.
   - The set book is the Collections page.
 
-  The Shop's "Party flags" and the Flags from Decor collections are two different things with nearly the same name.
+  The Shop's "Party flags" and the collections' "Flags" are two different things.
 - **Upgrades are in four places.**
   - Shop > Kitchen and Shop > Guests are where you buy them.
   - My Café > Equipment only lists what you own. Tapping a tile just wiggles it.
   - The decor bonus is in Shop > Decor.
   - Café Town kitchens keep their upgrades on the kitchen's own page.
-- Makeovers are only in the Shop, on its fourth tab. My Café, where the café's look lives, has no way to reach them.
+- Makeovers are only on the Shop's fourth tab.
 
 ### Buttons look different from each other
 - **The café picker comes in four styles.**
   - My Café uses purple arrows and a yellow card.
-  - The Shop uses small white pills (Bakery, Pizza, Taco) with red dots.
-  - Decor collections and the studio use dark-teal chips ("Pocket Café").
+  - The Shop uses white pills.
+  - Decor collections and the studio use dark-teal chips.
   - Makeovers uses mint arrows.
-- **Tabs come in three styles.** The Shop has small dashed pills with red dots, My Café has large pills, and the leaderboard has brown glossy buttons.
-- **No colour means "do it".**
-  - Customize, Use free and Save all are teal.
-  - Apply is mint, and Play and Go are green.
-  - Pick decor and Decor collections are purple.
-  - Show in my café is pink.
-- **The corners of the title use three styles.** Save & Sync is a cloud with a label card, the leaderboard is a bare trophy and Settings is a gear. The Back button is a purple arrow on most screens, a house on Food Street and a storefront on the map.
+- **Tabs come in three styles.** The Shop has small dashed pills, My Café has big pills and the leaderboard has brown glossy buttons.
+- **The corners of the title use three styles.** Save & Sync is a cloud with a label card, the leaderboard a bare trophy and Settings a gear.
 
 ### Things that are hard to find
-- The set book is behind the small "All sets" button inside Decor collections.
-- The leaderboard is only reachable from the trophy icon on the title.
-- Rewards (the neon sign and the plate set) are only on My Café's fourth tab.
-- To reach a café's upgrades from Play, you go to Food Street, then the map, then the small bag icon in the top right.
-- Play needs a sentence to explain itself: "Online play with a friend far away is on the title, under Online."
+- **Rewards:** only on My Café's fourth tab.
+- **Set book:** behind "All sets".
+- **A café's upgrades from Play:** Play, then Food Street, then the map, then the small bag icon.
+- **The leaderboard:** only from the trophy.
+- **Online:** Play needed a sentence to say Online is elsewhere.
 
 ### Crowded or empty screens
-- **Crowded:**
-  - My Café > Decor on iPhone fits a preview, 3 sets, 9 spot tiles, More, Reset and Apply into one panel, and labels like "Sweet shop" and "Wallpaper" touch the edges.
-  - Decor collections on iPhone has ten tiny piece tiles with "Yours" written about 10 px tall.
-  - Shop > Guests and the map's difficulty pills are cramped too.
+- **Crowded:** My Café > Decor and Decor collections on iPhone (labels about 10 px tall).
 - **Empty:**
-  - My Café > Equipment shows three small tiles in a big panel.
-  - The leaderboard, while sharing is off, is one big card with one sentence.
-  - Play has three cards and a note.
-  - The "Saved" toast sits over the bottom edge of the panels.
+  - My Café > Equipment shows 3 small tiles in a big panel.
+  - The Play screen has 3 cards and a note.
+  - The leaderboard, while sharing is off, is one card.
 
-## 2. The three directions
+## 2. What changed
 
-Every direction uses one button (the glossy pill), one card (cream with a warm outline) and one café picker everywhere. Tabs are the same button: coloured and taller when open, cream with a brown label when not.
+### Home (`after-title`)
+- **Your café, big and alive,** seen through its own shop window: the café's wall colour, an awning in its colour, its name on a ribbon, its room with every piece of decor, the chef and two guests. A star chip and a "decor spots used" chip sit on top. Tap the room to open My Café > Decor.
+- **‹ › switch café.** Play and My Café follow the café that's showing.
+- **Four buttons:**
+  - **My Café** (pink);
+  - **Play** (big, green, pulsing; says "Level 13") goes straight to that café's levels;
+  - **Shop** (gold) opens on that café;
+  - **More** (blue).
 
-### A: Café hub ("your café is home")
-**Pitch:** Home shows your café big and alive, with one giant Play button. Everything about a café (Look, Upgrades, Rewards) is in one My Café place.
-- **Home** (`A-home`): the café's room with all its decor, the chef and two guests, its stars and how many decor spots are used. ‹ › switch café. Play goes straight to that café's levels (with the next level named). My Café and More games sit either side. In the corners: the chef (top left) and Settings (top right). Save & Sync and the trophy move off the title.
-- **My Café > Look** (`A-look`): one tab for everything about how the café looks: themed sets, decor pieces, paint colours and the makeover (with its price). Each row opens the real screen.
-- **My Café > Upgrades** (`A-upgrades`): every upgrade for that café on one list (Kitchen, Guests and Decor bonus, each tagged), with levels, Equipped or price. A card opens the real Shop at that upgrade.
-- **My Café > Rewards** (`A-rewards`), **More games** (`A-more`: Food Street, Free Kitchen, 2 Players, Online, Sticker book, Leaderboard) and **Settings** (`A-settings`: Music, Sounds, Left hand, Save & Sync, Leaderboard, Family Settings).
-- **Fixes:** decor and upgrades are in one place per café, makeovers sit next to decor, the title corners are calmer, and there's one café picker.
-- **Downsides:**
-  - The word "Shop" disappears. Buying happens inside Look and Upgrades, so decor collections need to say "bought once, yours in every café" (the Look tab does).
-  - Food Street (all the cafés' levels) moves one tap deeper, into More games.
-  - The Look tab is a text list. It could become picture tiles later.
+  On wide phones they grow by up to a quarter.
+- **Corners:** the chef (top left), and the trophy and the gear (top right). Save & Sync moved into Settings, so the busy cloud-and-label corner is gone.
+- **Kept where they were:**
+  - Biscuit the puppy sits at the left end of the sidewalk and the advent present at the right, inside the safe area.
+  - Walkers, seasonal effects and What's new.
 
-### B: Tab bar
-**Pitch:** A fixed row of four big tabs (Play, My Café, Shop, Me) on every menu screen, so you're never lost and everything is one tap away.
-- **Play** (`B-home`): a "Keep cooking" card for your café with Go!, plus Food Street, Free Kitchen, 2 Players and Online.
-- **My Café** (`B-mycafe`): what you own and what's on show (decor, paint, kitchen upgrades switched on, rewards, café look).
-- **Shop** (`B-shop-upgrades`, `B-shop-decor`, `B-shop-makeovers`): three tabs instead of four. Kitchen and Guests become one Upgrades tab, Decor shows every set with its next piece's price, and Makeovers shows now → next.
-- **Me** (`B-me`): the chef, Music, Sounds, Left hand, Sticker book, Leaderboard, Save & Sync and Family Settings.
-- **Fixes:** findability (four fixed places), button consistency, and the title corners (they're gone: everything is a tab).
-- **Downsides:**
-  - It keeps the "own it in My Café, buy it in the Shop" split, which is half of the problem Jared named. Decor still lives in two tabs.
-  - The bar takes about 100 stage units of a 430 px-tall phone, so lists page sooner (6 upgrades a page on iPhone instead of 9).
-  - It feels like an app rather than a game.
-  - There's no bar during play, so the game has two ways of getting around.
+### More (`after-play`, was "Play")
+- Food Street, Free Kitchen, 2 Players, Online, Sticker book and Leaderboard, as six cards.
+- Online, while a grown-up hasn't switched it on, opens the same "Online play is off / Ask a grown-up" card as before (`after-play-online-off`). After the grown-up switches it on, Done goes straight to the online lobby.
 
-### C: Food Street home
-**Pitch:** Home is the street. Under each café are three buttons, Play, Decorate and Upgrade, so you go to the café and do the thing.
-- **Home** (`C-home`, `C-home-2`): the street with a Play Park stall first (Free Kitchen, 2 Players, Online), then every café with its stars. Locked cafés say how many stars they need. You swipe or page with the ‹ › buttons. Settings is a card over the street (`C-settings`).
-- **Decorate** (`C-decorate`, `C-decorate-preview`): the café's room fills the screen with a pin on each decor spot. Tap the curtains to change the curtains. A tray shows the pieces you own for that spot, and tapping one previews it in the room (nothing is saved). Get more opens the real decor screen, and Paint opens the studio.
-- **Upgrade** (`C-upgrades`): every upgrade stands on the café's kitchen shelves (Kitchen, Guests, Decor bonus tags), with its level and price.
-- **Fixes:** this is the most direct for kids (see the café, tap it). It avoids abstract "My Café" and "Shop" words, puts every café's upgrades one tap from home, and decorating becomes touching the room.
-- **Downsides:**
-  - 13 cafés plus the park make 5 pages to swipe.
-  - It needs 39 round buttons, and their labels are small on a phone (about 13 px).
-  - The pins need real positions per café. The mockup uses one approximate grid.
-  - The Pocket Café storefront and sign, the game's brand on today's title, goes away.
+### Settings (`after-settings`, was a small card)
+- A page of its own: Music, Sounds, Left hand, **Save & Sync** (with its status), **Leaderboard** and **Family Settings** (behind the parent gate).
+- Save & Sync and the leaderboard come back to Settings.
+- Kids mode keeps the small Settings card (Music, Sounds, Left hand, Family Settings), so a kid never sees Save & Sync or the leaderboard.
 
-## 3. Recommendation: A, with C's "tap the thing to decorate" later
-- A fixes exactly what Jared asked about. Each café has one place for its decor and its upgrades, and the makeover sits next to the decor instead of behind the Shop's fourth tab.
-- Its home is the simplest for the 2- and 7-year-olds: one big green Play button and your own café.
-- It changes the least about how the game plays: maps, kitchens, Food Street and the parent gate all stay as they are.
-- It doesn't spend a strip of the 430 px phone on a tab bar.
-- B is the safest for grown-ups but keeps the own-or-buy split. C is the most fun, but it's the most work and the most swiping. Its Decorate screen would make a great Look tab for A in a second step.
-- **If Jared picks A, two follow-ups:**
-  - turn A's Look rows into picture tiles;
-  - make the upgrade cards bigger on phones (their text is about 14 px on iPhone).
+### My Café: one place per café (`after-mycafe-*`)
+- **Tabs:** Decor, **Upgrades**, **My things** (was Inventory) and Rewards, in the shared tab look with an icon each.
+- **Upgrades** (was Equipment, which only listed things) now shows every upgrade the café has: Kitchen, Guests and Decor bonus (each tagged), and the café's makeover.
+  - Each card shows the level, Equipped or the price, and **buys right there**. It's the same `buyTier()` purchase as the Shop, with the same stickers and sounds.
+  - The makeover card opens the Shop's before/after page.
+  - There are six to a page, with ‹ › to turn.
+- **Paint** (was "Customize") is the paint screen, with a brush icon.
 
-## 4. Would a kid know where to go?
-- **A:** yes. The big green Play button with a ▶, and "My Café" with a house. "More games" needs reading, but it has the two-critter picture.
-- **B:** mostly. The four tabs have icons, and "Me" with the chef's face is clear. Kids may not tell My Café from Shop (it's the same problem as today).
-- **C:** yes for Play. Decorate (brush) and Upgrade (arrow) are icons with small words under them, so a 2-year-old will tap them at random, which is harmless.
+### One look for tabs and café pickers
+- Every tab (Shop, My Café, leaderboard) is the same glossy pill:
+  - the open tab is in its colour, a little taller, with a white label;
+  - the others are cream with a brown label.
+- The red "something to buy" dot stays on the Shop's tabs.
+- Every café picker in the Shop, Decor collections and Shop studio is the same chip: yellow with a tick for the one showing, white for the rest, faded with a lock when it's locked. The dark-teal chips are gone.
+- Tap areas didn't move.
 
-## 5. Rules checked
-- **Test flag:** `localStorage['pocketcafe.menutest'] = 'A' | 'B' | 'C'`, then reload. Remove it to go back. With the flag off nothing is hooked in (`src/zn_menutest.js` only defines things).
-- **Kids mode:** in all three directions a Kids chef keeps the Snack Time / Free Kitchen / Team Cook title, with no shop, decor or upgrades (`X-kids-*`).
-- **Nothing changes saves, prices or what anything does.** Every number is read from the real save (coins, stars, upgrade levels, owned pieces, rewards). Nothing can be bought from a mockup: buy buttons open the real Shop or decor screen at that item. C's decorate preview isn't saved.
-- **No new currency, ads, purchases or outside links.** Grown-up things (Save & Sync, Online, Family Settings) still go through the parent gate.
-- **Tap areas:** `tools/test/menu-shots.mjs` checks every mockup screen on iPhone 932x430 (with safe areas), iPad 1180x820 and a 568x320 phone, both hands. All areas are 44 px or more, inside the safe area, with no overlaps and nothing under the corner buttons. It also taps through each direction's screens. Result: all OK, page errors [].
-- **Left-hand mode:** the menus aren't mirrored today and the mockups don't mirror either. The audit runs with it on and off.
+### Not changed
+- Saves, prices, rules, kitchens, maps and Food Street.
+- The Shop's contents and its card after buying.
+- Decor collections and the set book.
+- Kids mode's title.
+- The parent gate.
+
+## 3. Is it better?
+
+**Yes, clearly for these points:**
+- A café's look and all its upgrades are reachable from one place (My Café), and upgrades can be bought there.
+- Home shows the thing kids care about, their own café with its decor, and one big Play button.
+- Settings, Save & Sync and the leaderboard are tidy, and Online sits with the other ways to play.
+- The tabs and café pickers match.
+
+**Honest downsides:**
+- **Food Street moved into More** (one tap deeper from home). Play now goes straight to the café that's showing, and the map's top-left button still goes to Food Street.
+- **The home window is smaller on a 430 px-tall phone** than the old storefront art. The room is 690 stage units wide on every screen.
+- **The old bakery storefront and the big "Pocket Café" sign aren't on the home screen** outside Kids mode. They're still on the Kids title.
+- **Not everything is one style yet.** Decor collections' inner buttons (Use free, All sets, Try set) and the set book's page buttons are still their old colours, and the Shop's grid is the same as before.
+- **The makeover still opens the Shop** rather than being bought inside My Café, to keep its before/after page and receipts.
+
+## 4. Rules checked
+- **No changes to saves, prices or game rules.** Buying in My Café calls the Shop's own `buyTier()`, and a locked or unaffordable card says so and does nothing.
+- **Kids mode:** the three-button title is unchanged. Kids mode has no Shop, My Café, More, Online, Save & Sync or leaderboard, and its gear opens the small card with Family Settings behind the gate.
+- **Tap areas:** `tools/test/menu-shots.mjs` checks the home, More (with and without the Online card), Settings, every My Café tab, the Shop, Decor collections, the studio and the leaderboard on iPhone 932x430 (safe areas), iPad 1180x820 and 568x320, in both hands. Every area is 44 px or more, inside the safe area, with no overlaps and nothing under the corner buttons. `navigation.mjs` checks 236 menu tap areas on four screens, in both hands.
+- **The live leaderboard is never written to.** The tests use a local relay.
+
+## Tests (all pass on this branch)
+- **Updated for the new places, with every old check kept:**
+  - `navigation.mjs`: 236 menu tap areas on 4 screens, both hands, 0 problems.
+- **Passing as they were:**
+  - `my-cafe.mjs`
+  - `boutique.mjs`
+  - `play-upgrades.mjs`
+  - `saves.mjs`
+  - `recovery.mjs`
+  - `savesync.mjs`
+  - `leaderboard.mjs`
+  - `teamcook.mjs` (all against a local relay)
+  - `audit7.mjs` (page errors [])
+- **`kitchen-style.mjs`:** all 13 kitchens render pixel-identical to v0.72.
+- **New, `menu-shots.mjs`:** tap areas OK, Kids mode OK, page errors [].
 
 ## Files
-- `src/zn_menutest.js`: the three directions, plus `MT.shots()` and `MT.audit()` for the review script.
-- `tools/test/menu-shots.mjs <html> <outdir> <before|A|B|C> [small]`: the pictures, the tap-area audit, the tap-through and the Kids check.
-- `tools/test/menu-png.py <folder>`: shrinks the pictures to 1x and 256 colours.
+- `src/zo_home.js` (new): home backdrop, shared menu pieces (`menuBtn`, `menuTab`, `cafeChip`, `menuCard`), the Settings page and My Café's Upgrades cards.
+- `src/zk_nav.js`: the home buttons, More, the Settings gear, and My Café's tabs and Upgrades tab.
+- `src/e_screens.js`: the title draws the home outside Kids mode, plus the Shop tabs and café chips.
+- `src/n_snack.js` and `src/zh_advent.js`: puppy and present positions.
+- `src/u_studio.js`, `src/v_boutique.js` and `src/t_board.js`: café chips and tabs.
+- Tests:
+  - `tools/test/navigation.mjs`: updated for the new places, keeping every check;
+  - `tools/test/menu-shots.mjs`: before/after pictures plus the tap-area and Kids checks;
+  - `tools/test/menu-png.py`: shrinks the pictures.

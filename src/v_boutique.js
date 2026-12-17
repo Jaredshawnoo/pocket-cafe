@@ -474,7 +474,7 @@ screens.boutique={
     if(d.book)return setBook();
     decorHeading('Decor collections');
     if(SHOPS[id]?.district) fittedLabel(SHOP_NAME(id),500,131,650,29);
-    else SHOP_LIST.forEach((shop,i)=>cafeButton(156+i*172,131,159,SHOP_NAME(shop),shop===id?'#238773':'#98705d',54));
+    else SHOP_LIST.forEach((shop,i)=>cafeChip(156+i*172,131,159,52,SHOP_NAME(shop),shop===id));
     const room=shopRoom(id),used=fittedPieces(id),equipped=room[5+slot]===c.id,owned=hasPiece(c,slot);
     if(d.full) room.splice(5,11,...pieces.map(()=>c.id));
     else if(!d.current)room[5+slot]=c.id;

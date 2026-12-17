@@ -65,7 +65,7 @@ function drawGinger(x, y, k = 1) {
 Object.defineProperty(NEW_INFO, 'cookie', { get: () => (xmas() ? 'Gingerbread cookies' : 'Chocolate chip cookies'), enumerable: true });
 
 /* ---------- the present on the café sidewalk ---------- */
-const advSpot = () => ({ x: Math.min(VX1 - 52, 936), y: 462 });
+const advSpot = () => ({ x: isKids() ? Math.min(VX1 - 52, 936) : homeEdgeR(), y: 462 });
 function drawAdventButton() {
   const p = advSpot(), k = bS('advent').v, bob = S().reduceMotion ? 0 : Math.sin(T * 2.6) * 3, ready = advReady();
   ctx.save(); ctx.translate(p.x, p.y + bob); ctx.scale(k, k);
