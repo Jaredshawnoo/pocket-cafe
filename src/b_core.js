@@ -25,7 +25,15 @@ const shade = (c, t) => (t < 0 ? mixHex(c, '#2a1410', -t) : mixHex(c, '#ffffff',
    ===================================================================== */
 // Family chefs: up to 4 players on one device, each with their own save. Chef 0 keeps the original save key.
 const SAVE_BASE = 'pocketcafe.v1', PROF_KEY = 'pocketcafe.profiles';
-function loadProfiles() { try { const p = JSON.parse(localStorage.getItem(PROF_KEY)); if (p && Array.isArray(p.list) && p.list.length) return { cur: clamp(p.cur | 0, 0, p.list.length - 1), list: p.list }; } catch (e) {} return { cur: 0, list: [{ id: 0, kind: 'bunny', col: '#fff3f6' }] }; }
+function loadProfiles() { try { const p = JSON.parse(localStorage.getItem(PROF_KEY)); if (p && Array.isArray(p.list) && p.list.length) return { cur: clamp(p.cur | 0, 0, p.list.length - 1), list: p.list }; } catch (e) {} return { cur: 0, list: chefsFromSaves() }; }
+// The chef list can't be read: rebuild it from the chef saves on the device (pocketcafe.v1, .p1, .p2...), so no
+// chef's progress is left behind. Their faces are lost with the list, so each gets a different critter to tell them apart.
+function chefsFromSaves() {
+  const looks = [['bunny', '#fff3f6'], ['bear', '#c8915f'], ['chick', '#ffd84d'], ['frog', '#8ad47a']], ids = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const m = /^pocketcafe\.v1(?:\.p([1-9]\d{0,5}))?$/.exec(localStorage.key(i) || ''); if (m) ids.push(m[1] ? +m[1] : 0); } } catch (e) {}
+  if (!ids.length) ids.push(0);
+  return ids.sort((a, b) => a - b).slice(0, 4).map((id, i) => ({ id, kind: looks[i][0], col: looks[i][1] }));
+}
 let PROF = loadProfiles();
 const profKey = id => (id === 0 ? SAVE_BASE : SAVE_BASE + '.p' + id);
 let SAVE_KEY = profKey(PROF.list[PROF.cur].id);

@@ -18,6 +18,7 @@
 // 16. A friend's Beat-a-score run shows the friend's score on the goal bar, not the 3-star goals.
 // 17. The Chefs screen shows every chef in their own outfit pieces (read from that chef's save), not only the playing chef.
 // 18. Storage full: a new recovery copy makes room by dropping the same chef's oldest copies first, not another chef's.
+// 19. A chef list that can't be read is rebuilt from the chef saves on the device, so chefs 2 to 4 aren't left behind.
 // 14. Leaving an online match goes back to the Online screen it was opened from (the title if online is off), not 2 Players.
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
@@ -105,6 +106,12 @@ try {
   p = await page(() => { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', 1); localStorage.setItem('pocketcafe.profiles', JSON.stringify({ cur: 0, list: [{ id: 0, kind: 'bunny', col: '#ffffff', kids: true }] })); localStorage.setItem('pocketcafe.v1', '{"coins":3'); } });
   r = await p.evaluate(() => ({ mode: save.mode, msg: document.getElementById('saveStatus').textContent, copy: readBackups().some(b => b.why === 'unreadable') }));
   assert.equal(r.mode, 'relaxed'); assert.match(r.msg, /couldn't be opened/); assert.ok(r.copy);
+  await p.close();
+
+  // 19. the chef list can't be read: every chef save on the device is still a chef
+  p = await page(() => { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', 1); localStorage.setItem('pocketcafe.profiles', '{"cur":1,"list":[{"id":0'); for (const [k, c] of [['pocketcafe.v1', 10], ['pocketcafe.v1.p1', 11], ['pocketcafe.v1.p3', 13]]) localStorage.setItem(k, JSON.stringify({ coins: c, mode: 'normal' })); } });
+  r = await p.evaluate(() => ({ ids: PROF.list.map(q => q.id), kinds: new Set(PROF.list.map(q => q.kind)).size, coins: save.coins, other: PROF.list.length > 2 && switchChef(2) ? save.coins : null }));
+  assert.deepEqual(r, { ids: [0, 1, 3], kinds: 3, coins: 10, other: 13 }, 'chefs are rebuilt from their saves');
   await p.close();
 
   // 2. another chef's save can't be opened: switching keeps a copy and starts them fresh (Relaxed for a kids chef)
@@ -240,5 +247,5 @@ try {
   assert.deepEqual(r, ['online', 'title'], 'leaving an online match goes back to Online (or the title), not 2 Players');
   await p.close();
   assert.deepEqual(errors, []);
-  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count, online Done goes back to Online, guest ends without the host\'s end message, Beat goal bar, other chefs\' outfits, full storage keeps other chefs\' copies');
+  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count, online Done goes back to Online, guest ends without the host\'s end message, Beat goal bar, other chefs\' outfits, full storage keeps other chefs\' copies, chef list rebuilt from saves');
 } finally { await browser.close(); }
