@@ -3,6 +3,22 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Easier to find your way around (not released yet)
+
+- Jared asked (Phase 2): make the game easy to find your way around, using the screens, coins and saves the game already has.
+- **Title:** four big buttons: Play, My Café, Shop and Online. A small "Save & Sync" button sits next to the chef face at the top left. The gear at the top right now opens Settings.
+- **Play:** three cards: Food Street (levels and stars), Free Kitchen (no timer) and 2 Players. I put Free Kitchen and 2 Players inside Play because they are both ways to play, and the title stays at four clear choices. 2 Players is only for two people on this device now; playing over the internet is only under Online, so the two never get mixed up.
+- **Online:** if a grown-up hasn't switched on online play, the button has a little lock and opens a card: "Online play is off. A grown-up has to switch it on first." "Ask a grown-up" opens the grown-up number lock, then Family Settings. Once they switch it on and press Done, the game goes straight to Online. If our server can't be reached, the Online screen already says so and suggests trying again. Kids mode never shows Online.
+- **Settings:** Music, Sounds and Left hand switches anyone can use, and a purple "Family Settings, for grown-ups" button behind the number lock. The grown-up page is now called Family Settings.
+- **Save & Sync:** shows "Saved on this device" for now. When the Save & Sync screen from the other builder arrives, this button opens it and shows its status under the button. Not shown in Kids mode.
+- **Standard mode first:** a new chef starts in the normal game, with Online on the title (still locked until a grown-up switches it on). A grown-up turns on Kids mode in Family Settings, and the number lock still guards turning it off. Old saves keep their Kids mode exactly as it was: Kids mode was always something a parent switched on, so there was nothing to guess.
+- **My Café:** for using what you own. Pick a café with the arrows (every open shop, Food Street kitchens too), or tap Customize to change its colours. Three tabs: Decor (a picture of the café, Pick decor, Paint colours), Equipment (the upgrades it owns, and their level) and Inventory (coins, stars, stickers, decor pieces, café look, photos, and the sticker book). Each tab is its own piece, so live previews and themed decor sets can be added later without changing the rest.
+- **Shop:** for getting new things. Each card now says Owned (part-way upgraded), Equipped (all done and working) or Locked. A shop that isn't open yet can be picked: its cards say Locked and a note says how to open it ("earn 9 more stars in Pizza Place, then open Taco Town on Food Street"). Open Food Street kitchens have their own pills (a "More" pill turns the page). Any new upgrade added to the game's upgrade list shows up by itself; with more than nine on a tab, the cards get a little smaller to fit.
+- **After buying:** a card says "Bigger oven is yours!", shows it's Equipped, and offers "View in My Café" or "Keep shopping". A decor piece that isn't on show offers "Equip now".
+- **End of a shift:** one next goal under the stars, like "15 coins until the Fast juicer" (or a pinned decor piece, or the stars for the next shop). When something is ready or opens, a button opens that exact thing: "Get it" opens the Shop with that card glowing, "Try it" goes to Food Street with the new shop in view (or plays the first Expert level). "Next" is now "Next shift" and stays the last button on the right.
+- Not changed: the cooking screens. Kids mode's title (Snack Time, Free Kitchen, Team Cook) is the same.
+- Test: `navigation.mjs`, including every new button on a small phone, iPhone 14 Pro Max and iPads, both hands.
+
 ## v0.63 release
 
 Released Dec 17 (Jared: "Publish now"). Knockout, sharper art on 3x iPhones and spacing fixes, the easier mixing bowl, Banquet removed, and Team Cook dish sharing (all below). What's new card `WN_VER` v0.63: Knockout, Team Cook together (grown-up chefs only; Team Cook only when online play is on), Easier mixing, Sharper on big phones. `CACHE` is `pocket-cafe-v0.63`.

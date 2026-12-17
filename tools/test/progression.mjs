@@ -36,7 +36,7 @@ try {
     tap(shopPos(0));advance(2);tap(shopPos(0));
     check(save.up.ovenSpeed===2,'Duplicate purchase');
     for(const shop of SHOP_LIST.slice(1))check(upLv('ovenSpeed',shop)===1,'Inherited '+shop);
-    advance(8);tap(shopPos(0));check(save.up.ovenSpeed===3,'Second intentional purchase');
+    advance(8);check(!!navBought,'Card after buying');tap(navBoughtTargets().find(b=>b.id==='bKeep'));tap(shopPos(0));check(save.up.ovenSpeed===3,'Second intentional purchase');
     reset('chefs');addChef('bear','#ffffff');addChef('cat','#ffffff');
     tap(chefPos(3));tap(pickPos(1));advance(1);hudButtons()[0].tap();advance(12);
     check(PROF.list.length===3,'Back created a chef');

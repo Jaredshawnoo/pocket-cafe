@@ -23,6 +23,10 @@ for (const [name, w, h] of [['phone-568x320', 568, 320], ['ipad-1180x820', 1180,
   await pg.touchscreen.tap(pt[0], pt[1]); await pg.waitForTimeout(400);
   const after = await pg.evaluate(() => [save.coins, upLv('ovenSpeed', 'pizza'), upLv('ovenSpeed', 'bakery'), upLv('ovenSpeed', 'taco')]);
   res.push(`${name} buy pizza oven by tap: coins ${before[0]}->${after[0]}, pizza ${before[1]}->${after[1]}, bakery ${before[2]}->${after[2]}, taco ${after[3]}`);
+  // the "It's yours!" card after buying: Keep shopping closes it
+  const kp = await pg.evaluate(() => { const k = navBought && navBoughtTargets().find(b => b.id === 'bKeep'); return k && [OX + k.x * SC, OY + k.y * SC]; });
+  res.push(name + ' card after buying: ' + (kp ? 'yes' : 'NO'));
+  if (kp) { await pg.waitForTimeout(400); await pg.touchscreen.tap(kp[0], kp[1]); await pg.waitForTimeout(300); }
   // pill tap switches shop
   const pp = await pg.evaluate(() => { const i = SHOP_LIST.indexOf('burger'); return [OX + mkPillX(i) * SC, OY + sectionY * SC]; });
   await pg.touchscreen.tap(pp[0], pp[1]); await pg.waitForTimeout(300);

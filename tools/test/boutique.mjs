@@ -37,6 +37,11 @@ try {
   await tap(631,466);
   assert(await run("!pinnedPiece() && collectionSize()===1 && loadSave().coins===5000-coinCost(60) && shopRoom('bakery')[5]===1"));
   assert(await run("!decorCommit('buy') && save.coins===5000-coinCost(60)"));
+  // the "It's yours!" card after buying: it's on show already, and Keep shopping closes it
+  assert(await run("!!navBought && navBought.equipped()"));
+  await p.waitForTimeout(400);
+  { const k=await run("navBoughtTargets().find(b=>b.id==='bKeep')"); await tap(k.x,k.y); }
+  assert(await run("!navBought"));
   await p.waitForTimeout(460);
   await tap(328,131);
   await tap(248,509);
