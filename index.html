@@ -231,7 +231,15 @@ const shade = (c, t) => (t < 0 ? mixHex(c, '#2a1410', -t) : mixHex(c, '#ffffff',
    ===================================================================== */
 // Family chefs: up to 4 players on one device, each with their own save. Chef 0 keeps the original save key.
 const SAVE_BASE = 'pocketcafe.v1', PROF_KEY = 'pocketcafe.profiles';
-function loadProfiles() { try { const p = JSON.parse(localStorage.getItem(PROF_KEY)); if (p && Array.isArray(p.list) && p.list.length) return { cur: clamp(p.cur | 0, 0, p.list.length - 1), list: p.list }; } catch (e) {} return { cur: 0, list: [{ id: 0, kind: 'bunny', col: '#fff3f6' }] }; }
+function loadProfiles() { try { const p = JSON.parse(localStorage.getItem(PROF_KEY)); if (p && Array.isArray(p.list) && p.list.length) return { cur: clamp(p.cur | 0, 0, p.list.length - 1), list: p.list }; } catch (e) {} return { cur: 0, list: chefsFromSaves() }; }
+// The chef list can't be read: rebuild it from the chef saves on the device (pocketcafe.v1, .p1, .p2...), so no
+// chef's progress is left behind. Their faces are lost with the list, so each gets a different critter to tell them apart.
+function chefsFromSaves() {
+  const looks = [['bunny', '#fff3f6'], ['bear', '#c8915f'], ['chick', '#ffd84d'], ['frog', '#8ad47a']], ids = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const m = /^pocketcafe\.v1(?:\.p([1-9]\d{0,5}))?$/.exec(localStorage.key(i) || ''); if (m) ids.push(m[1] ? +m[1] : 0); } } catch (e) {}
+  if (!ids.length) ids.push(0);
+  return ids.sort((a, b) => a - b).slice(0, 4).map((id, i) => ({ id, kind: looks[i][0], col: looks[i][1] }));
+}
 let PROF = loadProfiles();
 const profKey = id => (id === 0 ? SAVE_BASE : SAVE_BASE + '.p' + id);
 let SAVE_KEY = profKey(PROF.list[PROF.cur].id);
@@ -294,7 +302,12 @@ function keepBackup(key, raw, why, chefId) {
   list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, chef: chefId, at: Date.now(), why, fmt: SAVE_FLAGS.length, raw });
   // Keep the newest 3 copies of each chef, and 12 in all.
   const per = {}; list = list.reverse().filter(b => (per[b.key] = (per[b.key] || 0) + 1) <= 3).slice(0, BACKUP_MAX).reverse();
-  while (list.length) { try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: BACKUP_V, list })); return true; } catch (e) { list.shift(); } }
+  // Storage full: make room by dropping this chef's own oldest copies first, then other chefs' oldest. The new copy goes last.
+  const fresh = list[list.length - 1];
+  while (list.length) {
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: BACKUP_V, list })); return true; }
+    catch (e) { let i = list.findIndex(b => b !== fresh && b.key === key); if (i < 0) i = list.findIndex(b => b !== fresh); if (i < 0) return false; list.splice(i, 1); }
+  }
   return false;
 }
 // Keep a recovery copy before something writes over a save, and check it is really there. True when there is
@@ -6324,7 +6337,8 @@ function drawPlayHud() {
   const ck = stS('coins').v; ctx.save(); ctx.translate(352, 37); ctx.scale(ck, ck); coinIcon(0, 0, 18); ctx.restore();
   fittedLabel(String(P.coins), 401, 38, 50, 28);
   const bx = 432, bw = 228;
-  if (relaxed()) {
+  if (P.beat) beatGoalBar(bx, bw); // a friend's run: the bar fills to their score, not to the 3 stars
+  else if (relaxed()) {
     const fr = Math.min(8, (bw - 18) / Math.max(1, P.sp.n - 1) / 2.3);
     for (let i = 0; i < P.sp.n; i++) { const x = bx + 9 + (i * (bw - 18)) / Math.max(1, P.sp.n - 1); miniFace(x, 37, fr, i < P.served ? 2 : -1); }
   } else {
@@ -7140,10 +7154,16 @@ function chefStars(p) {
   try { const s = p.id === PROF.list[PROF.cur].id ? save : JSON.parse(localStorage.getItem(profKey(p.id)) || '{}'); let n = 0;
     Object.values(s.levels || {}).forEach(v => (n += v || 0)); Object.values(s.lv || {}).forEach(o => Object.values(o || {}).forEach(v => (n += v || 0))); return n; } catch (e) { return 0; }
 }
+// Each other chef's Boutique look, read once per visit from their own save (read-only).
+let chefVillages = {};
+function chefVillage(pr) {
+  if (!(pr.id in chefVillages)) { let v = {}; try { const s = JSON.parse(localStorage.getItem(profKey(pr.id))); if (s && s.village && typeof s.village === 'object') v = s.village; } catch (e) {} chefVillages[pr.id] = v; }
+  return chefVillages[pr.id];
+}
 const chefPos = i => ({ x: 500 + (i - (Math.min(MAX_CHEFS, PROF.list.length + 1) - 1) / 2) * 210, y: 330 });
 const pickPos = i => ({ x: 500 + ((i % 5) - 2) * 150, y: 268 + ((i / 5) | 0) * 160 });
 screens.chefs = {
-  enter() { Snd.setMood('menu'); chefPick = false; chefPending = false; },
+  enter() { Snd.setMood('menu'); chefPick = false; chefPending = false; chefVillages = {}; },
   update(dt) { for (let i = 0; i < 10; i++) bS('ch' + i).update(dt); },
   draw() {
     drawMapBg(false);
@@ -7158,7 +7178,7 @@ screens.chefs = {
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
       if (pr) {
         shadowOn(12, 6, 0.25); rr(-90, -130, 180, 260, 30); fs(on ? '#fff1c8' : '#ffffff', on ? 6 : 4, on ? '#ffb020' : '#c98b6a'); shadowOff();
-        if(on)couture(0,-22,57);else dressedChef(pr,0,-22,57);
+        if(on)couture(0,-22,57);else couture(0,-22,57,-1,0,pr,chefVillage(pr));
         starIcon(-22, 76, 13, true); txt(String(chefStars(pr)), 14, 77, 24, INK, 'center', 700);
         if (on) { rr(-56, 98, 112, 34, 17); fs('#ffb020', 0); txt('Playing', 0, 115, 18, '#ffffff', 'center', 700); }
       } else if (i === PROF.list.length) {
@@ -7268,7 +7288,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.76', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.77', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -8315,8 +8335,21 @@ function onlineMsg(m) {
   if (d.k === 'rush' && typeof d.a==='string' && Object.hasOwn(ATTACKS,d.a) && B.state !== 'end' && B.state !== 'count') { if (h.shield) { h.shield = false; banner(h, 'Blocked!', '#7fd6c2'); sfx.boing(0.8); onlineSend({ t: 'msg', d: { k: 'blocked' } }); } else startAttack(h, d.a); return; }
   if (d.k === 'blocked') { banner(h, 'Your rush was blocked!', '#7fd6c2'); return; }
   if (d.k === 'sudden' && !ONLINE.host && B.state === 'play') { goSudden(); return; }
-  if (d.k === 'end' && !ONLINE.host && B.state !== 'end') { onlineSend({t:'msg',d:{k:'confirm',w:d.w}}); if (Number.isFinite(d.served)) ONLINE.remote.served = num(d.served, 0, 999) | 0; // the host's count it decided on, not the last status (up to 0.35 s old)
-    const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1; endOnline(w, ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts'); }
+  if (d.k === 'end' && !ONLINE.host && (B.state !== 'end' || B.guess)) { onlineSend({t:'msg',d:{k:'confirm',w:d.w}}); if (Number.isFinite(d.served)) ONLINE.remote.served = num(d.served, 0, 999) | 0; // the host's count it decided on, not the last status (up to 0.35 s old)
+    const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1, why = ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts';
+    if (B.state === 'end') Object.assign(B, { winner: w, reason: why, guess: false }); // the host's word arrived late: it decides
+    else endOnline(w, why); }
+}
+// The host decides the end. If its 'end' message is lost, the guest would sit at 0:00 until it reconnects, so after
+// END_WAIT seconds past the clock with no word it ends from its own numbers and says the result may differ.
+const END_WAIT = 8;
+function guestFallback() {
+  const B = BATTLE, h = ONLINE.half, r = ONLINE.remote; if (P.coop || B.state === 'end') return;
+  const byServed = () => h.seenServed === r.served ? -1 : h.seenServed > r.served ? 0 : 1;
+  if (B.state === 'play' && B.t >= BATTLE_TIME + END_WAIT) { if (h.hp === r.hp) { goSudden(); return; } endOnline(h.hp > r.hp ? 0 : 1, 'time'); }
+  else if (B.state === 'sudden' && B.t >= BATTLE_TIME + SUDDEN_TIME + END_WAIT) endOnline(byServed(), 'served');
+  else return;
+  B.guess = true;
 }
 function showHostShop() {
   onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:shopRoom(duoShop),ups:clashUpsOn()}});
@@ -8334,7 +8367,7 @@ const onlinePages = () => ONLINE.kitchens ? [SHOP_LIST, TOWN_IDS.slice(0, 4), TO
 const onlineCards = () => { const p = onlinePages(), ids = p[Math.min(onlinePage, p.length - 1)]; return ids.map((id, i) => ({ id, x: 500 + (i - (ids.length - 1) / 2) * 150 })); };
 function startOnlineBattle(shop,coop=false,room,ups=false) {
   clearRecovery(); link.nextPing = 0; leaveMatch = null;
-  Object.assign(BATTLE, { on: true, picked: false, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', shop, lastBeep: 4 });
+  Object.assign(BATTLE, { on: true, picked: false, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', guess: false, shop, lastBeep: 4 });
   P=null;
   chalBoot = true; teamBoot=coop;
   // Battles use clash kitchens (each side its own, Equal unless the host picked Upgraded); Team Cook keeps the whole shop.
@@ -8367,7 +8400,7 @@ function endOnline(w, why) {
 function onlineQuit() {
   leaveMatch = null; onlineClose(); BATTLE.on = false; ONLINE.half = null; ONLINE.st = 'menu';
   if(ONLINE.ranked) {ONLINE.ranked=false; ranks.returnTab=ranks.tab;go('board');}
-  else go('duo');
+  else go(onlineOK() ? 'online' : 'title'); // back where Online was opened (it isn't in 2 Players)
 }
 { const u0 = screens.play.update, d0 = screens.play.draw, dn0 = screens.play.down, mv0 = screens.play.move, up0 = screens.play.up;
   screens.play.update = function (dt) {
@@ -8385,7 +8418,7 @@ function onlineQuit() {
     ONLINE.sendT -= dt; ONLINE.pingT -= dt;
     if (ONLINE.sendT <= 0 || h.hp !== h.lastHp) { ONLINE.sendT = 0.35; h.lastHp = h.hp; onlineSend({ t: 'msg', d: { k: 'st', hp: h.hp, served: h.seenServed, rush: +h.rush.toFixed(2), best: h.best, sent: h.sent } }); }
     if (!ONLINE.ws) { endOnline(-2, 'left'); return; }
-    if (!ONLINE.host) return;
+    if (!ONLINE.host) { guestFallback(); return; }
     // the host is the referee
     const r = ONLINE.remote;
     if (P.coop) {
@@ -8462,7 +8495,7 @@ function drawOnlineEnd() {
   shadowOn(20, 8, 0.3); rr(200, 130, 600, 340, 34); fs('#fff8f0', 6, '#c98b6a'); shadowOff();
   const gone = B.winner === -2, tie = B.winner === -1;
   txt(gone ? (B.reason === 'connection' ? 'Connection lost' : 'Your friend left') : P.coop ? 'Great teamwork!' : tie ? "It's a tie!" : B.winner === 0 ? 'You win!' : `${capName(other.kind)} wins!`, 500, 176, 40, '#ff8a3a', 'center', 700, true, '#8a3a2e');
-  if (!gone) txt(P.coop ? 'You served '+(h.seenServed+r.served)+' together!' : B.reason === 'time' ? 'More hearts when time ran out' : B.reason === 'served' ? 'Most customers served' : 'Last chef standing', 500, 214, 18, '#8a5a4a', 'center', 600);
+  if (!gone) txt(P.coop ? 'You served '+(h.seenServed+r.served)+' together!' : B.guess ? "No word from your friend's game, so this may differ" : B.reason === 'time' ? 'More hearts when time ran out' : B.reason === 'served' ? 'Most customers served' : 'Last chef standing', 500, 214, 18, '#8a5a4a', 'center', 600);
   [[h.chef, 'You', h.seenServed, h.best, h.sent, h.hp, 0], [other, 'Friend', r.served, r.best, r.sent, r.hp, 1]].forEach(([look, lab, sv, best, sent, hp, i]) => {
     const x = 350 + i * 300; circ(x - 90, 284, 34, '#ffffff', 4, i ? '#ff7a3a' : '#3f8fd8'); drawCritter({ ...look, acc: 'none', mood: B.winner === i ? 'giggle' : 'happy', blink: 0, arr: i, vip: B.winner === i }, x - 90, 288, 24);
     txt(lab, x - 44, 266, 18, i ? '#ff7a3a' : '#3f8fd8', 'left', 700); if(P.coop){txt(sv+' served',x-44,300,22,INK,'left',700);return;} txt(`${sv} served · combo ×${Math.max(1, best)}`, x - 44, 290, 16, INK, 'left', 600); txt(`${sent} rush${sent === 1 ? '' : 'es'} · ${Math.max(0, hp)} heart${hp === 1 ? '' : 's'}`, x - 44, 312, 16, INK, 'left', 600); });
@@ -10079,10 +10112,8 @@ function townBtn(x,y,w,label,fn,col='#25856b',h=56){
   cafeButton(x,y,w,label,col,h);
   townAction(x,y,w,h+6,fn);
 }
-function wearing(k){
-  const n=village().wear?.[k];
-  return boardNumber(n,k.startsWith('disc:')?5:24)?n:0;
-}
+const wearIn=(v,k)=>{const n=v?.wear?.[k];return boardNumber(n,k.startsWith('disc:')?5:24)?n:0;};
+function wearing(k){return wearIn(village(),k);}
 function drawPet(n,x,y,r){
   const i=(n-1)%8,k=KINDS[[1,6,0,7,8,2,9,1][i]],c=collections[n-1];
   if(!k||!c)return;
@@ -10099,10 +10130,11 @@ function shopPet(){
   const x=500+(S().reduceMotion?0:30*Math.sin(T*0.65));
   drawPet(n,x,184,20);
 }
-function couture(x,y,r,slot=-1,choice=0){
-  const look=boardChef(),pickStyle=i=>collections[(i===slot?choice:wearing('fashion:'+i))-1];
+// look and v: another chef's profile and village (the Chefs screen); the playing chef by default.
+function couture(x,y,r,slot=-1,choice=0,look=boardChef(),v=village()){
+  const pickStyle=i=>collections[(i===slot?choice:wearIn(v,'fashion:'+i))-1];
   ctx.save();ctx.translate(x,y);ctx.scale(r/64,r/64);
-  const hat=slot>=0&&slot<5?slot:(village().hatSlot??0);
+  const hat=slot>=0&&slot<5?slot:(v.hatSlot??0);
   const cap=pickStyle(hat);
   dressedChef({...look,hat:cap?4:look.hat},0,0,64);
   for(let i=5;i<10;i++){
@@ -14042,6 +14074,13 @@ function drawBeatTarget() {
   ctx.font = `700 20px ${FONT}`; const label = `Beat ${P.beat.target}`, tw = ctx.measureText(label).width, x0 = x - (30 + tw) / 2;
   coinIcon(x0 + 12, y, 12); txt(label, x0 + 30, y + 1, 20, INK, 'left', 700);
 }
+// In a friend's run the goal bar fills towards their score, with a trophy where it is beaten (stars don't apply).
+function beatGoalBar(bx, bw) {
+  const target = P.beat.target, max = Math.max(10, target) * 1.12, f = clamp(P.coins / max, 0, 1), won = P.coins > target, tx = bx + bw * (target / max);
+  rr(bx, 28, bw, 18, 9); fs('#f3e3d8', 3, '#c9a896');
+  if (f > 0) { rr(bx, 28, Math.max(18, bw * f), 18, 9); fs(vgrad(28, 46, '#ffc08a', '#e0794c'), 0); }
+  ctx.save(); if (!won) ctx.globalAlpha = 0.55; trophyIcon(tx, 34, 0.5); ctx.restore();
+}
 {
   const draw = screens.play.draw;
   screens.play.draw = function () { draw.apply(this, arguments); if (P?.beat && !P.result && !P.paused) drawBeatTarget(); };
@@ -15155,7 +15194,7 @@ function navTitleTargets() {
   screens.title.update = function (dt) { tUpd.call(this, dt); NAV_MAIN.forEach(b => bS(b.id).update(dt)); };
   screens.title.draw = function () { tDraw.call(this); if (navCard && !wnShow) drawNavCard(); };
   screens.title.down = function (p) {
-    if (navCard && !wnShow) { if (!navTap(navCardTargets(), p.s) && !inBox(p.s, 500, 320, 660, 470)) navCard = null; return true; }
+    if (navCard && !wnShow) { if (!navTap(navCardTargets(), p.s) && !inBox(p.s, 500, 320, navCardW() + 20, 470)) navCard = null; return true; }
     if (navTap(navTitleTargets(), p.s)) return true;
     return tDown.call(this, p);
   };
@@ -15180,12 +15219,13 @@ function navCardTargets() {
     { id: 'done', x: 500, y: 484, w: 240, h: 88, label: 'Done', col: '#4fcf7a', fn: close }];
   if (navCard === 'sync') return [{ id: 'done', x: 500, y: 470, w: 240, h: 88, label: 'OK', col: '#4fcf7a', fn: close }];
   if (navCard === 'online') return [
-    { id: 'ask', x: 366, y: 476, w: 300, h: 88, label: 'Ask a grown-up', col: '#9a6ad8', fn: () => { navCard = null; navAfterGate = 'online'; sfx.pop(1.1); openGate(); } },
-    { id: 'notnow', x: 648, y: 476, w: 220, h: 88, label: 'Not now', col: '#c3a2f2', fn: close }];
+    { id: 'ask', x: 379, y: 476, w: 300, h: 88, label: 'Ask a grown-up', col: '#9a6ad8', fn: () => { navCard = null; navAfterGate = 'online'; sfx.pop(1.1); openGate(); } },
+    { id: 'notnow', x: 661, y: 476, w: 220, h: 88, label: 'Not now', col: '#c3a2f2', fn: close }];
   return [];
 }
+const navCardW = () => (navCard === 'settings' && !isKids() ? 680 : 640); // the Settings toggles need a little more room than 640 (Kids mode's card is left as it is)
 function drawNavCard() {
-  dim(); drawCard(640, 460);
+  dim(); drawCard(navCardW(), 460);
   const T0 = navCardTargets();
   if (navCard === 'settings') {
     txt('Settings', 500, 142, 42, '#ff5a7a', 'center', 700, true, '#8a3a2e');
@@ -15335,10 +15375,10 @@ const MYCAFE_TABS = [
   { id: 'equipment', label: 'Equipment', col: '#ffc23d',
     targets(shop) {
       const all = myEquip(shop), pages = Math.max(1, Math.ceil(all.length / 8)); myCafe.page = Math.min(myCafe.page, pages - 1);
-      const list = all.slice(myCafe.page * 8, myCafe.page * 8 + 8).map((u, i) => ({ id: 'e' + i, u, x: 170 + (i % 4) * 220, y: [377, 469][(i / 4) | 0], w: 206, h: 88, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
+      const list = all.slice(myCafe.page * 8, myCafe.page * 8 + 8).map((u, i, a) => ({ id: 'e' + i, u, x: 500 + ((i % 4) - (Math.min(4, a.length - ((i / 4) | 0) * 4) - 1) / 2) * 220, y: [377, 469][(i / 4) | 0], w: 206, h: 88, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
       if (pages > 1) list.push({ id: 'ePrev', x: 106, y: 562, w: 88, h: 86, label: '<', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + pages - 1) % pages; sfx.pop(); } },
         { id: 'eNext', x: 290, y: 562, w: 88, h: 86, label: '>', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + 1) % pages; sfx.pop(); } });
-      list.push({ id: 'eShop', x: 742, y: 562, w: 380, h: 86, label: 'Get more in the Shop', col: '#e0a020', fn: () => navOpenShop(shop, 0) });
+      list.push({ id: 'eShop', x: pages > 1 ? 742 : 500, y: 562, w: 380, h: 86, label: 'Get more in the Shop', col: '#e0a020', fn: () => navOpenShop(shop, 0) });
       return list;
     },
     draw(shop, T0) {
@@ -15374,9 +15414,9 @@ screens.mycafe = {
   targets() {
     const L = myCafeShops(), i = Math.max(0, L.indexOf(myCafe.shop)), turn = d => { myCafe.shop = L[(i + d + L.length) % L.length]; myCafe.page = 0; if (L.length > 1) sfx.pop(); else { sfx.no(); buzz(8); } };
     return [
-      ...(L.length > 1 ? [{ id: 'myPrev', press: 'myPrev', x: 88, y: MY_ROW, w: 90, h: 90, fn: () => turn(-1) }, { id: 'myNext', press: 'myNext', x: 668, y: MY_ROW, w: 90, h: 90, fn: () => turn(1) }] : []),
-      { id: 'myShop', press: 'myShop', x: 378, y: MY_ROW, w: 440, h: 92, fn: () => turn(1) },
-      { id: 'myCustom', x: 852, y: MY_ROW, w: 250, h: 92, label: 'Customize', col: '#268778', fn: () => { mkShop = myCafe.shop; navReturn = 'mycafe'; go('studio'); } },
+      ...(L.length > 1 ? [{ id: 'myPrev', press: 'myPrev', x: 73, y: MY_ROW, w: 90, h: 90, fn: () => turn(-1) }, { id: 'myNext', press: 'myNext', x: 653, y: MY_ROW, w: 90, h: 90, fn: () => turn(1) }] : []),
+      { id: 'myShop', press: 'myShop', x: 363, y: MY_ROW, w: 440, h: 92, fn: () => turn(1) },
+      { id: 'myCustom', x: 848, y: MY_ROW, w: 250, h: 92, label: 'Customize', col: '#268778', fn: () => { mkShop = myCafe.shop; navReturn = 'mycafe'; go('studio'); } },
       ...MYCAFE_TABS.map((t, j) => ({ id: 'tab_' + t.id, press: 'tab_' + t.id, x: 500 + (j - (MYCAFE_TABS.length - 1) / 2) * 240, y: MY_TABY, w: 226, h: 88, fn: () => { myCafe.tab = t.id; myCafe.page = 0; sfx.pop(1.1); } })),
       ...myTab().targets(myCafe.shop)];
   },
@@ -15395,7 +15435,7 @@ screens.mycafe = {
     MYCAFE_TABS.forEach(t => { const b = at('tab_' + t.id), on = t.id === myTab().id, k = bS(b.id).v; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k);
       if (on) button(0, 0, b.w - 8, b.h - 6, t.col); else pill(-(b.w - 8) / 2, -(b.h - 14) / 2, b.w - 8, b.h - 14, '#ffffff', '#e0c0b0');
       fittedLabel(t.label, 0, -3, b.w - 40, 28, on ? '#ffffff' : '#885344', 700, on ? shade(t.col, -0.5) : null); ctx.restore(); });
-    boardPanel(40, MY_TOP, 920, MY_BOT - MY_TOP);
+    boardPanel(30, MY_TOP, 940, MY_BOT - MY_TOP);
     myTab().draw(id, myTab().targets(id));
     drawParts();
   },
@@ -16372,7 +16412,7 @@ function applyLook(shop, quiet) {
   if (!writeVerified(SAVE_KEY, next)) { saveNotice(false); return false; }
   save = next; bgCache.clear(); delete myDeco.drafts[shop];
   markSeen([...fit.map((id, s) => id && { c: collections[id - 1], slot: s }).filter(Boolean), ...[MY_NEON, MY_PLATES].filter(b => on & b).map(bit => ({ shop, bit }))]);
-  if (!quiet) { sfx.buy(); buzz(16); burst(281, 430, 26, { shape: 'star', colors: CONFETTI, speed: 260, g: 320, size: 11 }); myMsg('Applied! This is your café now'); }
+  if (!quiet) { sfx.buy(); buzz(16); burst(270, 430, 26, { shape: 'star', colors: CONFETTI, speed: 260, g: 320, size: 11 }); myMsg('Applied! This is your café now'); }
   return true;
 }
 function resetLook(shop) { myDeco.drafts[shop] = MY_EMPTY(); sfx.pop(0.9); myMsg('Back to the plain café. Your pieces stay yours'); }
@@ -16417,7 +16457,7 @@ function drawMyMsg(x, y, w) {
 }
 
 /* ---------- the Decor tab: live preview, themed sets, spots to mix, Reset and Apply ---------- */
-const MY_COLS = [553, 643, 733, 823, 913], MY_ROWS = [470, 562];
+const MY_COLS = [542, 632, 722, 812, 902], MY_ROWS = [470, 562];
 function decorCells(shop) {
   const cells = myDeco.page ? [{ slot: 9 }, { slot: 10 }, { bit: MY_NEON, id: 'dNeon' }, { bit: MY_PLATES, id: 'dPlates' }, { id: 'dSets' }] : pieces.slice(0, 9).map((_, s) => ({ slot: s }));
   while (cells.length < 9) cells.push(null);
@@ -16428,17 +16468,17 @@ function decorCells(shop) {
 const decorTab = MYCAFE_TABS.find(t => t.id === 'decor');
 Object.assign(decorTab, {
   targets: shop => [
-    { id: 'dPreview', x: 281, y: 430, w: 430, h: 184, fn: () => { myDeco.zoom = true; sfx.pop(1.1); } },
-    { id: 'dReset', press: 'dReset', x: 167, y: 568, w: 220, h: 86, label: 'Reset', col: '#ac7459', fn: () => resetLook(shop) },
-    { id: 'dApply', press: 'dApply', x: 395, y: 568, w: 220, h: 86, label: 'Apply', col: '#4fcf7a', fn: () => { if (myDirty(shop)) applyLook(shop); else { sfx.no(); buzz(8); myMsg('This look is already on'); } } },
-    ...[0, 1, 2].map(i => ({ id: 'dTheme' + i, press: 'dTheme' + i, x: 582 + i * 151, y: 378, w: 146, h: 88, fn: () => useTheme(shop, i) })),
+    { id: 'dPreview', x: 270, y: 430, w: 430, h: 184, fn: () => { myDeco.zoom = true; sfx.pop(1.1); } },
+    { id: 'dReset', press: 'dReset', x: 156, y: 568, w: 220, h: 86, label: 'Reset', col: '#ac7459', fn: () => resetLook(shop) },
+    { id: 'dApply', press: 'dApply', x: 384, y: 568, w: 220, h: 86, label: 'Apply', col: '#4fcf7a', fn: () => { if (myDirty(shop)) applyLook(shop); else { sfx.no(); buzz(8); myMsg('This look is already on'); } } },
+    ...[0, 1, 2].map(i => ({ id: 'dTheme' + i, press: 'dTheme' + i, x: 571 + i * 151, y: 378, w: 146, h: 88, fn: () => useTheme(shop, i) })),
     ...decorCells(shop)],
   draw(shop, T0) {
     const L = draftOf(shop), dirty = myDirty(shop);
-    lookPreview(shop, L, 66, 338, 430);
+    lookPreview(shop, L, 55, 338, 430);
     // a tag on the picture: is this the café now, or a preview?
-    { const tag = dirty ? 'Preview' : 'Your café now', tw = dirty ? 112 : 160; rr(78, 348, tw, 32, 16); fs(dirty ? '#ff8fb3' : '#4fcf7a', 2.5, '#ffffff'); fittedLabel(tag, 78 + tw / 2, 365, tw - 20, 17, '#ffffff', 700, dirty ? '#a03a5a' : '#1f7a3e'); }
-    circ(474, 360, 16, '#fffdf3', 2, '#794830'); circ(471, 357, 6, null, 2.5, INK); line(475, 361, 481, 367, 3, INK);
+    { const tag = dirty ? 'Preview' : 'Your café now', tw = dirty ? 112 : 160; rr(67, 348, tw, 32, 16); fs(dirty ? '#ff8fb3' : '#4fcf7a', 2.5, '#ffffff'); fittedLabel(tag, 67 + tw / 2, 365, tw - 20, 17, '#ffffff', 700, dirty ? '#a03a5a' : '#1f7a3e'); }
+    circ(463, 360, 16, '#fffdf3', 2, '#794830'); circ(460, 357, 6, null, 2.5, INK); line(464, 361, 470, 367, 3, INK);
     T0.forEach(t => {
       if (t.id === 'dPreview') return;
       if (t.id === 'dReset' || t.id === 'dApply') { const k = bS(t.id).v; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); button(0, 0, t.w - 6, t.h - 6, t.id === 'dApply' && !dirty ? '#b9d8c2' : t.col); fittedLabel(t.label, 0, -4, t.w - 40, 26, '#ffffff', 700, shade(t.id === 'dApply' && !dirty ? '#8aa894' : t.col, -0.5)); ctx.restore(); return; }
@@ -16446,13 +16486,13 @@ Object.assign(decorTab, {
         const th = themeOf(shop, +t.id.slice(6)), on = themeOn(th, L), k = bS(t.id).v, n = themeOwned(th), all = Object.keys(th.fit).length;
         ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 6, t.h - 6, on);
         circ(-44, -2, 25, th.main.pale, 2.5, th.main.a); emblem(th.main, -44, -2, 18);
-        fittedLabel(th.name, 20, -14, 78, 20); fittedLabel(`${n}/${all} yours`, 20, 14, 78, 15, n ? '#257449' : '#9a7a6a', 700);
+        fittedLabel(th.name, 24, -14, 86, 20); fittedLabel(`${n}/${all} yours`, 24, 14, 86, 15, n ? '#257449' : '#9a7a6a', 700);
         if (on) selectionMark(t.w / 2 - 10, -t.h / 2 + 8);
         ctx.restore(); return;
       }
       slotTile(t, shop, L);
     });
-    drawMyMsg(281, 412, 420);
+    drawMyMsg(270, 412, 420);
   } });
 
 /* ---------- the Inventory tab: New / Equipped / All ---------- */

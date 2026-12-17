@@ -25,7 +25,15 @@ const shade = (c, t) => (t < 0 ? mixHex(c, '#2a1410', -t) : mixHex(c, '#ffffff',
    ===================================================================== */
 // Family chefs: up to 4 players on one device, each with their own save. Chef 0 keeps the original save key.
 const SAVE_BASE = 'pocketcafe.v1', PROF_KEY = 'pocketcafe.profiles';
-function loadProfiles() { try { const p = JSON.parse(localStorage.getItem(PROF_KEY)); if (p && Array.isArray(p.list) && p.list.length) return { cur: clamp(p.cur | 0, 0, p.list.length - 1), list: p.list }; } catch (e) {} return { cur: 0, list: [{ id: 0, kind: 'bunny', col: '#fff3f6' }] }; }
+function loadProfiles() { try { const p = JSON.parse(localStorage.getItem(PROF_KEY)); if (p && Array.isArray(p.list) && p.list.length) return { cur: clamp(p.cur | 0, 0, p.list.length - 1), list: p.list }; } catch (e) {} return { cur: 0, list: chefsFromSaves() }; }
+// The chef list can't be read: rebuild it from the chef saves on the device (pocketcafe.v1, .p1, .p2...), so no
+// chef's progress is left behind. Their faces are lost with the list, so each gets a different critter to tell them apart.
+function chefsFromSaves() {
+  const looks = [['bunny', '#fff3f6'], ['bear', '#c8915f'], ['chick', '#ffd84d'], ['frog', '#8ad47a']], ids = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const m = /^pocketcafe\.v1(?:\.p([1-9]\d{0,5}))?$/.exec(localStorage.key(i) || ''); if (m) ids.push(m[1] ? +m[1] : 0); } } catch (e) {}
+  if (!ids.length) ids.push(0);
+  return ids.sort((a, b) => a - b).slice(0, 4).map((id, i) => ({ id, kind: looks[i][0], col: looks[i][1] }));
+}
 let PROF = loadProfiles();
 const profKey = id => (id === 0 ? SAVE_BASE : SAVE_BASE + '.p' + id);
 let SAVE_KEY = profKey(PROF.list[PROF.cur].id);
@@ -88,7 +96,12 @@ function keepBackup(key, raw, why, chefId) {
   list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, chef: chefId, at: Date.now(), why, fmt: SAVE_FLAGS.length, raw });
   // Keep the newest 3 copies of each chef, and 12 in all.
   const per = {}; list = list.reverse().filter(b => (per[b.key] = (per[b.key] || 0) + 1) <= 3).slice(0, BACKUP_MAX).reverse();
-  while (list.length) { try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: BACKUP_V, list })); return true; } catch (e) { list.shift(); } }
+  // Storage full: make room by dropping this chef's own oldest copies first, then other chefs' oldest. The new copy goes last.
+  const fresh = list[list.length - 1];
+  while (list.length) {
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: BACKUP_V, list })); return true; }
+    catch (e) { let i = list.findIndex(b => b !== fresh && b.key === key); if (i < 0) i = list.findIndex(b => b !== fresh); if (i < 0) return false; list.splice(i, 1); }
+  }
   return false;
 }
 // Keep a recovery copy before something writes over a save, and check it is really there. True when there is
