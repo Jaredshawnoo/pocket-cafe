@@ -13081,6 +13081,11 @@ function leaveAlbum() {
   b();
 }
 const albumSpot = i => ({ x: 500 + ((i % 4) - 1.5) * 200, y: 250 + ((i / 4) | 0) * 206, a: [-0.04, 0.03, -0.02, 0.05, 0.03, -0.05, 0.04, -0.03][i] });
+// The album's header (STYLE-GUIDE 4.1): the title on the header line, the Surprise me dice SP.m left of it and the
+// dish count (a word and four stars on one line) SP.m right of it, all on the Back button's centre line.
+const ALBUM_COUNT_W = 236;
+const albumTitleW = () => { ctx.font = `700 ${TY.head}px ${FONT}`; const tw = Math.min(ctx.measureText(SHOP_NAME(albumShop) + ' album').width, HDR.titleMax - 2 * SP.xl); return clamp(Math.ceil(tw + 2 * SP.xl), 256, HDR.titleMax); };
+const albumDiceX = tw => 500 - tw / 2 - SP.m - 38;
 screens.album = {
   enter() { Snd.setMood('menu'); },
   update(dt) { albumSlide *= Math.exp(-12 * dt); if (Math.abs(albumSlide) < 0.5) albumSlide = 0; },
@@ -13089,20 +13094,19 @@ screens.album = {
     const list = save.album?.[albumShop] || [], pages = Math.max(1, Math.ceil(list.length / ALBUM_PAGE));
     const slide = S().reduceMotion ? 0 : albumSlide + albumDrag * 0.6;
     albumPage = clamp(albumPage, 0, pages - 1);
-    pill(272, 66, 456, 58, '#fff8ee');
+    const tw = menuTitle(SHOP_NAME(albumShop) + ' album'), dx = albumDiceX(tw);
     // Surprise me: a random mystery dish to cook.
     if (albumMysteries(albumShop).length) {
       const k = bS('albDice').v, wob = S().reduceMotion ? 0 : Math.sin(T * 1.7) * 0.08;
-      ctx.save(); ctx.translate(196, 96); ctx.scale(k, k);
+      ctx.save(); ctx.translate(dx, HDR.y); ctx.scale(k, k);
       roundLight(38);
       ctx.rotate(0.22 + wob); shadowOn(4, 2, 0.2); rr(-19, -19, 38, 38, 9); fs('#ffffff', 3, '#c2456e'); shadowOff();
       for (const [u, v] of [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]]) circ(u, v, 3.6, '#ff5a7a', 0);
       ctx.restore();
     }
-    fittedLabel(SHOP_NAME(albumShop) + ' album', 500, 96, 420, 30, '#ff5a7a');
-    pill(772, 62, 170, 76, '#fff8ee');
-    fittedLabel(list.length === 1 ? '1 dish' : list.length + ' dishes', 857, 86, 140, 22, INK);
-    ALBUM_STARS.forEach((m, j) => starIcon(815 + j * 28, 116, 11, list.length >= m));
+    { const x0 = 500 + tw / 2 + SP.m; pill(x0, HDR.top, ALBUM_COUNT_W, HDR.h, '#fff8ee');
+      fittedLabel(list.length === 1 ? '1 dish' : list.length + ' dishes', x0 + SP.m + 48, HDR.y, 96, TY.min, INK);
+      ALBUM_STARS.forEach((m, j) => starIcon(x0 + 128 + j * 26, HDR.y, 11, list.length >= m)); }
     ctx.save(); ctx.globalAlpha *= clamp(1 - Math.abs(slide) / 500, 0.3, 1);
     for (let i = 0; i < ALBUM_PAGE; i++) {
       const n = albumPage * ALBUM_PAGE + i, s = albumSpot(i);
@@ -13115,7 +13119,7 @@ screens.album = {
         fittedLabel(a, 0, 62, 140, 17, '#c2456e', 700); fittedLabel(b, 0, 80, 140, 16, '#9a7262', 700);
       } else {
         const m = albumMysteries(albumShop)[n - list.length];
-        if (m) { polaroid(albumShop, m, 0, 0, 1, false, true); fittedLabel('Mystery dish', 0, 70, 140, 17, '#a07868', 700); }
+        if (m) { polaroid(albumShop, m, 0, 0, 1, false, true); fittedLabel('Mystery dish', 0, 70, 140, TY.min, '#a07868', 700); }
         else {
           rr(-78, -92, 156, 184, 10); ctx.setLineDash([10, 8]); fs('rgba(255,255,255,.35)', 3, '#d9b8a8'); ctx.setLineDash([]);
           txt('?', 0, -10, 56, '#e2c6b8', 'center', 700);
@@ -13126,7 +13130,7 @@ screens.album = {
     ctx.restore();
     if (!list.length) {
       pill(270, 574, 460, 40, '#fff8ee');
-      fittedLabel('Serve a dish to take its photo!', 500, 594, 430, 20, '#815244');
+      fittedLabel('Serve a dish to take its photo!', 500, 594, 430, TY.min, '#815244');
     } else if (pages > 1) {
       button(310, 586, 116, 56, '#9763ae'); txt('<', 310, 584, 34, '#ffffff', 'center', 700, true, '#55306a');
       button(690, 586, 116, 56, '#9763ae'); txt('>', 690, 584, 34, '#ffffff', 'center', 700, true, '#55306a');
@@ -13180,7 +13184,7 @@ screens.album = {
   },
   tap(s) {
     const list = save.album?.[albumShop] || [], pages = Math.max(1, Math.ceil(list.length / ALBUM_PAGE));
-    if (albumBig < 0 && Math.hypot(s.x - 196, s.y - 96) < 46) {
+    if (albumBig < 0 && Math.hypot(s.x - albumDiceX(albumTitleW()), s.y - HDR.y) < 46) {
       const m = albumMysteries(albumShop);
       if (m.length) { bS('albDice').kick(-6); sfx.pop(1.3); const pickM = m[(Math.random() * m.length) | 0]; Voice.say('Surprise!'); cookMystery(albumShop, pickM); return true; }
     }
@@ -13276,15 +13280,14 @@ function albumCover(shop, x, y) {
     else if (albumHasNew(shop)) newRibbon(-44, -54, 0.8);
   } else txt('?', 10, -2, 50, shade(wall, -0.3), 'center', 700);
   ctx.restore();
-  fittedLabel(SHOP_NAME(shop), x, y + 72, 172, 19, n ? INK : '#a58a7e');
+  fittedLabel(SHOP_NAME(shop), x, y + 72, 172, TY.min, n ? INK : '#a58a7e');
 }
 screens.albums = {
   enter() { Snd.setMood('menu'); },
   update() {},
   draw() {
     drawMapBg(false);
-    pill(300, 66, 400, 58, '#fff8ee');
-    fittedLabel('Dish albums', 500, 96, 360, 32, '#ff5a7a');
+    menuTitle('Dish albums');
     ALBUM_SHOPS().forEach((s, i) => { const p = shelfSpot(i); albumCover(s, p.x, p.y); });
     drawParts();
   },
@@ -13292,7 +13295,7 @@ screens.albums = {
     const shops = ALBUM_SHOPS();
     for (let i = 0; i < shops.length; i++) {
       const p = shelfSpot(i);
-      if (!inBox(s, p.x, p.y - 4, 170, 150)) continue;
+      if (!inBox(s, p.x, p.y, 168, 141)) continue; // SP.m apart on the 184 x 157 shelf
       if (albumCount(shops[i])) { bS('alb' + shops[i]).kick(5); openAlbum(shops[i], () => go('albums')); }
       else { bS('alb' + shops[i]).kick(-4); sfx.tap(i); }
       return true;
@@ -13386,13 +13389,13 @@ function friendsCover(x, y) {
   if (first) blit(friendPic(first.who, 120), 10, -4, 74, 81);
   else txt('?', 10, -4, 50, shade(col, -0.3), 'center', 700);
   heartIcon(-34, 34, 9, true); heartIcon(54, 30, 7, true);
-  circ(60, -54, 19, '#ffd23d', 3, '#a8740a'); fittedLabel(met + '/' + KINDS.length, 60, -53, 30, 15, '#7a4a00');
   if ((save.postcards || []).some(pc => pc.u)) { // new mail waits inside
     ctx.save(); ctx.translate(-50, -52); ctx.rotate(-0.12); rr(-22, -15, 44, 30, 5); fs('#ffffff', 3, '#e05a80');
     ctx.beginPath(); ctx.moveTo(-21, -13); ctx.lineTo(0, 3); ctx.lineTo(21, -13); ctx.lineWidth = 2.5; ctx.strokeStyle = '#e05a80'; ctx.stroke(); ctx.restore(); }
   if (bday && d[bday]) { ctx.save(); ctx.translate(-12, 38); ctx.rotate(-0.08); rr(-44, -13, 88, 26, 13); fs('#ff6f93', 3, '#9a2a5a'); fittedLabel('Birthday!', 0, 0, 76, 15, '#ffffff'); ctx.restore(); }
   ctx.restore();
-  fittedLabel('Critter friends', x, y + 72, 172, 19, met ? INK : '#a58a7e');
+  // the count sits in the label (a badge poking out of the cover's corner was too small to read on a small phone)
+  fittedLabel('Friends ' + met + '/' + KINDS.length, x, y + 72, 172, TY.min, met ? INK : '#a58a7e');
 }
 {
   // Make room for the friends book and draw it after the covers.
@@ -13404,7 +13407,7 @@ function friendsCover(x, y) {
   };
   screens.albums.down = function (e) {
     const p = shelfSpot(ALBUM_SHOPS().length);
-    if (inBox(e.s, p.x, p.y - 4, 170, 150)) {
+    if (inBox(e.s, p.x, p.y, 168, 141)) { // the same tap area as the album books
       const met = friendsMet(friendsMemo || (friendsMemo = friendsData()));
       if (met) { bS('albFriends').kick(5); sfx.pop(1.1); go('friends'); } else { bS('albFriends').kick(-4); sfx.tap(0); }
       return true;
@@ -13419,9 +13422,7 @@ screens.friends = {
   draw() {
     drawMapBg(false);
     const d = friendsMemo || (friendsMemo = friendsData()), met = friendsMet(d), mo = S().reduceMotion;
-    pill(280, 66, 440, 58, '#fff8ee');
-    fittedLabel('Critter friends', 460, 96, 280, 30, '#8a5ae0');
-    fittedLabel(met + '/' + KINDS.length, 650, 96, 70, 24, INK);
+    menuTitle('Critter friends', '#8a5ae0', null, [met + '/' + KINDS.length, 64]);
     KINDS.forEach((q, i) => {
       const p = friendSpot(i), f = d[q.kind], k = bS('fr' + q.kind).v, bob = mo ? 0 : Math.sin(T * 2 + i) * 2;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
@@ -13437,11 +13438,11 @@ screens.friends = {
       } else {
         blit(friendShadow(q.kind, 120), 0, -26, 120, 132);
         txt('?', 0, -22, 40, '#ffffff', 'center', 700, true, '#b9a092');
-        fittedLabel('Not met yet', 0, 66, 140, 18, '#a58a7e');
+        fittedLabel('Not met yet', 0, 66, 140, TY.min, '#a58a7e');
       }
       ctx.restore();
     });
-    if (!friendSing) fittedLabel('Each critter who tastes a new dish first becomes your friend!', 500, 592, 760, 20, '#8a6a5a');
+    if (!friendSing) fittedLabel('Each critter who tastes a new dish first becomes your friend!', 500, 592, 760, TY.min, '#8a6a5a');
     if (friendBig >= 0) this.drawBig(d);
     drawParts();
   },
@@ -14922,16 +14923,16 @@ function drawAdventButton() {
 
 /* ---------- the calendar ---------- */
 const advOpenT = {};
-const advPos = d => { const i = d - 1, row = (i / 7) | 0, inRow = row < 3 ? 7 : ADV_DAYS - 21, col = i - row * 7; return { x: 500 + (col - (inRow - 1) / 2) * 104, y: 196 + row * 106 }; };
+const advPos = d => { const i = d - 1, row = (i / 7) | 0, inRow = row < 3 ? 7 : ADV_DAYS - 21, col = i - row * 7; return { x: 500 + (col - (inRow - 1) / 2) * 114, y: 196 + row * 116 }; }; // tap areas (98 x 100) SP.m apart
 let advNote = null;
 screens.advent = {
   enter() { Snd.setMood('menu'); advNote = null; },
   update(dt) { for (let d = 1; d <= ADV_DAYS; d++) bS('adv' + d).update(dt); },
   draw() {
     drawMapBg(false); drawSnow(VX0, 0, VX1 - VX0, 640, 36, 3);
-    pill(300, 52, 400, 58, '#fff8ee'); txt('Advent calendar', 500, 82, 32, '#d8424f', 'center', 700);
+    menuTitle('Advent calendar', '#d8424f');
     const today = advToday(), st = advState(), after = advDate().getDate() > ADV_DAYS;
-    fittedLabel(advNote ? advNote.txt : after ? 'Merry Christmas! Open any doors you missed.' : 'A little present every day until Christmas', 500, 132, 720, 20, '#8a5a4a', 700);
+    fittedLabel(advNote ? advNote.txt : after ? 'Merry Christmas! Open any doors you missed.' : 'A little present every day until Christmas', 500, HDR.bot + SP.m + 12, 720, TY.min, '#8a5a4a', 700);
     for (let d = 1; d <= ADV_DAYS; d++) {
       const { x, y } = advPos(d), open = st.open.includes(d), can = !open && d <= today, big = d === ADV_DAYS;
       const k = bS('adv' + d).v * (can && d === today && !S().reduceMotion ? 1 + Math.sin(T * 4) * 0.04 : 1), w = 90, h = 94;
@@ -15515,39 +15516,43 @@ function drawCrown(x, y, s) {
 }
 
 /* ---------- setting up: on the 2 Players menu ---------- */
+// The Knockout menu's rows (STYLE-GUIDE 4.1): shop cards, then Mix and the chef count on one centred row (Mix 300,
+// SP.l, the label, SP.s, four 96-wide chips SP.m apart), the line-up of faces and Start.
+const KO_ROW = 382, KO_FACES = 452, KO_GO = 540, KO_ROW_W = 300 + SP.l + 64 + SP.s + 4 * 96 + 3 * SP.m;
+const KO_MIX_X = 500 - KO_ROW_W / 2 + 150, KO_LABEL_X = KO_MIX_X + 150 + SP.l + 32, koSizeX = i => KO_LABEL_X + 32 + SP.s + 48 + i * (96 + SP.m);
 screens.knockout = {
   enter() { Snd.setMood('menu'); if (!SHOP_LIST.includes(duoShop)) duoShop = 'bakery'; },
   update(dt) { ['kGo', 'kMix', ...KO_SIZES.map(n => 'kn' + n), ...SHOP_LIST.map(s => 'ks' + s)].forEach(id => bS(id).update(dt)); },
   draw() {
     drawMapBg(false);
-    pill(300, 40, 400, 58, '#fff8ee'); txt('Knockout', 500, 70, 32, '#e0603a', 'center', 700);
-    fittedLabel('Serve the most each round. Lowest score is out. Last chef cooking wins!', 500, 118, 760, 19, '#8a5a4a', 700);
+    menuTitle('Knockout', '#e0603a');
+    fittedLabel('Serve the most each round. Lowest score is out. Last chef cooking wins!', 500, HDR.bot + SP.m + 12, 760, TY.min, '#8a5a4a', 700);
     SHOP_LIST.forEach((id, i) => { const x = 500 + (i - 2) * 170, sel = !koMix && id === duoShop, k = bS('ks' + id).v; ctx.save(); ctx.translate(x, 232); ctx.scale(k, k);
       shadowOn(10, 5, 0.22); rr(-76, -86, 152, 172, 22); fs(sel ? '#fff1a8' : '#ffffff', sel ? 6 : 4, sel ? '#ffb020' : '#c98b6a'); shadowOff();
-      blit(shopMini(id), 0, -26, 300, 230, 0.42); if (sel) selectionMark(60, -70); fittedLabel(SHOP_NAME(id), 0, 58, 136, 18, INK, 700); ctx.restore(); });
-    // Mix: a different shop every round
-    { const k = bS('kMix').v; ctx.save(); ctx.translate(500, 352); ctx.scale(k, k); rr(-150, -24, 300, 48, 24); fs(koMix ? '#fff1a8' : '#ffffff', koMix ? 5 : 3, koMix ? '#ffb020' : '#c98b6a');
-      txt(koMix ? '✓ New shop every round' : 'New shop every round', 0, 1, 20, '#77432d', 'center', 700); ctx.restore(); }
-    txt('Chefs', 230, 432, 22, '#8a5a4a', 'center', 700);
-    KO_SIZES.forEach((n, i) => { const x = 330 + i * 120, sel = n === koSize, k = bS('kn' + n).v; ctx.save(); ctx.translate(x, 432); ctx.scale(k, k);
-      rr(-50, -28, 100, 56, 28); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3, sel ? '#ffb020' : '#c98b6a'); txt(String(n), 0, 1, 28, INK, 'center', 700); ctx.restore(); });
+      blit(shopMini(id), 0, -26, 300, 230, 0.42); if (sel) selectionMark(60, -70); fittedLabel(SHOP_NAME(id), 0, 58, 136, TY.min, INK, 700); ctx.restore(); });
+    // Mix and the number of chefs share one row (layout audit, Dec 17), so each tap area is 88 tall
+    { const k = bS('kMix').v; ctx.save(); ctx.translate(KO_MIX_X, KO_ROW); ctx.scale(k, k); rr(-150, -28, 300, 56, 28); fs(koMix ? '#fff1a8' : '#ffffff', koMix ? 5 : 3, koMix ? '#ffb020' : '#c98b6a');
+      txt(koMix ? '✓ New shop every round' : 'New shop every round', 0, 1, TY.min, '#77432d', 'center', 700); ctx.restore(); }
+    txt('Chefs', KO_LABEL_X, KO_ROW, TY.min, '#8a5a4a', 'center', 700);
+    KO_SIZES.forEach((n, i) => { const x = koSizeX(i), sel = n === koSize, k = bS('kn' + n).v; ctx.save(); ctx.translate(x, KO_ROW); ctx.scale(k, k);
+      rr(-48, -28, 96, 56, 28); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3, sel ? '#ffb020' : '#c98b6a'); txt(String(n), 0, 1, 28, INK, 'center', 700); ctx.restore(); });
     // the line-up: you and the critter chefs
     const faces = Math.min(koSize, 10), kinds = KINDS.filter(k => k.kind !== myLook().kind);
     for (let i = 0; i < faces; i++) { const x = 500 + (i - (faces - 1) / 2) * 44, lk = i === 0 ? myLook() : { kind: kinds[i - 1].kind, col: kinds[i - 1].cols[0] };
-      koFace({ look: lk, id: i }, x, 492, 15, i === 0 ? '#3f8fd8' : '#e0c8b8'); }
-    const gk = bS('kGo').v * (S().reduceMotion ? 1 : 1 + Math.sin(T * 3) * 0.03); ctx.save(); ctx.translate(500, 570); ctx.scale(gk, gk);
+      koFace({ look: lk, id: i }, x, KO_FACES, 15, i === 0 ? '#3f8fd8' : '#e0c8b8'); }
+    const gk = bS('kGo').v * (S().reduceMotion ? 1 : 1 + Math.sin(T * 3) * 0.03); ctx.save(); ctx.translate(500, KO_GO); ctx.scale(gk, gk);
     button(0, 0, 260, 76, '#e0603a'); txt('Start!', 0, -4, 36, '#ffffff', 'center', 700, true, '#8a2a0a'); ctx.restore();
     drawParts();
   },
   down(p) {
     const s = p.s;
-    for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(s, 500 + (i - 2) * 170, 232, 160, 180)) { bS('ks' + SHOP_LIST[i]).kick(-5); sfx.pop(1.1); duoShop = SHOP_LIST[i]; koMix = false; return true; }
-    if (inBox(s, 500, 352, 310, 58)) { pressBtn('kMix'); koMix = !koMix; return true; }
-    for (let i = 0; i < KO_SIZES.length; i++) if (inBox(s, 330 + i * 120, 432, 110, 64)) { bS('kn' + KO_SIZES[i]).kick(-5); sfx.pop(1.1); koSize = KO_SIZES[i]; return true; }
-    if (inBox(s, 500, 570, 276, 88)) { pressBtn('kGo'); later(0.15, () => koNewGame(duoShop, koSize, koMix)); return true; }
+    for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(s, 500 + (i - 2) * 170, 232, 154, 180)) { bS('ks' + SHOP_LIST[i]).kick(-5); sfx.pop(1.1); duoShop = SHOP_LIST[i]; koMix = false; return true; }
+    if (inBox(s, KO_MIX_X, KO_ROW, 300, 88)) { pressBtn('kMix'); koMix = !koMix; return true; }
+    for (let i = 0; i < KO_SIZES.length; i++) if (inBox(s, koSizeX(i), KO_ROW, 96, 88)) { bS('kn' + KO_SIZES[i]).kick(-5); sfx.pop(1.1); koSize = KO_SIZES[i]; return true; }
+    if (inBox(s, 500, KO_GO, 276, 88)) { pressBtn('kGo'); later(0.15, () => koNewGame(duoShop, koSize, koMix)); return true; }
     return false;
   },
-  hint() { showHint({ type: 'tap', x: 500, y: 570 }); }
+  hint() { showHint({ type: 'tap', x: 500, y: KO_GO }); }
 };
 { const hud = hudButtons; hudButtons = function () {
   // between rounds the standings card has its own buttons, so pause and the hint bulb step aside

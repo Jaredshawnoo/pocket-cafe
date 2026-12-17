@@ -256,39 +256,43 @@ function drawCrown(x, y, s) {
 }
 
 /* ---------- setting up: on the 2 Players menu ---------- */
+// The Knockout menu's rows (STYLE-GUIDE 4.1): shop cards, then Mix and the chef count on one centred row (Mix 300,
+// SP.l, the label, SP.s, four 96-wide chips SP.m apart), the line-up of faces and Start.
+const KO_ROW = 382, KO_FACES = 452, KO_GO = 540, KO_ROW_W = 300 + SP.l + 64 + SP.s + 4 * 96 + 3 * SP.m;
+const KO_MIX_X = 500 - KO_ROW_W / 2 + 150, KO_LABEL_X = KO_MIX_X + 150 + SP.l + 32, koSizeX = i => KO_LABEL_X + 32 + SP.s + 48 + i * (96 + SP.m);
 screens.knockout = {
   enter() { Snd.setMood('menu'); if (!SHOP_LIST.includes(duoShop)) duoShop = 'bakery'; },
   update(dt) { ['kGo', 'kMix', ...KO_SIZES.map(n => 'kn' + n), ...SHOP_LIST.map(s => 'ks' + s)].forEach(id => bS(id).update(dt)); },
   draw() {
     drawMapBg(false);
-    pill(300, 40, 400, 58, '#fff8ee'); txt('Knockout', 500, 70, 32, '#e0603a', 'center', 700);
-    fittedLabel('Serve the most each round. Lowest score is out. Last chef cooking wins!', 500, 118, 760, 19, '#8a5a4a', 700);
+    menuTitle('Knockout', '#e0603a');
+    fittedLabel('Serve the most each round. Lowest score is out. Last chef cooking wins!', 500, HDR.bot + SP.m + 12, 760, TY.min, '#8a5a4a', 700);
     SHOP_LIST.forEach((id, i) => { const x = 500 + (i - 2) * 170, sel = !koMix && id === duoShop, k = bS('ks' + id).v; ctx.save(); ctx.translate(x, 232); ctx.scale(k, k);
       shadowOn(10, 5, 0.22); rr(-76, -86, 152, 172, 22); fs(sel ? '#fff1a8' : '#ffffff', sel ? 6 : 4, sel ? '#ffb020' : '#c98b6a'); shadowOff();
-      blit(shopMini(id), 0, -26, 300, 230, 0.42); if (sel) selectionMark(60, -70); fittedLabel(SHOP_NAME(id), 0, 58, 136, 18, INK, 700); ctx.restore(); });
-    // Mix: a different shop every round
-    { const k = bS('kMix').v; ctx.save(); ctx.translate(500, 352); ctx.scale(k, k); rr(-150, -24, 300, 48, 24); fs(koMix ? '#fff1a8' : '#ffffff', koMix ? 5 : 3, koMix ? '#ffb020' : '#c98b6a');
-      txt(koMix ? '✓ New shop every round' : 'New shop every round', 0, 1, 20, '#77432d', 'center', 700); ctx.restore(); }
-    txt('Chefs', 230, 432, 22, '#8a5a4a', 'center', 700);
-    KO_SIZES.forEach((n, i) => { const x = 330 + i * 120, sel = n === koSize, k = bS('kn' + n).v; ctx.save(); ctx.translate(x, 432); ctx.scale(k, k);
-      rr(-50, -28, 100, 56, 28); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3, sel ? '#ffb020' : '#c98b6a'); txt(String(n), 0, 1, 28, INK, 'center', 700); ctx.restore(); });
+      blit(shopMini(id), 0, -26, 300, 230, 0.42); if (sel) selectionMark(60, -70); fittedLabel(SHOP_NAME(id), 0, 58, 136, TY.min, INK, 700); ctx.restore(); });
+    // Mix and the number of chefs share one row (layout audit, Dec 17), so each tap area is 88 tall
+    { const k = bS('kMix').v; ctx.save(); ctx.translate(KO_MIX_X, KO_ROW); ctx.scale(k, k); rr(-150, -28, 300, 56, 28); fs(koMix ? '#fff1a8' : '#ffffff', koMix ? 5 : 3, koMix ? '#ffb020' : '#c98b6a');
+      txt(koMix ? '✓ New shop every round' : 'New shop every round', 0, 1, TY.min, '#77432d', 'center', 700); ctx.restore(); }
+    txt('Chefs', KO_LABEL_X, KO_ROW, TY.min, '#8a5a4a', 'center', 700);
+    KO_SIZES.forEach((n, i) => { const x = koSizeX(i), sel = n === koSize, k = bS('kn' + n).v; ctx.save(); ctx.translate(x, KO_ROW); ctx.scale(k, k);
+      rr(-48, -28, 96, 56, 28); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3, sel ? '#ffb020' : '#c98b6a'); txt(String(n), 0, 1, 28, INK, 'center', 700); ctx.restore(); });
     // the line-up: you and the critter chefs
     const faces = Math.min(koSize, 10), kinds = KINDS.filter(k => k.kind !== myLook().kind);
     for (let i = 0; i < faces; i++) { const x = 500 + (i - (faces - 1) / 2) * 44, lk = i === 0 ? myLook() : { kind: kinds[i - 1].kind, col: kinds[i - 1].cols[0] };
-      koFace({ look: lk, id: i }, x, 492, 15, i === 0 ? '#3f8fd8' : '#e0c8b8'); }
-    const gk = bS('kGo').v * (S().reduceMotion ? 1 : 1 + Math.sin(T * 3) * 0.03); ctx.save(); ctx.translate(500, 570); ctx.scale(gk, gk);
+      koFace({ look: lk, id: i }, x, KO_FACES, 15, i === 0 ? '#3f8fd8' : '#e0c8b8'); }
+    const gk = bS('kGo').v * (S().reduceMotion ? 1 : 1 + Math.sin(T * 3) * 0.03); ctx.save(); ctx.translate(500, KO_GO); ctx.scale(gk, gk);
     button(0, 0, 260, 76, '#e0603a'); txt('Start!', 0, -4, 36, '#ffffff', 'center', 700, true, '#8a2a0a'); ctx.restore();
     drawParts();
   },
   down(p) {
     const s = p.s;
-    for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(s, 500 + (i - 2) * 170, 232, 160, 180)) { bS('ks' + SHOP_LIST[i]).kick(-5); sfx.pop(1.1); duoShop = SHOP_LIST[i]; koMix = false; return true; }
-    if (inBox(s, 500, 352, 310, 58)) { pressBtn('kMix'); koMix = !koMix; return true; }
-    for (let i = 0; i < KO_SIZES.length; i++) if (inBox(s, 330 + i * 120, 432, 110, 64)) { bS('kn' + KO_SIZES[i]).kick(-5); sfx.pop(1.1); koSize = KO_SIZES[i]; return true; }
-    if (inBox(s, 500, 570, 276, 88)) { pressBtn('kGo'); later(0.15, () => koNewGame(duoShop, koSize, koMix)); return true; }
+    for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(s, 500 + (i - 2) * 170, 232, 154, 180)) { bS('ks' + SHOP_LIST[i]).kick(-5); sfx.pop(1.1); duoShop = SHOP_LIST[i]; koMix = false; return true; }
+    if (inBox(s, KO_MIX_X, KO_ROW, 300, 88)) { pressBtn('kMix'); koMix = !koMix; return true; }
+    for (let i = 0; i < KO_SIZES.length; i++) if (inBox(s, koSizeX(i), KO_ROW, 96, 88)) { bS('kn' + KO_SIZES[i]).kick(-5); sfx.pop(1.1); koSize = KO_SIZES[i]; return true; }
+    if (inBox(s, 500, KO_GO, 276, 88)) { pressBtn('kGo'); later(0.15, () => koNewGame(duoShop, koSize, koMix)); return true; }
     return false;
   },
-  hint() { showHint({ type: 'tap', x: 500, y: 570 }); }
+  hint() { showHint({ type: 'tap', x: 500, y: KO_GO }); }
 };
 { const hud = hudButtons; hudButtons = function () {
   // between rounds the standings card has its own buttons, so pause and the hint bulb step aside

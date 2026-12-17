@@ -95,6 +95,12 @@ const LIST = [
   ['kids-title-new-year', `clockNow = () => new Date(2027, 0, 2, 11); seasonMemo.t = -1; PROF.list[PROF.cur].kids = true; at('title')`, 'info'],
   ['new-year-party', `popups.length = 0; clockNow = () => new Date(2027, 0, 2, 11); seasonMemo.t = -1; save.newyear = { y: 2027, n: 1, seen: 1 }; at('newyear')`, 'menu'],
   ['mycafe-decor-party', `popups.length = 0; clockNow = () => new Date(2027, 0, 2, 11); seasonMemo.t = -1; save.party = 1; myCafe.shop = 'pizza'; myCafe.tab = 'decor'; at('mycafe'); myDeco.page = decorPageOf(null, MY_PARTY); step(2)`, 'menu'],
+  // (layout audit, Dec 17) the screens that still drew their own old title pill
+  ['albums', `at('albums')`, 'menu'],
+  ['album', `albumShop = 'bakery'; at('album')`, 'menu'],
+  ['friends', `friendReturn = -1; at('friends')`, 'menu'],
+  ['advent', `clockNow = () => new Date(2026, 11, 17, 12); seasonMemo.t = -1; at('advent')`, 'menu'],
+  ['knockout', `duoPick = null; at('knockout')`, 'menu'],
   ['parent-gate', `at('title'); openGate()`, 'dom'],
   ['family-settings', `at('title'); gateEl.classList.add('hidden'); openParent()`, 'dom'],
 ];
