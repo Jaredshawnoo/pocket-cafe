@@ -52,7 +52,8 @@ function defaultSave() {
            mode: 'relaxed', coins: 0, levels: {}, up: { ovenSpeed: 0, ovenSlot: 0, drinkSpeed: 0, drinkSlot: 0, patience: 0, tips: 0, mixer: 0, bigBowl: 0, piping: 0, bunting: 0, lights: 0, wallpaper: 0, plants: 0, cafe: 0, mk_pizza: 0, mk_taco: 0, mk_pasta: 0, mk_burger: 0 }, seenNew: {}, stickers: {}, newSticker: false, stats: { served: 0, fl: {} }, lv: { pizza: {}, taco: {}, pasta: {} }, open: { bakery: true }, hard: {}, chal: {} };
 }
 // A brand-new or reset chef has nothing to convert: mark every one-time save fix as done.
-const freshSave = () => ({ ...defaultSave(), menu2: 1, up2: 1, up3: 1, up4: 1, up5: 1, stars1: 1 });
+// A new chef starts on Normal (Jared, Dec 17); Relaxed is one tap away, and Kids mode switches to it.
+const freshSave = () => ({ ...defaultSave(), mode: 'normal', menu2: 1, up2: 1, up3: 1, up4: 1, up5: 1, stars1: 1 });
 function normalizeSave(s) {
   const d = defaultSave();
   return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, burger: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) };
@@ -62,7 +63,11 @@ function readChef(key) {
   return raw === null ? freshSave() : normalizeSave(JSON.parse(raw));
 }
 function loadSave() {
-  try { return readChef(SAVE_KEY); } catch (e) { saveNotice(false); return freshSave(); }
+  try { return readChef(SAVE_KEY); } catch (e) {
+    // The stored save couldn't be opened. Keep it as a recovery copy before the fresh one can write over it.
+    try { keepBackup(SAVE_KEY, localStorage.getItem(SAVE_KEY), 'unreadable', (PROF.list[PROF.cur] || {}).id); } catch (e2) {}
+    saveNotice(false); return freshSave();
+  }
 }
 // Recovery copies: a versioned local copy of a chef's save, taken before anything rewrites it (a one-time
 // save fix, a café brought back from Save & Sync, a sync choice, a restore). Never leaves the device.

@@ -23,7 +23,25 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Fixed a flaky check in `savesync.mjs` (about 1 run in 4 here, the whole save gone after a reload): the test's Playwright init script touched localStorage at the very start of the reloaded file:// page, which sometimes swapped in a fresh, empty storage area. The game wasn't at fault. The init script now only runs on the first load.
 - Test: `savesync.mjs` (pretend cloud and a local relay), `backup-server.mjs`.
 
-## Solid Gold looks real, and the coolest sets cost more (not released yet)
+## v0.72 release
+
+Published overnight on Jared's go-ahead ("what happens tonight is all on you"). New chefs start on Normal (Kids mode switches a chef to Relaxed), and a save that can't be opened is kept as a recovery copy before a fresh one is used. No What's new card. `CACHE` is `pocket-cafe-v0.72`.
+
+## A save that can't be opened is kept (v0.72)
+
+- Jared (Dec 17) said his game reset. While looking for causes: if a stored save ever failed to open (broken JSON, or a shape `normalizeSave` can't read), `loadSave` started a fresh save, and its first write replaced the old one with no copy. Now the unreadable save is kept as a recovery copy first ("A save that could not be opened" in Save & Sync, Recovery copies). Checked with a broken save and with `null`.
+
+## New chefs start on Normal (v0.72)
+
+- Jared (Dec 17): "Start new chefs on Normal instead of Relaxed." A first install, a new chef and an erased chef start on Normal (`freshSave` in `b_core.js`). Existing chefs keep the difficulty they're on. Relaxed (no timers) is one tap away on every level map.
+- Kid-safe: when a grown-up switches Kids mode on for a chef, that chef goes to Relaxed, so a little kid never meets timers by surprise. Switching Kids mode off leaves the difficulty as it is.
+- `navigation.mjs`'s next-goal check now sets Relaxed itself: Normal pays more per shift, so a fresh chef could already afford the next item.
+
+## v0.71 release
+
+Jared (Dec 17): "Publish My Café and the gold decor together." My Café decorating (live preview, themed sets, mix / Apply / Reset, Inventory, Rewards with the neon sign and plate set) and the top decor sets (Solid Gold, Northern Lights and Candy Castle drawn as hero pieces, set-complete cards, higher prices for those three sets only). Sharp screen stays on. The family-key backup is still held back until the relay is updated. No What's new card. `CACHE` is `pocket-cafe-v0.71`.
+
+## Solid Gold looks real, and the coolest sets cost more (v0.71)
 
 - Jared (Dec 17): "The gold style for the decor needs to be better and way more expensive. I want the best cool styles to be super expensive."
 - **Solid Gold looks like polished metal.** Every gold piece gets a soft metal sheen (bright streaks and a warm shadow band laid over each fill, in `fs()` while a gold piece draws), a richer gold inside the pieces, deep bronze outlines and a polished trophy badge. The wall paint stays the soft pale gold so food still stands out. Gentle twinkles come and go over the gold pieces in the kitchen and in every café preview; they're drawn just above the café's background, under every station, guest, order bubble and button. With Reduce motion the twinkles stay off (each piece keeps its painted sparkles).
@@ -80,7 +98,7 @@ Stars that looked lost show again, on the setting they were won on, and the lead
 - The reported save: Hard shows 3 stars on every level again (Pocket Café, Pizza, Pasta 20 each, Burger 16, Taco 6, plus Sushi Cove 3), 151 stars back on the Hard map, and the Hard board count goes from 104 to 246.
 - Test: `tools/test/lost-stars.mjs` loads saves made by playing real v0.48, v0.54, v0.56 and v0.65 builds, and a synthetic save shaped like the reported one (`tools/test/fixtures/lost-stars-*.json`).
 
-## My Café: each café's own look (not released yet)
+## My Café: each café's own look (v0.71)
 
 - Jared asked (Phase 3): live previews, themed sets, mix / Apply / Reset, Inventory filters, decor that never hurts visibility, and two mastery rewards earned only by playing. Code in `src/zl_mycafe.js`, built on the `MYCAFE_TABS` tabs from v0.64.
 - **Live preview:** everything picked in My Café shows in the café picture straight away, with a pink "Preview" tag. Nothing is kept until **Apply**. Tap the picture to see it big. Leaving My Café (or going to Customize, Get decor, the Shop or the sticker book) with a look not applied asks "Keep your new look?" with Apply or Leave it.

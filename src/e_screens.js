@@ -1538,6 +1538,7 @@ document.getElementById('doneBtn').addEventListener('click', () => {
   const s = S(); s.reduceMotion = document.getElementById('optReduce').checked; s.leftHand = document.getElementById('optLeft').checked; s.sleepyMin = parseInt(document.getElementById('optSleepy').value, 10); s.holiday = document.getElementById('optHoliday').value; spriteCache.clear();
   const pr = PROF.list[PROF.cur], was = !!pr.kids;
   pr.kids = document.getElementById('optKids').checked;
+  if (pr.kids && !was) save.mode = 'relaxed'; // Kids mode starts with no timers
   s.voice = document.getElementById('optVoice').value;
   s.online = document.getElementById('optOnline').checked;
   const saved = persist();
