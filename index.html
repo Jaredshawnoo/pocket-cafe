@@ -7087,7 +7087,12 @@ function switchChef(i, list = PROF.list) {
   const key = profKey(list[i].id);
   let next;
   try { next = readChef(key); }
-  catch (e) { saveNotice(false, 'Could not load that chef. Staying here.'); return false; }
+  catch (e) {
+    // That chef's save can't be opened: keep it as a recovery copy, then start them fresh (as loadSave does at start-up).
+    let raw = null; try { raw = localStorage.getItem(key); } catch (e2) {}
+    if (!keptCopy(key, raw, 'unreadable', list[i].id)) { saveNotice(false, 'Could not load that chef. Staying here.'); return false; }
+    next = freshSave(); saveNotice(false, "That chef's café couldn't be opened, so it starts fresh. A copy was kept in Save & Sync.");
+  }
   kidsSafe(next, list[i]);
   next.settings = save.settings;
   const profiles = { cur: i, list };

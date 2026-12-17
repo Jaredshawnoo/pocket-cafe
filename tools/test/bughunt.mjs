@@ -44,6 +44,19 @@ check('kids chefs stay on Relaxed', async () => {
   await p.close();
 });
 
+// 2. Another chef whose save can't be opened isn't locked out for good: switching keeps a recovery copy and starts them fresh.
+check('unreadable chef keeps a copy and starts fresh', async () => {
+  const p = await page();
+  const r = await p.evaluate(() => {
+    addChef('bear', '#c98b6a'); save.coins = 50; persist(); const bearKey = SAVE_KEY;
+    switchChef(0); localStorage.setItem(bearKey, '{"coins":9');
+    const ok = switchChef(1);
+    return { ok, cur: PROF.cur, coins: save.coins, copy: readBackups().find(b => b.key === bearKey && b.why === 'unreadable')?.raw };
+  });
+  assert.deepEqual(r, { ok: true, cur: 1, coins: 0, copy: '{"coins":9' });
+  await p.close();
+});
+
 // ---- end of checks ----
 
 const passed = [];
