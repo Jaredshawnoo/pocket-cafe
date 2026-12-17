@@ -19620,9 +19620,10 @@ function wardDraw(mode) {
   else if (act.kind === 'locked' || act.kind === 'short') { if (act.kind === 'locked') lockIcon(-act.w / 2 + 24, -4, 0.5); wrapLabel(act.label, act.kind === 'locked' ? 14 : 0, -4, act.w - 64, TY.min, '#6a5a54', 700, 2, 24); }
   else fittedLabel(act.label, 0, -4, act.w - 28, 26, '#ffffff', 700, shade(act.col, -0.5));
   ctx.restore();
-  // the grid, on a soft tray as wide as a full page however many items the tab has
-  rr(B.gx, B.t, B.gw, B.b - B.t, 22); fs('rgba(255,255,255,.4)', 0);
-  const G = wardGrid(mode);
+  // the grid, on a soft tray as wide as a full page
+  // (as tall as the rows shown, and never under 150 so the preview and grid stay one centred group)
+  const G = wardGrid(mode), rows = Math.ceil((G.tiles.length + (G.more ? 1 : 0)) / WG_COLS), trayH = Math.max(150, rows * G.th + (rows - 1) * SP.m);
+  rr(B.gx, B.t, B.gw, Math.min(B.b - B.t, trayH), 22); fs('rgba(255,255,255,.4)', 0);
   G.tiles.forEach(t => wardTile(t, G.tw, G.th, mode));
   if (G.more) { const m = G.more, d = m.last ? -1 : 1; ctx.save(); ctx.translate(m.x, m.y); rr(-G.tw / 2, -G.th / 2, G.tw, G.th, 18); fs('#f3e8ff', 2, '#c8a8f0');
     circ(0, -12, 22, glow(0, -12, 22, '#c3a2f2'), 3, '#6a4aa8'); ctx.beginPath(); ctx.moveTo(-5 * d, -21); ctx.lineTo(7 * d, -12); ctx.lineTo(-5 * d, -3); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke();
