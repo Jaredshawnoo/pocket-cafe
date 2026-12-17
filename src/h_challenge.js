@@ -97,15 +97,28 @@ function lvProgress(s = totalStars()) { const L = chefLevel(s); if (L >= LV_MAX)
 function checkRanks() { const r = rankIdx(); for (let i = 1; i <= Math.min(4, r); i++) award('rank_' + i); }
 // The Chef Level badge (Food Street): "Lv 12 · Head Chef", a bar to the next level and the stars still to earn.
 const lvName = L => 'Lv ' + L + ' \u00b7 ' + lvTitle(L);
-// the badge's width, so a screen can centre it with other things in a row
-function rankBadgeW() { const L = chefLevel(); ctx.font = `700 24px ${FONT}`; return Math.max(250, ctx.measureText(lvName(L)).width + (L < LV_MAX ? 162 : 88)); }
-function drawRankBadge(y, x = 500) {
-  const g = lvProgress(), L = g.L, w = rankBadgeW();
-  rr(x - w / 2, y - 29, w, 58, 29); fs('rgba(255,255,255,.92)', 3.5, '#c98b6a');
-  chefHat(x - w / 2 + 32, y + 2, 0.72, lvHat(L));
-  txt(lvName(L), x - w / 2 + 62, y + (g.next ? -7 : 0), 24, INK, 'left', 700);
-  if (g.next) { const bx = x - w / 2 + 62, bw = w - 132; rr(bx, y + 12, bw, 8, 4); fs('#f3e3d8', 0); rr(bx, y + 12, Math.max(8, bw * g.f), 8, 4); fs('#ffc23d', 0);
-    starIcon(bx + bw + 29, y - 11, 10, true); txt(String(g.left), bx + bw + 29, y + 12, TY.min, '#9a6a0a', 'center', 700); }
+// The pill (STYLE-GUIDE 4.1, 8-point grid): SP.m padding; row 1 the hat, "Lv 12 · Head Chef" (TY.body) and, on the right,
+// "15 ★ to Lv 13" (TY.min); row 2 the bar, the full inside width. 72 tall from `top`, centred on x.
+const LV_PILL_H = 72;
+function lvPillParts() {
+  const g = lvProgress(), L = g.L, name = lvName(L);
+  ctx.font = `700 ${TY.body}px ${FONT}`; const nw = ctx.measureText(name).width;
+  const right = g.next ? [String(g.left), ' to Lv ' + g.next] : ['Top level!', ''];
+  ctx.font = `700 ${TY.min}px ${FONT}`; const rw = ctx.measureText(right[0]).width + (g.next ? 26 : 0) + ctx.measureText(right[1]).width;
+  return { g, L, name, nw, right, rw, w: Math.max(440, SP.m + 40 + SP.s + nw + SP.l + rw + SP.m) };
+}
+function rankBadgeW() { return lvPillParts().w; }
+function drawRankBadge(top, x = 500) {
+  const { g, L, name, right, rw, w } = lvPillParts(), x0 = x - w / 2, x1 = x + w / 2, y1 = top + 28, by = top + 48;
+  rr(x0, top, w, LV_PILL_H, 24); fs('#fffaf3', 3, '#c98b6a');
+  chefHat(x0 + SP.m + 20, y1 + 2, 0.62, lvHat(L));
+  txt(name, x0 + SP.m + 40 + SP.s, y1, TY.body, INK, 'left', 700);
+  // the stars to go: number, star, words, right-aligned to the padding
+  let rx = x1 - SP.m - rw; ctx.font = `700 ${TY.min}px ${FONT}`;
+  txt(right[0], rx, y1, TY.min, '#9a6a0a', 'left', 700); rx += ctx.measureText(right[0]).width;
+  if (g.next) { starIcon(rx + 13, y1 - 1, 10, true); txt(right[1], rx + 26, y1, TY.min, '#9a6a0a', 'left', 700); }
+  const bx = x0 + SP.m, bw = w - 2 * SP.m;
+  rr(bx, by, bw, 10, 5); fs('#f3e3d8', 0); rr(bx, by, Math.max(10, bw * g.f), 10, 5); fs('#ffc23d', 0);
 }
 
 /* ---------- sticker book, page 2 ---------- */

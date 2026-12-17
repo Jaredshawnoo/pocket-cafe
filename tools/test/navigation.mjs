@@ -1,7 +1,7 @@
 // node tools/test/navigation.mjs index.html
 // Finding your way around: the title's four places (Play, My Café, Shop, Online), Save & Sync, Settings with
 // Family Settings behind the parent gate, Play (Food Street, Free Kitchen, 2 Players), My Café (café picker,
-// Customize, Decor / Equipment / Inventory), the Shop's Owned / Equipped / Locked states and the card after
+// Decor / Equipment / Inventory; the look is changed in one place, Decor, with Colours from the Shop's button too), the Shop's Owned / Equipped / Locked states and the card after
 // buying, and the next goal on the end-of-shift card. Then every new menu tap area is checked on a 568x320
 // phone, an iPhone 14 Pro Max with its safe areas and two iPads, right- and left-handed: at least 44 CSS px,
 // no overlaps, nothing off-screen or under the corner buttons.
@@ -56,12 +56,14 @@ try {
     at('playhub'); tapT(screen().targets(), 'pFree'); out.free = screenName + ':' + townFree;
     at('playhub'); tapT(screen().targets(), 'pDuo'); out.duo = screenName; out.duoCards = duoModes().map(c => c.id).join(',');
     hud('back'); out.duoBack = screenName; S().online = false;
-    // --- My Café: every open shop, a Food Street kitchen too; Customize opens the studio for that café and comes back
+    // --- My Café: every open shop, a Food Street kitchen too; no Customize (the colours are in Decor); the Shop's Colours opens them
     save.open.pizza = true; save.coins = 9000; ['taco', 'pasta', 'burger'].forEach(k => save.open[k] = true);
     for (let i = 0; i < 9; i++) levelsOf('burger')[i] = 3; openTownShop(0, { x: 500, y: 300 });
     at('mycafe'); out.cafes = myCafeShops().join(',');
     while (myCafe.shop !== 'district0') tapT(screen().targets(), 'myNext');
-    tapT(screen().targets(), 'myCustom'); out.custom = screenName + ':' + studio.id; hud('back'); out.customBack = screenName;
+    out.custom = !screen().targets().some(t => t.id === 'myCustom') && Math.abs(screen().targets().find(t => t.id === 'myShop').x - 500) < 1;
+    mkShop = 'district0'; shopTab = 1; townUps = 'district0'; at('shop'); mkShop = 'district0'; townUps = 'district0'; screen().down({ s: { x: 500 - SP.s - 177, y: 563 } }); step(30);
+    out.colours = screenName + ':' + myCafe.shop + ':' + mySection(); hud('back'); out.customBack = screenName; townUps = null; at('mycafe');
     tapT(screen().targets(), 'tab_equipment'); out.tabs = myCafe.tab;
     // Equipment lists what this café owns, including any new upgrade added to UPS later
     myCafe.shop = 'bakery'; save.up.ovenSpeed = 2; save.up.ovenSlot = 1;
@@ -69,7 +71,7 @@ try {
     out.equip = myEquip('bakery').map(u => u.id).join(',');
     save.up.testtray = 1; out.equip2 = myEquip('bakery').some(u => u.id === 'testtray'); screen().draw();
     tapT(screen().targets(), 'tab_inventory'); screen().draw(); tapT(screen().targets(), 'iBook'); out.book = screenName; hud('back'); out.bookBack = screenName;
-    tapT(screen().targets(), 'tab_decor'); myDeco.page = MY_PAGES - 1; tapT(screen().targets(), 'dSets'); out.decor = screenName; hud('back'); out.decorBack = screenName;
+    tapT(screen().targets(), 'tab_decor'); tapT(screen().targets(), 'dSecsets'); tapT(screen().targets(), 'dGet'); out.decor = screenName; hud('back'); out.decorBack = screenName;
     // --- Shop: Owned / Equipped / Locked, every UPS entry listed, the card after buying
     save.open.taco = false; save.open.pasta = false; save.open.burger = false;
     at('title'); tapT(navTitleTargets(), 'mShop'); shopTab = 0; mkShop = 'bakery'; step(2);
@@ -101,7 +103,7 @@ try {
     save.coins = 0; save.up = {}; save.decorGoal = null; save.mode = 'relaxed'; startAny('bakery', 1); at('play'); P.intro = false; P.served = 6; P.coins = 40; P.lost = 0; finishLevel(); P.result.t = 2;
     out.goal = goalText(P.result.goal); screen().draw();
     out.btns = resultButtons().map(b => b.id).join(',');
-    save.coins = 0; startAny('bakery', 1); at('play'); P.intro = false; P.served = 6; P.coins = 80; P.lost = 0; finishLevel(); P.result.t = 2;
+    save.coins = 0; startAny('bakery', 1); at('play'); P.intro = false; P.served = 6; P.coins = 160; P.lost = 0; finishLevel(); P.result.t = 2; // a Relaxed replay: pays half (80)
     out.ready = goalText(P.result.goal); out.btns2 = resultButtons().map(b => b.id).join(','); screen().draw();
     const g = P.result.goal; tapT(resultButtons(), 'get'); out.get = screenName + ':' + shopTab + ':' + mkShop + ':' + (shopFocus && shopFocus.id === g.u.id);
     // a new shop that can open: Try it goes to Food Street with that shop in view
@@ -119,7 +121,7 @@ try {
   eq('syncHud', true); eq('syncLabel', true); eq('syncGo', 'sync:true'); eq('syncBack', 'title');
   eq('street', 'town:false'); eq('free', 'town:true'); eq('duo', 'duo'); assert(!r.duoCards.includes('dOnline'), 'no online card in 2 Players'); eq('duoBack', 'playhub');
   assert(r.cafes.startsWith('bakery,pizza') && r.cafes.includes('district0'), 'café picker: ' + r.cafes);
-  eq('custom', 'studio:district0'); eq('customBack', 'mycafe'); eq('tabs', 'equipment');
+  eq('custom', true); eq('colours', 'mycafe:district0:colours'); eq('customBack', 'shop'); eq('tabs', 'equipment');
   assert(r.equip.includes('ovenSpeed') && r.equip.includes('ovenSlot') && !r.equip.includes('testtray'), 'equipment: ' + r.equip); eq('equip2', true);
   eq('book', 'book'); eq('bookBack', 'mycafe'); eq('decor', 'boutique'); eq('decorBack', 'mycafe');
   eq('listed', true); eq('gridOk', true);

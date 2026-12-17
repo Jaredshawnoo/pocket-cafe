@@ -7,13 +7,16 @@ const screen = () => screens[screenName];
 let backTo = 'map';
 // townUps: the Food Street kitchen the upgrade screen is showing (null for the first five shops)
 let townUps = null, townNext = null;
+let shopPop = false; // the Shop opened My Café's Colours (its Colours button): coming back keeps the town kitchen
 function go(name, cx, cy) {
   if ((name === 'book' || name === 'shop') && (screenName === 'town' || screenName === 'map')) backTo = screenName;
   const next = townNext; townNext = null;
   if (trans || name === screenName) return;
-  // the upgrade screen keeps its town kitchen only while you pop into the studio or decor and back
-  if (name === 'shop' && screenName !== 'studio' && screenName !== 'boutique') townUps = next;
-  else if (screenName === 'shop' && name !== 'studio' && name !== 'boutique') townUps = null;
+  // the upgrade screen keeps its town kitchen only while you pop into the studio or decor (or My Café's Colours, from its
+  // Colours button: shopPop) and back
+  const pop = shopPop && (name === 'mycafe' || screenName === 'mycafe'); if (name === 'shop' && screenName === 'mycafe') shopPop = false;
+  if (name === 'shop' && screenName !== 'studio' && screenName !== 'boutique' && !pop) townUps = next;
+  else if (screenName === 'shop' && name !== 'studio' && name !== 'boutique' && !pop) townUps = null;
   cancelGestures();
   trans = { t: 0, to: name, cx: cx != null ? cx : W / 2, cy: cy != null ? cy : H / 2, switched: false }; sfx.whoosh();
 }
@@ -47,9 +50,10 @@ screens.title = {
       this.walkers.forEach(w => (w.x += w.d * w.sp * dt)); this.walkers = this.walkers.filter(w => w.x > VX0 - 60 && w.x < VX1 + 60); }
     ['play', 'free', 'duo', 'team'].forEach(id => bS(id).update(dt)); this.walkers.forEach(w => { if (w.hopT > 0) w.hopT -= dt; }); chef.blink = Math.sin(T * 0.9) > 0.97 ? 1 : 0; if (Math.random() < dt * 1.5) burst(rnd(200, 800), VY1 + 15, 1, { shape: 'confetti', colors: CONFETTI, speed: 40, g: -60, size: 10, life: 4, drag: 0.995 }); },
   draw() {
-    bgLayer('title' + cafeTier() + (season() || ''), () => {
+    bgLayer('title' + cafeTier() + (season() || '') + nyKey(), () => {
       ctx.fillStyle = vgrad(VY0, 560, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 570 - VY0);
       [[140, 90, 1], [860, 70, 1.2], [700, 150, 0.8]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); });
+      nySky(); // New Year's night sky (zh_newyear.js)
       // sidewalk
       ctx.fillStyle = vgrad(486, VY1, '#c9c2cf', '#a9a0b0'); ctx.fillRect(VX0 - 2, 486, VX1 - VX0 + 4, VY1 - 486 + 2);
       for (let x = Math.floor(VX0 / 90) * 90; x < VX1; x += 90) line(x, 494, x - 40, VY1, 2, 'rgba(255,255,255,.35)');
@@ -57,11 +61,13 @@ screens.title = {
       drawStorefront(cafeTier());
       if (xmas()) { drawStorefrontSnow(); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(VX0 - 2, 486, VX1 - VX0 + 4, 12); } else drawSeasonFront();
     });
+    nyFireworks(); // after dark at New Year, behind the sign (zh_newyear.js)
     // sign
     const bob = S().reduceMotion ? 0 : Math.sin(T * 1.5) * 4;
     ctx.save(); ctx.translate(500, 104 + bob);
     blit(signSprite(cafeTier()), 0, 0, 600, 170);
     ctx.restore();
+    nyRibbon(); // "Party at midnight!" on Dec 31, "Happy New Year 2027!" in the New Year look
     // the chef waves from the door window
     ctx.save(); ctx.beginPath(); rr(622, 306, 120, 90, 14); ctx.clip();
     const cy = 401 + (S().reduceMotion ? 0 : Math.abs(Math.sin(T * 2.2)) * -8);
@@ -139,7 +145,7 @@ screens.map = {
     this.ribW = levelRibbon(curShop);
     // coins pill and mode switch
     menuCoins();
-    drawDiffButtons(headerY);
+    drawDiffButtons(HDR.y);
     for (let i = 0; i < LEVEL_N; i++) {
       const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !modeStarsAt(curShop, i, st), ex = i >= MAIN_N;
       drawLevelNode(curShop, i, p, open, st, isNext, ex);
@@ -147,7 +153,7 @@ screens.map = {
     drawParts();
   },
   down(p) {
-    if (diffDown(p, headerY)) return true;
+    if (diffDown(p, HDR.y)) return true;
     if (inBox(p.s, 500, sectionY, (this.ribW || 260) + 10, 52)) { bS('menuR').kick(-5); sfx.paper ? sfx.paper() : sfx.pop(); later(0.12, () => go('menu')); return true; }
     for (let i = 0; i < LEVEL_N; i++) { const n = nodePos(i); if (dist(p.s.x, p.s.y, n.x, n.y) < 51) { bS('n' + i).kick(-5); buzz(); if (unlocked(i)) { sfx.pop(1.1); later(0.15, () => { startAny(curShop, i); go('play', p.x, p.y); }); } else sfx.no(); return true; } }
     return false;
@@ -373,7 +379,7 @@ screens.shop = {
     menuCoins();
     SHOP_TABS.forEach(t => {
       const on = shopTab === t[0], k = bS('tab' + t[0]).v, w = SHOP_TAB_W - 8;
-      ctx.save(); ctx.translate(shopTabX(t), headerY); ctx.scale(k, k);
+      ctx.save(); ctx.translate(shopTabX(t), HDR.y); ctx.scale(k, k);
       if (on) button(0, 0, w, HDR.h, t[3]); else { pill(-w / 2, -HDR.h / 2, w, HDR.h, '#ffffff', '#e0c0b0'); }
       fittedLabel(t[2], 0, -2, w - 16, t[0] === 2 ? 24 : 26, on ? '#ffffff' : '#885344', 700, on ? shade(t[3], -0.5) : null);
       if (!on && UPS.some(u => u.tab === t[0] && inScope(u) && canBuy(u))) circ(w / 2 - 8, -HDR.h / 2 + 2, 9, '#ff5a5a', 3, '#ffffff');
@@ -383,7 +389,7 @@ screens.shop = {
     drawMkPills();
     const shut = !townUps && !isOpen(mkShop);
     if (shopTab === 1 && !shut) {
-      cafeButton(500 - SP.s - 177,563,344,'Shop studio','#268778',57);
+      cafeButton(500 - SP.s - 177,563,344,'Colours','#268778',57); // opens My Café's Decor, Colours: one place for the look
       cafeButton(500 + SP.s + 163,563,316,'Decor collections','#9855ad',57);
     }
     if (shopTab === 2) { this.drawCafeTab(); if (shut) drawLockNote(mkShop, MAKEOVER_BUY_Y); drawParts(); return; }
@@ -465,8 +471,8 @@ screens.shop = {
   down(p) {
     const shut = !townUps && !isOpen(mkShop);
     if (shopTab===1 && !shut && inBox(p.s,500 + SP.s + 163,563,326,86)) {navReturn='shop';go('boutique');return true;}
-    if (shopTab===1 && !shut && inBox(p.s,500 - SP.s - 177,563,354,86)) {navReturn='shop';go('studio');return true;}
-    for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), headerY, SHOP_TAB_W, 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
+    if (shopTab===1 && !shut && inBox(p.s,500 - SP.s - 177,563,354,86)) {if (!myCafeShops().includes(mkShop)) {navReturn='shop';go('studio');return true;} myCafe.shop = mkShop; myCafe.tab = 'decor'; myDeco.sec = 'colours'; myDeco.page = 0; myCafe.from = 'shop'; shopPop = true; go('mycafe');return true;} // a café not open yet (not in My Café) still gets the studio
+    for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), HDR.y, SHOP_TAB_W, 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
     // A locked shop can be picked too: its cards show Locked and the note says how to open it.
     { const pi = mkPillAt(p.s); if (pi) { shopPage = 0; if (pi === 'more') { pillPage++; mkShop = pillRow()[0]; bS('pillmore').kick(-5); sfx.pop(); } else { mkShop = pi; bS('pill' + pi).kick(isOpen(pi) ? -5 : -4); if (isOpen(pi)) sfx.pop(); else sfx.no(); } return true; } }
     if (shopTab === 2) {
@@ -497,7 +503,7 @@ screens.shop = {
     if (shopTab === 2 && canBuy(UPS.find(q => q.id === mkId(mkShop)))) { showHint({ type: 'tap', x: 500, y: MAKEOVER_BUY_Y }); return; }
     const list = tabUps(), i = list.findIndex(canBuy);
     if (i < 0 && !townUps) { const o = SHOP_LIST.findIndex(id => id !== mkShop && shopHasBuy(id, shopTab)); if (o >= 0) { showHint({ type: 'tap', x: mkPillX(o), y: SHOP_PILLY }); return; } }
-    if (i < 0 && UPS.some(u => inScope(u) && canBuy(u))) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && inScope(u) && canBuy(u))); showHint({ type: 'tap', x: shopTabX(t), y: headerY }); return; }
+    if (i < 0 && UPS.some(u => inScope(u) && canBuy(u))) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && inScope(u) && canBuy(u))); showHint({ type: 'tap', x: shopTabX(t), y: HDR.y }); return; }
     if (shopTab === 2) return; shopShow(Math.max(0, i)); const c = shopPos(Math.max(0, i)); showHint({ type: 'tap', x: c.x + 46 * c.k, y: c.y + 38 * c.k });
   }
 };
@@ -528,7 +534,7 @@ let townFree = false; // Food Street opened from the Free Kitchen button: every 
 function streetBackground() {
   bgLayer('town' + (xmas() ? 'x' : ''), () => {
     ctx.fillStyle = vgrad(VY0, 470, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 480 - VY0);
-    [[120, 70, 0.9], [880, 60, 1.1], [620, 120, 0.7]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); });
+    [[120, 70, 0.9], [880, 60, 1.1], [812, 182, 0.6]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); }); // the third cloud sits right of the level pill, not under it
     // rolling hills and round trees behind the shops
     const hill = (y, amp, per, ph, col) => { ctx.beginPath(); ctx.moveTo(VX0 - 2, 450); for (let x = VX0 - 2; x <= VX1 + 2; x += 10) ctx.lineTo(x, y - Math.sin(x / per + ph) * amp - Math.sin(x / (per * 0.43) + ph * 2) * amp * 0.35); ctx.lineTo(VX1 + 2, 450); ctx.closePath(); fs(col, 0); };
     hill(372, 26, 150, 1, '#c8ecb0'); [[90, 352], [360, 338], [640, 346], [930, 336]].forEach(([x, y]) => { rr(x - 5, y, 10, 40, 4); fs('#b98a6a', 0); circ(x, y - 6, 26, glow(x, y - 6, 26, '#8fd67a'), 0); gloss(x - 9, y - 16, 8, 5, 0.35); });
@@ -549,7 +555,7 @@ function streetCard(id, open) {
 // and the chef's rank centred on the first row under the header.
 function streetHeader() {
   if (!opening || T-opening.start >= 2.4) menuTitle('Food Street');
-  menuCoins(); drawRankBadge(HDR.row2 + 29);
+  menuCoins(); drawRankBadge(HDR.row2);
 }
 // Town kitchens open with coins straight from their card, like the Food Street shops.
 // All 13 shops open in one line down Food Street: the first five, then the eight kitchens after
@@ -1121,9 +1127,9 @@ function drawPlayHud() {
     for (let i = 0; i < P.sp.n; i++) { const x = bx + 9 + (i * (bw - 18)) / Math.max(1, P.sp.n - 1); miniFace(x, 37, fr, i < P.served ? 2 : -1); }
   } else {
     rr(bx, 28, bw, 18, 9); fs('#f3e3d8', 3, '#c9a896');
-    const max = P.goals[2] * 1.08, f = clamp(P.coins / max, 0, 1);
+    const max = P.goals[2] * 1.08, f = clamp(starPoints() / max, 0, 1); // the bar and its stars follow the star points
     if (f > 0) { rr(bx, 28, Math.max(18, bw * f), 18, 9); fs(vgrad(28, 46, '#ffe066', '#ffb020'), 0); }
-    P.goals.forEach((g, i) => starIcon(bx + bw * (g / max), 37, 11, P.coins >= g));
+    P.goals.forEach((g, i) => starIcon(bx + bw * (g / max), 37, 11, starPoints() >= g));
   }
 }
 function drawCard(w, h) { blit(sprite('cardBig|' + w + '|' + h, w + 60, h + 60, (cx, cy) => { shadowOn(20, 10, 0.35); rr(cx - w / 2, cy - h / 2, w, h, 40); fs(vgrad(cy - h / 2, cy + h / 2, '#fffdf8', '#fff0e2'), 6, '#8a3a2e'); shadowOff(); stitch(cx - w / 2 + 12, cy - h / 2 + 12, w - 24, h - 24, 30, 'rgba(201,139,106,.45)', 3); rr(cx - w / 2 + 30, cy - h / 2 + 8, w - 60, 14, 7); fs('rgba(255,255,255,.8)', 0); }), 500, 320, w + 60, h + 60); }
@@ -1160,7 +1166,7 @@ function drawIntro() {
   const gy = recipe ? 11 : 0;
   // A friend's code run has one goal: more coins than the friend.
   if (P.beat) { ctx.font = `700 28px ${FONT}`; const label = `Beat ${P.beat.target} coins on ${beatModeName(P.beat.mode)}`, tw = ctx.measureText(label).width, x0 = 500 - (40 + tw) / 2; coinIcon(x0 + 16, 376 + gy, 16); txt(label, x0 + 40, 378 + gy, 28, INK, 'left', 700); }
-  else if (!relaxed()) P.goals.forEach((g, i) => { const x = 370 + i * 130; for (let s = 0; s <= i; s++) starIcon(x - i * 12 + s * 24, 360 + gy, 12, true); coinIcon(x - 29, 388 + gy, 12); fittedLabel(String(g), x + 12, 389 + gy, 50, 22); });
+  else if (!relaxed()) P.goals.forEach((g, i) => { const x = 370 + i * 130; for (let s = 0; s <= i; s++) starIcon(x - i * 12 + s * 24, 360 + gy, 12, true); coinIcon(x - 29, 388 + gy, 12); fittedLabel(String(goalCoins(g)), x + 12, 389 + gy, 50, 22); });
   ctx.save(); ctx.translate(500, 466); const gk = stS('go').v * (1 + Math.sin(T * 4) * 0.03); ctx.scale(gk, gk); button(0, 0, 230, 96, '#4fcf7a'); txt('Go!', 0, -4, 46, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore();
   ctx.restore();
 }
@@ -1193,14 +1199,32 @@ function scheduleFinish(delay) {
     if (P === shift && !shift.result && screenName === 'play') finishLevel();
   });
 }
+// A shift's star points: P.score counts each order at the setting's star value (DIFFS star, the coin values from
+// before Dec 17 2026), so coin balance never moves a star. A shift with no orders paid through payCustomer (old saves'
+// paths, tests) falls back to its coins.
+const starPoints = () => P.score || P.coins;
+// A star goal as the coins the chef sees: once its star lights, the shift's coins are at least this.
+const goalCoins = g => Math.round(g * payK());
+// Replay pay applies to a level this chef has already 3-starred on this same setting (save.ms), on Easy, Normal or Hard,
+// and on Relaxed to a level already finished on Relaxed with a guest served (its shift record, save.records, has coins;
+// Relaxed has no timers, so a finished shift is its 3 stars). Read before this shift's record and stars are written.
+// Levels not yet 3-starred there, and the first 3-star clear, pay in full. Never in Kids mode, Free Kitchen, Team Cook,
+// practice, challenges or battles.
+const replayPay = () => {
+  if (isKids() || P.free || P.online || P.practice || P.coop || P.team || P.chal || (typeof BATTLE !== 'undefined' && BATTLE.on)) return false;
+  const shop = P.shop || 'bakery';
+  if (save.mode === 'relaxed') return playMode() === 'relaxed' && !FREE() && (+save.records?.[shop + '/relaxed/' + P.lvl]?.coins || 0) > 0;
+  return BOARD_MODES.includes(save.mode) && !relaxed() && (+save.ms?.[save.mode]?.[shop]?.[P.lvl] || 0) >= 3;
+};
 function finishLevel() {
   if (P.practice) { P.result = {t:0,practice:true}; return; }
   if (P.beat) return finishBeat();
+  const replay = replayPay(); // read before this shift's record and stars are written
   recordShift();
   if (P.team) return finishTeam();
   if (P.chal) return finishChallenge();
   const rush = !relaxed();
-  let stars = 3; if (rush) stars = P.goals.filter(g => P.coins >= g).length;
+  let stars = 3; if (rush) { const pts = starPoints(); stars = P.goals.filter(g => pts >= g).length; }
   if (!rush && P.served === 0) stars = 0;
   const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0, prevHere = modeStarsAt(P.shop || 'bakery', P.lvl, prev); lv[P.lvl] = Math.max(prev, stars);
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
@@ -1208,8 +1232,9 @@ function finishLevel() {
   if (BOARD_MODES.includes(save.mode) && !P.free && !(typeof BATTLE !== 'undefined' && BATTLE.on)) {
     const byShop = ((save.ms ||= {})[save.mode] ||= {}), lvm = (byShop[P.shop || 'bakery'] ||= {}); lvm[P.lvl] = Math.max(lvm[P.lvl] || 0, stars); }
   stickersAfterLevel(stars);
-  const bonus = Math.round(P.coins * diffBonus());
-  save.coins += P.coins + bonus; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();
+  // Replay pay: a level already 3-starred on this setting pays REPLAY_PAY of the shift and of its bonus.
+  const k = replay ? REPLAY_PAY : 1, coins = Math.round(P.coins * k), bonus = Math.round(Math.round(P.coins * diffBonus()) * k);
+  save.coins += coins + bonus; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();
   boardSync(); // every setting's total, not only a new best across settings (a Hard win after an Easy one counts)
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up
@@ -1218,7 +1243,7 @@ function finishLevel() {
     : fresh && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!'
     : stars > 0 && !prevHere && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' // first win of level 15 on this setting
     : nextShop ? `You can open ${SHOP_NAME(nextShop)}!` : null;
-  P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock, bonus, mode: save.mode };
+  P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock, coins, bonus, replay, mode: save.mode };
   stickersExpert();
   if (stars > 0) { sfx.fanfare(); burst(500, 100, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); } else sfx.aww();
   if (stars === 3) celebrate3();
@@ -1251,19 +1276,27 @@ function drawResult() {
     if (on && !r.snd[i]) { r.snd[i] = true; sfx.star(); burst(380 + i * 120, 246, 14, { shape: 'star', colors: ['#ffd23d', '#ffffff'], speed: 300, g: 300, size: 10 }); }
     ctx.save(); ctx.translate(380 + i * 120, 240 - (i === 1 ? 12 : 0)); ctx.scale(sk, sk); starIcon(0, 0, i === 1 ? 50 : 42, on); ctx.restore();
   }
-  { ctx.font = `700 40px ${FONT}`; const tw = ctx.measureText(`+${P.coins}`).width, bw = r.bonus ? diffBonusPillW(r) + 16 : 0, x0 = 500 - (52 + tw + bw) / 2; coinIcon(x0 + 22, 320, 22); txt(`+${P.coins}`, x0 + 52, 322, 40, INK, 'left', 700);
+  { const got = r.coins ?? P.coins; ctx.font = `700 40px ${FONT}`; const tw = ctx.measureText(`+${got}`).width, bw = r.bonus ? diffBonusPillW(r) + 16 : 0, x0 = 500 - (52 + tw + bw) / 2; coinIcon(x0 + 22, 320, 22); txt(`+${got}`, x0 + 52, 322, 40, INK, 'left', 700);
     // The difficulty bonus pops in beside the coins once the stars have landed.
     if (r.bonus && r.t > 1.3) { const bk = S().reduceMotion ? 1 : easeOutBack(Math.min(1, (r.t - 1.3) * 3)); if (!r.bonusSnd) { r.bonusSnd = true; sfx.cash(); } ctx.save(); ctx.translate(x0 + 52 + tw + 16, 321); ctx.scale(bk, bk); diffBonusPill(r, 0, 0); ctx.restore(); } }
-  const best = r.newBest && r.stars > 0;
-  const hx = 500 - ((P.lost ? 74 : 0) + (best ? 138 : 0) + 28) / 2;
+  const best = r.newBest && r.stars > 0, rpw = r.replay ? replayTagW() + 24 : 0;
+  const hx = 500 - ((P.lost ? 74 : 0) + (best ? 138 : 0) + rpw + 28) / 2;
   miniFace(hx, 362, 11, 2);
   txt(String(P.served), hx + 28, 363, 22, INK);
   if (P.lost) { miniFace(hx + 74, 362, 11, 0); txt(String(P.lost), hx + 102, 363, 22, INK); }
   if (best) txt('New best!', hx + (P.lost ? 74 : 0) + 112, 363, 22, '#237049');
+  if (r.replay) replayTag(hx + (P.lost ? 74 : 0) + (best ? 138 : 0) + 52, 362);
   if (r.unlock && r.t > 1.2) { const uk = easeOutBack(Math.min(1, (r.t - 1.2) * 3)); ctx.save(); ctx.translate(500, 402); ctx.scale(uk, uk); ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(r.unlock).width + 56; shadowOn(8, 3, 0.25); rr(-w / 2, -20, w, 40, 20); fs(glow(0, -6, w / 2, '#c3a2f2'), 3, '#4a2a8a'); shadowOff(); starPath(-w / 2 + 22, 0, 9, 5, 0.5); fs('#fff1a8', 0); txt(r.unlock, 12, 1, TY.min, '#ffffff', 'center', 700, true, '#4a2a8a'); ctx.restore(); }
   ctx.restore();
   resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, CARD_SQ, 92, b.c); cardIcon(b.id, 0, 0, b.c, { map: 'Map', retry: 'Again', next: 'Next', shop: 'Shop' }[b.id]); ctx.restore(); });
   ctx.restore();
+}
+// Results card: a soft gold "Replay pay" tag beside the guests served, when a 3-starred level is played again.
+const REPLAY_TXT = 'Replay pay';
+function replayTagW() { ctx.font = `700 ${TY.min}px ${FONT}`; return ctx.measureText(REPLAY_TXT).width + 44; }
+function replayTag(x, y) {
+  const w = replayTagW();
+  rr(x, y - 16, w, 32, 16); fs('#fff6c8', 2.5, '#b98a1a'); coinIcon(x + 16, y, 9); txt(REPLAY_TXT, x + 30, y + 1, TY.min, '#7a5208', 'left', 700);
 }
 // The icon and a short label inside a square card button (pause and results cards), label outlined like the menu buttons.
 function cardIcon(id, x, y, col, label) {
@@ -1405,9 +1438,10 @@ function shopIcon(x, y, col, k = 1) {
 function drawHud(dt) {
   for (const b of hudButtons()) {
     const sp = hudSpring(b.id); sp.update(dt);
-    ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+    // b.v: the drawn size when it's smaller than the tap area, centred on the header row (zo_layout.js)
+    const vw = b.v || b.w; ctx.save(); ctx.translate(b.x + b.w / 2, b.cyv ?? b.y + b.h / 2);
     const bounce = S().reduceMotion ? 1 : clamp(sp.v, 0.9, 1.1);
-    ctx.scale((2 - bounce) * b.w / 100, bounce * b.w / 100);
+    ctx.scale((2 - bounce) * vw / 100, bounce * vw / 100);
     if (b.draw) { b.draw(); ctx.restore(); continue; }
     // (STYLE-GUIDE 3) each corner button: a soft round face and its glyph at one visual size (HUD_GLYPH), optically centred
     if (b.id === 'board' || b.id === 'gear') { roundLight(45); glyph(b.id === 'board' ? 'trophy' : 'gear', 0, 0, HUD_GLYPH, '#c98b6a'); ctx.restore(); continue; }

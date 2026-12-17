@@ -14,7 +14,7 @@ try {
   const r = await page.evaluate(() => {
     const out = {};
     const step = (n = 30) => { for (let i = 0; i < n; i++) { T += .05; updateTrans(.05); screen().update?.(.05); } screen().draw?.(); };
-    wnShow = false; save.coins = 5000;
+    wnShow = false; save.coins = 5000; villageWrite({ ...village(), buildings: { ...village().buildings, 9: true } }); // Wok Express open, as when a player reaches its page
     districtReturn = 4; go('plaza'); step();
     openTownUps(4); step();
     const d = districtId(4);
@@ -30,10 +30,10 @@ try {
     out.bought = [upLv('patience', d), upLv('patience', districtId(5)), upLv('patience', 'pizza'), save.coins];
     // pills for the five shops are hidden; their upgrades aren't on this screen
     out.pill = mkPillAt({ x: 500, y: sectionY });
-    // Decor tab -> studio -> back returns here
+    // Decor tab -> Colours (My Café, Decor, Colours for this kitchen) -> back returns here
     shopTab = 1; step(2); screens.shop.down({ s: { x: 335, y: 563 } }); step();
-    out.studio = [screenName, mkShop];
-    studioBack(); step(); // the round Back button
+    out.studio = [screenName, myCafe.shop, mySection()];
+    hudButtons().find(b => b.id === 'back').tap(); step(); // the round Back button
     out.back = [screenName, mkShop];
     // back button goes to the kitchen's levels page
     hudButtons().find(b => b.id === 'back').tap(); step(40);
@@ -51,10 +51,10 @@ try {
   assert.deepEqual(r.tabs, [7, 6, 6, 1]); assert.deepEqual(r.pizzaTabs, [7, 6, 6, 1]); assert.equal(r.cold, false);
   assert.deepEqual(r.bought.slice(0, 3), [1, 0, 0]); assert(r.bought[3] <= 4810, 'paid 200 coins (a first-upgrade sticker can add a few back)');
   assert.equal(r.pill, null);
-  assert.deepEqual(r.studio, ['studio', 'district4']); assert.deepEqual(r.back, ['shop', 'district4']);
+  assert.deepEqual(r.studio, ['mycafe', 'district4', 'colours']); assert.deepEqual(r.back, ['shop', 'district4']);
   assert.deepEqual(r.home, ['plaza', 'levels', 4, null]);
   assert.deepEqual(r.main, ['bakery', null, true]);
   assert.deepEqual(r.drinks, [2, 1]); // old town top level (1 press) stays the top level
   assert.deepEqual(errors, []);
-  console.log('Town upgrades passed: same cards and tabs as the first five shops, buying, studio round trip, back to levels, old town drinks keep their top level');
+  console.log('Town upgrades passed: same cards and tabs as the first five shops, buying, Colours round trip, back to levels, old town drinks keep their top level');
 } finally { await browser.close(); }

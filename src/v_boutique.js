@@ -69,12 +69,12 @@ function setNeedText(c){
 // The sets a chef sees in the book and with the arrows: Kids mode hides the prestige sets (unless one is started).
 const shownSets=()=>collections.filter(c=>!c.prestige||!isKids()||setCount(c)>0);
 /* ---------- prestige sets: earned by a feat, each one possible offline, alone, on any day ----------
-   Diamond: every sticker that can be earned that way. Left out: the season and date ones (snow, season_*, the advent
+   Diamond: every sticker that can be earned that way. Left out: the season and date ones (snow, season_* with New Year's, the advent
    calendar's two, a critter's birthday, 5 days of Dish of the day), Online Clash (online_play), Snack Time's three (a Kids
    mode screen), and the prestige sets' own stickers.
    Platinum: all 20 levels of the first five shops won on Hard (save.hard, 100 wins).
    Crystal: 25 served in the Chef Challenge of every shop on the street (save.chal, all 13). */
-const DIAMOND_SKIP=new Set(['snow','season_halloween','season_valentine','season_spring','season_summer','xmas_day','advent_all','birthday','daily_chef',
+const DIAMOND_SKIP=new Set(['snow','season_halloween','season_valentine','season_spring','season_summer','season_newyear','xmas_day','advent_all','birthday','daily_chef',
   'online_play','snack_first','snack_buddy','pup_pal','crystal_set','platinum_set','diamond_set']);
 const diamondIds=()=>STICKERS.map(q=>q.id).filter(id=>!DIAMOND_SKIP.has(id));
 const allShops=()=>[...SHOP_LIST,...Object.keys(SHOPS).filter(id=>SHOPS[id].district)];
@@ -452,7 +452,10 @@ function decorThumb(c,i,x,y){
 function decorHeading(label){ menuTitle(label,'#b64a48'); menuCoins(); }
 // Decor collections' rows: the shop buttons under the header (88 tall, SP.m apart), then the two panels.
 const DC_ROW = HDR.row2 + 44, DC_TOP = DC_ROW + 44 + SP.s, DC_DY = DC_TOP - 186;
-const dcShopX = i => rowLeft(5 * 164 + 4 * SP.m, HDR.row2) + 82 + i * (164 + SP.m);
+const dcShopX = i => rowLeft(5 * 164 + 4 * SP.m, HDR.row2) + 82 + i * (164 + SP.m); // (the studio's row)
+// Decor collections' shop row spans its two panels' outer edges (33 to 967), narrowing where it would reach the Back
+// button (rowFit), so it stays centred over them
+const dcChips = () => rowFit(5, 934, SP.m, HDR.row2);
 // A small tag for the top sets: gold "Legendary" or purple "Premium". Short words a young reader knows from games.
 function rankTag(c,x,y,k=1){
   if(!c.rank)return;
@@ -494,28 +497,32 @@ function setBook(){
   const d=decorStore;
   decorHeading('Collections   '+collectionSize()+' / '+collections.length*10);
   shownSets().slice(d.page*12,d.page*12+12).forEach((c,i)=>{
-    const {x,y}=sbPos(i),n=setCount(c),open=setOpen(c),shiny=c.gold||c.prestige;
-    rr(x-106,y-63,212,126,21);fs(c.gold?goldMetal(y-63,y+63):c.prestige?prestMetal(c,y-63,y+63):open?'#fff9ed':'#efe4da',shiny?4.5:3,shiny?c.edge:open?c.edge:'#c9b2a2');
-    if(shiny){rr(x-99,y-56,198,112,16);fs(null,2,'rgba(255,250,220,.8)');goldSweep(x-106,y-63,212,126,21);}
+    const {x,y}=sbPos(i),n=setCount(c),open=setOpen(c),shiny=c.gold||c.prestige,h=sbW()/216,X=v=>x+v*h;
+    rr(X(-106),y-63,212*h,126,21);fs(c.gold?goldMetal(y-63,y+63):c.prestige?prestMetal(c,y-63,y+63):open?'#fff9ed':'#efe4da',shiny?4.5:3,shiny?c.edge:open?c.edge:'#c9b2a2');
+    if(shiny){rr(X(-99),y-56,198*h,112,16);fs(null,2,'rgba(255,250,220,.8)');goldSweep(X(-106),y-63,212*h,126,21);}
     ctx.save();if(!open)ctx.globalAlpha=0.5;circ(x,y-25,28,c.gold?'#fff6d0':c.prestige?'#ffffff':c.pale,2,shiny?c.edge:c.a);emblem(c,x,y-25,21);ctx.restore();
-    if(shiny)goldTwinkle([[x-70,y-38,7],[x+66,y-14,6],[x+44,y-48,5]]);
-    rankTag(c,x-52,y-58,0.8);
+    if(shiny)goldTwinkle([[X(-70),y-38,7],[X(66),y-14,6],[X(44),y-48,5]]);
+    rankTag(c,X(-52),y-58,0.8);
     if(!open){
       // locked: the rule ("Opens at Lv 23", "Stickers 97/115") and a thin bar of how far along
-      const k=lockInfo(c);fittedLabel(c.name,x,y+14,190,22,shiny?INK:'#8a7060');
-      lockIcon(x-80,y+37,0.45);fittedLabel(k.text,x+12,y+37,164,TY.min,shiny?INK:'#8a5a3a');
-      rr(x-86,y+51,172,6,3);fs(shiny?'rgba(255,255,255,.75)':'#e2d2c4',0);rr(x-86,y+51,Math.max(6,172*k.f),6,3);fs(shiny?c.edge:'#e6a23a',0);return;}
-    fittedLabel(c.name,x,y+19,190,22,INK);
-    rr(x-88,y+38,100,12,6);fs('#efdecb',0);
-    if(n){rr(x-88,y+38,n*10,12,6);fs('#259769',0);}
-    fittedLabel(n+'/10',x+56,y+44,72,TY.min,'#755037');
-    if(n===10)selectionMark(x+82,y-40);
+      const k=lockInfo(c);fittedLabel(c.name,x,y+14,190*h,22,shiny?INK:'#8a7060');
+      lockIcon(X(-80),y+37,0.45);fittedLabel(k.text,X(14),y+37,168*h,TY.min,shiny?INK:'#8a5a3a');
+      rr(X(-86),y+51,172*h,6,3);fs(shiny?'rgba(255,255,255,.75)':'#e2d2c4',0);rr(X(-86),y+51,Math.max(6,172*h*k.f),6,3);fs(shiny?c.edge:'#e6a23a',0);return;}
+    fittedLabel(c.name,x,y+19,190*h,22,INK);
+    rr(X(-88),y+38,100*h,12,6);fs('#efdecb',0);
+    if(n){rr(X(-88),y+38,n*10*h,12,6);fs('#259769',0);}
+    fittedLabel(n+'/10',X(56),y+44,72*h,TY.min,'#755037');
+    if(n===10)selectionMark(X(82),y-40);
   });
   bookPages().forEach((label,i)=>cafeButton(bookPageX(i),SB_PAGEY,236,label,d.page===i?'#24866c':'#99715a',57));
 }
 // The set book's grid (STYLE-GUIDE 4.1): 4 x 3 cards SP.m apart from the first row under the header,
-// slid right only as far as it takes to clear the Back button; the page buttons SP.m under it.
-const sbPos=i=>({x:rowLeft(4*216+3*SP.m,HDR.row2)+108+(i%4)*(216+SP.m),y:HDR.row2+66+Math.floor(i/4)*(132+SP.m)});
+// centred; the page buttons SP.m under it.
+// (layout audit) where the row would reach the Back button it narrows instead of sliding (rowFit): it slid off the
+// iPad's right edge. The cards narrow with it (sbW), their text keeps its size.
+// (cards stay 204 or wider where narrower would take their text under 11 px: a 568x320 phone; tablets have room)
+const sbRow=()=>rowFit(4,4*216+3*SP.m,SP.m,HDR.row2,Math.max(150,204*Math.min(1,11.5/(TY.min*SC)))),sbW=()=>sbRow().c;
+const sbPos=i=>({x:sbRow().x(i%4),y:HDR.row2+66+Math.floor(i/4)*(132+SP.m)});
 const SB_PAGEY=HDR.row2+3*132+3*SP.m+43;
 const bookPages=()=>{const n=shownSets().length;return Array.from({length:Math.ceil(n/12)},(_,i)=>'Sets '+(i*12+1)+' to '+Math.min(n,i*12+12));};
 const bookPageX=i=>500+(i-(bookPages().length-1)/2)*(250+SP.m);
@@ -568,7 +575,7 @@ screens.boutique={
     if(d.book)return setBook();
     decorHeading('Decor collections');
     if(SHOPS[id]?.district) fittedLabel(SHOP_NAME(id),500,DC_ROW,650,29);
-    else SHOP_LIST.forEach((shop,i)=>cafeButton(dcShopX(i),DC_ROW,159,SHOP_NAME(shop),shop===id?'#238773':'#98705d',54));
+    else SHOP_LIST.forEach((shop,i)=>cafeButton(dcChips().x(i),DC_ROW,dcChips().c-5,SHOP_NAME(shop),shop===id?'#238773':'#98705d',54,SP.s));
     ctx.save(); ctx.translate(0, DC_DY); // the panels sit SP.s under the shop buttons
     const room=shopRoom(id),used=fittedPieces(id),equipped=room[5+slot]===c.id,owned=hasPiece(c,slot);
     if(d.full) room.splice(5,11,...pieces.map(()=>c.id));
@@ -627,12 +634,12 @@ screens.boutique={
     }
     if(d.book){
       const list=shownSets();
-      for(let i=0;i<12;i++)if(list[d.page*12+i]&&inBox(s,sbPos(i).x,sbPos(i).y,216,132))
+      for(let i=0;i<12;i++)if(list[d.page*12+i]&&inBox(s,sbPos(i).x,sbPos(i).y,sbW(),132))
         selectDecor({set:list[d.page*12+i].id-1,book:false,full:true,slot:0});
       bookPages().forEach((_,i)=>{if(inBox(s,bookPageX(i),SB_PAGEY,250,86))d.page=i;});
       return true;
     }
-    if(!SHOPS[id]?.district)for(let i=0;i<5;i++)if(inBox(s,dcShopX(i),DC_ROW,164,88))selectDecor({id:SHOP_LIST[i],full:d.full});
+    if(!SHOPS[id]?.district)for(let i=0;i<5;i++)if(inBox(s,dcChips().x(i),DC_ROW,dcChips().c,88))selectDecor({id:SHOP_LIST[i],full:d.full});
     s={x:s.x,y:s.y-DC_DY}; // the panels' taps, in the panels' own places
     if(inBox(s,248,331,402,170)){d.zoom=true;return true;}
     for(let i=0;i<10;i++)if(inBox(s,544+(i%5)*90,i<5?323:435,87,108))selectDecor({slot:i});

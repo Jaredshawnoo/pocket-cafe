@@ -3,10 +3,103 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Save & Sync: family key (not released yet)
+## Coin balance (not released yet)
+
+- Jared (Dec 17): "fix the issue of coins being earned too fast. My wife is almost at 100k coins already and it's only been a day." Prices are unchanged, so saving up now takes longer. No save loses coins, and star goals and stars are unchanged.
+- **Less per order:** Easy 0.72, Normal 0.85, Relaxed 0.85; Hard goes from 0.69 at level 1 to 1.1 at level 20 (its 3 extra guests matter most in short early shifts). End bonus +5% / +10% / +25%. A perfect shift pays about 35–40% less (Relaxed 29%), and Hard pays about 1.35× Normal a minute at every level (it was 1.9× at level 1).
+- **Replay pay:** a level already 3-starred on the same setting pays half its shift and bonus. The results card says so with a soft gold "Replay pay" tag. First clears and levels not yet 3-starred pay in full. Relaxed too (Jared, Dec 17: "Make Relaxed replays pay half too"): a level already finished on Relaxed with a guest served pays half, so a Relaxed replay (about 76 a minute) no longer out-earns a Hard one (134). Not in Kids mode, Free Kitchen, Team Cook or the 2-player and online modes.
+- **Stars didn't move:** orders still count their old value in a star tally (`P.score`, DIFFS `star`), and the star goals, kitchen star bar and results stars use it. The level card shows goals in coins.
+- Goal rewards, the weekly bonus and "Earn N coins" targets ×0.62 for grown-ups (Kids mode unchanged; goals already picked keep their reward). Dish of the day +3 a dish and +15 at five. Café Town Quick play 10 an order, +20 with no mistakes, +5 a green turn.
+- Tests: `coin-balance.mjs` (new: replay pay, first clears, 234 seeded shifts with the same stars under old and new pay, goal scaling, no negative or NaN coins); `coin-income.mjs` prints a summary per level with coins a minute and takes `--replay`; `layout-lint.mjs` adds the results card with Replay pay. Numbers and pictures: `docs/review/coin-balance/`.
+
+## My Café tidy: one place for the look, and one header line (not released yet)
+
+- Jared (Dec 17, iPhone screenshot of My Café): "Also fix the spacing here too and maybe the decor selection could be better as it has two options for changing the theme." He picked option A of two (`docs/review/mycafe-tidy/`).
+- **One place:** Customize (the Shop studio) is gone from My Café. Decor's top row picks Sets, Colours or Pieces. Colours are the studio's walls, curtains & lamps and counter, with the same picture, Reset and Apply; tap a dot to pick a colour, or the tile to try the next. Same data as before (`save.rooms`), so old saves keep their colours and guests see the same look. The Shop's Decor tab button is now "Colours" and opens this section; Back returns to the Shop.
+- **Spacing:** the café card alone, centred (arrows with more than one café); tabs, café row and panel share left and right edges; the Decor tab on the 8-point grid; badges inside their tiles (sets, the Inventory's New count). The panel is 16 px inside the screen on a 4:3 iPad too.
+- **Header line, every menu:** the corner buttons, title and coin pill share one centre line (`hdrFit`). Phones draw the buttons smaller, with the same tap areas.
+- Tests: `my-cafe.mjs` (colours: direct pick, next, covering pieces, Apply/Reset, the Shop's button, old colours), `navigation.mjs`, `town-ups.mjs`, and `layout-lint.mjs` (every My Café tab and Decor section on 8 screens, both hands; Kids mode has no My Café).
+
+## Layout audit (not released yet)
+
+- Jared (Dec 17): "Check for spacing errors and layout errors." Every screen was shot at iPhone 14 Pro Max (camera cutout on the left), 568x320 and iPad and looked at by eye: `tools/test/audit-shots.mjs` (97 screens) and `tools/test/contact-sheet.py`. Findings, ranked, with before crops and before/after sheets: `docs/review/layout-audit/FINDINGS.md`.
+- Album, Dish albums, Critter friends, Advent calendar and Knockout titles sit on the header line (`menuTitle()`), 8–25 px higher on the iPhone. Their text is 11 px or more on 568x320, Knockout's Mix and chef count share one row with 88-tall taps, and the advent doors, album books and Knockout cards keep 8 px between taps.
+- Leaderboard: the tabs span the panels (centred where they'd reach the Back button), Next sits inside the panel, the loading message is centred.
+- Decor collections: the shop chips span the panels; the set book stays centred and on the iPad's screen. New `rowFit()` (r_ui.js) narrows a row instead of sliding it off centre.
+- Grown-up cards keep 8 px from the screen's edge (Family Settings and sign-up touched the top). Goals: Collect and Not yet one height, the two tabs one height. Save & Sync's Account and Family key pages: one column, shared edges, even gaps. The title's Save & Sync label clears the sign. The New Year garland sits inside its card, the join keypad's code row is on the keypad's columns, the Online-is-off card's notes clear its buttons.
+- `layout-lint.mjs` checks rows and columns of buttons now (one height, even gaps, nothing poking out of its panel, rows centred over their panels) and measures the five screens above, a leaderboard page and the Family key page.
+- Not changed (other builders' screens, reported in FINDINGS): My Café (Equipment's empty band, Rewards against the border), the studio's chip row, the results card's tab.
+
+## Name changes reach the board (not released yet)
+
+- Jared (Dec 17): "when you change the name it doesn't change on the leaderboards." The relay and the game were right (a changed name shows once a grown-up approves it), but the approval step in Family Settings was easy to miss.
+- After a chef saves a new name, the name card stays open with "Saved! It shows on the leaderboard once a grown-up says yes." and a **Grown-up: say yes** button: the parent gate, then Family Settings opened at the name, where Approve name puts it on the board. "Later" closes the card.
+- The board's chef panel says "Waffle7 waits for a grown-up" under the name still shown.
+- Tests: `accounts.mjs` step 8 renames an approved chef through the shortcut and checks the board changes; `leaderboard.mjs` taps Later.
+
+## v0.85 release
+
+- Daily and weekly goals: three small goals a day and three bigger ones a week, only ones the chef can do, paid in coins that grow with Chef Level; a round teal Goals button under the title's gear
+- New Year event: a "Party at midnight!" countdown and fireworks on Dec 31, a New Year look Jan 1–7, and a party (3 shifts by Jan 14) that wins a party garland and sticker; the party balloons sit under the Goals button
+
+## New Year event (v0.85)
+
+- Jared (Dec 17): yes to a New Year event so the holiday feel carries on after Christmas. Code in `src/zh_newyear.js`.
+- **New Year's Eve (Dec 31, device clock):** the Christmas look stays. A ribbon over the awning reads "Party at midnight! 10 hours to go" (whole hours, then "Almost time!"), and after dark (6 pm to 6 am) the sky turns to night with fireworks over the café.
+- **New Year look (Jan 1–7):** a new season, `newyear`. "Happy New Year 2027!" on the ribbon (the year comes from the clock), party bunting under the awning, balloons by the planters, confetti on the title and Food Street, fireworks on the title after dark. Kitchens only swap the Christmas garland for light party bunting in the same place. No stations, guests or tap areas move (kitchen-style and audit7).
+- **The party (Dec 31 to Jan 14):** party balloons float under the title's Settings button and open a card. Three shifts of any kind (Kids mode's Snack Time too) win the **party garland** (gold tinsel with little party hats across the top of the kitchen window) and the **Happy New Year sticker**. The garland goes up in every café straight away, and My Café can take it down or put it back per café (Decor spot, Inventory). Missed days don't matter until Jan 14, the prizes are kept for good, and there are no coins or purchases. The Diamond set leaves the sticker out.
+- Follows the Seasonal look setting like the advent calendar (Off or another season hides it all). Family Settings gains "New Year". Reduce motion keeps the fireworks still and slows the confetti. The firework sound is a soft puff on the effects volume and stays silent with Reduce motion.
+- Light: the fireworks add about 30 shapes and 3 gradients a frame on the title and no soft shadows (`smooth.mjs` now measures the title on New Year's Eve, in the New Year look and Food Street with confetti). Memory unchanged.
+- Tests: `new-year.mjs` (new); `layout-lint.mjs` adds the title on New Year's Eve and in the New Year look, the party card and My Café's garland page; `smooth.mjs` adds three New Year screens; `kitchen-style.mjs` takes `HOLIDAY=` and `PARTY=1`. Review pictures: `docs/review/new-year/`.
+
+## Daily and weekly goals (v0.85)
+
+- Jared approved (Dec 17): daily and weekly goals, a reason to come back each day.
+- **Daily:** 3 small goals, new at local midnight. **Weekly:** 3 bigger goals, new on Monday. Picked by a seeded random from the date and the chef, kept in the chef's save (Save & Sync carries them).
+- **Only goals the chef can do:** opened shops only, Hard after a Hard win, the Chef Challenge once open, nothing timed on Relaxed. Kids mode has its own gentle goals (Snack Time, Free Kitchen, Team Cook) in their own list.
+- **Rewards:** coins sized against a shift's pay (a full day is about one early shift at Lv 1, a third of a late shift at Lv 34), growing ×1 to ×2 with Chef Level. All three weeklies pay a bonus, and the first time the Goal getter sticker (kept out of Diamond). Chef Level is unchanged.
+- **Gentle:** no streaks, countdowns, notifications or network. A finished goal not collected before the day or week ends is paid anyway ("Kept for you!"). "Goal done!" shows on the results card or the next menu, never in a kitchen.
+- **Where:** a round teal Goals button under the title's gear (with "!" when a reward is ready), and the Goals screen with Today and This week tabs, progress bars and Collect.
+- Test: `goals.mjs`, plus the goals screens in `layout-lint.mjs`. Review: `docs/review/daily-goals/` (goal list, amounts and how they were sized).
+
+## v0.84 release
+
+- Chef Level fits every screen: a round level medal inside the title's chef button, and a roomier Food Street level bubble ("15 ★ to Lv 16")
+
+## Chef Level fit (v0.84)
+
+- Jared (Dec 17): "the level thing on the icon character doesn't fit right and the level bubble too doesn't fit the screen ... I need this to work with all screens."
+- **Title chef button:** the sideways "Lv" tag is gone; the level is a round medal in the button's lower-left corner, inside its box and the safe area. The progress ring leaves a gap for the "+".
+- **Food Street bubble:** 72 tall on the 8-pt grid: hat, "Lv 15 · Head Chef" and "15 ★ to Lv 16" on one row, a full-width bar under them. The cloud behind it moved clear.
+- **Level-up and "Your Chef Level" cards** sit on the 8-pt grid and stay centred in the safe area; saving the level no longer flashes "Saved" on the card's edge.
+- layout-lint checks all of it on 8 screens (iPhone SE, iPhone 14 Pro Max with the cutout on either side, two iPads, a small and a tall Android, 568x320), both hands and Kids mode. `chef-level-grid.mjs` draws the grids in `docs/review/chef-levels-fit/`.
+
+## v0.83 release
+
+- Save & Sync with a family key: a grown-up backs up every café to our own relay, encrypted on the device, and continues it on another phone or tablet with the 16-number key
+- Grown-up accounts (email and password, behind the parent gate) that keep every chef in sync; the recovery key is the family key
+- Usernames: letters and numbers only, a bad-word filter on the device and the relay, and a grown-up approves each name before it shows on the leaderboard ("Chef ####" until then); the pre-made nicknames are gone
+- A welcome screen on a brand-new install: Play as a guest, or a grown-up signs in
+- Online Clash codes are 4 numbers on a 0-9 keypad; ranked clashes keep decor sets up to 35
+- Relay deployed by Jared on Dec 17 before this release (backups, accounts, names, number codes, decor cap)
+
+## Grown-up accounts and usernames (v0.83)
+
+- Jared (Dec 17): "Take out the pre-made usernames and allow them to be a guest when they first open the screen ... continue as guest or sign in with an email and password ... so that they can sync across all their phones." His answers: a grown-up signs in, never the child (COPPA: nothing collected from children); email and password only; usernames letters and numbers, filtered, approved by a grown-up. Design: `docs/review/accounts/DESIGN.md`; privacy policy draft: `docs/privacy.md` (for Jared to review before anything goes live).
+- **First open:** a brand-new install shows a welcome: "Play as a guest" (the big default) and "Grown-ups: sign in or make an account" (parent gate first). Once, never for existing players or Kids mode, nothing blocks play, works offline.
+- **Accounts:** an account is a locked box around the family key. The device turns email + password into an auth key and a box key (PBKDF2, 600,000 rounds); the relay keeps an HMAC of the email (never the address), scrypt hashes, and the family key encrypted with the box key. It can't read the password, the key or a café. Sync, conflicts and versions are the family key's, unchanged. Sessions are random tokens stored hashed (180 days unused). 5 wrong passwords lock for 15 minutes, doubling; an unknown email gets the same answer. No IPs or logs. Accounts unused for 12 months are deleted.
+- **Signing in** backs up every chef on the device, fills a blank chef with the account's café, and adds the account's other cafés as new chefs while there's room (4), with a short summary ("1 café added from your account"). The rest wait in Continue my café; no chef with progress is written over or merged without the chooser.
+- **Recovery key:** the family key, shown once at sign-up ("Keep this somewhere safe. Anyone with it can get into this account."). Forgot password: email, recovery key and a new password. Reset by email (Resend, a 6-digit code, no links) stays off until Jared sets `RESEND_API_KEY` and `MAIL_FROM` on Fly.
+- **Account page** (Save & Sync, Account, behind the gate): Change password, Show recovery key, Sign out (cafés stay; syncing stops), Delete account (the account and every backup on it; cafés stay; offers to take the chefs off the leaderboard).
+- **Usernames:** the pre-made nicknames are gone. A chef types a name on the leaderboard ("Pick a name"): letters and numbers, 3 to 12, at least 2 letters, at most 4 digits. It stays on the device until a grown-up approves it in Family Settings; until then the board shows "Chef" and the chef's number. One filter for the game and the relay (`server/names.js`): look-alikes and repeated letters, bad words inside a name, innocent words kept (Scunthorpe), names that pretend to be us. Word list LDNOOBW (CC BY 4.0). Unique on the board, case aside.
+- **Numbers-only codes** (Jared, Dec 17): the family/recovery key is 16 numbers in groups of four, with a check digit that catches one wrong number or two swapped (about 50 bits, as before; testers' word keys still open). Online Clash codes are 4 numbers on a 1-0 keypad (10,000 codes, up from 4,096 food pictures); the relay still gives older games food codes.
+- **Relay:** deploy with `cd server && fly deploy --ha=false` (same app and volume; `accounts.sqlite` appears beside the others; no secrets needed).
+- Tests: `accounts.mjs`, `account-server.mjs` (local relay only), plus layout-lint on the welcome, account card, recovery key, name card, Account page and sign-in summary. Pictures: `docs/review/accounts/`.
+
+## Save & Sync: family key (v0.83)
 
 - Jared picked the family key (Dec 17): no email and no accounts. This is stage 2 of Save & Sync: a real cloud on our own relay.
-- **Backing up:** "Back up this café" asks the grown-up number, then the device makes a family key: five words and a number, like "tent brook blanket maple cactus 665", shown big with "Write this down", a Copy button and "I wrote it down". The words come from 256 short, kid-safe words (food, animals, nature, things), with no two a typo apart. "We already have a family key" lets a second device back its café up into the family's key (it checks that key already holds a café, so a typo can't start a new backup by mistake).
+- **Backing up:** "Back up this café" asks the grown-up number, then the device makes a family key: 16 numbers in groups of four, like "4821 0937 5560 2174" (five words and a number until Dec 17), shown big with "Write this down", a Copy button and "I wrote it down". The words come from 256 short, kid-safe words (food, animals, nature, things), with no two a typo apart. "We already have a family key" lets a second device back its café up into the family's key (it checks that key already holds a café, so a typo can't start a new backup by mistake).
 - **Continuing:** "Continue my café" asks the grown-up number, then the key. Capitals, commas, dashes and one wrong, missing or swapped letter per word are all fine. The backed-up cafés show as before, and the one picked arrives as a new chef.
 - **Family key page** (shown once a key is on the device): Show the family key, Forget this key on this device (cafés stay here; the backup stays for other devices) and Delete this backup (every café on that key leaves the cloud for good; they stay on the devices). After a delete, another device with the same key finds its café's backup gone and keeps it as a guest café: it doesn't quietly make it again.
 - **Privacy:** the device turns the key into a lookup id and an encryption key (PBKDF2-SHA-256, 250,000 rounds). The relay gets only the lookup id and the café encrypted with AES-GCM, so it can't read a save or tie it to a person. It stores a hash of the lookup id, a random café slot, a version, the encrypted data and the day it was made and last used. No email, IPs, names or logs. Before a save leaves, anything with spaces or unusual characters is dropped (the game has nowhere a child types, so this only matters for a hand-edited save code). The key is about 50 bits and every guess costs the PBKDF2 work, so guessing keys is very slow even with a copy of the database.

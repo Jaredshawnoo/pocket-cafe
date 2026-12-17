@@ -9,25 +9,28 @@
    - Mastery rewards, earned only by playing (save.mycafe[shop]):
        Neon sign: 3 clean rushes in this café (a timed shift, not Relaxed or practice, with no guest walking off).
        Plate set: serve every recipe on this café's menu (main dishes, drink, side and dessert).
+     Party garland (zh_newyear.js): won once at New Year for every café (save.party), shown café by café (the on bit).
      They are drawn only in the chef's own kitchen (never in clashes, online games or a friend's room):
      the neon sign stands in the right-hand shelf's picture frame (in the bakery that frame shows the newest album
      photo, which stays in the album while the sign is up), the plate set trims the plates. Both keep
      every station, guest, bubble and tap area exactly where it was (tools/test/my-cafe.mjs checks it).
    Every tab is an entry in MYCAFE_TABS (zk_nav.js).
    ===================================================================== */
-const MY_EMPTY = () => ({ paint: [0, 0, 0], fit: pieces.map(() => 0), neon: 0, plates: 0 });
-const MY_NEON = 1, MY_PLATES = 2, MY_CLEAN_NEED = 3;
+const MY_EMPTY = () => ({ paint: [0, 0, 0], fit: pieces.map(() => 0), neon: 0, plates: 0, party: 0 });
+const MY_NEON = 1, MY_PLATES = 2, MY_PARTY = 4, MY_CLEAN_NEED = 3;
+const extraKey = bit => bit === MY_NEON ? 'neon' : bit === MY_PLATES ? 'plates' : 'party';
+const extraName = bit => bit === MY_NEON ? 'Neon sign' : bit === MY_PLATES ? 'Plate set' : 'Party garland';
 const myDeco = { drafts: {}, page: 0, inv: 'all', invPage: 0, zoom: false, ask: null, msg: null, msgT: 0 };
 
 /* ---------- mastery data: save.mycafe[shop] = { c: clean rushes, r: { recipe: 1 }, got: earned bits, on: shown bits } ---------- */
 function myData(shop) {
   const raw = save.mycafe?.[shop], d = raw && typeof raw === 'object' ? raw : {};
   const r = {}; if (d.r && typeof d.r === 'object') for (const k of Object.keys(d.r)) if (d.r[k] === 1) r[k] = 1;
-  return { c: boardNumber(d.c, 1e6) ? d.c : 0, r, got: boardNumber(d.got, 3) ? d.got : 0, on: boardNumber(d.on, 3) ? d.on : 0 };
+  return { c: boardNumber(d.c, 1e6) ? d.c : 0, r, got: boardNumber(d.got, 3) ? d.got : 0, on: boardNumber(d.on, 7) ? d.on : 0 };
 }
 function myDataW(shop) { const d = myData(shop); (save.mycafe ||= {})[shop] = d; return d; }
-const myHas = (shop, bit) => !!(myData(shop).got & bit);
-const myShown = (shop, bit) => { const d = myData(shop); return !!(d.got & d.on & bit); };
+const myHas = (shop, bit) => bit === MY_PARTY ? partyOwned() : !!(myData(shop).got & bit);
+const myShown = (shop, bit) => { const d = myData(shop); return !!(d.on & bit) && (bit === MY_PARTY ? partyOwned() : !!(d.got & bit)); };
 // The menu each café's plate set asks for: every main dish, the drink, the side and the dessert.
 function cafeRecipes(shop) {
   if (shop === 'bakery') return [['straw', 'Strawberry cupcake'], ['choc', 'Chocolate cupcake'], ['vanilla', 'Vanilla cupcake'], ['cookie', cookieName()], ['juice', 'Orange juice'], ['donut', SIDES.donut.name], ['cocoa', SIDES.cocoa.name]];
@@ -90,7 +93,7 @@ const myOwnPlay = () => P && !P.practice && !P.beat && !P.battle && !P.online &&
 /* ---------- what's on show: the saved look, a draft, and the room the preview draws ---------- */
 function savedLook(shop) {
   const d = myData(shop);
-  return { paint: cleanRoom(save.rooms?.[shop]).slice(0, 3), fit: fittedPieces(shop), neon: d.got & d.on & MY_NEON ? 1 : 0, plates: d.got & d.on & MY_PLATES ? 1 : 0 };
+  return { paint: cleanRoom(save.rooms?.[shop]).slice(0, 3), fit: fittedPieces(shop), neon: d.got & d.on & MY_NEON ? 1 : 0, plates: d.got & d.on & MY_PLATES ? 1 : 0, party: myShown(shop, MY_PARTY) ? 1 : 0 };
 }
 const sameLook = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const draftOf = shop => myDeco.drafts[shop] ||= savedLook(shop);
@@ -105,13 +108,13 @@ function lookRoom(shop, L) {
 // Which café's neon sign or plate set to draw right now (null: none). Previews say what they show with previewExtras.
 let previewExtras = null;
 function myExtraShop(bit) {
-  if (typeof previewRoom !== 'undefined' && previewRoom) { const e = previewExtras; return e && (bit === MY_NEON ? e.neon : e.plates) ? e.shop : null; }
+  if (typeof previewRoom !== 'undefined' && previewRoom) { const e = previewExtras; return e && e[extraKey(bit)] ? e.shop : null; }
   if (screenName !== 'play' || !myOwnPlayView()) return null;
   const shop = P.shop || 'bakery'; return myShown(shop, bit) ? shop : null;
 }
 const myOwnPlayView = () => P && !P.battle && !P.online && !(typeof BATTLE !== 'undefined' && BATTLE.on);
-const myWallKey = () => { const s = myExtraShop(MY_NEON); return s ? '|neon' + s : ''; };
-function withExtras(shop, L, fn) { const prev = previewExtras; previewExtras = { shop, neon: L.neon, plates: L.plates }; try { fn(); } finally { previewExtras = prev; } }
+const myWallKey = () => { const s = myExtraShop(MY_NEON); return (s ? '|neon' + s : '') + (myExtraShop(MY_PARTY) ? '|party' : ''); };
+function withExtras(shop, L, fn) { const prev = previewExtras; previewExtras = { shop, neon: L.neon, plates: L.plates, party: L.party }; try { fn(); } finally { previewExtras = prev; } }
 // The decor and studio previews show the café as it is now, neon sign and plates included.
 for (const [name, idOf] of [['boutique', () => decorStore.id], ['studio', () => studio?.id]]) {
   const sc = screens[name], d0 = sc.draw;
@@ -252,9 +255,9 @@ function cycleSlot(shop, s) {
   sfx.pop(1.2); myMsg(L.fit[s] ? collections[L.fit[s] - 1].name + ' ' + pieces[s].toLowerCase() : pieces[s] + ' off');
 }
 function toggleExtra(shop, bit) {
-  const L = draftOf(shop), k = bit === MY_NEON ? 'neon' : 'plates';
-  if (!myHas(shop, bit)) { sfx.no(); buzz(8); bS(bit === MY_NEON ? 'dNeon' : 'dPlates').kick(3); return myMsg(bit === MY_NEON ? `Neon sign: ${Math.min(MY_CLEAN_NEED, myData(shop).c)} of ${MY_CLEAN_NEED} clean rushes` : `Plate set: ${recipesDone(shop)} of ${cafeRecipes(shop).length} recipes served`); }
-  L[k] = L[k] ? 0 : 1; sfx.pop(1.2); myMsg((bit === MY_NEON ? 'Neon sign ' : 'Plate set ') + (L[k] ? 'on' : 'off'));
+  const L = draftOf(shop), k = extraKey(bit);
+  if (!myHas(shop, bit)) { sfx.no(); buzz(8); bS(bit === MY_NEON ? 'dNeon' : bit === MY_PLATES ? 'dPlates' : 'dParty').kick(3); return myMsg(bit === MY_NEON ? `Neon sign: ${Math.min(MY_CLEAN_NEED, myData(shop).c)} of ${MY_CLEAN_NEED} clean rushes` : bit === MY_PLATES ? `Plate set: ${recipesDone(shop)} of ${cafeRecipes(shop).length} recipes served` : `Party garland: ${nyState().n} of ${NY_NEED} New Year shifts`); }
+  L[k] = L[k] ? 0 : 1; sfx.pop(1.2); myMsg(extraName(bit) + ' ' + (L[k] ? 'on' : 'off'));
 }
 
 /* ---------- New: pieces and rewards the chef hasn't looked at yet (save.seen) ---------- */
@@ -283,7 +286,7 @@ function markSeen(items) {
 // Everything this chef owns that can go up in this café: decor pieces (shared by every café) and the café's own rewards.
 function myItems(shop) {
   const L = savedLook(shop), out = [];
-  for (const bit of [MY_NEON, MY_PLATES]) if (myHas(shop, bit)) out.push({ shop, bit, on: !!(bit === MY_NEON ? L.neon : L.plates), isNew: !extraSeen(shop, bit) });
+  for (const bit of [MY_NEON, MY_PLATES, MY_PARTY]) if (myHas(shop, bit)) out.push({ shop, bit, on: !!L[extraKey(bit)], isNew: !extraSeen(shop, bit) });
   collections.forEach(c => pieces.forEach((_, s) => { if (hasPiece(c, s)) out.push({ c, slot: s, on: L.fit[s] === c.id, isNew: !pieceSeen(c, s) }); }));
   return out;
 }
@@ -294,11 +297,11 @@ const myFiltered = shop => { const f = myDeco.inv, all = myItems(shop); return f
 function applyLook(shop, quiet) {
   const L = draftOf(shop), d = myData(shop);
   const fit = L.fit.map((id, i) => boardNumber(id, collections.length) && id && hasPiece(collections[id - 1], i) ? id : 0);
-  const on = (L.neon && d.got & MY_NEON ? MY_NEON : 0) | (L.plates && d.got & MY_PLATES ? MY_PLATES : 0);
+  const on = (L.neon && d.got & MY_NEON ? MY_NEON : 0) | (L.plates && d.got & MY_PLATES ? MY_PLATES : 0) | (L.party && partyOwned() ? MY_PARTY : 0);
   const next = { ...save, rooms: { ...save.rooms, [shop]: cleanRoom(L.paint).slice(0, 3) }, fitted: { ...save.fitted, [shop]: fit }, mycafe: { ...save.mycafe, [shop]: { ...d, on } } };
   if (!writeVerified(SAVE_KEY, next)) { saveNotice(false); return false; }
   save = next; bgCache.clear(); delete myDeco.drafts[shop];
-  markSeen([...fit.map((id, s) => id && { c: collections[id - 1], slot: s }).filter(Boolean), ...[MY_NEON, MY_PLATES].filter(b => on & b).map(bit => ({ shop, bit }))]);
+  markSeen([...fit.map((id, s) => id && { c: collections[id - 1], slot: s }).filter(Boolean), ...[MY_NEON, MY_PLATES, MY_PARTY].filter(b => on & b).map(bit => ({ shop, bit }))]);
   if (!quiet) { sfx.buy(); buzz(16); burst(270, 430, 26, { shape: 'star', colors: CONFETTI, speed: 260, g: 320, size: 11 }); myMsg('Applied! This is your café now'); }
   return true;
 }
@@ -327,11 +330,11 @@ function slotTile(t, shop, L) {
     else { ctx.save(); ctx.setLineDash([5, 5]); circ(0, -10, 19, null, 2.5, '#d8b8a8'); ctx.restore(); line(-7, -10, 7, -10, 3, '#d8b8a8'); line(0, -17, 0, -3, 3, '#d8b8a8'); }
     fittedLabel(pieces[t.slot], 0, 26, t.w - 12, TY.min, c ? INK : '#9a7a6a', 700);
   } else if (t.bit) {
-    const got = myHas(shop, t.bit), on = t.bit === MY_NEON ? L.neon : L.plates;
+    const got = myHas(shop, t.bit), on = L[extraKey(t.bit)];
     myPanelCard(0, 0, t.w - 4, t.h - 4, got && on);
-    if (t.bit === MY_NEON) neonBoard(shop, 0, -10, 46, 38); else plateIcon(shop, 0, -10, 0.62, true);
+    if (t.bit === MY_NEON) neonBoard(shop, 0, -10, 46, 38); else if (t.bit === MY_PLATES) plateIcon(shop, 0, -10, 0.62, true); else partyIcon(0, -6, 0.95);
     if (!got) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(-t.w / 2 + 4, -t.h / 2 + 4, t.w - 8, t.h - 26); lockIcon(0, -10, 0.55); }
-    fittedLabel(!got ? (t.bit === MY_NEON ? `${Math.min(myData(shop).c, MY_CLEAN_NEED)}/${MY_CLEAN_NEED} rushes` : `${recipesDone(shop)}/${cafeRecipes(shop).length} served`) : t.bit === MY_NEON ? 'Neon sign' : 'Plate set', 0, 26, t.w - 12, TY.min, got ? INK : '#9a7a6a', 700);
+    fittedLabel(!got ? (t.bit === MY_NEON ? `${Math.min(myData(shop).c, MY_CLEAN_NEED)}/${MY_CLEAN_NEED} rushes` : t.bit === MY_PLATES ? `${recipesDone(shop)}/${cafeRecipes(shop).length} served` : `${nyState().n}/${NY_NEED} shifts`) : t.bit === MY_PARTY ? 'Garland' : extraName(t.bit), 0, 26, t.w - 12, TY.min, got ? INK : '#9a7a6a', 700);
   } else if (t.id === 'dSets') { myPanelCard(0, 0, t.w - 4, t.h - 4, false); shopIcon(0, -10, '#9855ad', 0.55); fittedLabel('Get decor', 0, 26, t.w - 12, TY.min); }
   else { button(0, 0, t.w - 6, t.h - 6, '#9760ad'); const last = myDeco.page >= MY_PAGES - 1, d = last ? -1 : 1; ctx.beginPath(); ctx.moveTo(-8 * d, -20); ctx.lineTo(8 * d, -8); ctx.lineTo(-8 * d, 4); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.stroke(); fittedLabel(last ? 'Back' : 'More', 0, 22, t.w - 16, TY.min, '#fff', 700, '#4a2a6a'); }
   ctx.restore();
@@ -343,53 +346,122 @@ function drawMyMsg(x, y, w) {
   rr(x - tw / 2, y - h / 2, tw, h, Math.min(19, h / 2)); fs('rgba(74,42,34,.86)', 0); L.forEach((l, i) => fittedLabel(l, x, y + 1 + (i - (L.length - 1) / 2) * 26, tw - 26, TY.min, '#ffffff', 700)); ctx.restore();
 }
 
-/* ---------- the Decor tab: live preview, themed sets, spots to mix, Reset and Apply ---------- */
-// The Decor tab (STYLE-GUIDE 4.1): the picture with Reset and Apply on the left; on the right three rows SP.m apart,
-// the themed sets (146 x 88, as before), then the spots in a 3 x 2 grid of 146 x 86 tiles (labels stay TY.min),
-// five to a page and More. The panel is wider on this tab so nothing had to get smaller.
-const MY_DL = 28, MY_DW = 456, MY_DR = MY_DL + MY_DW + SP.m, MY_TW = 146, MY_PER = 5;
-const MY_COLS = [0, 1, 2].map(i => MY_DR + MY_TW / 2 + i * (MY_TW + SP.m)), MY_ROWS = [MY_IN + 88 + SP.m + 43, MY_IN + 88 + 86 + 2 * SP.m + 43];
-const decorList = () => [...pieces.map((_, s) => ({ slot: s })), { bit: MY_NEON, id: 'dNeon' }, { bit: MY_PLATES, id: 'dPlates' }, { id: 'dSets' }];
-const MY_PAGES = Math.ceil((pieces.length + 3) / MY_PER);
+/* ---------- the Decor tab: live preview, themed sets, colours, spots to mix, Reset and Apply ---------- */
+// One place for the café's look (Jared, Dec 17: "the decor selection could be better as it has two options for changing
+// the theme"): the Shop studio's three colours (walls, curtains & lamps, counter) are part of the Decor tab now, with the
+// same live preview, Apply and Reset as the sets and pieces. Same data as the studio: save.rooms[shop] (cleanRoom), which
+// is also what guests see when you host.
+// Layout (STYLE-GUIDE 4.1, 8-point grid), inside the panel (MY_PL to MY_PR) with SP.m padding:
+//   left: the picture (404 wide), a line under it, then Reset and Apply on the bottom row;
+//   right: three rows of 160 x 86 tiles, SP.m apart, 8 from the panel's top and bottom.
+//   the top row picks a section (Sets, Colours, Pieces, Jared's pick of two options); the two rows under it show it.
+const MY_CL = MY_PL + SP.m, MY_CR = MY_PR - SP.m, MY_TW = 160, MY_RW = 3 * MY_TW + 2 * SP.m, MY_RL = MY_CR - MY_RW, MY_LW = MY_RL - SP.l - MY_CL;
+const MY_COLS = [0, 1, 2].map(i => MY_RL + MY_TW / 2 + i * (MY_TW + SP.m)), MY_ROWS3 = [0, 1, 2].map(i => MY_IN + 43 + i * (86 + SP.m)), MY_ROWS = MY_ROWS3.slice(1);
+const MY_PV_H = Math.round(MY_LW * 0.426), MY_PER = 5;
+// the paint names, by swatch (u_studio.js: wallPaint, fabrics, tops). 0 is the café's own colour.
+// (the curtains share their colour with the lamps)
+const PAINT_ROWS = [['Walls', wallPaint], ['Curtains', fabrics], ['Counter', tops]], PAINT_NAMES = ['Original', 'Pink', 'Green', 'Purple', 'Blue', 'Orange'];
+// the pieces that cover each colour (wallpaper; curtains and lamps; the counter): choosing a colour takes them down, as in
+// the studio. They stay owned.
+const PAINT_COVER = [[5], [3, 4], [8]];
+const paintCovered = (L, row) => PAINT_COVER[row].some(i => L.fit[i]);
+// The dots on a colour tile, in the tile's own units: six, 24 apart, on the second line.
+const PAINT_DX = 24, paintDotX = i => (i - 2.5) * PAINT_DX;
+// Tap a colour tile: a tap on (or near) one of its dots picks that colour; anywhere else tries the next one.
+function cyclePaint(shop, row, pick) {
+  const L = draftOf(shop), was = paintCovered(L, row);
+  L.paint[row] = pick != null ? pick : was ? (L.paint[row] || 1) : (L.paint[row] + 1) % wallPaint.length;
+  const off = PAINT_COVER[row].filter(i => L.fit[i]); off.forEach(i => L.fit[i] = 0);
+  sfx.pop(1.2); bS('dPaint' + row).kick(4);
+  myMsg(PAINT_ROWS[row][0] + ': ' + PAINT_NAMES[L.paint[row]].toLowerCase() + (off.length ? '. ' + off.map(i => pieces[i].toLowerCase()).join(' and ') + ' taken down' : ''));
+}
+function resetPaint(shop) { const L = draftOf(shop); L.paint = [0, 0, 0]; sfx.pop(0.9); myMsg('Original colours. Apply to keep them'); }
+const MY_SECS = [['sets', 'Sets'], ['colours', 'Colours'], ['pieces', 'Pieces']];
+const mySection = () => MY_SECS.some(q => q[0] === myDeco.sec) ? myDeco.sec : 'sets';
+// The party garland's spot shows once it's won, or while the New Year party is on (zh_newyear.js).
+const decorList = () => [...pieces.map((_, s) => ({ slot: s })), { bit: MY_NEON, id: 'dNeon' }, { bit: MY_PLATES, id: 'dPlates' }, ...(partyOwned() || nyOn() ? [{ bit: MY_PARTY, id: 'dParty' }] : []), { id: 'dSets' }];
+const MY_PAGES = Math.ceil((pieces.length + 4) / MY_PER);
 // the page a spot (slot number) or a reward (MY_NEON / MY_PLATES) is on
 const decorPageOf = (slot, bit) => Math.floor(decorList().findIndex(c => bit ? c.bit === bit : c.slot === slot) / MY_PER);
+const getDecor = shop => () => leaveMy(() => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); });
 function decorCells(shop) {
   myDeco.page = Math.min(myDeco.page, MY_PAGES - 1);
   const cells = decorList().slice(myDeco.page * MY_PER, myDeco.page * MY_PER + MY_PER);
   while (cells.length < MY_PER) cells.push(null);
   cells.push({ id: 'dMore' });
   return cells.map((c, i) => c && ({ ...c, id: c.id || 'dSlot' + c.slot, press: c.id || 'dSlot' + c.slot, x: MY_COLS[i % 3], y: MY_ROWS[(i / 3) | 0], w: MY_TW, h: 86,
-    fn: c.slot != null ? () => cycleSlot(shop, c.slot) : c.bit ? () => toggleExtra(shop, c.bit) : c.id === 'dSets' ? () => leaveMy(() => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); }) : () => { myDeco.page = (myDeco.page + 1) % MY_PAGES; sfx.pop(); } })).filter(Boolean);
+    fn: c.slot != null ? () => cycleSlot(shop, c.slot) : c.bit ? () => toggleExtra(shop, c.bit) : c.id === 'dSets' ? getDecor(shop) : () => { myDeco.page = (myDeco.page + 1) % MY_PAGES; sfx.pop(); } })).filter(Boolean);
+}
+const themeCells = (shop, y) => [0, 1, 2].map(i => ({ id: 'dTheme' + i, press: 'dTheme' + i, x: MY_COLS[i], y, w: MY_TW, h: 86, fn: () => useTheme(shop, i) }));
+const paintCells = (shop, y) => [0, 1, 2].map(i => ({ id: 'dPaint' + i, press: 'dPaint' + i, paint: i, x: MY_COLS[i], y, w: MY_TW, h: 86,
+  fn: s => { const dx = s ? s.x - MY_COLS[i] : 1e9, dy = s ? s.y - (y + 16) : 1e9; // on the dot row: the nearest dot
+    cyclePaint(shop, i, Math.abs(dy) <= 18 && Math.abs(dx) <= 3 * PAINT_DX ? clamp(Math.round(dx / PAINT_DX + 2.5), 0, 5) : null); } }));
+// the left column: the picture, Reset and Apply (the same on the Decor tab and, in option B, the Colours tab)
+const lookTargets = shop => [
+  { id: 'dPreview', x: MY_CL + MY_LW / 2, y: MY_IN + MY_PV_H / 2, w: MY_LW, h: MY_PV_H, fn: () => { myDeco.zoom = true; sfx.pop(1.1); } },
+  { id: 'dReset', press: 'dReset', x: MY_CL + (MY_LW - SP.m) / 4, y: MY_ROWS3[2], w: (MY_LW - SP.m) / 2, h: 86, label: 'Reset', col: '#ac7459', fn: () => resetLook(shop) },
+  { id: 'dApply', press: 'dApply', x: MY_CR - MY_RW - SP.l - (MY_LW - SP.m) / 4, y: MY_ROWS3[2], w: (MY_LW - SP.m) / 2, h: 86, label: 'Apply', col: '#4fcf7a', fn: () => { if (myDirty(shop)) applyLook(shop); else { sfx.no(); buzz(8); myMsg('This look is already on'); } } }];
+function decorTargets(shop) {
+  const out = lookTargets(shop);
+  out.push(...MY_SECS.map(([id, label], i) => ({ id: 'dSec' + id, press: 'dSec' + id, sec: id, label, x: MY_COLS[i], y: MY_ROWS3[0], w: MY_TW, h: 86, fn: () => { myDeco.sec = id; myDeco.page = 0; sfx.pop(1.1); } })));
+  const sec = mySection();
+  if (sec === 'sets') out.push(...themeCells(shop, MY_ROWS3[1]), { id: 'dGet', press: 'dGet', x: MY_RL + MY_RW / 2, y: MY_ROWS3[2], w: MY_RW, h: 86, label: 'Get more decor', col: '#9855ad', fn: getDecor(shop) });
+  else if (sec === 'colours') out.push(...paintCells(shop, MY_ROWS3[1]));
+  else out.push(...decorCells(shop));
+  return out;
+}
+// a tile's two lines: the name on top (the tile's whole inside width), the note under it
+function tileLines(t, top, note, noteCol) { fittedLabel(top, 0, -14, t.w - 2 * SP.m, TY.min); fittedLabel(note, 0, 16, t.w - 2 * SP.m, TY.min, noteCol, 700); }
+function drawLookColumn(shop, L, T0) {
+  const dirty = myDirty(shop), px = MY_CL, py = MY_IN; lookPreview(shop, L, px, py, MY_LW);
+  // a tag on the picture: is this the café now, or a preview? and the magnifier: tap for a big view
+  { const tag = dirty ? 'Preview' : 'Your café now', tw = dirty ? 124 : 176; rr(px + SP.s + 4, py + SP.s + 2, tw, 34, 17); fs(dirty ? '#ff8fb3' : '#4fcf7a', 2.5, '#ffffff'); fittedLabel(tag, px + SP.s + 4 + tw / 2, py + SP.s + 19, tw - 20, TY.min, '#ffffff', 700, dirty ? '#a03a5a' : '#1f7a3e'); }
+  { const gx = px + MY_LW - 24, gy = py + 24; circ(gx, gy, 16, '#fffdf3', 2, '#794830'); circ(gx - 3, gy - 3, 6, null, 2.5, INK); line(gx + 1, gy + 1, gx + 7, gy + 7, 3, INK); }
+  const used = L.fit.filter(Boolean).length;
+  fittedLabel(`${used} of ${pieces.length} decor spots used`, px + MY_LW / 2, (py + MY_PV_H + MY_ROWS3[2] - 43) / 2, MY_LW, TY.min, '#8a5a4a', 600);
+  for (const t of T0) if (t.id === 'dReset' || t.id === 'dApply') { const k = bS(t.id).v, off = t.id === 'dApply' && !dirty; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); button(0, 0, t.w - 6, t.h - 6, off ? '#b9d8c2' : t.col); fittedLabel(t.label, 0, -4, t.w - 40, 26, '#ffffff', 700, shade(off ? '#8aa894' : t.col, -0.5)); ctx.restore(); }
+}
+function drawDecorTile(t, shop, L) {
+  if (t.id === 'dPreview' || t.id === 'dReset' || t.id === 'dApply') return;
+  const k = bS(t.press || t.id).v;
+  if (t.label && !t.sec) { ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); button(0, 0, t.w - 6, t.h - 6, t.col); fittedLabel(t.label, 0, -4, t.w - 40, 26, '#ffffff', 700, shade(t.col, -0.5)); ctx.restore(); return; }
+  if (t.sec) { // the section picker: like the tabs, smaller
+    const on = mySection() === t.sec; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k);
+    if (on) button(0, 0, t.w - 6, t.h - 6, '#ff8fb3'); else { rr(-(t.w - 6) / 2, -(t.h - 14) / 2, t.w - 6, t.h - 14, (t.h - 14) / 2); fs('#ffffff', 3, '#e0c0b0'); }
+    fittedLabel(t.label, 0, -3, t.w - 2 * SP.m, TY.label, on ? '#ffffff' : '#885344', 700, on ? shade('#ff8fb3', -0.5) : null); ctx.restore(); return;
+  }
+  if (/^dTheme/.test(t.id)) {
+    const th = themeOf(shop, +t.id.slice(6)), on = themeOn(th, L), n = themeOwned(th), all = Object.keys(th.fit).length;
+    ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 4, t.h - 4, on);
+    // the name across the top; the set's emblem sits inside the tile, on the second line, before "3/7 yours"
+    fittedLabel(th.name, 0, -14, t.w - 2 * SP.m, TY.min);
+    const note = `${n}/${all} yours`; ctx.font = `700 ${TY.min}px ${FONT}`; const nw = Math.min(t.w - 2 * SP.m - 32, ctx.measureText(note).width), x0 = -(24 + SP.s + nw) / 2;
+    circ(x0 + 12, 16, 12, th.main.pale, 2, th.main.a); emblem(th.main, x0 + 12, 16, 8.5);
+    fittedLabel(note, x0 + 24 + SP.s + nw / 2, 16, nw, TY.min, n ? '#257449' : '#9a7a6a', 700);
+    if (on) selectionMark(t.w / 2 - 16, -t.h / 2 + 14);
+    ctx.restore(); return;
+  }
+  if (t.paint != null) {
+    const row = t.paint, cov = paintCovered(L, row), v = L.paint[row];
+    ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 4, t.h - 4, !cov && v > 0);
+    // the name on top; under it the six colours as dots (the one on show ringed), or which piece covers this colour
+    fittedLabel(PAINT_ROWS[row][0], 0, -14, t.w - 2 * SP.m, TY.min);
+    if (cov) fittedLabel(PAINT_COVER[row].filter(i => L.fit[i]).map(i => pieces[i]).join(' & ') + ' up', 0, 16, t.w - 2 * SP.m, TY.min, '#9a7a6a', 700);
+    else PAINT_ROWS[row][1].forEach((col, i) => { const x = paintDotX(i), on = i === v; circ(x, 16, on ? 11 : 9, col || '#ffffff', on ? 3 : 1.5, on ? '#216854' : '#af8066'); if (!i) line(x - 5, 21, x + 5, 11, 1.5, '#d8b8a8'); });
+    ctx.restore(); return;
+  }
+  slotTile(t, shop, L);
 }
 const decorTab = MYCAFE_TABS.find(t => t.id === 'decor');
 Object.assign(decorTab, {
-  targets: shop => [
-    { id: 'dPreview', x: MY_DL + MY_DW / 2, y: MY_IN + 92, w: 430, h: 184, fn: () => { myDeco.zoom = true; sfx.pop(1.1); } },
-    { id: 'dReset', press: 'dReset', x: MY_DL + 110, y: MY_ROWS[1], w: 220, h: 86, label: 'Reset', col: '#ac7459', fn: () => resetLook(shop) },
-    { id: 'dApply', press: 'dApply', x: MY_DL + MY_DW - 110, y: MY_ROWS[1], w: 220, h: 86, label: 'Apply', col: '#4fcf7a', fn: () => { if (myDirty(shop)) applyLook(shop); else { sfx.no(); buzz(8); myMsg('This look is already on'); } } },
-    ...[0, 1, 2].map(i => ({ id: 'dTheme' + i, press: 'dTheme' + i, x: MY_COLS[i], y: MY_IN + 44, w: MY_TW, h: 88, fn: () => useTheme(shop, i) })),
-    ...decorCells(shop)],
+  targets: decorTargets,
   draw(shop, T0) {
-    const L = draftOf(shop), dirty = myDirty(shop);
-    const px = MY_DL + (MY_DW - 430) / 2, py = MY_IN; lookPreview(shop, L, px, py, 430);
-    // a tag on the picture: is this the café now, or a preview?
-    { const tag = dirty ? 'Preview' : 'Your café now', tw = dirty ? 124 : 176; rr(px + 12, py + 10, tw, 34, 17); fs(dirty ? '#ff8fb3' : '#4fcf7a', 2.5, '#ffffff'); fittedLabel(tag, px + 12 + tw / 2, py + 28, tw - 20, TY.min, '#ffffff', 700, dirty ? '#a03a5a' : '#1f7a3e'); }
-    circ(px + 408, py + 22, 16, '#fffdf3', 2, '#794830'); circ(px + 405, py + 19, 6, null, 2.5, INK); line(px + 409, py + 23, px + 415, py + 29, 3, INK);
-    T0.forEach(t => {
-      if (t.id === 'dPreview') return;
-      if (t.id === 'dReset' || t.id === 'dApply') { const k = bS(t.id).v; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); button(0, 0, t.w - 6, t.h - 6, t.id === 'dApply' && !dirty ? '#b9d8c2' : t.col); fittedLabel(t.label, 0, -4, t.w - 40, 26, '#ffffff', 700, shade(t.id === 'dApply' && !dirty ? '#8aa894' : t.col, -0.5)); ctx.restore(); return; }
-      if (/^dTheme/.test(t.id)) {
-        const th = themeOf(shop, +t.id.slice(6)), on = themeOn(th, L), k = bS(t.id).v, n = themeOwned(th), all = Object.keys(th.fit).length;
-        ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 6, t.h - 6, on);
-        // the set's emblem is a badge on the top-left corner, so both lines keep the card's width
-        circ(-t.w / 2 + 12, -t.h / 2 + 12, 17, th.main.pale, 2.5, th.main.a); emblem(th.main, -t.w / 2 + 12, -t.h / 2 + 12, 12);
-        fittedLabel(th.name, 6, -13, t.w - 30, TY.min); fittedLabel(`${n}/${all} yours`, 0, 15, t.w - 16, TY.min, n ? '#257449' : '#9a7a6a', 700);
-        if (on) selectionMark(t.w / 2 - 10, -t.h / 2 + 8);
-        ctx.restore(); return;
-      }
-      slotTile(t, shop, L);
-    });
-    drawMyMsg(MY_DL + MY_DW / 2, MY_IN + 100, 420);
+    const L = draftOf(shop);
+    drawLookColumn(shop, L, T0);
+    T0.forEach(t => drawDecorTile(t, shop, L));
+    // Colours: a note on the bottom row (no button: "Original" is the first colour in each tile's turn)
+    if (mySection() === 'colours') wrapLabel('Tap a dot to pick a colour, or the tile for the next one. Apply keeps it.', MY_RL + MY_RW / 2, MY_ROWS3[2], MY_RW - 2 * SP.m, TY.min, '#8a5a4a', 600, 2, 26);
+    drawMyMsg(MY_CL + MY_LW / 2, MY_IN + MY_PV_H / 2, MY_LW - SP.m);
   } });
 
 /* ---------- the Inventory tab: New / Equipped / All ---------- */
@@ -424,20 +496,22 @@ Object.assign(inventoryTab, {
       const k = bS(t.press || t.id).v;
       if (/^iF/.test(t.id)) { const on = myDeco.inv === t.id.slice(2); ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k);
         if (on) button(0, 0, t.w - 6, t.h - 10, '#7fd6c2'); else pill(-(t.w - 6) / 2, -(t.h - 18) / 2, t.w - 6, t.h - 18, '#ffffff', '#e0c0b0');
-        fittedLabel(t.label, 0, -3, t.w - 30, 24, on ? '#ffffff' : '#885344', 700, on ? '#2c6f62' : null);
-        const n = t.id === 'iFnew' ? all.filter(i => i.isNew).length : 0; if (n) { circ(t.w / 2 - 14, -t.h / 2 + 14, 15, '#ff5a7a', 2.5, '#ffffff'); fittedLabel(String(n), t.w / 2 - 14, -t.h / 2 + 15, 24, TY.min, '#ffffff'); }
+        // New's count sits inside the pill, after the word (nothing pokes out over the pill's edge)
+        const n = t.id === 'iFnew' ? all.filter(i => i.isNew).length : 0, bx = n ? 30 : 0;
+        fittedLabel(t.label, -bx / 2 - (n ? 6 : 0), -3, t.w - 30 - (n ? 40 : 0), 24, on ? '#ffffff' : '#885344', 700, on ? '#2c6f62' : null);
+        if (n) { circ(bx, -3, 15, '#ff5a7a', 2, '#ffffff'); fittedLabel(String(n), bx, -2, 24, TY.min, '#ffffff'); }
         ctx.restore(); return; }
       if (t.it) {
         const it = t.it; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 6, t.h - 6, it.on);
         ctx.save(); ctx.beginPath(); ctx.rect(-t.w / 2 + 6, -t.h / 2 + 6, 64, t.h - 12); ctx.clip();
         const ix = -t.w / 2 + 38;
         if (it.c) { ctx.translate(ix, 2); ctx.scale(0.58, 0.58); decorThumb(it.c, it.slot, 0, 0); }
-        else if (it.bit === MY_NEON) neonBoard(it.shop, ix, 0, 52, 44); else plateIcon(it.shop, ix, 2, 0.62, true);
+        else if (it.bit === MY_NEON) neonBoard(it.shop, ix, 0, 52, 44); else if (it.bit === MY_PLATES) plateIcon(it.shop, ix, 2, 0.62, true); else partyIcon(ix, 4, 0.7);
         ctx.restore();
         // the piece, then its set, one line each ("Strawberry Swirl", the longest set, is 167 wide)
         const tx = -t.w / 2 + 6 + 64 + SP.s, tw = t.w / 2 - SP.s - tx;
-        fittedLabel(it.c ? pieces[it.slot] : it.bit === MY_NEON ? 'Neon sign' : 'Plate set', tx + tw / 2, -12, tw, TY.min);
-        fittedLabel(it.c ? it.c.name : 'Earned here', tx + tw / 2, 14, tw, TY.min, '#8a5a4a', 600);
+        fittedLabel(it.c ? pieces[it.slot] : extraName(it.bit), tx + tw / 2, -12, tw, TY.min);
+        fittedLabel(it.c ? it.c.name : it.bit === MY_PARTY ? 'New Year party' : 'Earned here', tx + tw / 2, 14, tw, TY.min, '#8a5a4a', 600);
         if (it.isNew) { rr(t.w / 2 - 60, -t.h / 2 - 4, 56, 28, 14); fs('#ff5a7a', 2, '#ffffff'); fittedLabel('New', t.w / 2 - 32, -t.h / 2 + 10, 44, TY.min, '#ffffff'); }
         if (it.on) selectionMark(t.w / 2 - 14, t.h / 2 - 14);
         ctx.restore(); return;
@@ -455,7 +529,7 @@ function useItem(shop, it) {
   const L = draftOf(shop);
   markSeen([it]);
   if (it.c) { L.fit[it.slot] = L.fit[it.slot] === it.c.id ? 0 : it.c.id; myMsg((L.fit[it.slot] ? '' : 'Off: ') + it.c.name + ' ' + pieces[it.slot].toLowerCase() + '. Tap Apply to keep'); }
-  else { const k = it.bit === MY_NEON ? 'neon' : 'plates'; L[k] = L[k] ? 0 : 1; myMsg((it.bit === MY_NEON ? 'Neon sign ' : 'Plate set ') + (L[k] ? 'on' : 'off') + '. Tap Apply to keep'); }
+  else { const k = extraKey(it.bit); L[k] = L[k] ? 0 : 1; myMsg(extraName(it.bit) + ' ' + (L[k] ? 'on' : 'off') + '. Tap Apply to keep'); }
   myCafe.tab = 'decor'; myDeco.page = it.c ? decorPageOf(it.slot) : decorPageOf(null, it.bit); sfx.pop(1.2);
 }
 
@@ -506,7 +580,7 @@ MYCAFE_TABS.push({ id: 'rewards', label: 'Rewards', col: '#b48be8',
 /* ---------- My Café: new drafts every visit, the zoomed picture, the "keep your new look?" card ---------- */
 { const sc = screens.mycafe, en = sc.enter, up = sc.update, tg = sc.targets, dr = sc.draw;
   sc.enter = function () { en.call(this); myDeco.drafts = {}; myDeco.zoom = false; myDeco.ask = null; myDeco.msg = null; myBackfill(); mySeen(); };
-  sc.update = function (dt) { up.call(this, dt); for (const id of ['dReset', 'dApply', 'dTheme0', 'dTheme1', 'dTheme2', 'dNeon', 'dPlates', 'dSets', 'dMore', 'iPrev', 'iNext', ...pieces.map((_, s) => 'dSlot' + s), ...MY_FILTERS.map(f => 'iF' + f[0]), ...Array.from({ length: MY_INV_N }, (_, i) => 'iItem' + i)]) bS(id).update(dt); };
+  sc.update = function (dt) { up.call(this, dt); for (const id of ['dReset', 'dApply', 'dTheme0', 'dTheme1', 'dTheme2', 'dPaint0', 'dPaint1', 'dPaint2', 'dPaintReset', 'dGet', ...MY_SECS.map(q => 'dSec' + q[0]), 'dNeon', 'dPlates', 'dParty', 'dSets', 'dMore', 'iPrev', 'iNext', ...pieces.map((_, s) => 'dSlot' + s), ...MY_FILTERS.map(f => 'iF' + f[0]), ...Array.from({ length: MY_INV_N }, (_, i) => 'iItem' + i)]) bS(id).update(dt); };
   sc.targets = function () {
     if (myDeco.ask && !myDeco.under) return askTargets();
     if (myDeco.zoom && !myDeco.under) return [{ id: 'zoomClose', x: 500, y: (VY0 + VY1) / 2, w: VX1 - VX0 - 4, h: VY1 - VY0 - 4, fn: () => { myDeco.zoom = false; sfx.pop(0.9); } }];

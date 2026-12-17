@@ -1,11 +1,13 @@
 // Pocket Café battle relay.
-// Links two devices with a 4-food code and passes small game messages between them (hearts, rushes, scores).
-// Kid-safe on purpose: no accounts, no names, no chat. Only opted-in leaderboard records and encrypted
-// family-key backups (Save & Sync, set up by a grown-up; see backup.js) persist.
+// Links two devices with a 4-number code (4 food pictures for games before Dec 2026) and passes small game messages between them (hearts, rushes, scores).
+// Kid-safe on purpose: no chat, and no accounts or names for children. What persists: opted-in leaderboard
+// records (with a username only once a grown-up approves it; board.js, names.js), encrypted family-key backups
+// (Save & Sync; backup.js) and grown-up accounts that hold the family key locked with their password (account.js).
 // Rooms live in memory only and are thrown away when a player leaves or after a time limit.
-const { randomBytes } = require('crypto');
+const { randomBytes, randomInt } = require('crypto');
 const board = require('./board');
 const backup = require('./backup');
+const account = require('./account');
 function tryBoard(action) {
   try { return action(); }
   catch { console.warn('Leaderboard unavailable'); return null; }
@@ -16,24 +18,25 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 10000;
 const ALLOWED = (process.env.ALLOWED_ORIGINS || 'https://jaredshawnoo.github.io').split(',').map(s => s.trim());
-const FOODS = 8, CODE_LEN = 4;            // 8 food pictures, 4 in a code = 4096 codes
+const FOODS = 8, DIGITS = 10, CODE_LEN = 4; // 4 numbers 0-9 = 10,000 codes (older games: 8 food pictures, 4096)
 const ROOM_WAIT_MS = 10 * 60 * 1000;      // a code nobody joins expires after 10 minutes
 const ROOM_MAX_MS = 3 * 60 * 60 * 1000;   // a linked pair is closed after 3 hours (friends can play many battles in a row)
 const MAX_ROOMS = 400, MAX_MSG = 600, MAX_PER_SEC = 40;
 
 const sessions = new Map(); // Temporary reconnect keys, never persisted or shared with the opponent.
-const rooms = new Map(); // key "1-4-0-7" -> { host, guest, born, linked }
+const rooms = new Map(); // key "1-4-0-9" -> { host, guest, born, linked }
 
 const server = http.createServer((req, res) => {
   if (req.url === '/healthz' || req.url === '/') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*' }); res.end('ok'); return; }
   if (req.url === '/backup') return backup.serve(req, res, ALLOWED);
+  if (req.url === '/account') return account.serve(req, res, ALLOWED);
   res.writeHead(404); res.end();
 });
 const wss = new WebSocketServer({ server, maxPayload: MAX_MSG,
   verifyClient: ({ origin }) => ALLOWED.includes(origin) });
 
 const send = (ws, o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
-const keyOf = code => Array.isArray(code) && code.length === CODE_LEN && code.every(n => Number.isInteger(n) && n >= 0 && n < FOODS) ? code.join('-') : null;
+const keyOf = code => Array.isArray(code) && code.length === CODE_LEN && code.every(n => Number.isInteger(n) && n >= 0 && n < DIGITS) ? code.join('-') : null;
 const cleanLook = l => ({ kind: String((l && l.kind) || 'bunny').replace(/[^a-z]/g, '').slice(0, 12), col: /^#[0-9a-fA-F]{6}$/.test(l && l.col) ? l.col : '#ffffff' });
 function close(room, who, reason = 'left') {
   const key = room.key; if (rooms.get(key) !== room) return; rooms.delete(key); clearTimeout(room.expiry);
@@ -74,7 +77,7 @@ function rankedAction(d,host) {
   switch(d?.k) {
     case 'start':
       if(host && !d.coop && d.shop==='bakery')
-        return {k:'start',shop:'bakery',room:[5,5,5,63,3,...Array(11).fill(24)].map((max,i)=>number(d.room?.[i],max)|0)};
+        return {k:'start',shop:'bakery',room:[5,5,5,63,3,...Array(11).fill(35)].map((max,i)=>number(d.room?.[i],max)|0)};
       break;
     case 'st': return {k:'st',hp:number(d.hp,5),served:number(d.served),rush:number(d.rush,1),best:number(d.best),sent:number(d.sent)};
     case 'rush':
@@ -103,7 +106,7 @@ function linkPlayers(room,ws,recovery,look) {
   send(room.host, { t: 'joined', ranked:!!room.group, look, token: room.seats?.[0].token });
   send(ws, { t: 'joined', ranked:!!room.group, look: room.hostLook, token: room.seats?.[1].token, host: false }); return;
 }
-// Both chefs must actively search. Queue rooms never have a public food code.
+// Both chefs must actively search. Queue rooms never have a public code.
 function matchTie(ws,m,now) {
   const hash=board.register(m.profile), group=board.opponentGroup(hash,m.tab);
   if (!group || rooms.size>=MAX_ROOMS) return send(ws,{t:'unavailable'});
@@ -145,8 +148,10 @@ wss.on('connection', ws => {
     }
     if (m.t === 'host' && !ws.room) {
       if (rooms.size >= MAX_ROOMS) { send(ws, { t: 'busy' }); return; }
+      // Games from Dec 2026 ask for numbers (digits: true); older ones show food pictures, so they get 0-7.
+      const n = m.digits === true ? DIGITS : FOODS;
       let code, key, tries = 0;
-      do { code = Array.from({ length: CODE_LEN }, () => Math.floor(Math.random() * FOODS)); key = code.join('-'); } while (rooms.has(key) && ++tries < 50);
+      do { code = Array.from({ length: CODE_LEN }, () => randomInt(n)); key = code.join('-'); } while (rooms.has(key) && ++tries < 50);
       if (rooms.has(key)) { send(ws, { t: 'busy' }); return; }
       const room = { key, players: {host: tryBoard(() => board.register(m.profile))}, host: ws, guest: null, born: now, linked: 0, recovery: m.recovery === true, hostLook: cleanLook(m.look) };
       rooms.set(key, room); ws.room = room; send(ws, { t: 'room', code }); return;

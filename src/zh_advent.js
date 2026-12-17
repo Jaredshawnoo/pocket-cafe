@@ -7,7 +7,7 @@
    Offline, no timers, every mode including Kids. Also in the Christmas look: the cookies are gingerbread.
    ===================================================================== */
 const ADV_DAYS = 25;
-function advDate() { return new Date(); } // a function declaration, so tests can move the clock
+function advDate() { return clockNow(); } // a function declaration, so tests can move the clock
 const adventOn = () => xmas() && advDate().getMonth() === 11;
 const advToday = () => Math.min(ADV_DAYS, advDate().getDate());
 function advState() {
@@ -85,16 +85,16 @@ function drawAdventButton() {
 
 /* ---------- the calendar ---------- */
 const advOpenT = {};
-const advPos = d => { const i = d - 1, row = (i / 7) | 0, inRow = row < 3 ? 7 : ADV_DAYS - 21, col = i - row * 7; return { x: 500 + (col - (inRow - 1) / 2) * 104, y: 196 + row * 106 }; };
+const advPos = d => { const i = d - 1, row = (i / 7) | 0, inRow = row < 3 ? 7 : ADV_DAYS - 21, col = i - row * 7; return { x: 500 + (col - (inRow - 1) / 2) * 114, y: 196 + row * 116 }; }; // tap areas (98 x 100) SP.m apart
 let advNote = null;
 screens.advent = {
   enter() { Snd.setMood('menu'); advNote = null; },
   update(dt) { for (let d = 1; d <= ADV_DAYS; d++) bS('adv' + d).update(dt); },
   draw() {
     drawMapBg(false); drawSnow(VX0, 0, VX1 - VX0, 640, 36, 3);
-    pill(300, 52, 400, 58, '#fff8ee'); txt('Advent calendar', 500, 82, 32, '#d8424f', 'center', 700);
+    menuTitle('Advent calendar', '#d8424f');
     const today = advToday(), st = advState(), after = advDate().getDate() > ADV_DAYS;
-    fittedLabel(advNote ? advNote.txt : after ? 'Merry Christmas! Open any doors you missed.' : 'A little present every day until Christmas', 500, 132, 720, 20, '#8a5a4a', 700);
+    fittedLabel(advNote ? advNote.txt : after ? 'Merry Christmas! Open any doors you missed.' : 'A little present every day until Christmas', 500, HDR.bot + SP.m + 12, 720, TY.min, '#8a5a4a', 700);
     for (let d = 1; d <= ADV_DAYS; d++) {
       const { x, y } = advPos(d), open = st.open.includes(d), can = !open && d <= today, big = d === ADV_DAYS;
       const k = bS('adv' + d).v * (can && d === today && !S().reduceMotion ? 1 + Math.sin(T * 4) * 0.04 : 1), w = 90, h = 94;

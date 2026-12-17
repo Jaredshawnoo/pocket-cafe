@@ -599,6 +599,11 @@ function leaveAlbum() {
   b();
 }
 const albumSpot = i => ({ x: 500 + ((i % 4) - 1.5) * 200, y: 250 + ((i / 4) | 0) * 206, a: [-0.04, 0.03, -0.02, 0.05, 0.03, -0.05, 0.04, -0.03][i] });
+// The album's header (STYLE-GUIDE 4.1): the title on the header line, the Surprise me dice SP.m left of it and the
+// dish count (a word and four stars on one line) SP.m right of it, all on the Back button's centre line.
+const ALBUM_COUNT_W = 236;
+const albumTitleW = () => { ctx.font = `700 ${TY.head}px ${FONT}`; const tw = Math.min(ctx.measureText(SHOP_NAME(albumShop) + ' album').width, HDR.titleMax - 2 * SP.xl); return clamp(Math.ceil(tw + 2 * SP.xl), 256, HDR.titleMax); };
+const albumDiceX = tw => 500 - tw / 2 - SP.m - 38;
 screens.album = {
   enter() { Snd.setMood('menu'); },
   update(dt) { albumSlide *= Math.exp(-12 * dt); if (Math.abs(albumSlide) < 0.5) albumSlide = 0; },
@@ -607,20 +612,19 @@ screens.album = {
     const list = save.album?.[albumShop] || [], pages = Math.max(1, Math.ceil(list.length / ALBUM_PAGE));
     const slide = S().reduceMotion ? 0 : albumSlide + albumDrag * 0.6;
     albumPage = clamp(albumPage, 0, pages - 1);
-    pill(272, 66, 456, 58, '#fff8ee');
+    const tw = menuTitle(SHOP_NAME(albumShop) + ' album'), dx = albumDiceX(tw);
     // Surprise me: a random mystery dish to cook.
     if (albumMysteries(albumShop).length) {
       const k = bS('albDice').v, wob = S().reduceMotion ? 0 : Math.sin(T * 1.7) * 0.08;
-      ctx.save(); ctx.translate(196, 96); ctx.scale(k, k);
+      ctx.save(); ctx.translate(dx, HDR.y); ctx.scale(k, k);
       roundLight(38);
       ctx.rotate(0.22 + wob); shadowOn(4, 2, 0.2); rr(-19, -19, 38, 38, 9); fs('#ffffff', 3, '#c2456e'); shadowOff();
       for (const [u, v] of [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]]) circ(u, v, 3.6, '#ff5a7a', 0);
       ctx.restore();
     }
-    fittedLabel(SHOP_NAME(albumShop) + ' album', 500, 96, 420, 30, '#ff5a7a');
-    pill(772, 62, 170, 76, '#fff8ee');
-    fittedLabel(list.length === 1 ? '1 dish' : list.length + ' dishes', 857, 86, 140, 22, INK);
-    ALBUM_STARS.forEach((m, j) => starIcon(815 + j * 28, 116, 11, list.length >= m));
+    { const x0 = 500 + tw / 2 + SP.m; pill(x0, HDR.top, ALBUM_COUNT_W, HDR.h, '#fff8ee');
+      fittedLabel(list.length === 1 ? '1 dish' : list.length + ' dishes', x0 + SP.m + 48, HDR.y, 96, TY.min, INK);
+      ALBUM_STARS.forEach((m, j) => starIcon(x0 + 128 + j * 26, HDR.y, 11, list.length >= m)); }
     ctx.save(); ctx.globalAlpha *= clamp(1 - Math.abs(slide) / 500, 0.3, 1);
     for (let i = 0; i < ALBUM_PAGE; i++) {
       const n = albumPage * ALBUM_PAGE + i, s = albumSpot(i);
@@ -633,7 +637,7 @@ screens.album = {
         fittedLabel(a, 0, 62, 140, 17, '#c2456e', 700); fittedLabel(b, 0, 80, 140, 16, '#9a7262', 700);
       } else {
         const m = albumMysteries(albumShop)[n - list.length];
-        if (m) { polaroid(albumShop, m, 0, 0, 1, false, true); fittedLabel('Mystery dish', 0, 70, 140, 17, '#a07868', 700); }
+        if (m) { polaroid(albumShop, m, 0, 0, 1, false, true); fittedLabel('Mystery dish', 0, 70, 140, TY.min, '#a07868', 700); }
         else {
           rr(-78, -92, 156, 184, 10); ctx.setLineDash([10, 8]); fs('rgba(255,255,255,.35)', 3, '#d9b8a8'); ctx.setLineDash([]);
           txt('?', 0, -10, 56, '#e2c6b8', 'center', 700);
@@ -644,7 +648,7 @@ screens.album = {
     ctx.restore();
     if (!list.length) {
       pill(270, 574, 460, 40, '#fff8ee');
-      fittedLabel('Serve a dish to take its photo!', 500, 594, 430, 20, '#815244');
+      fittedLabel('Serve a dish to take its photo!', 500, 594, 430, TY.min, '#815244');
     } else if (pages > 1) {
       button(310, 586, 116, 56, '#9763ae'); txt('<', 310, 584, 34, '#ffffff', 'center', 700, true, '#55306a');
       button(690, 586, 116, 56, '#9763ae'); txt('>', 690, 584, 34, '#ffffff', 'center', 700, true, '#55306a');
@@ -698,7 +702,7 @@ screens.album = {
   },
   tap(s) {
     const list = save.album?.[albumShop] || [], pages = Math.max(1, Math.ceil(list.length / ALBUM_PAGE));
-    if (albumBig < 0 && Math.hypot(s.x - 196, s.y - 96) < 46) {
+    if (albumBig < 0 && Math.hypot(s.x - albumDiceX(albumTitleW()), s.y - HDR.y) < 46) {
       const m = albumMysteries(albumShop);
       if (m.length) { bS('albDice').kick(-6); sfx.pop(1.3); const pickM = m[(Math.random() * m.length) | 0]; Voice.say('Surprise!'); cookMystery(albumShop, pickM); return true; }
     }
@@ -794,15 +798,14 @@ function albumCover(shop, x, y) {
     else if (albumHasNew(shop)) newRibbon(-44, -54, 0.8);
   } else txt('?', 10, -2, 50, shade(wall, -0.3), 'center', 700);
   ctx.restore();
-  fittedLabel(SHOP_NAME(shop), x, y + 72, 172, 19, n ? INK : '#a58a7e');
+  fittedLabel(SHOP_NAME(shop), x, y + 72, 172, TY.min, n ? INK : '#a58a7e');
 }
 screens.albums = {
   enter() { Snd.setMood('menu'); },
   update() {},
   draw() {
     drawMapBg(false);
-    pill(300, 66, 400, 58, '#fff8ee');
-    fittedLabel('Dish albums', 500, 96, 360, 32, '#ff5a7a');
+    menuTitle('Dish albums');
     ALBUM_SHOPS().forEach((s, i) => { const p = shelfSpot(i); albumCover(s, p.x, p.y); });
     drawParts();
   },
@@ -810,7 +813,7 @@ screens.albums = {
     const shops = ALBUM_SHOPS();
     for (let i = 0; i < shops.length; i++) {
       const p = shelfSpot(i);
-      if (!inBox(s, p.x, p.y - 4, 170, 150)) continue;
+      if (!inBox(s, p.x, p.y, 168, 141)) continue; // SP.m apart on the 184 x 157 shelf
       if (albumCount(shops[i])) { bS('alb' + shops[i]).kick(5); openAlbum(shops[i], () => go('albums')); }
       else { bS('alb' + shops[i]).kick(-4); sfx.tap(i); }
       return true;
