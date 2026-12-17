@@ -158,7 +158,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.65', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.66', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -168,8 +168,8 @@ const wnBack = (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 0.5);
   ctx.beginPath(); ctx.moveTo(14, -24); ctx.lineTo(-16, 0); ctx.lineTo(14, 24); ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore(); };
 // [title, line, picture, shown in Kids mode]. Kids mode only has the first five shops, so news about
 // Food Street, Online Clash or the leaderboard is left off its card; with nothing left, it skips the card.
+// Jared (Dec 17): no more What's new cards. WN_VER still names the version (Family Settings shows it).
 const WN_ITEMS = [
-  ['Safer restore', 'Restoring a save code keeps a copy first', (x, y) => navCloud(x, y, 0.7), false]
 ];
 // an optional 5th entry says whether the news is in this chef's game right now (the Christmas look can be off)
 const wnList = () => WN_ITEMS.filter(it => (!isKids() || it[3]) && (!it[4] || it[4]()));

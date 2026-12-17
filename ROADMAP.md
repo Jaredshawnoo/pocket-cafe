@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.66 release
+
+Released Dec 17 (Jared: "Also publish it. Don't do any more what's new posts"). Adds the Sharpness test button in Family Settings (see the blurry iPhone section below). No What's new card: Jared asked for no more of them, so `WN_ITEMS` is empty from now on and `WN_VER` only names the version in Family Settings. `CACHE` is `pocket-cafe-v0.66`.
+
 ## v0.65 release
 
 Released Dec 17 (Jared: "Yes publish"). Restore from code keeps a recovery copy first, and the Family Settings line shows the canvas's pixels, shown size, window and zoom, to track down the blur on Jared's iPhone. What's new card `WN_VER` v0.65: Safer restore (grown-up chefs only). `CACHE` is `pocket-cafe-v0.65`.
@@ -17,7 +21,7 @@ Released Dec 17 (Jared: "Yes publish"). Restore from code keeps a recovery copy 
 
 - Jared (Dec 17): on his iPhone 14 Pro Max (Chrome and the Home Screen app) the game looks blurry, not as clean as early versions. His Family Settings line says "drawing at 3x (screen 3x)", so the game asks for full sharpness, but his screenshots carry far less fine detail than the same screen drawn at 3x here, while the page's own text in the same screenshot is crisp. So only the game's canvas is soft on his phone.
 - The Family Settings line now also shows the canvas's real pixels, the size it's shown at, the window size and the page zoom, to see where the sharpness is lost on a real device.
-- Jared's v0.65 line: "drawing at 3x (screen 3x) · picture 2796×1290 shown at 932×430 · window 932×430 · zoom 1". So the canvas is full size and shown 1:1, yet text drawn straight onto it ("Play") is soft in his screenshots. Next: a **Sharpness test** button in Family Settings draws 1, 2 and 3 pixel lines and text straight onto the screen's pixels, plus text and art through the game's stage, so one screenshot shows which kind of drawing his phone softens. (not released yet)
+- Jared's v0.65 line: "drawing at 3x (screen 3x) · picture 2796×1290 shown at 932×430 · window 932×430 · zoom 1". So the canvas is full size and shown 1:1, yet text drawn straight onto it ("Play") is soft in his screenshots. Next: a **Sharpness test** button in Family Settings draws 1, 2 and 3 pixel lines and text straight onto the screen's pixels, plus text and art through the game's stage, so one screenshot shows which kind of drawing his phone softens. (v0.66)
 
 ## v0.64 release
 
