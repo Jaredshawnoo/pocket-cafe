@@ -3,7 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Mixing bowl, Banquet out, Team Cook together (not released yet)
+## v0.63 release
+
+Released Dec 17 (Jared: "Publish now"). Knockout, sharper art on 3x iPhones and spacing fixes, the easier mixing bowl, Banquet removed, and Team Cook dish sharing (all below). What's new card `WN_VER` v0.63: Knockout, Team Cook together (grown-up chefs only; Team Cook only when online play is on), Easier mixing, Sharper on big phones. `CACHE` is `pocket-cafe-v0.63`.
+
+## Mixing bowl, Banquet out, Team Cook together (v0.63)
 
 - Jared (Dec 17): take the little icons off the mixing bowl, make the three stirs easier to understand, maybe float the icons over the bowl ("you decide"). Take Banquet out. Team Cook should show what each person is doing, so making orders is more of a team effort.
 - Mixing bowl: the four little ingredient circles on the front of the bowl, and the three dots that counted scoops, are gone. What still needs to go in now floats above the bowl, gently bobbing, and each one disappears as you add it. The whisk only comes out once everything is in, as the cue to stir. Then an orange arrow circles the rim and three swirls float above the bowl: the next one pulses, and each stir fills one in while the heap visibly blends into batter. A ready bowl shows how much is left by its batter level. (The Mixer upgrade still means fewer stirs, and the swirls match.) I checked the other 12 kitchens mid-cook: no other bowl or plate carries icons like that. The frosting bottles keep their small flavour badges, since they tell the flavours apart by more than colour.
@@ -16,7 +20,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - Team Cook on one iPad is unchanged: both chefs share one kitchen there, so the game can't tell whose finger is whose.
 - Test: `teamcook.mjs`.
 
-## Knockout: last chef cooking wins (not released yet)
+## Knockout: last chef cooking wins (v0.63)
 
 - Jared (Dec 17): a king-of-the-hill / elimination mode for up to 10 players. Everyone cooks for points, slip-ups cost points, and the lowest score at the end of each round is knocked out until one chef is left.
 - This first version is you against critter chefs, so it works offline on one device. It's on the 2 Players menu (a fourth card, "Knockout"); Kids mode never shows that menu.
@@ -30,7 +34,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Next: Online Knockout with up to 10 friends. That needs "party rooms" on our relay (it only knows two-player rooms today) and a server deploy by Jared. Same rules as Online Clash: off until a parent switches it on, never in Kids mode, only game numbers and the chef animal.
 - Test: `knockout.mjs`.
 
-## Sharper on iPhone Pro Max, and spacing fixes (not released yet)
+## Sharper on iPhone Pro Max, and spacing fixes (v0.63)
 
 - Jared (Dec 17): the game looked blurry on his iPhone 14 Pro Max. The game drew at most 2 pixels per point, and that phone has 3, so everything was stretched by half. It now draws at the screen's own sharpness, up to 3. 3x phones get a bigger drawing-memory budget to match (80 MB after touring every shop, against 48 MB on a 2x iPad); older iPads are 2x and unchanged. `memory.mjs` now checks both.
 - Checked every screen at the iPhone 14 Pro Max home-screen size, with the space iOS keeps free beside the Dynamic Island. Fixed:
