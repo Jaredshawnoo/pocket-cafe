@@ -3,7 +3,12 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## New Year event (not released yet)
+## v0.85 release
+
+- Daily and weekly goals: three small goals a day and three bigger ones a week, only ones the chef can do, paid in coins that grow with Chef Level; a round teal Goals button under the title's gear
+- New Year event: a "Party at midnight!" countdown and fireworks on Dec 31, a New Year look Jan 1–7, and a party (3 shifts by Jan 14) that wins a party garland and sticker; the party balloons sit under the Goals button
+
+## New Year event (v0.85)
 
 - Jared (Dec 17): yes to a New Year event so the holiday feel carries on after Christmas. Code in `src/zh_newyear.js`.
 - **New Year's Eve (Dec 31, device clock):** the Christmas look stays. A ribbon over the awning reads "Party at midnight! 10 hours to go" (whole hours, then "Almost time!"), and after dark (6 pm to 6 am) the sky turns to night with fireworks over the café.
@@ -13,7 +18,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Light: the fireworks add about 30 shapes and 3 gradients a frame on the title and no soft shadows (`smooth.mjs` now measures the title on New Year's Eve, in the New Year look and Food Street with confetti). Memory unchanged.
 - Tests: `new-year.mjs` (new); `layout-lint.mjs` adds the title on New Year's Eve and in the New Year look, the party card and My Café's garland page; `smooth.mjs` adds three New Year screens; `kitchen-style.mjs` takes `HOLIDAY=` and `PARTY=1`. Review pictures: `docs/review/new-year/`.
 
-## Daily and weekly goals (not released yet)
+## Daily and weekly goals (v0.85)
 
 - Jared approved (Dec 17): daily and weekly goals, a reason to come back each day.
 - **Daily:** 3 small goals, new at local midnight. **Weekly:** 3 bigger goals, new on Monday. Picked by a seeded random from the date and the chef, kept in the chef's save (Save & Sync carries them).
