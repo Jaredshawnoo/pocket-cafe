@@ -199,6 +199,72 @@ for (const [size, w, h, pad, dpr] of SIZES) {
   await page.evaluate(() => { PROF.list[PROF.cur].kids = false; });
   await page.close();
 }
+// Chef Level on every screen we support (Jared, Dec 17: "I need this to work with all screens"): the title's level medal,
+// the Food Street level pill and the level-up and "Your Chef Level" cards, on phones and tablets, with the camera cutout on
+// either side, right and left hand, and Kids mode. Checked at a short, a long and the top title:
+//   medal   inside the chef button, inside the safe area (16 in, or the Kids title's own corner margin), number 11 px or more
+//   pill    16 inside the safe area, 8 or more above the shop cards, its labels 8 or more apart, small label 11 px or more
+//           (Kids mode has no Food Street pill: its Free Kitchen header has none)
+//   cards   inside the safe area, centred in it, buttons inside the card, smallest text 11 px or more
+const CL_SIZES = [
+  ['iphone-se', 667, 375, null], ['promax-cutout-left', 932, 430, '0px 0px 21px 59px'], ['promax-cutout-right', 932, 430, '0px 59px 21px 0px'],
+  ['ipad', 1024, 768, '24px 0px 20px 0px'], ['ipad-pro', 1366, 1024, '24px 0px 20px 0px'], ['android-small', 640, 360, null],
+  ['android-tall', 915, 412, '0px 0px 0px 32px'], ['small', 568, 320, null]];
+for (const [size, w, h, pad] of CL_SIZES) {
+  const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 1 });
+  page.on('pageerror', e => errors.push(`${size}: ${e.message}`));
+  await page.addInitScript(() => { window.requestAnimationFrame = () => 0; Object.defineProperty(screen, 'orientation', { get: () => ({ type: 'landscape-primary', addEventListener() {} }) }); });
+  await page.goto(url);
+  await page.waitForFunction(() => typeof myDeco === 'object' && Object.keys(ART).every(n => artOK(n)), null, { polling: 50 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(p => { if (p) { safeProbe.style.padding = p; resize(); } wnShow = false; }, pad);
+  for (const left of [false, true]) for (const kids of [false, true]) for (const st of [105, 185, 780]) {
+    const lv = await page.evaluate(`(() => { ${HELPERS}
+      S().leftHand = ${left}; PROF.list[PROF.cur].kids = ${kids}; resize();
+      const ids = allShops(); ids.forEach(id => { const l = levelsOf(id); for (let i = 0; i < 20; i++) l[i] = 0; }); let left = ${st};
+      for (const id of ids) { const l = levelsOf(id); for (let i = 0; i < 20 && left > 0; i++) { const s = Math.min(3, left); l[i] = s; left -= s; } }
+      const P = [], sl = safe.l, sr = W - safe.r, stp = safe.t, sb = H - safe.b, r1 = v => Math.round(v * 10) / 10, kids = ${kids};
+      // the title's medal (stage-free: the chef button is placed in CSS px)
+      at('title'); const b = hudButtons().find(q => q.id === 'chefs');
+      if (!b) P.push('no chef button'); else {
+        const k = b.w / 100, cx = b.x + b.w / 2, cy = b.y + b.h / 2, m = kids ? 10 : 16;
+        const med = [cx + (-31 - 19) * k, cy + (31 - 19) * k, cx + (-31 + 19) * k, cy + (31 + 19) * k];
+        if (med[0] < b.x - 0.5 || med[1] < b.y - 0.5 || med[2] > b.x + b.w + 0.5 || med[3] > b.y + b.h + 0.5) P.push('medal outside the chef button');
+        if (med[0] < sl + m - 0.5 || med[1] < stp + m - 0.5 || med[2] > sr - m + 0.5 || med[3] > sb) P.push('medal ' + r1(Math.min(med[0] - sl, med[1] - stp, sr - med[2])) + ' from the safe edge < ' + m);
+        if (TY.min * k < 11 - 0.05) P.push('medal number ' + r1(TY.min * k) + 'px < 11');
+      }
+      // the Food Street pill (not in Kids mode: Free Kitchen has no pill)
+      if (!kids) {
+        townFree = false; at('town');
+        const q = lvPillParts(), x0 = 500 - q.w / 2, x1 = 500 + q.w / 2, top = HDR.row2, bot = top + LV_PILL_H;
+        const a = toScreen(x0, top), c = toScreen(x1, bot), cardTop = toScreen(0, townPos(0).y - 89).y;
+        if (a.x < sl + 16 - 0.5 || c.x > sr - 16 + 0.5 || a.y < stp + 16 - 0.5) P.push('pill ' + r1(Math.min(a.x - sl, sr - c.x, a.y - stp)) + ' from the safe edge < 16');
+        if (c.y + 8 > cardTop + 0.5) P.push('pill ' + r1(cardTop - c.y) + ' above the shop cards < 8');
+        const nameEnd = x0 + SP.m + 40 + SP.s + q.nw, rightStart = x1 - SP.m - q.rw;
+        if (nameEnd + SP.s > rightStart + 0.5) P.push('pill labels ' + r1(rightStart - nameEnd) + ' apart < 8');
+        if (TY.min * SC < 11 - 0.05) P.push('pill label ' + r1(TY.min * SC) + 'px < 11');
+      }
+      // the two cards (on the title in Kids mode, Food Street otherwise)
+      for (const intro of [false, true]) {
+        if (kids) at('title'); else { townFree = false; at('town'); }
+        const key = kids ? 'chefLvK' : 'chefLv'; if (intro) delete save[key]; else save[key] = Math.max(1, chefLevel() - 1); lvDue = false; lvCheck(true);
+        if (!lvCard) { if (chefLevel() > 1) P.push((intro ? 'intro' : 'level-up') + ' card did not open'); continue; }
+        const a = toScreen(500 - LV_W / 2, 320 - LV_H / 2), c = toScreen(500 + LV_W / 2, 320 + LV_H / 2), nm = intro ? 'intro card' : 'level-up card';
+        if (a.x < sl - 0.5 || a.y < stp - 0.5 || c.x > sr + 0.5 || c.y > sb + 0.5) P.push(nm + ' outside the safe area');
+        if (Math.abs((a.x + c.x) / 2 - (sl + sr) / 2) > 4) P.push(nm + ' ' + r1((a.x + c.x) / 2 - (sl + sr) / 2) + ' off the safe centre');
+        for (const t of lvTargets()) { const p0 = toScreen(t.x - t.w / 2, t.y - t.h / 2), p1 = toScreen(t.x + t.w / 2, t.y + t.h / 2); if (p0.x < a.x || p1.x > c.x || p1.y > c.y) P.push(nm + ' button ' + t.id + ' outside the card'); if (p1.y - p0.y < 44) P.push(nm + ' button ' + t.id + ' ' + r1(p1.y - p0.y) + ' tall < 44'); }
+        if (TY.min * SC < 11 - 0.05) P.push(nm + ' text ' + r1(TY.min * SC) + 'px < 11');
+        lvCard = null;
+      }
+      const L = chefLevel(); S().leftHand = false; PROF.list[PROF.cur].kids = false; resize();
+      return { L, P };
+    })()`);
+    const tag = `${left ? 'left' : 'right'} hand${kids ? ', Kids' : ''}`;
+    lv.P.forEach(p => problems.push(`chef-level ${size} (${tag}) Lv ${lv.L}: ${p}`));
+    rows.push(['chef-level', size, `Lv ${lv.L}, ${tag}`, '', '', '', '', lv.P.length ? lv.P.length + ' problems' : 'ok']);
+  }
+  await page.close();
+}
 await browser.close();
 await rm(file, { force: true });
 

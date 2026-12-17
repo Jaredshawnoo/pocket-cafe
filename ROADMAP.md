@@ -3,7 +3,28 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Grown-up accounts and usernames (not released yet)
+## v0.84 release
+
+- Chef Level fits every screen: a round level medal inside the title's chef button, and a roomier Food Street level bubble ("15 ★ to Lv 16")
+
+## Chef Level fit (v0.84)
+
+- Jared (Dec 17): "the level thing on the icon character doesn't fit right and the level bubble too doesn't fit the screen ... I need this to work with all screens."
+- **Title chef button:** the sideways "Lv" tag is gone; the level is a round medal in the button's lower-left corner, inside its box and the safe area. The progress ring leaves a gap for the "+".
+- **Food Street bubble:** 72 tall on the 8-pt grid: hat, "Lv 15 · Head Chef" and "15 ★ to Lv 16" on one row, a full-width bar under them. The cloud behind it moved clear.
+- **Level-up and "Your Chef Level" cards** sit on the 8-pt grid and stay centred in the safe area; saving the level no longer flashes "Saved" on the card's edge.
+- layout-lint checks all of it on 8 screens (iPhone SE, iPhone 14 Pro Max with the cutout on either side, two iPads, a small and a tall Android, 568x320), both hands and Kids mode. `chef-level-grid.mjs` draws the grids in `docs/review/chef-levels-fit/`.
+
+## v0.83 release
+
+- Save & Sync with a family key: a grown-up backs up every café to our own relay, encrypted on the device, and continues it on another phone or tablet with the 16-number key
+- Grown-up accounts (email and password, behind the parent gate) that keep every chef in sync; the recovery key is the family key
+- Usernames: letters and numbers only, a bad-word filter on the device and the relay, and a grown-up approves each name before it shows on the leaderboard ("Chef ####" until then); the pre-made nicknames are gone
+- A welcome screen on a brand-new install: Play as a guest, or a grown-up signs in
+- Online Clash codes are 4 numbers on a 0-9 keypad; ranked clashes keep decor sets up to 35
+- Relay deployed by Jared on Dec 17 before this release (backups, accounts, names, number codes, decor cap)
+
+## Grown-up accounts and usernames (v0.83)
 
 - Jared (Dec 17): "Take out the pre-made usernames and allow them to be a guest when they first open the screen ... continue as guest or sign in with an email and password ... so that they can sync across all their phones." His answers: a grown-up signs in, never the child (COPPA: nothing collected from children); email and password only; usernames letters and numbers, filtered, approved by a grown-up. Design: `docs/review/accounts/DESIGN.md`; privacy policy draft: `docs/privacy.md` (for Jared to review before anything goes live).
 - **First open:** a brand-new install shows a welcome: "Play as a guest" (the big default) and "Grown-ups: sign in or make an account" (parent gate first). Once, never for existing players or Kids mode, nothing blocks play, works offline.
@@ -16,7 +37,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - **Relay:** deploy with `cd server && fly deploy --ha=false` (same app and volume; `accounts.sqlite` appears beside the others; no secrets needed).
 - Tests: `accounts.mjs`, `account-server.mjs` (local relay only), plus layout-lint on the welcome, account card, recovery key, name card, Account page and sign-in summary. Pictures: `docs/review/accounts/`.
 
-## Save & Sync: family key (not released yet)
+## Save & Sync: family key (v0.83)
 
 - Jared picked the family key (Dec 17): no email and no accounts. This is stage 2 of Save & Sync: a real cloud on our own relay.
 - **Backing up:** "Back up this café" asks the grown-up number, then the device makes a family key: 16 numbers in groups of four, like "4821 0937 5560 2174" (five words and a number until Dec 17), shown big with "Write this down", a Copy button and "I wrote it down". The words come from 256 short, kid-safe words (food, animals, nature, things), with no two a typo apart. "We already have a family key" lets a second device back its café up into the family's key (it checks that key already holds a café, so a typo can't start a new backup by mistake).
