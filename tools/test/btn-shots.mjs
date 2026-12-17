@@ -2,7 +2,7 @@
 // Button-style review pictures (docs/review/clean-buttons): the same screens in each button style (?btn= while it existed),
 // named <variant>-<screen>-<size>.png, plus <variant>-sheet.png, a close-up of every button kind in its normal, pressed and
 // disabled states, and <variant>-icons.png, every UI icon at 48 and 96 units. A variant is a style, optionally with a
-// font: c+nunito loads ?btn=c&font=nunito and is named c-nunito. iPhone is 932x430 with its notch and home-bar safe areas; tools/test/menu-png.py makes them small.
+// font: c+nunito loads ?btn=c&font=nunito and is named c-nunito. name:query (a:icons=a) names the pictures and loads ?query. iPhone is 932x430 with its notch and home-bar safe areas; tools/test/menu-png.py makes them small.
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve, join } from 'node:path';
@@ -106,7 +106,9 @@ const errors = [];
 for (const size of sz.split(',')) {
   const [w, h, pad, dpr] = ALL[size];
   for (const variant of st.split(',')) {
-    const [style, font] = variant.split('+'), tag = variant.replace('+', '-'), q = [['a', 'b', 'c'].includes(style) && 'btn=' + style, font && 'font=' + font].filter(Boolean).join('&');
+    // name:query (e.g. a:icons=a) names the pictures and passes the query as it is
+    const [style, font] = variant.split('+'), named = variant.includes(':'), tag = named ? variant.split(':')[0] : variant.replace('+', '-'),
+      q = named ? variant.split(':')[1] : [['a', 'b', 'c'].includes(style) && 'btn=' + style, font && 'font=' + font].filter(Boolean).join('&');
     const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: dpr });
     page.on('pageerror', e => errors.push(`${tag} ${size}: ${e.message}`));
     await page.addInitScript(() => { window.requestAnimationFrame = () => 0; Object.defineProperty(screen, 'orientation', { get: () => ({ type: 'landscape-primary', addEventListener() {} }) }); });
