@@ -6,7 +6,7 @@ let chalBoot = false;
 const CHAL_OPEN_AT = 4; // level index that has to be cleared (level 5)
 const chalOpen = id => (levelsOf(id)[CHAL_OPEN_AT] || 0) > 0;
 function startChallenge(shop) {
-  let hi = 0; for (let i = 0; i < (SHOPS[shop]?.district ? districtCount : LEVEL_N); i++) if (unlocked(i, shop)) hi = i;
+  let hi = 0; for (let i = 0; i < (SHOPS[shop]?.district ? districtCount : LEVEL_N); i++) if (unlockedAny(i, shop)) hi = i; // the challenge is shop-wide, so any setting's wins count
   chalBoot = true; try { startAny(shop, hi); } finally { chalBoot = false; }
   P.chal = { shop, best: (save.chal || {})[shop] || 0, chunk: 0, pat0: P.sp.patience, lives: 3 };
   P.sp = { ...P.sp, n: 1e9, newItem: null }; P.goals = [1e9, 1e9, 1e9];
