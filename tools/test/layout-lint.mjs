@@ -81,6 +81,7 @@ const LIST = [
   ['pop-up', `townFree = false; at('town'); popups.length = 0; popup(500, 320, 'Time for a little break?', '#ffffff', 40); step(3)`, 'overlay'],
   ['welcome', `at('welcome')`, 'menu'],
   ['sync-signed-in', `ACC.meta = { email: 'parent@example.com', token: 't' }; SY.meta.acct = { id: 'x', key: '7701 2925 0265 6990', lid: '0'.repeat(64), ek: '' }; at('sync')`, 'menu'],
+  ['sync-key', `SY.meta.acct = { id: 'x', key: '7701 2925 0265 6990', lid: '0'.repeat(64), ek: '' }; at('sync'); SY.page = 'key'`, 'menu'],
   ['sync-account', `ACC.meta = { email: 'parent@example.com', token: 't' }; at('sync'); SY.page = 'account'`, 'menu'],
   // (over the Account page: the main page's chef card behind the dim isn't part of the card)
   ['sync-summary', `ACC.meta = { email: 'parent@example.com', token: 't' }; at('sync'); SY.page = 'account'; syncAsk('Signed in', '2 cafés added from your account. Every chef here syncs to your account.', 'Great', null, null)`, 'overlay'],

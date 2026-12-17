@@ -256,11 +256,14 @@ acIn('acClose').addEventListener('click', acClose);
 acEl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); acGo(); } });
 
 /* ---- the Account page on Save & Sync (signed in) ---- */
+// (layout audit) one column 460 wide: the pair under the two big buttons shares their edges (2 x 222, SP.m apart),
+// the first button SP.l under the text, rows 104 apart (tap areas SP.m apart)
+const ACC_Y = KEY_Y[0];
 const ACC_BTNS = () => [
-  ['Change password', '#3b8fd0', () => acctCard('change'), 500, 256, 460],
-  SY.meta.acct ? ['Show recovery key', '#c96a5a', () => keyCard('recovery'), 500, 360, 460] : ['Unlock with recovery key', '#c96a5a', () => acctCard('unlock'), 500, 360, 460],
-  ['Sign out', '#9a8070', () => acctSignOut(), 330, 464, 300],
-  ['Delete account', '#c0504a', () => acctCard('delete'), 670, 464, 300]];
+  ['Change password', '#3b8fd0', () => acctCard('change'), 500, ACC_Y, 460],
+  SY.meta.acct ? ['Show recovery key', '#c96a5a', () => keyCard('recovery'), 500, ACC_Y + 104, 460] : ['Unlock with recovery key', '#c96a5a', () => acctCard('unlock'), 500, ACC_Y + 104, 460],
+  ['Sign out', '#9a8070', () => acctSignOut(), 500 - 119, ACC_Y + 208, 222],
+  ['Delete account', '#c0504a', () => acctCard('delete'), 500 + 119, ACC_Y + 208, 222]];
 screens.sync.drawAccount = function () {
   if (!ACC.meta) { SY.page = 'main'; return; }
   fittedLabel('Grown-up account', 500, 172, 760, 26, '#923853', 700);
@@ -270,7 +273,7 @@ screens.sync.drawAccount = function () {
 };
 function acctDown(s) {
   const bs = ACC_BTNS();
-  for (let i = 0; i < bs.length; i++) if (inBox(s, bs[i][3], bs[i][4], bs[i][5] + 12, 88)) { pressBtn('syK' + i); bs[i][2](); return true; }
+  for (let i = 0; i < bs.length; i++) if (inBox(s, bs[i][3], bs[i][4], bs[i][5], 88)) { pressBtn('syK' + i); bs[i][2](); return true; }
   return false;
 }
 function acctSignOut() {

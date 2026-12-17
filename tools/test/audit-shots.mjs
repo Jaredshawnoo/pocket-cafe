@@ -108,6 +108,7 @@ const LIST = [
   // sync, family
   ['sync', `at('sync')`],
   ['sync-signed-in', `ACC.meta = { email: 'parent@example.com', token: 't' }; SY.meta.acct = { id: 'x', key: '7701 2925 0265 6990', lid: '0'.repeat(64), ek: '' }; at('sync')`],
+  ['sync-key', `SY.meta.acct = { id: 'x', key: '7701 2925 0265 6990', lid: '0'.repeat(64), ek: '' }; at('sync'); SY.page = 'key'`],
   ['sync-account', `ACC.meta = { email: 'parent@example.com', token: 't', box: true }; SY.meta.acct = { id: 'x', key: '7701 2925 0265 6990', lid: '0'.repeat(64), ek: '' }; at('sync'); SY.page = 'account'`],
   ['sync-summary', `ACC.meta = { email: 'parent@example.com', token: 't' }; at('sync'); SY.page = 'account'; syncAsk('Signed in', '2 cafés added from your account. Every chef here syncs to your account.', 'Great', null, null)`],
   ['account-signin', `at('sync'); acctCard('signin')`],

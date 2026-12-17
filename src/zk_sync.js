@@ -521,7 +521,8 @@ function askDelete() {
 }
 // The main page's buttons and the note under them make one group, centred on the chef card (158 to 558).
 // (STYLE-GUIDE 4.1) Tap areas are 88 tall and SP.m apart; the note is TY.min on two lines.
-const KEY_Y = [256, 360, 464];
+// (layout audit) the first button SP.l under the text above it, rows 104 apart; the Account page uses the same rows
+const KEY_Y = [272, 376, 480];
 const syBtnY = (i, n) => Math.max(146, 358 - (n * 88 + (n - 1) * SP.m + SP.m + 50) / 2) + 44 + i * (88 + SP.m), syNoteY = n => syBtnY(n - 1, n) + 44 + SP.m + 25;
 screens.sync = {
   enter() { Snd.setMood('menu'); SY.page = 'main'; SY.ask = null; SY.cf = null; SY.adult = false; SY.note = ''; if (SY.meta.acct && chefLink()) syncCheck(); },
@@ -588,9 +589,9 @@ screens.sync = {
   drawKey() {
     const a = SY.meta.acct; if (!a) { SY.page = 'main'; return; }
     fittedLabel('Family key', 500, 172, 760, 26, '#923853', 700);
-    syWrap('It opens this backup on any phone or tablet. Keep it written down somewhere safe.', 500, 202, 760, TY.min);
+    fittedLabel('It opens this backup on any phone or tablet. Keep it written down somewhere safe.', 500, 204, 900, TY.min, '#8a5a4a', 600); // one line, like the Account page
     KEY_BTNS.forEach(([label, col], i) => { const k = bS('syK' + i).v; ctx.save(); ctx.translate(500, KEY_Y[i]); ctx.scale(k, k); cafeButton(0, 0, 460, label, col, 68); ctx.restore(); });
-    fittedLabel('Forgetting keeps the backup. Deleting removes it from the cloud.', 500, 540, 800, TY.min, '#8a5a4a', 600);
+    fittedLabel('Forgetting keeps the backup. Deleting removes it from the cloud.', 500, 548, 800, TY.min, '#8a5a4a', 600);
   },
   drawCopies() {
     const list = chefCopies().slice(0, 3);
