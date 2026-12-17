@@ -849,11 +849,17 @@ function picPlace(c, x, y, r, n) {
   else { s = 2.45 * r / ((A.foot - A.top) * h); ox = x - A.hx * w * s; oy = y - r - A.top * h * s; }
   return { s, ox, oy, w, h, A, layout: counter ? 'counter' : small ? 'small' : 'stand', base: oy + A.foot * h * s };
 }
-// The head in stage units for a critter drawn at (x, y, r): for the wardrobe's hats and face pieces.
-// { x, y } head centre, w head width, top (top of the head, under ears and hat), eye (eye line), chin, base (the feet).
+/* Anchor points for the wardrobe (claude/chef-wardrobe). CH_PIC_ANCHOR[picture] holds each picture's points as fractions
+   of the picture (measured by hand, tools/charpics.py): hx, hy head centre, hw head width, top (top of the head, under ears
+   and hat), eye (eye line), chin (for neck pieces), handx, handy (the hand on the viewer's right, for held items), foot
+   (bottom of the shoes). Pictures: chef-<kind>, <kind>-happy|wait|upset, biscuit. chPicHead(c, x, y, r) gives the same
+   points in stage units for a critter drawn by drawCritter(c, x, y, r) (the transform at that call): { x, y } head
+   centre, w head width, top, eye, chin, hand { x, y }, base (the feet), picture, layout ('counter', 'stand', 'small'),
+   and scale (stage units a picture pixel). picName(c) says which picture a critter shows. */
+const CH_PIC_ANCHOR = CHAR_ANCH;
 function chPicHead(c, x, y, r) {
-  const n = picName(c); if (!n) return null; const p = picPlace(c, x, y, r, n), A = p.A, Y = v => p.oy + v * p.h * p.s;
-  return { x: p.ox + A.hx * p.w * p.s, y: Y(A.hy), w: A.hw * p.w * p.s, top: Y(A.top), eye: Y(A.eye), chin: Y(A.chin), base: p.base, picture: n, layout: p.layout };
+  const n = picName(c); if (!n) return null; const p = picPlace(c, x, y, r, n), A = p.A, X = v => p.ox + v * p.w * p.s, Y = v => p.oy + v * p.h * p.s;
+  return { x: X(A.hx), y: Y(A.hy), w: A.hw * p.w * p.s, top: Y(A.top), eye: Y(A.eye), chin: Y(A.chin), hand: { x: X(A.handx), y: Y(A.handy) }, base: p.base, picture: n, layout: p.layout, scale: p.s };
 }
 function picCritter(c, x, y, r, sq = 1) {
   const n = picName(c), a = n && CH_PIC_ART[n];
