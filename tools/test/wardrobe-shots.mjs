@@ -44,10 +44,16 @@ const LIST = [
   ['chef-screen', `chefPick = false; at('chefs')`],
   ['chef-screen-kids', `PROF.list[PROF.cur].kids = true; chefPick = false; at('chefs')`],
   ...['hats', 'face', 'hold', 'card'].map((t, i) => ['wardrobe-' + t, `at('wardrobe'); WD.tab = ${i}; ${i === 0 ? "wardTap(WARD_BY.bunnyband, 'wardrobe', 0, 0)" : ''}`]),
+  // the chef page on three animals, each in a different hat, face piece, pin and held item
+  ...[['frog', { hat: 'witch', face: 'pinkspecs', neck: 'medal', held: 'balloon', clip: 'noclip', card: 'cardStars' }], ['panda', { hat: 'cap', face: 'shades', neck: 'bowtie', held: 'goldwhisk', clip: 'noclip', card: 'cardSky' }],
+    ['fox', { hat: 'toque', face: 'monocle', neck: 'noneck', held: 'flowerheld', clip: 'cherryclip', card: 'cardHearts', blush: 'blushCoral' }]].map(([kind, w]) =>
+    ['chef-page-' + kind, `{ const pr = PROF.list[PROF.cur], k0 = pr.kind; pr.kind = '${kind}'; Object.assign(pr, lookFields({ ...lookOf(pr), ...${JSON.stringify(w)} })); chefPick = false; at('chefs'); }`]),
+  // each tab of the Shop's Chef section, an item tried on
+  ...[['hats', 0, 'starcrown'], ['face', 1, 'monocle'], ['hold', 2, 'balloon'], ['card', 3, 'cardRainbow']].map(([t, i, id]) =>
+    ['shop-chef-' + t, `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = ${i}; WD.page = 0; wardTap(WARD_BY.${id}, 'shop', 0, 0)`]),
   ['shop-chef', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; wardTap(WARD_BY.witch, 'shop', 0, 0)`],
   ['shop-chef-locked', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; WD.page = 1; wardTap(WARD_BY.crown, 'shop', 0, 0)`],
-  ['shop-chef-face', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 1; wardTap(WARD_BY.monocle, 'shop', 0, 0)`],
-  ['kitchen-team-cook', `ONLINE.host = true; ONLINE.other = { kind: 'bear', col: '#c98a5a' }; ONLINE.ws = { readyState: 0, send() {}, close() {} }; startOnlineBattle('bakery', true); step(120); P.intro = false`],
+  ['kitchen-team-cook', `PROF.list[PROF.cur].kind = 'bunny'; Object.assign(PROF.list[PROF.cur], lookFields({ ...lookOf(PROF.list[PROF.cur]), hat: 'sunhat', face: 'starcheek', neck: 'bowtie', held: 'lollipop' })); spriteCache.clear(); ONLINE.host = true; ONLINE.other = { kind: 'bear', col: '#c98a5a' }; ONLINE.ws = { readyState: 0, send() {}, close() {} }; startOnlineBattle('bakery', true); step(120); P.intro = false`],
   ['title', `at('title')`],
   ['leaderboard', `ranks.from = 'title'; at('board')`], // no name button: the name is changed on the chef screen
   ['lookbook', LOOKBOOK + `; at('__look')`],

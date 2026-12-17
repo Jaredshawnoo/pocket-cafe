@@ -151,6 +151,29 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 - To add a picture: generate a sheet on a plain background, cut it with `tools/art/cut.py`, rebuild the data with `tools/art/mkdata.py`, then use `pic()` / `picB()` in `q_art.js`.
 - **Order topping labels:** each topping under an order is a cream round label with one sticker piece on it (`orderParts` / `drawPart` in `d_game.js`). A new topping needs a single-piece picture (`pc_<top>`) that reads at 26px; a burger-style layer picture won't do (see `LABEL_PIC` and `tools/art/cut_slices.py`).
 
+### Character pictures (v0.87)
+- The animals are pictures too (Jared, Dec 17 2026: the Figma pictures in the game "look way better" than the drawn ones). They use the same embed-and-load path as the food: data in a generated JS file, built into `index.html`, so the game stays offline.
+- **Sources:** `src/art/characters/*.webp`, cut out and see-through:
+  - `chef-<kind>`: a chef for each of the 10 kinds
+  - `chefb-<kind>`: the same chef without the toque, for any other wardrobe hat or none (`c.hatless`)
+  - `<kind>-happy|wait|upset`: each customer in three moods
+  - `biscuit`: the puppy
+  - The Figma sheets are in `docs/review/figma-characters/sheets`.
+- **Build:** `build.py` runs `tools/charpics.py` when a picture is newer than `src/o_charpics.js` (needs Pillow). It resizes the pictures (chefs 420 px tall, customers 360, Biscuit 300) and saves them as WebP q80 in base64 (`CHAR_SRC`).
+- **One look per kind:** the second fur colour (`KINDS` cols) no longer shows. Old saves with it load fine and show the picture.
+- **Points (`CHAR_ANCH` / `CH_PIC_ANCHOR`):** each picture's head centre and width, top of head, eye line, chin and right hand, measured by hand. They are in the `HEAD` and `HAND` tables in `tools/charpics.py`; a new picture needs its row there.
+- **Drawing (`drawCritter` in `zr_chars.js`; `drawPuppy` there too, and `dressedChef` in `s_extras.js` shows the chef picture):**
+  - **Which picture:** the chef picture for a chef. Otherwise by mood: happy, giggle, wow and silly use happy; waiting and eating use wait; upset uses upset.
+  - **At the counter:** kitchen guests show head and chest above the counter edge, with the head at the old critter's size.
+  - **Standing:** cards, pickers, walkers and `dressedChef` fill the old box, from the top of the head at y − r to the feet at y + 1.45r.
+  - **Small avatars (r ≤ 30):** head and shoulders.
+  - **Speed:** each picture is drawn once per size into the character canvas pool and copied each frame, never resized every frame. Kitchens draw them with no `shadowBlur`.
+  - **Overlays:** the critic's marks and the star guest's crown go at the head. Wardrobe pieces hang off `chPicHead()`.
+- **A new character or mood:**
+  - Generate it in Figma in the same style: thick warm-brown outlines, soft shading, big brown eyes with one highlight, rosy cheeks, brown shoes, a soft shadow under the feet.
+  - Cut it out, add it to `src/art/characters` and add its `HEAD` and `HAND` rows.
+  - Check it with `tools/test/btn-shots.mjs` and `kitchen-style.mjs`.
+
 ## 4. Layout (stage coordinates)
 - **Stage:** 1000×625 (`SW`, `SH`), scaled to fit (`SC`, `OX`, `OY`). Visible bounds are `VX0..VX1`, `VY0..VY1`.
   - Wide phones show more on the sides.
@@ -268,7 +291,7 @@ One set of numbers for every screen outside the kitchens (Jared, Dec 17 2026: "l
 | `zn_modelocks.js` | each difficulty is its own run: the once-per-setting card ("Hard has its own levels!", `save.modeTip`) when a chef switches to a setting where levels lock; the rule itself is `unlocked()` in `e_screens.js` |
 | `zp_levels.js` | Chef Level: the level-up card (`lvCheck`, `drawLvCard`, once per level, on menus only) and the level ring and tag on the title's chef button; the level curve itself is `LV_STARS` in `h_challenge.js` |
 | `zq_goals.js` | Daily and weekly goals: picked by date and chef and kept in the save (`save.goals`, Kids mode `save.goalsK`), only goals the chef can do (`goalCan`), progress from the chef's own shifts (`goalBump`), Collect on `screens.goals` (the round button under the title's gear), a finished goal left uncollected is paid at the rollover, "Goal done!" notes only on the results card or a menu. Rewards are sized in `docs/review/daily-goals/README.md`; Chef Level stays stars only |
-| `zs_wardrobe.js` | Chef wardrobe: the item table (`WARD`: slot, price, unlock), owning and buying (`save.ward`, `wardBuy`), the look on the profile (`lookOf`, `lookFields`; the old hat number maps across), anchor-based art (`chefAnchors`, `drawChefLook`, `dressedChef`, `chefHead`, the kitchens' cached `chefFace`, `wardCard`), the wardrobe grid shared by `screens.wardrobe` and the Shop's Chef tab (`shopTab` 4), and the chef screen's panel (Chef Level, Change name, Dress up) |
+| `zs_wardrobe.js` | Chef wardrobe: the item table (`WARD`: slot, price, unlock), owning and buying (`save.ward`, `wardBuy`), the look on the profile (`lookOf`, `lookFields`; the old hat number maps across), art placed from the pictures' points (`chPicHead`, `picAnchors`, `drawChefLook`, `drawChefIn`, `dressedChef`, `chefHead`, the kitchens' cached `chefFace`, `wardCard`; guests' `acc` on their pictures), the wardrobe grid shared by `screens.wardrobe` and the Shop's Chef tab (`shopTab` 4), and the chef screen's panel (Chef Level, Change name, Dress up) |
 | `zk_sync.js` | Save & Sync: the family key (16 numbers with a Damm check digit; testers' word keys still open), `screens.sync`, `syncStatus()`, the sync layer (`syncPush`, `syncCheck`, `syncResolve`) and the pretend cloud `fakeCloud()`. Recovery copies (`keepBackup`, `SAVE_FLAGS`) live in `b_core.js`: add the flag of any new one-time save fix to `SAVE_FLAGS`. |
 
 The relay server lives in `server/` (Node + `ws`, deployed to Fly.io as one machine). Rooms stay in memory. Only global leaderboard records persist, in SQLite. The origin must match the game site.
@@ -373,7 +396,7 @@ The stars as 34 numbered levels (`LV_STARS` in `h_challenge.js`): small steps ea
 
 What the chef wears (`zs_wardrobe.js`). Every item is one row of `WARD`: id, slot, name, price, unlock (`{ lv }`, `{ st, how }` or `{ pre }`). Keep ids stable (saves and Save & Sync store them) and append new items at the end of their slot. Free starters (price 0, no unlock) are always owned; bought ids go in `save.ward`; a prestige piece (`pre`) is earned by its set's feat and never sold. Coins only, priced 150–2,500. The worn look is on the profile (`wh` hat, `wl` clip, `wf` face, `wb` blush, `wn` pin, `wi` held, `wk` card), listed in `CHEF_LOOK` for Save & Sync; Wear it also copies it into `save.look` so a new look alone is backed up.
 - Only the head, face, something held, a pin under the chin and the card: the characters are fixed pictures, so nothing is worn on the body. An id no longer in `WARD` is ignored (not owned, not worn), so a save never breaks on an item taken out; if a released item is ever taken out, refund it in a one-time save fix with its flag in `SAVE_FLAGS`.
-- Draw a new piece from the anchors (`chefAnchors`: head centre and radius, eye line and lens size, cheeks, neck, hand) in head radii, never from today's face, so it fits the new characters. Hats and clips draw in the head's own frame (centre and radius).
+- Draw a new piece in the head frame from the picture's own points (`chPicHead` in `zr_chars.js`: top of head, head width, eye line, chin, hand; `picAnchors` turns them into the piece anchors), never from one picture's face, so it fits every picture. Hats and clips sit on the top of the head, face pieces on the eye line, blush on the cheeks, pins at the chin, held items at the hand, all inside the picture's breathing and sway (`picFrame`). The chef is always a chef: the chef picture with the toque, the hatless one (`chefb-<kind>`) with any other hat or none. Guests' hats, glasses and bows (their `acc`) go on their mood pictures the same way. `drawChefIn()` fits a whole standing chef, hat and balloon included, into a box.
 - Kitchens show the chef only through `chefFace()`, a cached sprite: no soft shadows, nothing drawn per frame. Only the animal goes through the relay.
 - The wardrobe and the Shop's Chef tab share one grid (`wardDraw`, `wardDown`): four tabs 222 wide, the preview card on the left, 4 x 3 tiles that page with a More tile, on a tray as tall as the rows shown. Nothing is saved before Wear it; in the Shop, the button acts on the last item tapped (Buy, its lock, how many more coins, or Wear it, which puts on only what's owned).
 - Kids mode hides prestige pieces not yet earned; level unlocks use Kids mode's scale (`lvStars`). The chef screen shows no name in Kids mode.

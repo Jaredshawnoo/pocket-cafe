@@ -796,10 +796,6 @@ screens.play = {
         }
       } }
     drawFrontBg(); furnishings(true); luxeLive('front');
-    // paws on the counter (lifted to the mouth while eating)
-    { const L = CL(); for (const c of P.slots) if (c && (c.state === 'wait' || c.state === 'eat' || c.state === 'served') && Math.abs(c.x - L.spots[c.slot].x) < 4) {
-      const lift = c.state === 'eat' ? Math.min(1, c.t * 5) * clamp((1.15 - c.t) * 5, 0, 1) : 0, hop = c.hop < 1 ? -Math.sin(c.hop * Math.PI) * 22 : 0;
-      drawPaws(c, c.x, c.y + hop * 0.3, c.r, lift); } }
     // happiness faces on the counter (Rush only): smiley -> straight face -> sad, and the ring empties as they wait
     if (!relaxed()) for (const c of P.slots) if (c && c.state === 'wait') { const f = clamp(c.pat / c.patMax, 0, 1), wob = f < 0.3 && !S().reduceMotion ? Math.sin(T * 14) * 2 : 0; drawMoodFace(c.x + wob, 336, f, 16); }
     const dim = (on, fn) => { if (!on) ctx.globalAlpha = 0.35; fn(); ctx.globalAlpha = 1; };

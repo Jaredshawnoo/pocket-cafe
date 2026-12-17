@@ -45,9 +45,9 @@ const SHEET = `((label) => {
     head('On the counter: paws by mood (happy, waiting, wow, upset, giggle while eating)', 1000);
     const CTR = [['bear', '#c8915f', 'happy', 0], ['cat', '#ffb36b', 'idle', 0], ['fox', '#ff9a4a', 'wow', 0], ['panda', '#ffffff', 'sad', 0], ['chick', '#ffd84d', 'happy', 0], ['bunny', '#fff3f6', 'giggle', 0.9], ['penguin', '#4a5a7a', 'wow', 0], ['frog', '#8ad47a', 'idle', 0]];
     LOOKY(1000); const cy = 1110, cr = 40, cx = i => 120 + i * 180;
-    CTR.forEach(([kind, col, mood], i) => drawCritter({ kind, col, acc: 'none', mood, blink: 0, arr: i }, cx(i), cy, cr));
+    CTR.forEach(([kind, col, mood], i) => drawCritter({ kind, col, acc: 'none', mood, blink: 0, arr: i, state: 'wait' }, cx(i), cy, cr)); // as kitchen guests
     rr(40, cy + cr - 2, 1420, 64, 12); fs(vgrad(cy + cr, cy + cr + 62, '#f8e2c8', '#e6bc94'), 3, '#b07a5a');
-    CTR.forEach(([kind, col, mood, lift], i) => { drawPaws({ kind, col, acc: 'none', mood, blink: 0, arr: i }, cx(i), cy, cr, lift); txt(kind + ' · ' + ({ idle: 'waiting', sad: 'upset' }[mood] || mood) + (lift ? ', eating' : ''), cx(i), cy + cr + 40, 15, '#8a5a4a', 'center', 600); });
+    CTR.forEach(([kind, col, mood, lift], i) => { if (typeof drawPaws === 'function') drawPaws({ kind, col, acc: 'none', mood, blink: 0, arr: i }, cx(i), cy, cr, lift); txt(kind + ' · ' + ({ idle: 'waiting', sad: 'upset' }[mood] || mood) + (lift ? ', eating' : ''), cx(i), cy + cr + 40, 15, '#8a5a4a', 'center', 600); });
   });
   RS = rs; spriteCache.clear();
   return c.toDataURL('image/png');

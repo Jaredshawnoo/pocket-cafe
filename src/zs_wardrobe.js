@@ -11,11 +11,11 @@
    - One table (WARD) holds every item, its slot, price and unlock. Free starters are always owned; bought ones are
      kept in the chef's save (save.ward, a list of ids), so Save & Sync carries them; the prestige pieces are earned by
      their set's feat (PRESTIGE in v_boutique.js), never bought. Owned items stay owned.
-   - What the chef wears lives on the chef's profile (wh, wf, wb, wn, wo, wc, wi, wk and col), next to the old hat,
-     pattern and apron numbers, which old saves map across (lookOf) and Wear it keeps up to date when they fit.
-   - Art hangs off anchor points (chefAnchors: head centre and radius, eye line, cheeks, neck, hand), not today's
-     face, so the pieces fit the redrawn animals too. Kitchens draw the chef from a cached sprite (chefFace) with no
-     soft shadows.
+   - What the chef wears lives on the chef's profile (wh hat, wl clip, wf face, wb blush, wn pin, wi held, wk card), next to
+     the old hat number, which old saves map across (lookOf) and Wear it keeps up to date for the first five hats.
+   - Art hangs off each picture's anchor points (chPicHead in zr_chars.js: top of head, head width, eye line, chin, hand),
+     so a piece fits every picture. The chef is always a chef picture: with the toque its own, with another hat the hatless
+     one (chefb-<kind>). Kitchens draw the chef from a cached sprite (chefFace) with no soft shadows.
    ===================================================================== */
 // [id, slot, name, price, unlock]. unlock: { lv } Chef Level, { st, how } a sticker, { pre } a prestige set's feat (earned).
 // Keep ids stable: saves and Save & Sync store them. Append new items at the end of their slot.
@@ -114,20 +114,11 @@ function wardBuy(it) {
   save = next; return true;
 }
 
-/* ---- anchors: where the pieces hang, in head radii from the head's centre ---- */
-function chefAnchors(kind) {
-  const frog = kind === 'frog', my = -0.08 + ({ bear: 0.32, chick: 0.24, frog: 0.18, hedgehog: 0.26, cat: 0.27, panda: 0.3, fox: 0.3, penguin: 0.24 }[kind] ?? 0.22);
-  return {
-    head: { x: 0, y: frog ? -0.12 : 0, r: frog ? 1.04 : 1 }, // frogs' eyes sit on top: the hat goes above them
-    eye: { y: frog ? -0.84 : -0.14, dx: frog ? 0.45 : 0.3, lens: frog ? 0.3 : kind === 'panda' ? 0.24 : 0.2 },
-    cheek: { dx: (frog ? 0.45 : 0.3) + 0.2, y: my - 0.03 },
-    neck: { y: 0.66, w: 0.66 }, hand: { x: 0.8, y: 0.86 }
-  };
-}
-// the critter's own gentle breathing, so a piece on the head moves with it (drawCritter, arr 0)
-function breatheFrame(x, y, r) { const b = S().reduceMotion ? 1 : 1 + Math.sin(T * 2.2) * 0.018; ctx.translate(x, y + r); ctx.scale(1 / b, b); ctx.translate(0, -r); }
+/* ---- the pieces ----
+   Each piece draws in a head frame: the origin half a head-width under the top of the head, in units of that half-width
+   (r), from anchors A: head {x, y, r}, eye {y, dx, lens}, cheek {dx, y}, neck {y, w} (the chin), hand {x, y}. picAnchors()
+   makes A from the picture's own points (chPicHead), so a piece fits every picture. */
 
-/* ---- the pieces ---- */
 function wardHat(id, A, r) {
   const R = A.head.r * r;
   ctx.save(); ctx.translate(A.head.x * r, A.head.y * r);
@@ -208,16 +199,7 @@ function wardHeld(id, A, L, r, paw = true) {
 }
 const wardBlush = L => WARD_BY[L.blush]?.col || '#ff7896';
 // The chef: the head with its hat, face and blush, and (full) the outfit, neck piece and something held. look: a lookOf().
-function drawChefLook(L, x, y, r, o = {}) {
-  if (wardPics()) return picChefLook(L, x, y, r, o);
-  const A = chefAnchors(L.kind), full = o.full !== false;
-  drawCritter({ kind: L.kind, col: L.col, acc: 'none', mood: o.mood || 'happy', arr: 0, blink: o.blink || 0, blush: wardBlush(L) }, x, y, r);
-  ctx.save(); ctx.translate(x, y);
-  wardNeck(L.neck, A, r);
-  ctx.restore();
-  ctx.save(); breatheFrame(x, y, r); wardFace(L.face, A, r); if (!o.noHat) wardHat(L.hat, A, r); wardClip(L.clip, A, r); ctx.restore();
-  if (full) { ctx.save(); ctx.translate(x, y); wardHeld(L.held, A, L, r); ctx.restore(); }
-}
+function drawChefLook(L, x, y, r, o = {}) { picChefLook(L, x, y, r, o); }
 // The old helper keeps its name and arguments (couture, Save & Sync and the account page call it).
 function dressedChef(pr, x, y, r) { drawChefLook(lookOf(pr), x, y, r, { noHat: pr.capOn }); }
 // The head only (the title's chef button): no outfit below the button's circle.
@@ -324,10 +306,7 @@ function wardDraw(mode) {
   const ph = B.b - B.t, act = wardAction(mode);
   wardCard(WD.draft.card, B.px, B.t, B.pw, ph);
   const room = ph - 88 - SP.m - SP.s;
-  if (wardPics()) { const r = (room - SP.m) / 2.5; drawChefLook(WD.draft, B.px + B.pw / 2, B.t + SP.m + r * 1.02, r); } // the picture has its own shadow
-  else { const r = Math.min(76, room / 3.1), cy = B.t + SP.s + room / 2 + r * 0.1;
-    ell(B.px + B.pw / 2, cy + r * 1.5, r * 1.1, r * 0.16, 'rgba(160,100,70,.18)', 0);
-    drawChefLook(WD.draft, B.px + B.pw / 2 - r * 0.08, cy, r); }
+  drawChefIn(WD.draft, B.px + SP.m, B.t + SP.m, B.pw - 2 * SP.m, room - SP.m);
   ctx.save(); ctx.translate(act.x, act.y);
   button(0, 0, act.w, 72, act.col);
   if (act.kind === 'buy') { coinIcon(-act.w / 2 + 40, -4, 15); fittedLabel(act.label, 16, -4, act.w - 72, 26, '#ffffff', 700, shade(act.col, -0.5)); }
@@ -426,10 +405,8 @@ function chefPanel() {
   const pr = PROF.list[PROF.cur], L = lookOf(pr), kids = isKids(), C = cpBox(), CP = C, CP_CARD = C.card, CP_COL = C.col;
   rr(CP.x, CP.y, CP.w, CP.h, 30); fs('#fff9ee', 4, '#bc805c');
   wardCard(L.card, CP_CARD.x, CP_CARD.y, CP_CARD.w, CP_CARD.h);
-  if (!wardPics()) ell(CP_CARD.x + CP_CARD.w / 2, CP_CARD.y + CP_CARD.h - 40, 70, 11, 'rgba(160,100,70,.18)', 0);
   // (a standing picture runs from y - r to y + 1.45r: as tall as the card allows; the drawn critter keeps its size)
-  if (wardPics()) { const r = (CP_CARD.h - 2 * SP.l) / 2.45; drawChefLook(L, CP_CARD.x + CP_CARD.w / 2, CP_CARD.y + SP.l + r, r); }
-  else drawChefLook(L, CP_CARD.x + CP_CARD.w / 2 - 6, CP_CARD.y + 150, 64);
+  drawChefIn(L, CP_CARD.x + SP.m, CP_CARD.y + SP.m, CP_CARD.w - 2 * SP.m, CP_CARD.h - 2 * SP.m);
   // Chef Level: the medal, the level and title, and the bar to the next level
   const g = lvProgress(), x0 = CP_COL.x, w = CP_COL.w;
   let y = CP_CARD.y + 40;
@@ -507,16 +484,15 @@ function chefPanel() {
 // Kitchens and the title show the dressed chef (the HUD's face, Team Cook's and the clashes' bars: see e_screens.js,
 // zj_teamcook.js, m_online.js and l_battle.js).
 
-/* ---- the picture characters (zr_chars.js, ?chars=pic): every piece placed from the picture's own points ----
+/* ---- the characters are pictures (zr_chars.js): every piece placed from the picture's own points ----
    chPicHead(c, x, y, r) gives the head centre, its width, the top of the head, the eye line, the chin and the hand in stage
    units. The pieces keep their head-radius drawings: the head frame is centred half a head-width under the top, so a hat
    sits on the top of the head; face pieces go on the eye line, blush on the cheeks, pins at the chin, held items at the
    hand (the pictures have their own hands, so no paw). The chef is always a chef: the chef picture (its toque painted
    on) with the toque, the hatless chef picture (chefb-<kind>) with any other hat or none. Guests' hats, glasses and bows (their acc)
    go on their mood pictures the same way. Everything moves with the picture's breathing, sway and squash. */
-const wardPics = () => typeof CH_PICS !== 'undefined' && !!CH_PICS && typeof chPicHead === 'function';
 // sprites with a character in them (thumbnails, the kitchens' chef face) are kept apart until every picture has loaded
-const wardPicKey = () => { if (!wardPics()) return ''; for (const n in CH_PIC_ART) { const a = CH_PIC_ART[n]; if (!(a.im.complete && a.im.naturalWidth)) return 'pl|'; } return 'p|'; };
+const wardPicKey = () => { for (const n in CH_PIC_ART) { const a = CH_PIC_ART[n]; if (!(a.im.complete && a.im.naturalWidth)) return 'pl|'; } return 'p|'; };
 const PIC_EYE_DX = 0.42, PIC_LENS = 0.26; // in half head-widths: the pictures' eyes sit a little apart from the middle
 function picAnchors(H) {
   const R = H.w / 2, oy = H.top + R, ey = (H.eye - oy) / R;
@@ -541,12 +517,24 @@ function picPieces(L, H, o = {}) {
   if (L.held && H.layout === 'stand') wardHeld(L.held, A, L, R, false);
   ctx.restore();
 }
+// The whole standing chef (ears, a painted toque, a drawn hat and a balloon included) fitted into a box: the picture's own
+// size and points give how tall and wide it is per unit of r, with room above the head for a drawn hat.
+function drawChefIn(L, x0, y0, bw, bh) {
+  const c = picChefCritter(L, {}), n = picName(c), A = n && CHAR_ANCH[n]; if (!A) return;
+  const [w, h] = CHAR_SRC[n], k = 2.45 / ((A.foot - A.top) * h), hw = A.hw * w * k; // (k: picture pixels to stage units, per r)
+  const hat = L.hat !== 'toque' && L.hat !== 'nohat' ? hw * 1.0 : 0, room = Math.max(0, hat - A.top * h * k); // a hat reaches about a head-width up
+  const bal = L.held === 'balloon' ? hw * 0.35 : 0, tall = A.foot * h * k + room, wide = w * k + bal;
+  const r = Math.min(bh / tall, bw / wide), imgTop = y0 + (bh - tall * r) / 2 + room * r;
+  drawChefLook(L, x0 + bw / 2 - (0.5 - A.hx) * w * k * r - bal * r / 2, imgTop + r + A.top * h * k * r, r);
+}
+function picChefCritter(L, o) {
+  const toque = L.hat === 'toque' && !o.noHat, full = o.full !== false, hatless = !toque && !!CHAR_SRC['chefb-' + L.kind];
+  return { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: toque || hatless, hatless, full, window: full && screenName === 'title' };
+}
 function picChefLook(L, x, y, r, o = {}) {
-  const toque = L.hat === 'toque' && !o.noHat, full = o.full !== false;
   // Always a chef (Jared, Dec 17): the chef picture with the toque; with any other hat or none, the hatless chef picture
-  // (chefb-<kind>, c.hatless) with the hat drawn on. Until a hatless picture is in the table, the animal's own picture.
-  const hatless = !toque && typeof CHAR_SRC === 'object' && !!CHAR_SRC['chefb-' + L.kind];
-  const c = { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: toque || hatless, hatless, full, window: full && screenName === 'title' };
+  // (chefb-<kind>, c.hatless) with the hat drawn on.
+  const toque = L.hat === 'toque' && !o.noHat, c = picChefCritter(L, o);
   WARD_PIC_RAW(c, x, y, r);
   const H = chPicHead(c, x, y, r); if (!H) return;
   ctx.save(); picFrame(c, x, y, r, 1, H); picPieces({ ...L, hat: toque ? 'nohat' : L.hat }, H, o); ctx.restore();
@@ -554,9 +542,8 @@ function picChefLook(L, x, y, r, o = {}) {
 // guests' accessories (acc) on their pictures: the ones that are wardrobe pieces
 const PIC_ACC = { glasses: ['face', 'glasses'], shades: ['face', 'shades'], bow: ['hat', 'bow'], flower: ['hat', 'flower'], beanie: ['hat', 'beanie'], phones: ['hat', 'phones'],
   santa: ['hat', 'santa'], witch: ['hat', 'witch'], flowercrown: ['hat', 'flowercrown'], sunhat: ['hat', 'sunhat'], hearts: ['hat', 'hearts'], partyhat: ['hat', 'partyhat'], nightcap: ['hat', 'nightcap'] };
-let WARD_PIC_RAW = null;
-if (wardPics()) {
-  WARD_PIC_RAW = drawCritter;
+const WARD_PIC_RAW = drawCritter;
+{
   drawCritter = function (c, x, y, r, sq = 1) {
     WARD_PIC_RAW(c, x, y, r, sq);
     const m = c && !c.critic && !c.vip && PIC_ACC[c.acc]; if (!m) return;
