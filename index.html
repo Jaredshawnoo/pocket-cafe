@@ -5267,6 +5267,11 @@ const hdrRight = () => Math.round((W - safe.r - HUD_M - OX) / SC);
 // The left edge of a row w wide whose taps start at stage y top: centred at 500, slid right only as far as it takes
 // to keep SP.m clear of the round Back button (on phones the Back button reaches below the header row).
 const rowLeft = (w, top) => { const k = backBox(); return Math.round(top < k.b + SP.m ? Math.max(500 - w / 2, k.r + SP.m) : 500 - w / 2); };
+// A row of n cells, gap apart, w wide where it fits, centred at 500 (layout audit, Dec 17). Where its taps start at
+// stage y top and that reaches the Back button's height on a phone, the row narrows instead of sliding right: the
+// cells shrink (the gaps stay), so it keeps SP.m clear of the Back button and stays centred over the panels under it.
+const rowFit = (n, w, gap, top) => { const k = backBox(), x0 = top < k.b + SP.m ? Math.max(500 - w / 2, k.r + SP.m) : 500 - w / 2, W2 = 2 * (500 - x0), c = (W2 - (n - 1) * gap) / n;
+  return { c, x: i => x0 + c / 2 + i * (c + gap) }; };
 function menuCoins() { coinPill(hdrCoinX(), HDR.top, HDR.coinW, HDR.h); }
 // The title pill, centred at x 500. Its width fits the label (between 256 and HDR.titleMax).
 // icon(x, y) draws a small picture left of the label; extra = [text, width] adds a second label on the right.
@@ -9711,8 +9716,11 @@ const boardTabs=['Campaign stars','Chef Challenge','Battle wins'];
 const boardColors=['#cb732d','#9160b8','#248e83'];
 // Easy, Normal and Hard chips: 140 wide, SP.m apart, centred over the right panel
 const chipX = i => 656+(i-1)*(140+SP.m), BOARD_CHIPY = 244;
-const boardTabX = i => rowLeft(3*278+2*SP.m,HDR.row2)+139+i*(278+SP.m), BOARD_ROW = HDR.row2+44;
-const breakTieX = () => hdrRight()-115, BOARD_PAGEY = 566;
+// the three tabs span the two panels' outer edges (57 to 943), narrowing where they'd reach the Back button (rowFit)
+const boardTabs3 = () => rowFit(3, 886, SP.m, HDR.row2), boardTabX = i => boardTabs3().x(i), BOARD_ROW = HDR.row2+44;
+// the panels end at 592; the page row (Prev, Page n of m, Next: 48 tall on a 4-unit base) sits SP.s under the last row
+// and 12 inside the panel's bottom edge
+const breakTieX = () => hdrRight()-115, BOARD_PANEL_H = 398, BOARD_PAGEY = 552;
 // Easy, Normal and Hard, with the same chilis as the difficulty buttons.
 function modeChips(color) {
   MODE_NAMES.forEach((name,i)=>{
@@ -9753,11 +9761,11 @@ screens.board={
     drawMapBg(false);
     const {tab,data:d,state}=ranks, color=boardColors[tab], pr=boardChef();
     menuTitle('World leaderboard','#b84e48',(x,y)=>trophyIcon(x+4,y,0.62));
-    boardTabs.forEach((name,i)=>cafeButton(boardTabX(i),BOARD_ROW,278,name,i===tab?color:'#876553',57));
+    boardTabs.forEach((name,i)=>cafeButton(boardTabX(i),BOARD_ROW,boardTabs3().c,name,i===tab?color:'#876553',57));
     if(d?.mine.tied && pr.ties && onlineOK())
       cafeButton(breakTieX(),HDR.y,224,'Break tie','#238773',HDR.h+8);
-    boardPanel(57,194,290,390);
-    boardPanel(369,194,574,390);
+    boardPanel(57,194,290,BOARD_PANEL_H);
+    boardPanel(369,194,574,BOARD_PANEL_H);
     const u=unameOf(pr);
     fittedLabel('YOUR CHEF',202,229,225,TY.min,'#996447');
     circ(202,307,55,'#ffdf9f',4,'#edaf58');
@@ -9780,10 +9788,10 @@ screens.board={
       if ((d.page+1)*4<d.total) cafeButton(851,BOARD_PAGEY,131,'Next',color,48);
       fittedLabel(d.total>4?'Page '+(d.page+1)+' of '+Math.ceil(d.total/4):d.total+' ranked',656,BOARD_PAGEY,218,TY.min);
     } else {
-      trophyIcon(656,292,1.85);
-      const off=state==='off', busy=state==='loading';
-      fittedLabel(busy?'Finding chefs...':off?'Sharing is off':'Could not connect',656,379,498,32,color);
-      fittedLabel(busy?'Your game stays saved here.':off?'Ask a grown-up to turn on global scores.':'Your scores are safe on this device.',656,427,503,23);
+      const off=state==='off', busy=state==='loading', dy=busy?52:0; // with no button, the message is centred in the panel
+      trophyIcon(656,292+dy,1.85);
+      fittedLabel(busy?'Finding chefs...':off?'Sharing is off':'Could not connect',656,379+dy,498,32,color);
+      fittedLabel(busy?'Your game stays saved here.':off?'Ask a grown-up to turn on global scores.':'Your scores are safe on this device.',656,427+dy,503,23);
       if (!busy) cafeButton(656,509,285,off?'Parent area':'Try again','#328c6a',62);
     }
   },
@@ -9803,7 +9811,7 @@ screens.board={
       return true;
     })) {}
     else boardTabs.forEach((_,i)=>{
-      if (inBox(s,boardTabX(i),BOARD_ROW,278,88) && (i!==ranks.tab || ranks.state!=='loading')) {
+      if (inBox(s,boardTabX(i),BOARD_ROW,boardTabs3().c,88) && (i!==ranks.tab || ranks.state!=='loading')) {
         ranks.tab=i; ranks.page=0; sfx.pop(); refreshBoard();
       }
     });
