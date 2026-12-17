@@ -151,7 +151,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 - To add a picture: generate a sheet on a plain background, cut it with `tools/art/cut.py`, rebuild the data with `tools/art/mkdata.py`, then use `pic()` / `picB()` in `q_art.js`.
 - **Order topping labels:** each topping under an order is a cream round label with one sticker piece on it (`orderParts` / `drawPart` in `d_game.js`). A new topping needs a single-piece picture (`pc_<top>`) that reads at 26px; a burger-style layer picture won't do (see `LABEL_PIC` and `tools/art/cut_slices.py`).
 
-### Character pictures (v0.87, behind `?chars=pic` until approved)
+### Character pictures (v0.87)
 - The animals are pictures too (Jared, Dec 17 2026: the Figma pictures in the game "look way better" than the drawn ones). They use the same embed-and-load path as the food: data in a generated JS file, built into `index.html`, so the game stays offline.
 - **Sources:** `src/art/characters/*.webp`, cut out and see-through:
   - `chef-<kind>`: a chef for each of the 10 kinds
@@ -159,8 +159,9 @@ Open each output folder's `review.html` and select the changed shop. Compare the
   - `biscuit`: the puppy
   - The Figma sheets are in `docs/review/figma-characters/sheets`.
 - **Build:** `build.py` runs `tools/charpics.py` when a picture is newer than `src/o_charpics.js` (needs Pillow). It resizes the pictures (chefs 420 px tall, customers 360, Biscuit 300) and saves them as WebP q80 in base64 (`CHAR_SRC`).
+- **One look per kind:** the second fur colour (`KINDS` cols) no longer shows. Old saves with it load fine and show the picture.
 - **Points (`CHAR_ANCH` / `CH_PIC_ANCHOR`):** each picture's head centre and width, top of head, eye line, chin and right hand, measured by hand. They are in the `HEAD` and `HAND` tables in `tools/charpics.py`; a new picture needs its row there.
-- **Drawing (`picCritter` in `zr_chars.js`):**
+- **Drawing (`drawCritter` in `zr_chars.js`; `drawPuppy` there too, and `dressedChef` in `s_extras.js` shows the chef picture):**
   - **Which picture:** the chef picture for a chef. Otherwise by mood: happy, giggle, wow and silly use happy; waiting and eating use wait; upset uses upset.
   - **At the counter:** kitchen guests show head and chest above the counter edge, with the head at the old critter's size.
   - **Standing:** cards, pickers, walkers and `dressedChef` fill the old box, from the top of the head at y − r to the feet at y + 1.45r.
@@ -170,7 +171,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 - **A new character or mood:**
   - Generate it in Figma in the same style: thick warm-brown outlines, soft shading, big brown eyes with one highlight, rosy cheeks, brown shoes, a soft shadow under the feet.
   - Cut it out, add it to `src/art/characters` and add its `HEAD` and `HAND` rows.
-  - Check it with `tools/test/btn-shots.mjs` (`?chars=pic`) and `kitchen-style.mjs`.
+  - Check it with `tools/test/btn-shots.mjs` and `kitchen-style.mjs`.
 
 ## 4. Layout (stage coordinates)
 - **Stage:** 1000×625 (`SW`, `SH`), scaled to fit (`SC`, `OX`, `OY`). Visible bounds are `VX0..VX1`, `VY0..VY1`.

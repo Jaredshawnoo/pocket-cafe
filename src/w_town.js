@@ -309,7 +309,7 @@ function stallRoom(p,guest){
     P={room:[paint,fabric,0,0,0]};
     drawWallBg(p.shop);drawLamps();
     drawCritter(guest,355,256,66);
-    drawFrontBg();drawPaws(guest,355,256,66);
+    drawFrontBg();
   }finally{P=previous;}
 }
 function simpleBin(shop,i,x,y,lit){

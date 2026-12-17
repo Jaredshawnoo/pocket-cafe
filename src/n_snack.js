@@ -185,45 +185,7 @@ STICKERS.push(
 const PUP = { x: 100, y: 446, trick: null, t: 0, n: 0, sq: new Spring(1), look: 1 };
 const PUP_TRICKS = ['wag', 'spin', 'jump', 'roll', 'beg'];
 function pupBark() { tone(520, 0.08, { type: 'square', lp: 1400, slide: -180, vol: 0.12 }); tone(600, 0.1, { type: 'square', lp: 1400, slide: -220, vol: 0.12, delay: 0.14 }); }
-function drawPuppy(x, y, r, o = {}) {
-  const mo = S().reduceMotion, tr = o.trick, t = o.t || 0, col = '#f2c48a', dark = '#a8642a', oc = '#7a4a22';
-  const wagA = mo ? 0.3 : Math.sin(T * (tr === 'wag' ? 26 : 7)) * (tr === 'wag' ? 0.7 : 0.35);
-  ctx.save(); ctx.translate(x, y);
-  ell(0, r * 0.95, r * 1.1, r * 0.2, 'rgba(0,0,0,.15)', 0);
-  let jy = 0, rot = 0, beg = tr === 'beg' ? Math.sin(Math.min(1, t / 0.25) * Math.PI / 2) : 0;
-  if (tr === 'jump') jy = -Math.sin(Math.min(1, t / 0.7) * Math.PI) * r * 1.6;
-  if (tr === 'spin') rot = Math.min(1, t / 0.7) * TAU;
-  if (tr === 'roll') rot = Math.min(1, t / 0.8) * TAU;
-  ctx.translate(0, jy);
-  if (tr === 'spin') ctx.scale(Math.cos(rot) * (o.look || 1), 1); else { ctx.scale(o.look || 1, 1); if (rot) { ctx.translate(0, r * 0.3); ctx.rotate(rot); ctx.translate(0, -r * 0.3); } }
-  if (beg) { ctx.translate(0, r * 0.7); ctx.rotate(-beg * 0.5); ctx.translate(0, -r * 0.7); }
-  // tail
-  ctx.save(); ctx.translate(-r * 0.95, r * 0.3); ctx.rotate(-0.9 + wagA); rr(-r * 0.12, -r * 0.7, r * 0.24, r * 0.72, r * 0.12); fs(glow(0, -r * 0.4, r * 0.4, col), 3, oc); ctx.restore();
-  // back legs, body, front legs
-  ell(-r * 0.6, r * 0.75, r * 0.26, r * 0.2, col, 3, oc);
-  ell(-r * 0.2, r * 0.38, r * 0.95, r * 0.55, glow(-r * 0.3, r * 0.2, r, col), 3.5, oc);
-  ell(-r * 0.35, r * 0.25, r * 0.32, r * 0.24, '#fff2dc', 0);
-  if (!beg) { rr(r * 0.12, r * 0.55, r * 0.24, r * 0.42, r * 0.12); fs(col, 3, oc); rr(r * 0.42, r * 0.55, r * 0.24, r * 0.42, r * 0.12); fs(col, 3, oc); }
-  else { ell(r * 0.5, r * 0.1, r * 0.16, r * 0.24, col, 3, oc); ell(r * 0.78, r * 0.05, r * 0.16, r * 0.24, col, 3, oc); }
-  // collar with a little bone tag
-  ctx.save(); ctx.translate(r * 0.42, -r * 0.18); rr(-r * 0.42, -r * 0.08, r * 0.84, r * 0.18, r * 0.08); fs('#ff5a7a', 2.5, '#9a1a3a'); circ(0, r * 0.18, r * 0.12, '#ffd23d', 2, '#9a6a0a'); ctx.restore();
-  // head
-  ctx.save(); ctx.translate(r * 0.45, -r * 0.62);
-  const flop = mo ? 0 : Math.sin(T * 3) * 0.08 + (tr === 'jump' ? -0.4 : 0);
-  for (const sg of [-1, 1]) { ctx.save(); ctx.translate(sg * r * 0.55, -r * 0.3); ctx.rotate(sg * (0.25 + flop)); ell(0, r * 0.32, r * 0.24, r * 0.46, glow(0, r * 0.2, r * 0.4, dark), 3, oc); ctx.restore(); }
-  circ(0, 0, r * 0.72, glow(-r * 0.2, -r * 0.25, r * 0.72, col), 3.5, oc);
-  ell(r * 0.28, -r * 0.26, r * 0.2, r * 0.16, '#fff2dc', 0); // a light patch over one eye
-  ell(0, r * 0.3, r * 0.36, r * 0.26, '#fff2dc', 0);
-  drawFace(0, r * 0.02, r * 1.25, tr ? 'giggle' : o.mood || 'happy', o.blink || 0);
-  ell(0, r * 0.12, r * 0.12, r * 0.08, '#4a2a22', 0); gloss(-r * 0.03, r * 0.09, r * 0.04, r * 0.02, 0.8);
-  if (tr === 'wag' || tr === 'beg') { ctx.beginPath(); ctx.ellipse(r * 0.02, r * 0.44, r * 0.09, r * 0.13, 0, 0, Math.PI); fs('#ff7a90', 2, '#c8364f'); }
-  const acc = seasonAccOf(), hr = r * 0.7;
-  if (acc === 'santa') { ctx.save(); ctx.translate(0, -hr * 0.62); ctx.beginPath(); ctx.moveTo(-hr * 0.55, 0); ctx.quadraticCurveTo(-hr * 0.1, -hr * 0.75, hr * 0.45, -hr * 0.62); ctx.quadraticCurveTo(hr * 0.35, -hr * 0.3, hr * 0.55, 0); ctx.closePath(); fs(glow(0, -hr * 0.3, hr * 0.6, '#ff3a4a'), 3, '#8a1428'); rr(-hr * 0.62, -hr * 0.08, hr * 1.24, hr * 0.22, hr * 0.11); fs('#ffffff', 2.5, '#b8c4d0'); circ(hr * 0.5, -hr * 0.62, hr * 0.13, '#ffffff', 2.5, '#b8c4d0'); ctx.restore(); }
-  else if (acc) { ctx.save(); ctx.translate(0, r * 0.05); seasonAcc(acc, hr); ctx.restore(); }
-  gloss(-r * 0.32, -r * 0.42, r * 0.16, r * 0.08, 0.5);
-  ctx.restore();
-  ctx.restore();
-}
+// (Biscuit is drawn from his picture: drawPuppy in zr_chars.js)
 { const tUpd = screens.title.update, tDraw = screens.title.draw, tDown = screens.title.down;
   screens.title.update = function (dt) {
     tUpd.call(this, dt); PUP.sq.update(dt); PUP.x = Math.min(100, VX0 + 130);

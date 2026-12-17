@@ -310,17 +310,9 @@ function drawShiftReport() {
 const hatStyles=['chefhat','beanie','bow','flower','none'];
 const apronColours=['#ee7085','#4abfa1','#689eea','#ffaf48','#b990ec'];
 let outfit;
+// The chef in their chef picture (v0.87 character pictures); in the title's door window, from the waist up.
 function dressedChef(pr,x,y,r) {
-  const tint=apronColours[pr.apron||0], edge=shade(tint,-0.5);
-  drawCritter({...pr,acc:hatStyles[pr.hat||0],mood:'happy',arr:0,blink:0},x,y,r);
-  ctx.save();ctx.translate(x,y);ctx.scale(r/60,r/60);
-  ctx.beginPath();ctx.moveTo(-31,39);ctx.quadraticCurveTo(0,54,31,39);
-  ctx.lineTo(39,73);ctx.quadraticCurveTo(0,87,-39,73);ctx.closePath();fs(glow(0,41,47,tint),3.5,edge);
-  for(const dir of [-1,1]) line(dir*26,38,dir*26,45,7,edge);
-  if(pr.pattern===1) for(let i=-2;i<=2;i++) line(i*12,49,i*14,71,4,'rgba(255,255,255,.55)');
-  if(pr.pattern===2) for(const y of [51,66]) for(let i=-2;i<=2;i++) circ(i*13,y,3,'#fff6de',0);
-  rr(-15,53,30,20,7);fs(shade(tint,0.22),2,edge); heartIcon(0,62,6,true);
-  ctx.restore();
+  drawCritter({...pr,chef:true,mood:'happy',arr:0,blink:0,full:true,window:screenName==='title'},x,y,r);
 }
 function dressStart() { outfit={...PROF.list[PROF.cur]};go('wardrobe'); }
 function outfitRows() {

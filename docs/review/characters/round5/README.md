@@ -4,7 +4,7 @@ Jared compared the drawn full bodies (round 4, b3) with the Figma pictures paste
 - `src/art/characters`: cut-out WebP, from `claude/stoic-johnson-ab6mit` (ac5459a), merged into this branch.
 - What's there: 10 chefs; 10 customer kinds, each happy, waiting and upset; and Biscuit.
 
-**Behind `?chars=pic` until approved:** without it the game draws exactly as before. When approved, it becomes the default and the old drawing code goes.
+**Now the default (approved Dec 17):** the switch and the old drawing code (rounds 2–4 and the original drawn critters) are gone, and the second fur colour is dropped. The `?chars=` links and screenshots below record the review.
 
 ## How it's built
 - `build.py` runs `tools/charpics.py` whenever a picture is newer than `src/o_charpics.js`, and builds that file into the game. Everything stays offline inside `index.html`: no network, no separate files.
