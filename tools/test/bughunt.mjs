@@ -79,6 +79,19 @@ check('unreadable copies explained', async () => {
   await p.close();
 });
 
+// 4. An erase keeps a recovery copy of the progress before it, and erases nothing when that copy can't be kept.
+check('an erase keeps a copy', async () => {
+  const p = await page();
+  await p.evaluate(() => { save.coins = 4321; persist(); window.__set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === BACKUP_KEY) throw new DOMException('full', 'QuotaExceededError'); return window.__set.call(this, k, v); }; });
+  await click(p, 'resetBtn'); await click(p, 'resetBtn');
+  let r = await p.evaluate(() => { Storage.prototype.setItem = window.__set; return [save.coins, JSON.parse(localStorage.getItem(SAVE_KEY)).coins]; });
+  assert.deepEqual(r, [4321, 4321], 'no copy, no erase');
+  await click(p, 'resetBtn'); await click(p, 'resetBtn');
+  r = await p.evaluate(() => { const c = readBackups().find(b => b.key === SAVE_KEY && b.why === 'reset'); return [save.coins, c && JSON.parse(c.raw).coins, COPY_WHY.reset]; });
+  assert.deepEqual(r, [0, 4321, 'Before an erase']);
+  await p.close();
+});
+
 // ---- end of checks ----
 
 const passed = [];

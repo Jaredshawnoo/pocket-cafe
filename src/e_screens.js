@@ -1535,6 +1535,9 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   const next = kidsSafe(freshSave());
   next.settings = save.settings;
   const msg = document.getElementById('resetMsg');
+  // a mistaken erase can be undone: the progress before it stays as a recovery copy (Save & Sync); no copy, no erase
+  let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (!keptCopy(SAVE_KEY, raw, 'reset', PROF.list[PROF.cur].id)) { msg.textContent = NO_COPY_MSG; return; }
   if (!writeVerified(SAVE_KEY, next)) {
     msg.textContent = 'Could not verify the reset. Check device storage.';
     return;
