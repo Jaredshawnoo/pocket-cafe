@@ -127,15 +127,18 @@ function persist() {
 const characterVolume = () => S().character ?? S().sfx;
 const S = () => save.settings;
 // Christmas café: on by itself in December (parents can switch it on or off in the parent area)
-// Seasonal looks: Christmas (December), Halloween (October), Valentine's (Feb 1-14), spring (Mar 20 - May), summer (Jun 21 - Aug).
-// Parents can pick one, or switch them off, in the parent area. 'on' is the old "Christmas always" setting.
-const SEASONS = ['xmas', 'halloween', 'valentine', 'spring', 'summer'];
+// Seasonal looks: Christmas (December), New Year (Jan 1-7), Halloween (October), Valentine's (Feb 1-14), spring (Mar 20 - May),
+// summer (Jun 21 - Aug). Parents can pick one, or switch them off, in the parent area. 'on' is the old "Christmas always" setting.
+// clockNow() is the device clock for every dated thing (seasons, the advent calendar, the New Year party). It's a function
+// declaration so tests can move the clock.
+function clockNow() { return new Date(); }
+const SEASONS = ['xmas', 'newyear', 'halloween', 'valentine', 'spring', 'summer'];
 let seasonMemo = { t: -1, v: null };
 function season() {
   const h = S().holiday || 'auto'; if (h === 'off') return null; if (h === 'on') return 'xmas'; if (SEASONS.includes(h)) return h;
   const tk = h + ((performance.now() / 5000) | 0); if (seasonMemo.t === tk) return seasonMemo.v; // the date is checked every few seconds, not every draw
-  const d = new Date(), m = d.getMonth(), day = d.getDate();
-  const v = m === 11 ? 'xmas' : m === 9 ? 'halloween' : m === 1 && day <= 14 ? 'valentine' : (m === 2 && day >= 20) || m === 3 || m === 4 ? 'spring' : (m === 5 && day >= 21) || m === 6 || m === 7 ? 'summer' : null;
+  const d = clockNow(), m = d.getMonth(), day = d.getDate();
+  const v = m === 11 ? 'xmas' : m === 0 && day <= 7 ? 'newyear' : m === 9 ? 'halloween' : m === 1 && day <= 14 ? 'valentine' : (m === 2 && day >= 20) || m === 3 || m === 4 ? 'spring' : (m === 5 && day >= 21) || m === 6 || m === 7 ? 'summer' : null;
   seasonMemo = { t: tk, v }; return v;
 }
 const xmas = () => season() === 'xmas';

@@ -3,6 +3,16 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## New Year event (not released yet)
+
+- Jared (Dec 17): yes to a New Year event so the holiday feel carries on after Christmas. Code in `src/zh_newyear.js`.
+- **New Year's Eve (Dec 31, device clock):** the Christmas look stays. A ribbon over the awning reads "Party at midnight! 10 hours to go" (whole hours, then "Almost time!"), and after dark (6 pm to 6 am) the sky turns to night with fireworks over the café.
+- **New Year look (Jan 1–7):** a new season, `newyear`. "Happy New Year 2027!" on the ribbon (the year comes from the clock), party bunting under the awning, balloons by the planters, confetti on the title and Food Street, fireworks on the title after dark. Kitchens only swap the Christmas garland for light party bunting in the same place. No stations, guests or tap areas move (kitchen-style and audit7).
+- **The party (Dec 31 to Jan 14):** party balloons float under the title's Settings button and open a card. Three shifts of any kind (Kids mode's Snack Time too) win the **party garland** (gold tinsel with little party hats across the top of the kitchen window) and the **Happy New Year sticker**. The garland goes up in every café straight away, and My Café can take it down or put it back per café (Decor spot, Inventory). Missed days don't matter until Jan 14, the prizes are kept for good, and there are no coins or purchases. The Diamond set leaves the sticker out.
+- Follows the Seasonal look setting like the advent calendar (Off or another season hides it all). Family Settings gains "New Year". Reduce motion keeps the fireworks still and slows the confetti. The firework sound is a soft puff on the effects volume and stays silent with Reduce motion.
+- Light: the fireworks add about 30 shapes and 3 gradients a frame on the title and no soft shadows (`smooth.mjs` now measures the title on New Year's Eve, in the New Year look and Food Street with confetti). Memory unchanged.
+- Tests: `new-year.mjs` (new); `layout-lint.mjs` adds the title on New Year's Eve and in the New Year look, the party card and My Café's garland page; `smooth.mjs` adds three New Year screens; `kitchen-style.mjs` takes `HOLIDAY=` and `PARTY=1`. Review pictures: `docs/review/new-year/`.
+
 ## Save & Sync: family key (not released yet)
 
 - Jared picked the family key (Dec 17): no email and no accounts. This is stage 2 of Save & Sync: a real cloud on our own relay.

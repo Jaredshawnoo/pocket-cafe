@@ -169,7 +169,7 @@
     <h3>Comfort</h3>
     <div class="row"><label for="optReduce">Reduce motion</label><input type="checkbox" id="optReduce"></div>
     <div class="row"><label for="optLeft">Left-hand layout (oven on the right)</label><input type="checkbox" id="optLeft"></div>
-    <div class="row"><label for="optHoliday">Seasonal look</label><select id="optHoliday"><option value="auto">By the calendar</option><option value="xmas">Christmas</option><option value="halloween">Halloween</option><option value="valentine">Valentine's</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="off">Off</option></select></div>
+    <div class="row"><label for="optHoliday">Seasonal look</label><select id="optHoliday"><option value="auto">By the calendar</option><option value="xmas">Christmas</option><option value="newyear">New Year</option><option value="halloween">Halloween</option><option value="valentine">Valentine's</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="off">Off</option></select></div>
     <div class="row"><label for="optSleepy">Play-time reminder</label>
       <select id="optSleepy"><option value="0">Off</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option></select></div>
     <h3 id="backupHeading">Back up progress</h3>
@@ -341,15 +341,18 @@ function persist() {
 const characterVolume = () => S().character ?? S().sfx;
 const S = () => save.settings;
 // Christmas café: on by itself in December (parents can switch it on or off in the parent area)
-// Seasonal looks: Christmas (December), Halloween (October), Valentine's (Feb 1-14), spring (Mar 20 - May), summer (Jun 21 - Aug).
-// Parents can pick one, or switch them off, in the parent area. 'on' is the old "Christmas always" setting.
-const SEASONS = ['xmas', 'halloween', 'valentine', 'spring', 'summer'];
+// Seasonal looks: Christmas (December), New Year (Jan 1-7), Halloween (October), Valentine's (Feb 1-14), spring (Mar 20 - May),
+// summer (Jun 21 - Aug). Parents can pick one, or switch them off, in the parent area. 'on' is the old "Christmas always" setting.
+// clockNow() is the device clock for every dated thing (seasons, the advent calendar, the New Year party). It's a function
+// declaration so tests can move the clock.
+function clockNow() { return new Date(); }
+const SEASONS = ['xmas', 'newyear', 'halloween', 'valentine', 'spring', 'summer'];
 let seasonMemo = { t: -1, v: null };
 function season() {
   const h = S().holiday || 'auto'; if (h === 'off') return null; if (h === 'on') return 'xmas'; if (SEASONS.includes(h)) return h;
   const tk = h + ((performance.now() / 5000) | 0); if (seasonMemo.t === tk) return seasonMemo.v; // the date is checked every few seconds, not every draw
-  const d = new Date(), m = d.getMonth(), day = d.getDate();
-  const v = m === 11 ? 'xmas' : m === 9 ? 'halloween' : m === 1 && day <= 14 ? 'valentine' : (m === 2 && day >= 20) || m === 3 || m === 4 ? 'spring' : (m === 5 && day >= 21) || m === 6 || m === 7 ? 'summer' : null;
+  const d = clockNow(), m = d.getMonth(), day = d.getDate();
+  const v = m === 11 ? 'xmas' : m === 0 && day <= 7 ? 'newyear' : m === 9 ? 'halloween' : m === 1 && day <= 14 ? 'valentine' : (m === 2 && day >= 20) || m === 3 || m === 4 ? 'spring' : (m === 5 && day >= 21) || m === 6 || m === 7 ? 'summer' : null;
   seasonMemo = { t: tk, v }; return v;
 }
 const xmas = () => season() === 'xmas';
@@ -1288,7 +1291,7 @@ function drawWallBg(stall) {
   const hr = new Date().getHours(), clockTod = hr >= 6 && hr < 11 ? 0 : hr >= 11 && hr < 16 ? 1 : hr >= 16 && hr < 19 ? 2 : 3;
   const tod = stall!=null?1:typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : typeof P !== 'undefined' && P && P.free && screenName === 'play' ? clockTod : 1;
   const shot = stall==null ? (typeof wallPhotoKey==='function' ? wallPhotoKey(gp ? P.shop : 'bakery') : '') + (typeof myWallKey==='function' ? myWallKey() : '') : ''; // the album photo and the neon sign (zl_mycafe.js)
-  bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod + shot + (stall == null && !previewRoom && holdOn() ? 'h' : ''), () => {
+  bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : season() === 'newyear' ? 'ny' : '') + (gp ? P.g.id : '') + 't' + tod + shot + (stall == null && !previewRoom && holdOn() ? 'h' : ''), () => {
     cafeWall(stall!=null?['pizza','burger','taco','pasta'][stall%4]:gp ? P.g.pattern || P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
     if(wall) boutiqueWall(wall);
     const trim = curtain?.a || fabrics[room[1]] || (gp ? gp.awn[0] : cl.awn[0]);
@@ -1329,6 +1332,7 @@ function drawWallBg(stall) {
       ell(500+j*34,55,18,11,j%2?curtain.a:curtain.b,2,curtain.edge);
     }
     }
+    if (stall == null && partyUp()) partyWindow(); // the party garland (zh_newyear.js, My Café)
     if(pieceAt(10)) pieceArt(pieceAt(10),10,303,151);
     // Keep the bakery's working shelf clear for the microwave and cocoa.
     for (const sx of gp||stall!=null ? [120, 880] : [880]) {
@@ -1342,7 +1346,7 @@ function drawWallBg(stall) {
     if (xm) { // garland along the top of the wall panels
       const n = Math.ceil((VX1 - VX0) / 90) + 1;
       for (let i = 0; i < n; i++) { const x0 = VX0 + i * 90 - 20; ctx.beginPath(); ctx.moveTo(x0, 258); ctx.quadraticCurveTo(x0 + 45, 286, x0 + 90, 258); ctx.lineWidth = 11; ctx.strokeStyle = '#2f8a4a'; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = '#5fbf6a'; ctx.stroke(); circ(x0 + 45, 278, 7, glow(x0 + 45, 278, 7, i % 2 ? '#ffd23d' : '#ff3a4a'), 2, 'rgba(0,0,0,.3)'); }
-    }
+    } else if (season() === 'newyear') nyGarland(); // New Year: light party bunting in the garland's place (zh_newyear.js)
   });
 }
 function drawFrontBg() {
@@ -5463,9 +5467,10 @@ screens.title = {
       this.walkers.forEach(w => (w.x += w.d * w.sp * dt)); this.walkers = this.walkers.filter(w => w.x > VX0 - 60 && w.x < VX1 + 60); }
     ['play', 'free', 'duo', 'team'].forEach(id => bS(id).update(dt)); this.walkers.forEach(w => { if (w.hopT > 0) w.hopT -= dt; }); chef.blink = Math.sin(T * 0.9) > 0.97 ? 1 : 0; if (Math.random() < dt * 1.5) burst(rnd(200, 800), VY1 + 15, 1, { shape: 'confetti', colors: CONFETTI, speed: 40, g: -60, size: 10, life: 4, drag: 0.995 }); },
   draw() {
-    bgLayer('title' + cafeTier() + (season() || ''), () => {
+    bgLayer('title' + cafeTier() + (season() || '') + nyKey(), () => {
       ctx.fillStyle = vgrad(VY0, 560, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 570 - VY0);
       [[140, 90, 1], [860, 70, 1.2], [700, 150, 0.8]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); });
+      nySky(); // New Year's night sky (zh_newyear.js)
       // sidewalk
       ctx.fillStyle = vgrad(486, VY1, '#c9c2cf', '#a9a0b0'); ctx.fillRect(VX0 - 2, 486, VX1 - VX0 + 4, VY1 - 486 + 2);
       for (let x = Math.floor(VX0 / 90) * 90; x < VX1; x += 90) line(x, 494, x - 40, VY1, 2, 'rgba(255,255,255,.35)');
@@ -5473,11 +5478,13 @@ screens.title = {
       drawStorefront(cafeTier());
       if (xmas()) { drawStorefrontSnow(); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(VX0 - 2, 486, VX1 - VX0 + 4, 12); } else drawSeasonFront();
     });
+    nyFireworks(); // after dark at New Year, behind the sign (zh_newyear.js)
     // sign
     const bob = S().reduceMotion ? 0 : Math.sin(T * 1.5) * 4;
     ctx.save(); ctx.translate(500, 104 + bob);
     blit(signSprite(cafeTier()), 0, 0, 600, 170);
     ctx.restore();
+    nyRibbon(); // "Party at midnight!" on Dec 31, "Happy New Year 2027!" in the New Year look
     // the chef waves from the door window
     ctx.save(); ctx.beginPath(); rr(622, 306, 120, 90, 14); ctx.clip();
     const cy = 401 + (S().reduceMotion ? 0 : Math.abs(Math.sin(T * 2.2)) * -8);
@@ -9865,12 +9872,12 @@ function setNeedText(c){
 // The sets a chef sees in the book and with the arrows: Kids mode hides the prestige sets (unless one is started).
 const shownSets=()=>collections.filter(c=>!c.prestige||!isKids()||setCount(c)>0);
 /* ---------- prestige sets: earned by a feat, each one possible offline, alone, on any day ----------
-   Diamond: every sticker that can be earned that way. Left out: the season and date ones (snow, season_*, the advent
+   Diamond: every sticker that can be earned that way. Left out: the season and date ones (snow, season_* with New Year's, the advent
    calendar's two, a critter's birthday, 5 days of Dish of the day), Online Clash (online_play), Snack Time's three (a Kids
    mode screen), and the prestige sets' own stickers.
    Platinum: all 20 levels of the first five shops won on Hard (save.hard, 100 wins).
    Crystal: 25 served in the Chef Challenge of every shop on the street (save.chal, all 13). */
-const DIAMOND_SKIP=new Set(['snow','season_halloween','season_valentine','season_spring','season_summer','xmas_day','advent_all','birthday','daily_chef',
+const DIAMOND_SKIP=new Set(['snow','season_halloween','season_valentine','season_spring','season_summer','season_newyear','xmas_day','advent_all','birthday','daily_chef',
   'online_play','snack_first','snack_buddy','pup_pal','crystal_set','platinum_set','diamond_set']);
 const diamondIds=()=>STICKERS.map(q=>q.id).filter(id=>!DIAMOND_SKIP.has(id));
 const allShops=()=>[...SHOP_LIST,...Object.keys(SHOPS).filter(id=>SHOPS[id].district)];
@@ -14618,7 +14625,7 @@ STICKERS.push({ id: 'daily_chef', name: 'Dish of the day', how: 'Finish the dish
    Offline, no timers, every mode including Kids. Also in the Christmas look: the cookies are gingerbread.
    ===================================================================== */
 const ADV_DAYS = 25;
-function advDate() { return new Date(); } // a function declaration, so tests can move the clock
+function advDate() { return clockNow(); } // a function declaration, so tests can move the clock
 const adventOn = () => xmas() && advDate().getMonth() === 11;
 const advToday = () => Math.min(ADV_DAYS, advDate().getDate());
 function advState() {
@@ -14760,6 +14767,271 @@ function advOpen(d) {
 }; }
 STICKERS.push({ id: 'xmas_day', name: 'Merry Christmas', how: 'Open door 25 of the advent calendar', bg: '#ffe0e0', draw: r => advIcon(25, 0, 0, r / 30) },
   { id: 'advent_all', name: 'Advent calendar', how: 'Open all 25 advent doors', bg: '#dff3e4', draw: r => drawPresent(0, r * 0.14, r / 44, 0) });
+
+/* =====================================================================
+   NEW YEAR (Jared, Dec 17 2026): the holiday feel carries on after Christmas.
+   - New Year's Eve (Dec 31, device clock): the Christmas look stays, plus a ribbon on the café ("Party at midnight!"
+     with the hours left, whole hours only, never a ticking timer) and fireworks over the café after dark.
+   - New Year look (Jan 1-7, season 'newyear'): bunting and balloons on the café, a "Happy New Year 2027!" ribbon
+     (the year comes from the clock), confetti on the title and Food Street, fireworks on the title after dark.
+     Kitchens only swap the Christmas garland for a light party bunting in the same place; nothing a player taps moves.
+   - The party (Dec 31 to Jan 14): balloons float by the café. Play 3 shifts (any kind, Kids mode's Snack Time too) to
+     win the party garland for My Café and the Happy New Year sticker. Missed days don't matter until Jan 14, and
+     once won they're kept for good. No coins, no purchases.
+   - It follows the parents' Seasonal look setting like the advent calendar: Off or another season hides it all.
+   - Reduce motion: the fireworks stand still and the confetti drifts slowly. Fireworks are a few dots per frame and
+     their sound is a soft puff on the effects volume.
+   Tests move the clock with clockNow() (b_core.js): tools/test/new-year.mjs.
+   ===================================================================== */
+const NY_NEED = 3;
+const NY_COLS = ['#ffd23d', '#ff8fb3', '#7fd6c2', '#b48be8'];
+// the party's year: the January it leads into
+const nyYear = () => { const d = clockNow(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); };
+const nyEveDay = () => { const d = clockNow(); return d.getMonth() === 11 && d.getDate() === 31; };
+const nyInWindow = () => { const d = clockNow(), m = d.getMonth(), day = d.getDate(); return (m === 11 && day === 31) || (m === 0 && day <= 14); };
+const nyAllowed = () => ['auto', 'on', 'xmas', 'newyear'].includes(S().holiday || 'auto');
+const nyOn = () => nyInWindow() && nyAllowed(); // the party: balloons on the title, shifts count
+const nyEve = () => nyEveDay() && season() === 'xmas';
+const nyLook = () => season() === 'newyear';
+const nyNight = () => { const h = clockNow().getHours(); return h >= 18 || h < 6; };
+const nyFireworksOn = () => (nyEve() || nyLook()) && nyNight();
+const partyOwned = () => save.party === 1;
+// progress this year: save.newyear = { y: party year, n: shifts played, seen: the card was opened since the last change }
+function nyState() {
+  const y = nyYear(); let s = save.newyear;
+  if (!s || typeof s !== 'object' || s.y !== y) s = save.newyear = { y, n: 0, seen: 0 };
+  if (!boardNumber(s.n, NY_NEED)) s.n = 0;
+  return s;
+}
+const nyDone = () => nyState().n >= NY_NEED || (partyOwned() && !!save.stickers.season_newyear);
+// Whole hours to midnight, for the ribbon on Dec 31.
+const nyHoursLeft = () => { const d = clockNow(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); return Math.ceil((m - d) / 3600000); };
+
+/* ---------- counting shifts and the win ---------- */
+function nyShift() {
+  if (!nyOn() || nyDone()) return;
+  if (screenName === 'play' && (P?.practice || P?.beat)) return; // like award(): a practice or a friend's code changes nothing
+  const s = nyState(); s.n++; s.seen = 0;
+  if (s.n >= NY_NEED) return nyWin();
+  persist();
+  later(1.4, () => popup(500, 170, 'New Year party ' + s.n + '/' + NY_NEED, '#ffd23d', 34));
+}
+function nyWin() {
+  if (save.party !== 1) { save.party = 1; for (const shop of streetIds()) myDataW(shop).on |= MY_PARTY; } // up in every café straight away
+  award('season_newyear'); persist();
+  later(1.4, () => { popup(500, 170, 'Party garland won!', '#ffd23d', 38); sfx.fanfare(); burst(500, 170, 26, { shape: 'confetti', colors: NY_COLS, speed: 300, g: 300, size: 11, life: 1.2 }); });
+  if (isKids()) later(1.5, () => Voice.say('Happy New Year! You won a party garland!'));
+}
+// Every finished shift already asks for the season's sticker: the New Year one waits for 3 shifts instead.
+{ const ss = seasonSticker; seasonSticker = function () { if (season() !== 'newyear') ss(); nyShift(); }; }
+{ const sf = snackFull; snackFull = function () { const was = SN.phase; sf(); if (was === 'eat' && SN.phase === 'full') nyShift(); }; }
+
+/* ---------- pictures ---------- */
+function partyHat(x, y, k, c) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  const cone = () => { ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(0, -24); ctx.lineTo(10, 0); ctx.quadraticCurveTo(0, 4, -10, 0); ctx.closePath(); };
+  cone(); fs(glow(-3, -12, 18, c), 2.5, shade(c, -0.5));
+  ctx.save(); cone(); ctx.clip(); for (const dy of [-6, -14]) line(-12, dy + 4, 12, dy - 4, 3, 'rgba(255,255,255,.75)'); ctx.restore();
+  circ(0, -25, 4.5, '#ffffff', 2, shade(c, -0.5));
+  ctx.restore();
+}
+function nyBalloon(x, y, r, c, tx, ty) {
+  ctx.beginPath(); ctx.moveTo(x, y + r); ctx.quadraticCurveTo(x - 4, (y + r + ty) / 2, tx, ty); ctx.lineWidth = 1.6; ctx.strokeStyle = '#8a6a5a'; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x, y, r * 0.88, r, 0, 0, TAU); fs(glow(x - r * 0.3, y - r * 0.3, r * 1.2, c), 2.5, shade(c, -0.5));
+  ctx.beginPath(); ctx.moveTo(x - 3, y + r + 4); ctx.lineTo(x, y + r - 1); ctx.lineTo(x + 3, y + r + 4); ctx.closePath(); fs(c, 1.5, shade(c, -0.5));
+  gloss(x - r * 0.32, y - r * 0.4, r * 0.22, r * 0.14, 0.7);
+}
+// three balloons on strings that meet at (x, y)
+function nyBalloons(x, y, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  nyBalloon(-15, -54, 14, NY_COLS[1], 0, 0); nyBalloon(15, -54, 14, NY_COLS[2], 0, 0); nyBalloon(0, -68, 15, NY_COLS[0], 0, 0);
+  circ(0, 0, 2.5, '#ff8fb3', 1.2, '#9a3a5a');
+  ctx.restore();
+}
+// The party garland (My Café): gold tinsel swags with little party hats, hung from the curtain rod over the window.
+function partyGarland(x, y, w, k = 1, n = 3) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  const sw = w / n, dip = 26;
+  for (let i = 0; i < n; i++) {
+    const a = -w / 2 + i * sw;
+    ctx.beginPath(); ctx.moveTo(a, 0); ctx.quadraticCurveTo(a + sw / 2, dip * 2, a + sw, 0);
+    ctx.lineCap = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#c88a10'; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffe88a'; ctx.stroke();
+    for (const t of [0.3, 0.7]) { const px = a + sw * t, py = 2 * (1 - t) * t * dip * 2; partyHat(px, py + 4, 0.78, NY_COLS[(i * 2 + (t > 0.5 ? 1 : 0)) % 4]); }
+  }
+  for (let i = 0; i <= n; i++) { starPath(-w / 2 + i * sw, 1, 6, 5, 0.5); fs('#ffd23d', 1.8, '#9a6a0a'); }
+  ctx.restore();
+}
+// a short piece of it, for tiles and cards (about 70 x 40 around (x, y))
+function partyIcon(x, y, k = 1) { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); partyGarland(0, -16, 96, 1, 2); ctx.restore(); }
+// the New Year sticker: a party hat and a burst of fireworks
+function nySticker(r) {
+  const k = r / 44;
+  ctx.save(); ctx.scale(k, k);
+  for (let i = 0; i < 10; i++) { const a = i * TAU / 10; circ(Math.cos(a) * 30, -6 + Math.sin(a) * 30, i % 2 ? 2.5 : 3.5, NY_COLS[i % 4], 0); }
+  partyHat(0, 22, 1.45, '#9a6ad8');
+  starPath(-24, 18, 6, 5, 0.5); fs('#ffd23d', 1.5, '#9a6a0a'); starPath(25, 12, 5, 5, 0.5); fs('#ffd23d', 1.5, '#9a6a0a');
+  ctx.restore();
+}
+STICKERS.push({ id: 'season_newyear', name: 'Happy New Year', how: 'Play 3 New Year shifts (Dec 31 to Jan 14)', bg: '#ece2ff', draw: r => nySticker(r) });
+
+/* ---------- the look: outside the café, confetti, the kitchens' bunting ---------- */
+function nyBunting(x0, x1, y, step, sag) {
+  ctx.beginPath(); for (let x = x0; x <= x1; x += 6) ctx.lineTo(x, y + Math.sin((x - x0) / (x1 - x0) * Math.PI) * sag); ctx.lineWidth = 2.5; ctx.strokeStyle = '#9a6a4a'; ctx.stroke();
+  for (let x = x0 + step / 2, i = 0; x < x1; x += step, i++) {
+    const yy = y + Math.sin((x - x0) / (x1 - x0) * Math.PI) * sag, c = NY_COLS[i % 4];
+    ctx.beginPath(); ctx.moveTo(x - 11, yy); ctx.lineTo(x + 11, yy); ctx.lineTo(x, yy + 19); ctx.closePath(); fs(c, 2, shade(c, -0.45));
+    circ(x, yy + 7, 2.6, '#ffffff', 0);
+  }
+}
+function nyFront() {
+  nyBunting(214, 786, 258, 40, 16);
+  nyBalloons(148, 398, 1.15); nyBalloons(852, 398, 1.15);
+}
+{ const f = drawSeasonFront; drawSeasonFront = function () { if (season() === 'newyear') return nyFront(); f(); }; }
+{ const f = seasonThing; seasonThing = function (s, x, y, k = 1) { if (s === 'newyear') return nyBalloons(x, y, k * 0.8); f(s, x, y, k); }; }
+{ const f = drawSeasonSill; drawSeasonSill = function () { if (season() !== 'newyear') f(); }; } // kitchens: only the bunting
+// confetti on the title and Food Street (not in the kitchens' window); Reduce motion: fewer pieces, drifting slowly, no spin
+{ const fx = drawSeasonFx;
+  drawSeasonFx = function (x0, y0, w, h, n, size = 3) {
+    if (season() !== 'newyear') return fx(x0, y0, w, h, n, size);
+    if (screenName === 'play' || (typeof previewRoom !== 'undefined' && previewRoom)) return;
+    const rm = S().reduceMotion, k = size / 3, sp0 = rm ? 0.25 : 1; n = Math.round(n * (rm ? 0.2 : 0.5));
+    for (let i = 0; i < n; i++) {
+      const sp = (20 + (i % 5) * 7) * sp0, x = x0 + (((i * 131.7) + (rm ? 0 : Math.sin(T * 1.2 + i) * 18)) % w + w) % w, y = y0 + ((i * 87.9 + T * sp) % h);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rm ? i : T * (i % 2 ? 1.6 : -1.3) + i); if (!rm) ctx.scale(1, 0.35 + Math.abs(Math.cos(T * 2.4 + i)) * 0.65);
+      ctx.fillStyle = NY_COLS[i % 4]; ctx.fillRect(-4.5 * k, -2.2 * k, 9 * k, 4.4 * k); ctx.restore();
+    }
+  };
+}
+// The kitchens (c_art.js drawWallBg): party bunting where the Christmas garland hangs, the same swags every 90.
+function nyGarland() {
+  const n = Math.ceil((VX1 - VX0) / 90) + 1;
+  for (let i = 0; i < n; i++) {
+    const x0 = VX0 + i * 90 - 20;
+    ctx.beginPath(); ctx.moveTo(x0, 258); ctx.quadraticCurveTo(x0 + 45, 282, x0 + 90, 258); ctx.lineWidth = 3; ctx.strokeStyle = '#9a6a4a'; ctx.lineCap = 'round'; ctx.stroke();
+    [0.25, 0.5, 0.75].forEach((t, j) => {
+      const px = x0 + 90 * t, py = 258 + 2 * (1 - t) * t * 24, c = NY_COLS[(i * 3 + j) % 4];
+      ctx.beginPath(); ctx.moveTo(px - 9, py); ctx.lineTo(px + 9, py); ctx.lineTo(px, py + 16); ctx.closePath(); fs(c, 2, shade(c, -0.45));
+    });
+  }
+}
+// The party garland in the chef's own kitchen (and My Café's previews), over the window.
+const partyUp = () => typeof MY_PARTY !== 'undefined' && !!myExtraShop(MY_PARTY);
+function partyWindow() { partyGarland(500, 66, 296); }
+
+/* ---------- the title: night sky, fireworks, the ribbon, the balloons ---------- */
+// added to the title background's cache name: the night sky and the ribbon's year
+const nyKey = () => (nyFireworksOn() ? 'n' : '') + (nyLook() ? nyYear() : '');
+function nySky() {
+  if (!nyFireworksOn()) return;
+  ctx.fillStyle = vgrad(VY0, 560, 'rgba(26,34,82,.93)', 'rgba(84,74,140,.86)'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 572 - VY0);
+  const R = mulberry32(31); for (let i = 0; i < 40; i++) { const x = VX0 + R() * (VX1 - VX0), y = VY0 + R() * (360 - VY0); starPath(x, y, i % 4 ? 2 : 3.5, 4, 0.4); fs('#fff6c8', 0); }
+}
+const nyHash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const NY_FW = 3, nyBoom = [-1, -1, -1];
+const nyRocket = i => { const per = 3.4 + i * 0.55, t = T + i * 1.37 + 5, cyc = Math.floor(t / per); return { cyc, ph: (t - cyc * per) / per }; };
+function nyBurst(x, y, q, c, a) {
+  const rad = 62 * (1 - Math.pow(1 - q, 3)), drop = q * q * 18;
+  ctx.globalAlpha = a; ctx.beginPath();
+  for (let j = 0; j < 12; j++) { const an = j * TAU / 12, px = x + Math.cos(an) * rad, py = y + Math.sin(an) * rad + drop; ctx.moveTo(px + 4.5, py); ctx.arc(px, py, 4.5 * (1 - q * 0.4), 0, TAU); }
+  ctx.fillStyle = NY_COLS[c % 4]; ctx.fill();
+  ctx.beginPath();
+  for (let j = 0; j < 6; j++) { const an = j * TAU / 6 + 0.5, px = x + Math.cos(an) * rad * 0.5, py = y + Math.sin(an) * rad * 0.5 + drop; ctx.moveTo(px + 3, py); ctx.arc(px, py, 3, 0, TAU); }
+  ctx.fillStyle = '#fff6d0'; ctx.fill(); ctx.globalAlpha = 1;
+}
+const nyBurstPos = (i, cyc) => ({ x: VX0 + 80 + nyHash(cyc * 7 + i) * (VX1 - VX0 - 160), y: Math.max(VY0, 0) + 66 + nyHash(cyc * 13 + i + 5) * 110 });
+function nyFireworks() {
+  if (!nyFireworksOn()) return;
+  if (S().reduceMotion) { // still bursts, no movement
+    [[0.16, 92, 0], [0.84, 118, 1], [0.5, 60, 2]].forEach(([f, y, c]) => nyBurst(VX0 + 60 + f * (VX1 - VX0 - 120), Math.max(VY0, 0) + y, 0.6, c, 0.7));
+    return;
+  }
+  for (let i = 0; i < NY_FW; i++) {
+    const { cyc, ph } = nyRocket(i), p = nyBurstPos(i, cyc);
+    if (ph < 0.22) { const q = ph / 0.22, y = p.y + 150 * (1 - q) * (1 - q); line(p.x, y + 16, p.x, y, 2.5, 'rgba(255,240,200,.45)'); circ(p.x, y, 3, '#fff6d0', 0); }
+    else { const q = (ph - 0.22) / 0.78; nyBurst(p.x, p.y, q, cyc + i * 2, 1 - q * q); }
+  }
+}
+// a soft puff when a rocket opens (effects volume; never with Reduce motion)
+function nyFireworkSound() {
+  if (!nyFireworksOn() || S().reduceMotion) return;
+  for (let i = 0; i < NY_FW; i++) {
+    const { cyc, ph } = nyRocket(i);
+    if (ph >= 0.22 && nyBoom[i] !== cyc) { const fresh = nyBoom[i] !== -1; nyBoom[i] = cyc; if (fresh) { noise(0.45, { f: 260, f2: 110, q: 0.7, vol: 0.02, ftype: 'lowpass', attack: 0.01 }); noise(0.3, { f: 4200, q: 1.2, vol: 0.005, delay: 0.1 }); } }
+  }
+}
+// the ribbon across the awning: the countdown on Dec 31, "Happy New Year 2027!" in the New Year look
+function nyRibbonText() { if (nyEve()) { const h = nyHoursLeft(); return 'Party at midnight! ' + (h > 1 ? h + ' hours to go' : 'Almost time!'); } return nyLook() ? 'Happy New Year ' + nyYear() + '!' : ''; }
+function nyRibbon() {
+  const s = nyRibbonText(); if (!s) return;
+  const col = nyEve() ? '#4a7fd8' : '#9a6ad8';
+  ctx.font = `700 26px ${FONT}`; const w = Math.max(300, Math.ceil(ctx.measureText(s).width) + 56);
+  blit(sprite('nyRibbon|' + s + '|' + col, w + 90, 90, (cx, cy) => { ribbon(cx, cy, w, 44, col, shade(col, -0.5)); fittedLabel(s, cx, cy, w - 40, 26, '#ffffff', 700, shade(col, -0.55)); }), 500, 224, w + 90, 90);
+}
+const nySpot = () => ({ x: hdrRight() - 43, y: 236 });
+function drawNyButton() {
+  const p = nySpot(), k = bS('nyb').v, bob = S().reduceMotion ? 0 : Math.sin(T * 1.8) * 4, done = nyDone();
+  ctx.save(); ctx.translate(p.x, p.y + bob); ctx.scale(k, k);
+  nyBalloons(0, 16, 1);
+  pill(-34, 20, 68, 30, '#fff8ee');
+  if (done) starIcon(0, 35, 11, true); else fittedLabel(nyState().n + '/' + NY_NEED, 0, 35, 56, TY.min, INK);
+  if (!nyState().seen) { circ(28, -46, 13, '#ff4a5a', 3, '#ffffff'); txt('!', 28, -46, 19, '#ffffff', 'center', 700); }
+  ctx.restore();
+}
+{ const tUpd = screens.title.update, tDraw = screens.title.draw, tDown = screens.title.down;
+  screens.title.update = function (dt) { tUpd.call(this, dt); bS('nyb').update(dt); nyFireworkSound(); };
+  screens.title.draw = function () { tDraw.call(this); if (nyOn() && !wnShow) drawNyButton(); };
+  screens.title.down = function (p) {
+    if (!wnShow && nyOn()) { const a = nySpot(); if (inBox(p.s, a.x, a.y, 86, 104)) { pressBtn('nyb'); later(0.15, () => go('newyear')); return true; } }
+    return tDown.call(this, p);
+  };
+}
+
+/* ---------- the party card: three balloons and the two prizes ---------- */
+const NY_BAL_X = [380, 500, 620];
+screens.newyear = {
+  enter() {
+    Snd.setMood('menu');
+    if (nyOn()) { const s = nyState(); if (!s.seen) { s.seen = 1; persist(); } }
+    if (isKids()) Voice.say(nyDone() ? 'Happy New Year! The party garland is yours!' : 'Play three times to win a party garland!');
+  },
+  update(dt) { for (const id of ['nyGo']) bS(id).update(dt); },
+  targets() {
+    const done = nyDone(), y = 532, w = 340;
+    if (done && !isKids()) return [{ id: 'nyGo', press: 'nyGo', x: 500, y, w, h: 88, label: 'See it in My Café', col: '#ff8fb3', fn: () => { myCafe.tab = 'decor'; myDeco.page = decorPageOf(null, MY_PARTY); go('mycafe'); } }];
+    return [{ id: 'nyGo', press: 'nyGo', x: 500, y, w, h: 88, label: done ? 'Yay!' : isKids() ? "Let's cook!" : 'Play', col: '#4fcf7a', fn: () => go(done || isKids() ? 'title' : 'playhub') }];
+  },
+  draw() {
+    drawMapBg(false); drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 40, 2.6);
+    menuTitle('New Year party', '#9a6ad8');
+    const s = nyState(), done = nyDone(), n = done ? NY_NEED : s.n;
+    fittedLabel(done ? 'You won them both. Happy New Year!' : 'Play ' + NY_NEED + ' shifts by January 14 to win both', 500, HDR.row2 + 28, 760, TY.body, '#8a5a4a', 700);
+    NY_BAL_X.forEach((x, i) => {
+      const got = i < n, c = NY_COLS[[1, 0, 2][i]];
+      if (got) { nyBalloon(x, 206, 34, c, x, 280); fittedLabel(String(i + 1), x, 206, 40, TY.label, '#ffffff', 700, shade(c, -0.5)); }
+      else { ctx.save(); ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.ellipse(x, 206, 30, 34, 0, 0, TAU); fs('rgba(255,255,255,.6)', 3, '#d8b8a8'); ctx.restore(); line(x, 242, x, 280, 2, '#d8b8a8'); fittedLabel(String(i + 1), x, 206, 40, TY.label, '#c9a896'); }
+    });
+    // the two prizes
+    const owned = [partyOwned(), !!save.stickers.season_newyear];
+    [['Party garland', 'For My Café'], ['Happy New Year', 'For the sticker book']].forEach(([name, note], i) => {
+      const w = 344, x = 500 + (i ? 1 : -1) * (w / 2 + SP.s), y = 392, h = 150, got = owned[i];
+      rr(x - w / 2, y - h / 2, w, h, 22); fs(got ? '#fff4c2' : '#ffffff', 3, got ? '#c88a10' : '#e0c0b0');
+      if (i === 0) partyIcon(x - 104, y + 6, 1.15);
+      else { circ(x - 104, y, 46, '#ece2ff', 2.5, '#b48be8'); ctx.save(); ctx.translate(x - 104, y); ctx.beginPath(); ctx.arc(0, 0, 44, 0, TAU); ctx.clip(); nySticker(44); ctx.restore(); }
+      fittedLabel(name, x + 56, y - 36, 212, TY.body, got ? '#a06a00' : INK);
+      fittedLabel(note, x + 56, y - 4, 212, TY.min, '#8a5a4a', 600);
+      fittedLabel(got ? 'Yours to keep!' : 'Not yet', x + 56, y + 34, 212, TY.min, got ? '#257449' : '#9a7a6a', 700);
+    });
+    this.targets().forEach(navBtn);
+    drawParts();
+  },
+  down(p) { return navTap(this.targets(), p.s); }
+};
+{ const hud = hudButtons; hudButtons = function () {
+  if (screenName !== 'newyear') return hud();
+  const B = hudB(), m = 14;
+  return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => go('title') }];
+}; }
 
 /* =====================================================================
    KNOCKOUT (v0.63)
@@ -16671,25 +16943,28 @@ try { const raw = localStorage.getItem(SAVE_KEY); if (raw && needsFix(raw) && SA
    - Mastery rewards, earned only by playing (save.mycafe[shop]):
        Neon sign: 3 clean rushes in this café (a timed shift, not Relaxed or practice, with no guest walking off).
        Plate set: serve every recipe on this café's menu (main dishes, drink, side and dessert).
+     Party garland (zh_newyear.js): won once at New Year for every café (save.party), shown café by café (the on bit).
      They are drawn only in the chef's own kitchen (never in clashes, online games or a friend's room):
      the neon sign stands in the right-hand shelf's picture frame (in the bakery that frame shows the newest album
      photo, which stays in the album while the sign is up), the plate set trims the plates. Both keep
      every station, guest, bubble and tap area exactly where it was (tools/test/my-cafe.mjs checks it).
    Every tab is an entry in MYCAFE_TABS (zk_nav.js).
    ===================================================================== */
-const MY_EMPTY = () => ({ paint: [0, 0, 0], fit: pieces.map(() => 0), neon: 0, plates: 0 });
-const MY_NEON = 1, MY_PLATES = 2, MY_CLEAN_NEED = 3;
+const MY_EMPTY = () => ({ paint: [0, 0, 0], fit: pieces.map(() => 0), neon: 0, plates: 0, party: 0 });
+const MY_NEON = 1, MY_PLATES = 2, MY_PARTY = 4, MY_CLEAN_NEED = 3;
+const extraKey = bit => bit === MY_NEON ? 'neon' : bit === MY_PLATES ? 'plates' : 'party';
+const extraName = bit => bit === MY_NEON ? 'Neon sign' : bit === MY_PLATES ? 'Plate set' : 'Party garland';
 const myDeco = { drafts: {}, page: 0, inv: 'all', invPage: 0, zoom: false, ask: null, msg: null, msgT: 0 };
 
 /* ---------- mastery data: save.mycafe[shop] = { c: clean rushes, r: { recipe: 1 }, got: earned bits, on: shown bits } ---------- */
 function myData(shop) {
   const raw = save.mycafe?.[shop], d = raw && typeof raw === 'object' ? raw : {};
   const r = {}; if (d.r && typeof d.r === 'object') for (const k of Object.keys(d.r)) if (d.r[k] === 1) r[k] = 1;
-  return { c: boardNumber(d.c, 1e6) ? d.c : 0, r, got: boardNumber(d.got, 3) ? d.got : 0, on: boardNumber(d.on, 3) ? d.on : 0 };
+  return { c: boardNumber(d.c, 1e6) ? d.c : 0, r, got: boardNumber(d.got, 3) ? d.got : 0, on: boardNumber(d.on, 7) ? d.on : 0 };
 }
 function myDataW(shop) { const d = myData(shop); (save.mycafe ||= {})[shop] = d; return d; }
-const myHas = (shop, bit) => !!(myData(shop).got & bit);
-const myShown = (shop, bit) => { const d = myData(shop); return !!(d.got & d.on & bit); };
+const myHas = (shop, bit) => bit === MY_PARTY ? partyOwned() : !!(myData(shop).got & bit);
+const myShown = (shop, bit) => { const d = myData(shop); return !!(d.on & bit) && (bit === MY_PARTY ? partyOwned() : !!(d.got & bit)); };
 // The menu each café's plate set asks for: every main dish, the drink, the side and the dessert.
 function cafeRecipes(shop) {
   if (shop === 'bakery') return [['straw', 'Strawberry cupcake'], ['choc', 'Chocolate cupcake'], ['vanilla', 'Vanilla cupcake'], ['cookie', cookieName()], ['juice', 'Orange juice'], ['donut', SIDES.donut.name], ['cocoa', SIDES.cocoa.name]];
@@ -16752,7 +17027,7 @@ const myOwnPlay = () => P && !P.practice && !P.beat && !P.battle && !P.online &&
 /* ---------- what's on show: the saved look, a draft, and the room the preview draws ---------- */
 function savedLook(shop) {
   const d = myData(shop);
-  return { paint: cleanRoom(save.rooms?.[shop]).slice(0, 3), fit: fittedPieces(shop), neon: d.got & d.on & MY_NEON ? 1 : 0, plates: d.got & d.on & MY_PLATES ? 1 : 0 };
+  return { paint: cleanRoom(save.rooms?.[shop]).slice(0, 3), fit: fittedPieces(shop), neon: d.got & d.on & MY_NEON ? 1 : 0, plates: d.got & d.on & MY_PLATES ? 1 : 0, party: myShown(shop, MY_PARTY) ? 1 : 0 };
 }
 const sameLook = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const draftOf = shop => myDeco.drafts[shop] ||= savedLook(shop);
@@ -16767,13 +17042,13 @@ function lookRoom(shop, L) {
 // Which café's neon sign or plate set to draw right now (null: none). Previews say what they show with previewExtras.
 let previewExtras = null;
 function myExtraShop(bit) {
-  if (typeof previewRoom !== 'undefined' && previewRoom) { const e = previewExtras; return e && (bit === MY_NEON ? e.neon : e.plates) ? e.shop : null; }
+  if (typeof previewRoom !== 'undefined' && previewRoom) { const e = previewExtras; return e && e[extraKey(bit)] ? e.shop : null; }
   if (screenName !== 'play' || !myOwnPlayView()) return null;
   const shop = P.shop || 'bakery'; return myShown(shop, bit) ? shop : null;
 }
 const myOwnPlayView = () => P && !P.battle && !P.online && !(typeof BATTLE !== 'undefined' && BATTLE.on);
-const myWallKey = () => { const s = myExtraShop(MY_NEON); return s ? '|neon' + s : ''; };
-function withExtras(shop, L, fn) { const prev = previewExtras; previewExtras = { shop, neon: L.neon, plates: L.plates }; try { fn(); } finally { previewExtras = prev; } }
+const myWallKey = () => { const s = myExtraShop(MY_NEON); return (s ? '|neon' + s : '') + (myExtraShop(MY_PARTY) ? '|party' : ''); };
+function withExtras(shop, L, fn) { const prev = previewExtras; previewExtras = { shop, neon: L.neon, plates: L.plates, party: L.party }; try { fn(); } finally { previewExtras = prev; } }
 // The decor and studio previews show the café as it is now, neon sign and plates included.
 for (const [name, idOf] of [['boutique', () => decorStore.id], ['studio', () => studio?.id]]) {
   const sc = screens[name], d0 = sc.draw;
@@ -16914,9 +17189,9 @@ function cycleSlot(shop, s) {
   sfx.pop(1.2); myMsg(L.fit[s] ? collections[L.fit[s] - 1].name + ' ' + pieces[s].toLowerCase() : pieces[s] + ' off');
 }
 function toggleExtra(shop, bit) {
-  const L = draftOf(shop), k = bit === MY_NEON ? 'neon' : 'plates';
-  if (!myHas(shop, bit)) { sfx.no(); buzz(8); bS(bit === MY_NEON ? 'dNeon' : 'dPlates').kick(3); return myMsg(bit === MY_NEON ? `Neon sign: ${Math.min(MY_CLEAN_NEED, myData(shop).c)} of ${MY_CLEAN_NEED} clean rushes` : `Plate set: ${recipesDone(shop)} of ${cafeRecipes(shop).length} recipes served`); }
-  L[k] = L[k] ? 0 : 1; sfx.pop(1.2); myMsg((bit === MY_NEON ? 'Neon sign ' : 'Plate set ') + (L[k] ? 'on' : 'off'));
+  const L = draftOf(shop), k = extraKey(bit);
+  if (!myHas(shop, bit)) { sfx.no(); buzz(8); bS(bit === MY_NEON ? 'dNeon' : bit === MY_PLATES ? 'dPlates' : 'dParty').kick(3); return myMsg(bit === MY_NEON ? `Neon sign: ${Math.min(MY_CLEAN_NEED, myData(shop).c)} of ${MY_CLEAN_NEED} clean rushes` : bit === MY_PLATES ? `Plate set: ${recipesDone(shop)} of ${cafeRecipes(shop).length} recipes served` : `Party garland: ${nyState().n} of ${NY_NEED} New Year shifts`); }
+  L[k] = L[k] ? 0 : 1; sfx.pop(1.2); myMsg(extraName(bit) + ' ' + (L[k] ? 'on' : 'off'));
 }
 
 /* ---------- New: pieces and rewards the chef hasn't looked at yet (save.seen) ---------- */
@@ -16945,7 +17220,7 @@ function markSeen(items) {
 // Everything this chef owns that can go up in this café: decor pieces (shared by every café) and the café's own rewards.
 function myItems(shop) {
   const L = savedLook(shop), out = [];
-  for (const bit of [MY_NEON, MY_PLATES]) if (myHas(shop, bit)) out.push({ shop, bit, on: !!(bit === MY_NEON ? L.neon : L.plates), isNew: !extraSeen(shop, bit) });
+  for (const bit of [MY_NEON, MY_PLATES, MY_PARTY]) if (myHas(shop, bit)) out.push({ shop, bit, on: !!L[extraKey(bit)], isNew: !extraSeen(shop, bit) });
   collections.forEach(c => pieces.forEach((_, s) => { if (hasPiece(c, s)) out.push({ c, slot: s, on: L.fit[s] === c.id, isNew: !pieceSeen(c, s) }); }));
   return out;
 }
@@ -16956,11 +17231,11 @@ const myFiltered = shop => { const f = myDeco.inv, all = myItems(shop); return f
 function applyLook(shop, quiet) {
   const L = draftOf(shop), d = myData(shop);
   const fit = L.fit.map((id, i) => boardNumber(id, collections.length) && id && hasPiece(collections[id - 1], i) ? id : 0);
-  const on = (L.neon && d.got & MY_NEON ? MY_NEON : 0) | (L.plates && d.got & MY_PLATES ? MY_PLATES : 0);
+  const on = (L.neon && d.got & MY_NEON ? MY_NEON : 0) | (L.plates && d.got & MY_PLATES ? MY_PLATES : 0) | (L.party && partyOwned() ? MY_PARTY : 0);
   const next = { ...save, rooms: { ...save.rooms, [shop]: cleanRoom(L.paint).slice(0, 3) }, fitted: { ...save.fitted, [shop]: fit }, mycafe: { ...save.mycafe, [shop]: { ...d, on } } };
   if (!writeVerified(SAVE_KEY, next)) { saveNotice(false); return false; }
   save = next; bgCache.clear(); delete myDeco.drafts[shop];
-  markSeen([...fit.map((id, s) => id && { c: collections[id - 1], slot: s }).filter(Boolean), ...[MY_NEON, MY_PLATES].filter(b => on & b).map(bit => ({ shop, bit }))]);
+  markSeen([...fit.map((id, s) => id && { c: collections[id - 1], slot: s }).filter(Boolean), ...[MY_NEON, MY_PLATES, MY_PARTY].filter(b => on & b).map(bit => ({ shop, bit }))]);
   if (!quiet) { sfx.buy(); buzz(16); burst(270, 430, 26, { shape: 'star', colors: CONFETTI, speed: 260, g: 320, size: 11 }); myMsg('Applied! This is your café now'); }
   return true;
 }
@@ -16989,11 +17264,11 @@ function slotTile(t, shop, L) {
     else { ctx.save(); ctx.setLineDash([5, 5]); circ(0, -10, 19, null, 2.5, '#d8b8a8'); ctx.restore(); line(-7, -10, 7, -10, 3, '#d8b8a8'); line(0, -17, 0, -3, 3, '#d8b8a8'); }
     fittedLabel(pieces[t.slot], 0, 26, t.w - 12, TY.min, c ? INK : '#9a7a6a', 700);
   } else if (t.bit) {
-    const got = myHas(shop, t.bit), on = t.bit === MY_NEON ? L.neon : L.plates;
+    const got = myHas(shop, t.bit), on = L[extraKey(t.bit)];
     myPanelCard(0, 0, t.w - 4, t.h - 4, got && on);
-    if (t.bit === MY_NEON) neonBoard(shop, 0, -10, 46, 38); else plateIcon(shop, 0, -10, 0.62, true);
+    if (t.bit === MY_NEON) neonBoard(shop, 0, -10, 46, 38); else if (t.bit === MY_PLATES) plateIcon(shop, 0, -10, 0.62, true); else partyIcon(0, -6, 0.95);
     if (!got) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(-t.w / 2 + 4, -t.h / 2 + 4, t.w - 8, t.h - 26); lockIcon(0, -10, 0.55); }
-    fittedLabel(!got ? (t.bit === MY_NEON ? `${Math.min(myData(shop).c, MY_CLEAN_NEED)}/${MY_CLEAN_NEED} rushes` : `${recipesDone(shop)}/${cafeRecipes(shop).length} served`) : t.bit === MY_NEON ? 'Neon sign' : 'Plate set', 0, 26, t.w - 12, TY.min, got ? INK : '#9a7a6a', 700);
+    fittedLabel(!got ? (t.bit === MY_NEON ? `${Math.min(myData(shop).c, MY_CLEAN_NEED)}/${MY_CLEAN_NEED} rushes` : t.bit === MY_PLATES ? `${recipesDone(shop)}/${cafeRecipes(shop).length} served` : `${nyState().n}/${NY_NEED} shifts`) : t.bit === MY_PARTY ? 'Garland' : extraName(t.bit), 0, 26, t.w - 12, TY.min, got ? INK : '#9a7a6a', 700);
   } else if (t.id === 'dSets') { myPanelCard(0, 0, t.w - 4, t.h - 4, false); shopIcon(0, -10, '#9855ad', 0.55); fittedLabel('Get decor', 0, 26, t.w - 12, TY.min); }
   else { button(0, 0, t.w - 6, t.h - 6, '#9760ad'); const last = myDeco.page >= MY_PAGES - 1, d = last ? -1 : 1; ctx.beginPath(); ctx.moveTo(-8 * d, -20); ctx.lineTo(8 * d, -8); ctx.lineTo(-8 * d, 4); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.stroke(); fittedLabel(last ? 'Back' : 'More', 0, 22, t.w - 16, TY.min, '#fff', 700, '#4a2a6a'); }
   ctx.restore();
@@ -17011,8 +17286,10 @@ function drawMyMsg(x, y, w) {
 // five to a page and More. The panel is wider on this tab so nothing had to get smaller.
 const MY_DL = 28, MY_DW = 456, MY_DR = MY_DL + MY_DW + SP.m, MY_TW = 146, MY_PER = 5;
 const MY_COLS = [0, 1, 2].map(i => MY_DR + MY_TW / 2 + i * (MY_TW + SP.m)), MY_ROWS = [MY_IN + 88 + SP.m + 43, MY_IN + 88 + 86 + 2 * SP.m + 43];
-const decorList = () => [...pieces.map((_, s) => ({ slot: s })), { bit: MY_NEON, id: 'dNeon' }, { bit: MY_PLATES, id: 'dPlates' }, { id: 'dSets' }];
-const MY_PAGES = Math.ceil((pieces.length + 3) / MY_PER);
+// The party garland's spot shows once it's won, or while the New Year party is on (zh_newyear.js). Either way the
+// list fits the same three pages.
+const decorList = () => [...pieces.map((_, s) => ({ slot: s })), { bit: MY_NEON, id: 'dNeon' }, { bit: MY_PLATES, id: 'dPlates' }, ...(partyOwned() || nyOn() ? [{ bit: MY_PARTY, id: 'dParty' }] : []), { id: 'dSets' }];
+const MY_PAGES = Math.ceil((pieces.length + 4) / MY_PER);
 // the page a spot (slot number) or a reward (MY_NEON / MY_PLATES) is on
 const decorPageOf = (slot, bit) => Math.floor(decorList().findIndex(c => bit ? c.bit === bit : c.slot === slot) / MY_PER);
 function decorCells(shop) {
@@ -17094,12 +17371,12 @@ Object.assign(inventoryTab, {
         ctx.save(); ctx.beginPath(); ctx.rect(-t.w / 2 + 6, -t.h / 2 + 6, 64, t.h - 12); ctx.clip();
         const ix = -t.w / 2 + 38;
         if (it.c) { ctx.translate(ix, 2); ctx.scale(0.58, 0.58); decorThumb(it.c, it.slot, 0, 0); }
-        else if (it.bit === MY_NEON) neonBoard(it.shop, ix, 0, 52, 44); else plateIcon(it.shop, ix, 2, 0.62, true);
+        else if (it.bit === MY_NEON) neonBoard(it.shop, ix, 0, 52, 44); else if (it.bit === MY_PLATES) plateIcon(it.shop, ix, 2, 0.62, true); else partyIcon(ix, 4, 0.7);
         ctx.restore();
         // the piece, then its set, one line each ("Strawberry Swirl", the longest set, is 167 wide)
         const tx = -t.w / 2 + 6 + 64 + SP.s, tw = t.w / 2 - SP.s - tx;
-        fittedLabel(it.c ? pieces[it.slot] : it.bit === MY_NEON ? 'Neon sign' : 'Plate set', tx + tw / 2, -12, tw, TY.min);
-        fittedLabel(it.c ? it.c.name : 'Earned here', tx + tw / 2, 14, tw, TY.min, '#8a5a4a', 600);
+        fittedLabel(it.c ? pieces[it.slot] : extraName(it.bit), tx + tw / 2, -12, tw, TY.min);
+        fittedLabel(it.c ? it.c.name : it.bit === MY_PARTY ? 'New Year party' : 'Earned here', tx + tw / 2, 14, tw, TY.min, '#8a5a4a', 600);
         if (it.isNew) { rr(t.w / 2 - 60, -t.h / 2 - 4, 56, 28, 14); fs('#ff5a7a', 2, '#ffffff'); fittedLabel('New', t.w / 2 - 32, -t.h / 2 + 10, 44, TY.min, '#ffffff'); }
         if (it.on) selectionMark(t.w / 2 - 14, t.h / 2 - 14);
         ctx.restore(); return;
@@ -17117,7 +17394,7 @@ function useItem(shop, it) {
   const L = draftOf(shop);
   markSeen([it]);
   if (it.c) { L.fit[it.slot] = L.fit[it.slot] === it.c.id ? 0 : it.c.id; myMsg((L.fit[it.slot] ? '' : 'Off: ') + it.c.name + ' ' + pieces[it.slot].toLowerCase() + '. Tap Apply to keep'); }
-  else { const k = it.bit === MY_NEON ? 'neon' : 'plates'; L[k] = L[k] ? 0 : 1; myMsg((it.bit === MY_NEON ? 'Neon sign ' : 'Plate set ') + (L[k] ? 'on' : 'off') + '. Tap Apply to keep'); }
+  else { const k = extraKey(it.bit); L[k] = L[k] ? 0 : 1; myMsg(extraName(it.bit) + ' ' + (L[k] ? 'on' : 'off') + '. Tap Apply to keep'); }
   myCafe.tab = 'decor'; myDeco.page = it.c ? decorPageOf(it.slot) : decorPageOf(null, it.bit); sfx.pop(1.2);
 }
 
@@ -17168,7 +17445,7 @@ MYCAFE_TABS.push({ id: 'rewards', label: 'Rewards', col: '#b48be8',
 /* ---------- My Café: new drafts every visit, the zoomed picture, the "keep your new look?" card ---------- */
 { const sc = screens.mycafe, en = sc.enter, up = sc.update, tg = sc.targets, dr = sc.draw;
   sc.enter = function () { en.call(this); myDeco.drafts = {}; myDeco.zoom = false; myDeco.ask = null; myDeco.msg = null; myBackfill(); mySeen(); };
-  sc.update = function (dt) { up.call(this, dt); for (const id of ['dReset', 'dApply', 'dTheme0', 'dTheme1', 'dTheme2', 'dNeon', 'dPlates', 'dSets', 'dMore', 'iPrev', 'iNext', ...pieces.map((_, s) => 'dSlot' + s), ...MY_FILTERS.map(f => 'iF' + f[0]), ...Array.from({ length: MY_INV_N }, (_, i) => 'iItem' + i)]) bS(id).update(dt); };
+  sc.update = function (dt) { up.call(this, dt); for (const id of ['dReset', 'dApply', 'dTheme0', 'dTheme1', 'dTheme2', 'dNeon', 'dPlates', 'dParty', 'dSets', 'dMore', 'iPrev', 'iNext', ...pieces.map((_, s) => 'dSlot' + s), ...MY_FILTERS.map(f => 'iF' + f[0]), ...Array.from({ length: MY_INV_N }, (_, i) => 'iItem' + i)]) bS(id).update(dt); };
   sc.targets = function () {
     if (myDeco.ask && !myDeco.under) return askTargets();
     if (myDeco.zoom && !myDeco.under) return [{ id: 'zoomClose', x: 500, y: (VY0 + VY1) / 2, w: VX1 - VX0 - 4, h: VY1 - VY0 - 4, fn: () => { myDeco.zoom = false; sfx.pop(0.9); } }];

@@ -69,12 +69,12 @@ function setNeedText(c){
 // The sets a chef sees in the book and with the arrows: Kids mode hides the prestige sets (unless one is started).
 const shownSets=()=>collections.filter(c=>!c.prestige||!isKids()||setCount(c)>0);
 /* ---------- prestige sets: earned by a feat, each one possible offline, alone, on any day ----------
-   Diamond: every sticker that can be earned that way. Left out: the season and date ones (snow, season_*, the advent
+   Diamond: every sticker that can be earned that way. Left out: the season and date ones (snow, season_* with New Year's, the advent
    calendar's two, a critter's birthday, 5 days of Dish of the day), Online Clash (online_play), Snack Time's three (a Kids
    mode screen), and the prestige sets' own stickers.
    Platinum: all 20 levels of the first five shops won on Hard (save.hard, 100 wins).
    Crystal: 25 served in the Chef Challenge of every shop on the street (save.chal, all 13). */
-const DIAMOND_SKIP=new Set(['snow','season_halloween','season_valentine','season_spring','season_summer','xmas_day','advent_all','birthday','daily_chef',
+const DIAMOND_SKIP=new Set(['snow','season_halloween','season_valentine','season_spring','season_summer','season_newyear','xmas_day','advent_all','birthday','daily_chef',
   'online_play','snack_first','snack_buddy','pup_pal','crystal_set','platinum_set','diamond_set']);
 const diamondIds=()=>STICKERS.map(q=>q.id).filter(id=>!DIAMOND_SKIP.has(id));
 const allShops=()=>[...SHOP_LIST,...Object.keys(SHOPS).filter(id=>SHOPS[id].district)];

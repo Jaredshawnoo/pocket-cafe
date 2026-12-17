@@ -75,6 +75,13 @@ const LIST = [
   ['level-up', `at('title'); save.chefLv = 1; lvCheck(true); lvCard.t = 2`, 'overlay'],
   ['level-intro', `at('title'); delete save.chefLv; lvCheck(true); lvCard.t = 2`, 'overlay'],
   ['pop-up', `townFree = false; at('town'); popups.length = 0; popup(500, 320, 'Time for a little break?', '#ffffff', 40); step(3)`, 'overlay'],
+  // New Year (zh_newyear.js): the title on New Year's Eve after dark (countdown ribbon, balloons, advent present), in the
+  // New Year look, the party card, and My Café's Decor page with the party garland's spot
+  ['title-new-years-eve', `clockNow = () => new Date(2026, 11, 31, 21); seasonMemo.t = -1; save.newyear = null; at('title')`, 'title'],
+  ['title-new-year', `clockNow = () => new Date(2027, 0, 2, 11); seasonMemo.t = -1; at('title')`, 'title'],
+  ['kids-title-new-year', `clockNow = () => new Date(2027, 0, 2, 11); seasonMemo.t = -1; PROF.list[PROF.cur].kids = true; at('title')`, 'info'],
+  ['new-year-party', `popups.length = 0; clockNow = () => new Date(2027, 0, 2, 11); seasonMemo.t = -1; save.newyear = { y: 2027, n: 1, seen: 1 }; at('newyear')`, 'menu'],
+  ['mycafe-decor-party', `popups.length = 0; clockNow = () => new Date(2027, 0, 2, 11); seasonMemo.t = -1; save.party = 1; myCafe.shop = 'pizza'; myCafe.tab = 'decor'; at('mycafe'); myDeco.page = decorPageOf(null, MY_PARTY); step(2)`, 'menu'],
   ['parent-gate', `at('title'); openGate()`, 'dom'],
   ['family-settings', `at('title'); gateEl.classList.add('hidden'); openParent()`, 'dom'],
 ];
@@ -175,7 +182,7 @@ for (const [size, w, h, pad, dpr] of SIZES) {
     let m;
     try {
       m = await page.evaluate(`(() => { ${HELPERS}
-        PROF.list[PROF.cur].kids = false; P = null; S().leftHand = false; gateEl.classList.add('hidden'); document.querySelectorAll('.ov').forEach(o => o.classList.add('hidden'));
+        clockNow = window.clock0 ||= clockNow; seasonMemo.t = -1; PROF.list[PROF.cur].kids = false; P = null; S().leftHand = false; gateEl.classList.add('hidden'); document.querySelectorAll('.ov').forEach(o => o.classList.add('hidden'));
         ${js}; return (${kind === 'dom' ? DOM : MEASURE})(${JSON.stringify(kind)}); })()`);
     } catch (e) { errors.push(`${size} ${name}: ${e.message.split('\n')[0]}`); continue; }
     if (!m) { errors.push(`${size} ${name}: nothing shown`); continue; }
