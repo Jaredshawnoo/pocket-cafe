@@ -384,16 +384,29 @@ Object.assign(decorTab, {
 
 /* ---------- the Inventory tab: New / Equipped / All ---------- */
 const MY_INV_COLS = [125, 275, 425, 575], MY_INV_ROWS = [466, 558], MY_INV_N = 8;
+// The right column is one stack, centred top to bottom in the panel: the count, the page arrows (when
+// there are pages), the Sticker book and the Photo albums. With all four it can't fit, so the count
+// moves up beside the filters. Its sides line up with the panel's, as far in as the grid's left edge.
+const MY_INV_X = 818;
+function invColumn(paged, album) {
+  const parts = [...(paged && album ? [] : [['text', 50]]), ...(paged ? [['pager', 86]] : []), ['book', 86], ...(album ? [['album', 86]] : [])];
+  const top = 329, room = 601 - top, used = parts.reduce((a, p) => a + p[1], 0), gap = Math.min(30, (room - used) / Math.max(1, parts.length - 1));
+  let y = top + (room - used - gap * (parts.length - 1)) / 2; const at = {};
+  parts.forEach(([id, h]) => { at[id] = y + h / 2; y += h + gap; });
+  if (!at.text) at.textBeside = true;
+  return at;
+}
 const inventoryTab = MYCAFE_TABS.find(t => t.id === 'inventory');
 Object.assign(inventoryTab, {
   targets(shop) {
     const list = myFiltered(shop), pages = Math.max(1, Math.ceil(list.length / MY_INV_N)); myDeco.invPage = Math.min(myDeco.invPage, pages - 1);
     const out = MY_FILTERS.map(([id, label], i) => ({ id: 'iF' + id, press: 'iF' + id, x: 120 + i * 142, y: 372, w: 136, h: 86, label, fn: () => { myDeco.inv = id; myDeco.invPage = 0; sfx.pop(1.1); } }));
-    if (pages > 1) out.push({ id: 'iPrev', press: 'iPrev', x: 790, y: 372, w: 86, h: 86, label: '<', col: '#9760ad', fn: () => { myDeco.invPage = (myDeco.invPage + pages - 1) % pages; sfx.pop(); } },
-      { id: 'iNext', press: 'iNext', x: 890, y: 372, w: 86, h: 86, label: '>', col: '#9760ad', fn: () => { myDeco.invPage = (myDeco.invPage + 1) % pages; sfx.pop(); } });
+    const col = invColumn(pages > 1, anyAlbum());
+    if (pages > 1) out.push({ id: 'iPrev', press: 'iPrev', x: MY_INV_X - 50, y: col.pager, w: 86, h: 86, label: '<', col: '#9760ad', fn: () => { myDeco.invPage = (myDeco.invPage + pages - 1) % pages; sfx.pop(); } },
+      { id: 'iNext', press: 'iNext', x: MY_INV_X + 50, y: col.pager, w: 86, h: 86, label: '>', col: '#9760ad', fn: () => { myDeco.invPage = (myDeco.invPage + 1) % pages; sfx.pop(); } });
     list.slice(myDeco.invPage * MY_INV_N, myDeco.invPage * MY_INV_N + MY_INV_N).forEach((it, i) => out.push({ id: 'iItem' + i, press: 'iItem' + i, it, x: MY_INV_COLS[i % 4], y: MY_INV_ROWS[(i / 4) | 0], w: 142, h: 86, fn: () => useItem(shop, it) }));
-    out.push({ id: 'iBook', x: 815, y: 466, w: 250, h: 86, label: 'Sticker book', col: '#9969b9', fn: () => leaveMy(() => { backTo = 'mycafe'; go('book'); }) });
-    if (anyAlbum()) out.push({ id: 'iAlbum', x: 815, y: 558, w: 250, h: 86, label: 'Photo albums', col: '#e0794c', fn: () => leaveMy(() => go('albums')) });
+    out.push({ id: 'iBook', x: MY_INV_X, y: col.book, w: 250, h: 86, label: 'Sticker book', col: '#9969b9', fn: () => leaveMy(() => { backTo = 'mycafe'; go('book'); }) });
+    if (anyAlbum()) out.push({ id: 'iAlbum', x: MY_INV_X, y: col.album, w: 250, h: 86, label: 'Photo albums', col: '#e0794c', fn: () => leaveMy(() => go('albums')) });
     return out;
   },
   draw(shop, T0) {
@@ -419,8 +432,9 @@ Object.assign(inventoryTab, {
       }
       navBtn(t);
     });
-    fittedLabel(`${all.length} thing${all.length === 1 ? '' : 's'} to use here`, 600, 358, 220, 19);
-    fittedLabel(pages > 1 ? `Page ${myDeco.invPage + 1} of ${pages}` : `${totalStars()} stars · ${STICKERS.filter(st => save.stickers[st.id]).length} stickers`, 600, 388, 220, 17, '#8a5a4a', 600);
+    const col = invColumn(pages > 1, anyAlbum()), [tx, ty, tw] = col.textBeside ? [574, 372, 180] : [MY_INV_X, col.text, 250];
+    fittedLabel(`${all.length} thing${all.length === 1 ? '' : 's'} to use here`, tx, ty - 14, tw, 19);
+    fittedLabel(pages > 1 ? `Page ${myDeco.invPage + 1} of ${pages}` : `${totalStars()} stars · ${STICKERS.filter(st => save.stickers[st.id]).length} stickers`, tx, ty + 15, tw, 17, '#8a5a4a', 600);
     if (!list.length) { fittedLabel(myDeco.inv === 'new' ? 'Nothing new yet' : myDeco.inv === 'on' ? 'Nothing up in this café yet' : 'No decor yet', 350, 498, 520, 26);
       fittedLabel(myDeco.inv === 'new' ? 'New pieces and rewards show up here.' : 'Buy pieces in Get decor, or earn the neon sign and plate set.', 350, 534, 540, 18, '#8a5a4a', 600); }
   } });
@@ -449,26 +463,27 @@ MYCAFE_TABS.push({ id: 'rewards', label: 'Rewards', col: '#b48be8',
   targets(shop) {
     return [MY_NEON, MY_PLATES].map((bit, i) => {
       const got = myHas(shop, bit), x = 275 + i * 450;
-      return got ? { id: i ? 'rPlates' : 'rNeon', x, y: 562, w: 380, h: 86, label: 'Show in my café', col: '#ff8fb3', fn: () => { const L = draftOf(shop); L[bit === MY_NEON ? 'neon' : 'plates'] = 1; markSeen([{ shop, bit }]); myCafe.tab = 'decor'; myDeco.page = 1; sfx.pop(1.2); myMsg('Here it is! Tap Apply to keep it up'); } }
-        : { id: 'rPlay' + i, x, y: 562, w: 380, h: 86, label: 'Play ' + SHOP_NAME(shop), col: '#4fcf7a', fn: () => leaveMy(() => { townFree = false; streetShow(shop); go('town'); }) };
+      return got ? { id: i ? 'rPlates' : 'rNeon', x, y: 554, w: 380, h: 86, label: 'Show in my café', col: '#ff8fb3', fn: () => { const L = draftOf(shop); L[bit === MY_NEON ? 'neon' : 'plates'] = 1; markSeen([{ shop, bit }]); myCafe.tab = 'decor'; myDeco.page = 1; sfx.pop(1.2); myMsg('Here it is! Tap Apply to keep it up'); } }
+        : { id: 'rPlay' + i, x, y: 554, w: 380, h: 86, label: 'Play ' + SHOP_NAME(shop), col: '#4fcf7a', fn: () => leaveMy(() => { townFree = false; streetShow(shop); go('town'); }) };
     });
   },
   draw(shop, T0) {
     const d = myData(shop), R = cafeRecipes(shop), done = recipesDone(shop);
     [MY_NEON, MY_PLATES].forEach((bit, i) => {
       const x = 275 + i * 450, got = !!(d.got & bit);
-      rr(x - 210, 336, 420, 178, 22); fs(got ? '#fff4c2' : '#ffffff', 3, got ? '#c88a10' : '#e0c0b0');
-      if (bit === MY_NEON) neonBoard(shop, x - 136, 400, 104, 88); else plateIcon(shop, x - 136, 404, 1.35, true);
-      if (!got) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - 196, 350, 124, 104); lockIcon(x - 136, 404, 0.8); }
-      fittedLabel(bit === MY_NEON ? 'Neon sign' : 'Plate set', x + 64, 366, 250, 28, got ? '#a06a00' : INK);
-      fittedLabel(bit === MY_NEON ? '3 clean rushes here' : 'Serve every recipe here', x + 64, 398, 250, 19, '#8a5a4a', 600);
+      // a card a little shorter than before, so its button below has a clear gap
+      rr(x - 210, 336, 420, 156, 22); fs(got ? '#fff4c2' : '#ffffff', 3, got ? '#c88a10' : '#e0c0b0');
+      if (bit === MY_NEON) neonBoard(shop, x - 136, 412, 104, 88); else plateIcon(shop, x - 136, 414, 1.35, true);
+      if (!got) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - 196, 362, 124, 104); lockIcon(x - 136, 414, 0.8); }
+      fittedLabel(bit === MY_NEON ? 'Neon sign' : 'Plate set', x + 64, 362, 250, 28, got ? '#a06a00' : INK);
+      fittedLabel(bit === MY_NEON ? '3 clean rushes here' : 'Serve every recipe here', x + 64, 391, 250, 19, '#8a5a4a', 600);
       if (bit === MY_NEON) {
-        fittedLabel('A timed shift where no guest walks off', x + 64, 424, 250, 15, '#8a5a4a', 600);
-        for (let j = 0; j < MY_CLEAN_NEED; j++) starIcon(x + 14 + j * 52, 462, 19, j < d.c);
-        fittedLabel(got ? 'Earned!' : `${Math.min(d.c, MY_CLEAN_NEED)} of ${MY_CLEAN_NEED}`, x + 64, 495, 250, 18, got ? '#257449' : '#755037');
+        fittedLabel('A timed shift where no guest walks off', x + 64, 413, 250, 15, '#8a5a4a', 600);
+        for (let j = 0; j < MY_CLEAN_NEED; j++) starIcon(x + 14 + j * 52, 444, 19, j < d.c);
+        fittedLabel(got ? 'Earned!' : `${Math.min(d.c, MY_CLEAN_NEED)} of ${MY_CLEAN_NEED}`, x + 64, 476, 250, 18, got ? '#257449' : '#755037');
       } else {
-        rewardRecipeIcons(shop, x + 64, 448, 250);
-        fittedLabel(got ? 'Earned!' : `${done} of ${R.length} recipes served`, x + 64, 495, 250, 18, got ? '#257449' : '#755037');
+        rewardRecipeIcons(shop, x + 64, 436, 250);
+        fittedLabel(got ? 'Earned!' : `${done} of ${R.length} recipes served`, x + 64, 476, 250, 18, got ? '#257449' : '#755037');
       }
     });
     T0.forEach(navBtn);

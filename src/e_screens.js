@@ -138,7 +138,7 @@ screens.map = {
   drawFg() {
     this.ribW = levelRibbon(curShop);
     // coins pill and mode switch
-    coinPill(192, headerY - 29);
+    coinPill(192 + diffShift(), headerY - 29);
     drawDiffButtons(headerY);
     for (let i = 0; i < LEVEL_N; i++) {
       const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !modeStarsAt(curShop, i, st), ex = i >= MAIN_N;
@@ -203,10 +203,23 @@ const tabUps = () => UPS.filter(u => u.tab === shopTab && (!u.shop || u.shop ===
 // so every upgrade in UPS shows without anyone having to special-case it. The Decor tab keeps room for its buttons.
 const shopRowsBottom = () => (shopTab === 1 ? 522 : 614);
 const shopGrid = () => { const n = tabUps().length, rows = Math.ceil(n / 3); return rows > 3 || (shopTab === 1 && n > 6) ? rows : 0; };
-const shopCardK = () => { const r = shopGrid(); return r ? Math.min(1, (shopRowsBottom() - 160) / r / 146) : 1; };
-const shopPos = i => { const r = shopGrid(), row = (i / 3) | 0, x = [200, 500, 800][i % 3];
-  if (r) return { x, y: 160 + (shopRowsBottom() - 160) / r * (row + 0.5) };
-  return { x, y: (tabUps().length > 6 ? [234, 386, 538] : shopTab !== 1 ? [284, 460] : [268, 428])[row] }; };
+// Kitchen and Guests: rows of cards with even gaps between the shop pills, each row and the bottom
+// (leaving room for the lock note when the shop isn't open), a short last row centred, and four across
+// once there are more than nine. Cards are as big as the Guests tab's when the screen has room.
+const SHOP_GRID_TOP = 156;
+const shopGridBot = () => (!townUps && !isOpen(mkShop) ? 562 : 620);
+function shopLayout() {
+  const n = tabUps().length, cols = n > 9 ? 4 : 3, rows = Math.max(1, Math.ceil(n / cols)), room = shopGridBot() - SHOP_GRID_TOP;
+  const K = Math.min(1, (streetR() - streetL() - 20) / (cols * 300), (room - (rows + 1) * 12) / (rows * 140));
+  return { n, cols, rows, K, gap: (room - rows * 132 * K) / (rows + 1) };
+}
+const shopCardK = () => { if (shopTab !== 1) return shopLayout().K; const r = shopGrid(); return r ? Math.min(1, (shopRowsBottom() - 160) / r / 146) : 1; };
+const shopPos = i => {
+  if (shopTab !== 1) { const L = shopLayout(), row = (i / L.cols) | 0, m = Math.min(L.cols, L.n - row * L.cols), h = 132 * L.K;
+    return { x: 500 + ((i % L.cols) - (m - 1) / 2) * 300 * L.K, y: SHOP_GRID_TOP + L.gap * (row + 1) + h * (row + 0.5), k: L.K }; }
+  const r = shopGrid(), row = (i / 3) | 0, x = [200, 500, 800][i % 3], k = shopCardK();
+  if (r) return { x, y: 160 + (shopRowsBottom() - 160) / r * (row + 0.5), k };
+  return { x, y: [268, 428][row], k }; };
 // Where the studio or decor screens go back to (the shop, or My Café).
 let navReturn = null;
 // Freeze inherited upgrade levels before changing a legacy bakery key.
@@ -386,7 +399,7 @@ screens.shop = {
       if (locked) { rr(-140,-66,280,132,24); fs('rgba(255,248,240,.45)',0); }
       ctx.restore();
     });
-    if (shut) drawLockNote(mkShop, shopTab === 1 ? 563 : Math.min(588, shopPos(tabUps().length - 1).y + 104));
+    if (shut) drawLockNote(mkShop, shopTab === 1 ? 563 : 590);
     drawParts();
   },
   // Café tab: what the café looks like now, what the next makeover looks like, and what it brings
@@ -502,13 +515,15 @@ function streetCard(id, open) {
   rr(-78, -64, 156, 118, 16); fs(null, 3, open ? 'rgba(201,139,106,.7)' : '#d8c8c0');
   if (!open) lockIcon(0, -6, 1.1);
 }
+// The title sits alone in the middle of the top row; the coins and the chef's rank
+// make a centred pair under it, clear of the round corner buttons on small phones.
 function streetHeader() {
-  coinPill(158, 66, 162);
   if (!opening || T-opening.start >= 2.4) {
     pill(330, 66, 340, 58, '#fff8ee');
     txt('Food Street', 500, 96, 32, '#ff5a7a', 'center', 700);
   }
-  drawRankBadge(170);
+  const bw = rankBadgeW(), x0 = 500 - (162 + 16 + bw) / 2;
+  coinPill(x0, 135, 162); drawRankBadge(164, x0 + 178 + bw / 2);
 }
 // Town kitchens open with coins straight from their card, like the Food Street shops.
 // All 13 shops open in one line down Food Street: the first five, then the eight kitchens after
@@ -526,11 +541,16 @@ const shopCost = id => SHOPS[id]?.district ? KITCHEN_COST[SHOPS[id].index] : SHO
 const isOpen = id => SHOPS[id]?.district ? townOpen(SHOPS[id].index + 5) : !!save.open[id];
 // the next shop and next kitchen the player can buy right now
 const openableNow = () => SHOP_LIST.concat(isKids() ? [] : TOWN_IDS).filter(id => { const g = starGate(id); return !isOpen(id) && g.prevOpen && !g.need && save.coins >= shopCost(id); });
+// A locked shop: the opening price, muted, where an open shop shows its stars, and the
+// reason on one greyed plate in the button's place (the same look as a locked Challenge).
 function lockedCard(id, gate) {
-  if (!gate.prevOpen) { txt('Unlock after', 0, 85, 19, '#805344', 'center', 600); }
-  else { txt(`Earn ${gate.need} more`, -12, 85, 19, '#805344', 'center', 600); ctx.font = `600 19px ${FONT}`; starIcon(ctx.measureText(`Earn ${gate.need} more`).width / 2 + 2, 84, 10, true); }
-  pill(-85, 108, 170, 54, '#fff8ee');
-  fittedLabel((gate.prevOpen ? 'in ' : '') + SHOP_NAME(gate.prev), 0, 135, 148, 22);
+  const cost = String(shopCost(id)); ctx.font = `700 20px ${FONT}`; const cw = ctx.measureText(cost).width;
+  ctx.save(); ctx.globalAlpha = 0.55; coinIcon(-cw / 2 - 6, 88, 12); ctx.restore();
+  txt(cost, 12, 89, 20, '#a89890', 'center', 700);
+  rr(-83, 103, 166, 66, 24); fs('#f2e8e0', 3, '#d8c4b8');
+  if (!gate.prevOpen) txt('Unlock after', 0, 122, 17, '#826358', 'center', 600);
+  else { txt(`Earn ${gate.need} more`, -10, 122, 17, '#826358', 'center', 600); ctx.font = `600 17px ${FONT}`; starIcon(ctx.measureText(`Earn ${gate.need} more`).width / 2 + 2, 121, 9, true); }
+  fittedLabel((gate.prevOpen ? 'in ' : '') + SHOP_NAME(gate.prev), 0, 148, 146, 20, '#826358');
 }
 function openTownShop(n, q) {
   const cost = shopCost(districtId(n)), gate = starGate(districtId(n));

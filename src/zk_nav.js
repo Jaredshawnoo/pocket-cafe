@@ -149,7 +149,10 @@ let navBought = null; // the "It's yours!" card after buying something
     if (screenName === 'title' && list.length) {
       const gear = list.find(b => b.id === 'gear'), ch = list.find(b => b.id === 'chefs');
       if (gear) gear.tap = () => { navCard = 'settings'; sfx.pop(1.1); };
-      if (ch && gear && !isKids()) list.push({ id: 'sync', x: ch.x + ch.w + 12, y: gear.y, w: gear.w, h: gear.h, tap: openSync, draw: () => {
+      // The label under the cloud is wider than the cloud, so the button moves right until the label clears
+      // the chef by as much as the cloud does, never past the sign's left edge (stage x 228).
+      const room = ch && gear ? OX + 228 * SC - 10 - (ch.x + ch.w + 12 + gear.w * 1.32) : 0, shift = clamp(room, 0, gear.w * 0.32 + 8);
+      if (ch && gear && !isKids()) list.push({ id: 'sync', x: ch.x + ch.w + 12 + shift, y: gear.y, w: gear.w, h: gear.h, tap: openSync, draw: () => {
         circ(0, 0, 45, glow(0, 0, 45, '#eef8ff'), 4, '#5a8ab0'); navCloud(0, 0, 1.25);
         rr(-82, 52, 164, 56, 18); fs('#fff8ee', 3, '#ac6f51');
         fittedLabel('Save & Sync', 0, 68, 150, 24); fittedLabel(syncLabel(), 0, 93, 150, 19, '#8a5a4a', 600); } });
@@ -237,10 +240,12 @@ const MYCAFE_TABS = [
   { id: 'equipment', label: 'Equipment', col: '#ffc23d',
     targets(shop) {
       const all = myEquip(shop), pages = Math.max(1, Math.ceil(all.length / 8)); myCafe.page = Math.min(myCafe.page, pages - 1);
-      const list = all.slice(myCafe.page * 8, myCafe.page * 8 + 8).map((u, i, a) => ({ id: 'e' + i, u, x: 500 + ((i % 4) - (Math.min(4, a.length - ((i / 4) | 0) * 4) - 1) / 2) * 220, y: [377, 469][(i / 4) | 0], w: 206, h: 88, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
+      // a single row of tiles and its Shop button sit together in the middle of the panel
+      const one = pages === 1 && all.length > 0 && all.length <= 4, rowY = one ? [409] : [377, 469], shopY = one ? 526 : 562;
+      const list = all.slice(myCafe.page * 8, myCafe.page * 8 + 8).map((u, i, a) => ({ id: 'e' + i, u, x: 500 + ((i % 4) - (Math.min(4, a.length - ((i / 4) | 0) * 4) - 1) / 2) * 220, y: rowY[(i / 4) | 0], w: 206, h: 88, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
       if (pages > 1) list.push({ id: 'ePrev', x: 106, y: 562, w: 88, h: 86, label: '<', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + pages - 1) % pages; sfx.pop(); } },
         { id: 'eNext', x: 290, y: 562, w: 88, h: 86, label: '>', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + 1) % pages; sfx.pop(); } });
-      list.push({ id: 'eShop', x: pages > 1 ? 742 : 500, y: 562, w: 380, h: 86, label: 'Get more in the Shop', col: '#e0a020', fn: () => navOpenShop(shop, 0) });
+      list.push({ id: 'eShop', x: pages > 1 ? 742 : 500, y: shopY, w: 380, h: 86, label: 'Get more in the Shop', col: '#e0a020', fn: () => navOpenShop(shop, 0) });
       return list;
     },
     draw(shop, T0) {

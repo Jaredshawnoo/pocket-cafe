@@ -3,6 +3,21 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.78 release
+
+- A layout pass: Food Street's header and locked shops, the level map header, My Café's Inventory, Rewards and Equipment tabs, the Shop's Kitchen and Guests grids and the title's Save & Sync button are centred and no longer overlap.
+
+## Layout pass (v0.78)
+
+- Jared (Dec 17): "a lot of stuff isn't properly centered or layout isn't right on the app, go look and fix them".
+- Food Street: the title sits alone and centred; the coins and Head Chef badge are a centred pair under it. A locked shop shows its whole reason on one greyed plate, and its opening price on the card.
+- Level map: the coins and difficulty buttons are centred, clear of the top-right buttons.
+- My Café: Inventory's right column is one centred stack; Rewards' buttons no longer run into the cards; a short Equipment list is centred with its Shop button.
+- Shop: the bakery's 10 kitchen cards go four across and bigger, short last rows are centred, and the gaps are even on Kitchen and Guests.
+- Title: the Save & Sync label no longer slides under the chef picture.
+- Save & Sync's centred buttons wait for the family-key release, since that screen changes with it.
+- Pictures and the full list: docs/review/layout-pass/.
+
 ## v0.77 release
 
 - The last six bug-hunt finds fixed (online quit and stuck guest, Beat goal bar, chefs' outfits, full-phone copies, broken chef list), and a spacing and centring tidy of today's menus.
