@@ -185,6 +185,18 @@ check('upright phone pauses an online match', async () => {
   await p.close();
 });
 
+// 11. The online guest's end card shows the served count the host decided on (it could read "Bunny wins" at 45 to 45).
+check('guest end card agrees with the host', async () => {
+  const p = await page(() => { window.requestAnimationFrame = () => 0; });
+  const r = await p.evaluate(() => {
+    onlineSend = () => 0; startOnlineBattle('bakery', false, null, false); ONLINE.host = false; BATTLE.state = 'sudden'; screenName = 'battle';
+    ONLINE.remote.served = 45; onlineMsg({ t: 'msg', d: { k: 'end', served: 46, w: 'host', why: 'served' } });
+    return [BATTLE.state, BATTLE.winner, ONLINE.remote.served];
+  });
+  assert.deepEqual(r, ['end', 1, 46]);
+  await p.close();
+});
+
 // ---- end of checks ----
 
 const passed = [];
