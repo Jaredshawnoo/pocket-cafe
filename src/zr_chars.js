@@ -330,7 +330,7 @@ const CH_HANDS = {
   p2: { shoulder: [[-0.46, 0.98], [0.46, 0.98]], rest: [[-0.52, 1.34], [0.52, 1.34]], tap: [[-0.2, 1.26], [0.2, 1.26]], wave: [[-0.52, 1.34], [1.0, 0.3]], up: [[-1.0, -0.04], [1.0, -0.04]], face: [[-0.74, 0.44], [0.74, 0.44]] },
 };
 // The pose for a mood: happy and giggling wave, wow puts both paws up, upset holds the face, waiting taps.
-const chPose = m => m === 'happy' || m === 'giggle' || m === 'silly' ? 'wave' : m === 'wow' ? 'up' : m === 'sad' ? 'face' : m === 'idle' ? 'tap' : 'rest';
+const chPose = m => m === 'happy' || (!CH_BODY && (m === 'giggle' || m === 'silly')) ? 'wave' : m === 'wow' ? 'up' : m === 'sad' ? 'face' : m === 'idle' ? 'tap' : 'rest';
 const chPawCol = c => c.kind === 'panda' ? '#4a4a58' : c.kind === 'chick' ? shade(c.col, -0.06) : c.col;
 // One paw at (0, 0), s its size; palm: the pads face us (raised paws); sg: the side. Wings for the chick and penguin, a puff for the cloud.
 function chHand(c, s, palm, sg) {
@@ -454,27 +454,22 @@ function chAnchor(kind, version = CH_PAINT || 1) {
    cheeks, the chefs in a white jacket with two gold buttons, a coloured neckerchief and apron and a tall hat, and the
    customers in their outfits (the cat's striped sweater and satchel, the frog's raincoat and boots, the penguin's scarf
    and book, the hedgehog's jacket and bag, Biscuit's bandana, the cloud's cocoa). Painted like the kitchen props.
-   Three proportions: b1 plush (rounder, bigger head, thick limbs), b2 storybook (taller, slimmer, smaller eyes),
-   b3 in between. Two layouts: standing (cards, the title, the chef screens: the figure fills the old critter's box,
+   One proportion, b3, measured from the sheets (b1 plush and b2 storybook were dropped): a bun head about half the
+   figure's height and 1.15 times wider than tall, matte fur, big eyes, a chubby pear body. Two layouts: standing (cards, the title, the chef screens: the figure fills the old critter's box,
    from the top of the head at y - r to the feet at y + 1.45r) and at the counter (kitchen guests: a bigger head, the
    upper body above the counter edge at y + r, the hands resting on it). Drawn into cached pictures like round 4. */
-const CH_BV = [null,
-  { name: 'plush', total: 3.45, hrx: 1.11, hry: 0.96, topW: 0.56, botW: 0.96, limb: 0.38, leg: 0.22, eye: 0.22, eyeY: 0.12, eyeX: 0.34, ctr: 0.84 },
-  { name: 'storybook', total: 4.1, hrx: 1.04, hry: 0.9, topW: 0.46, botW: 0.78, limb: 0.3, leg: 0.5, eye: 0.17, eyeY: 0.08, eyeX: 0.32, ctr: 0.72 },
-  { name: 'middle', total: 3.75, hrx: 1.08, hry: 0.94, topW: 0.5, botW: 0.88, limb: 0.34, leg: 0.34, eye: 0.2, eyeY: 0.1, eyeX: 0.33, ctr: 0.78 }][CH_BODY] || CH_BV0();
-function CH_BV0() { return { total: 3.75, hrx: 1.08, hry: 0.94, topW: 0.5, botW: 0.88, limb: 0.34, leg: 0.34, eye: 0.2, eyeY: 0.1, eyeX: 0.33, ctr: 0.78 }; }
+const CH_BV = { name: 'b3', total: 3.85, hrx: 1.06, hry: 0.88, topW: 0.5, botW: 0.86, limb: 0.33, leg: 0.3, eye: 0.17, eyeY: 0.05, eyeX: 0.42, ctr: 0.82 };
 const B_LW = 0.036, B_INK = '#5a3226'; // outline width in head radii; eye and brow colour (warm dark brown, never black)
 const B_CHEF_TINT = { bunny: '#e4505e', panda: '#4a7ad8', bear: '#4aa84a', chick: '#f08a2a', fox: '#9a6ad0', cat: '#2a9d96', frog: '#e4505e', penguin: '#e4a01c', hedgehog: '#4a7ad8', cloud: '#ff8fb0', dog: '#4a8ad8' };
 // Fur is matte (no gloss): a soft radial, light at the top left and a warm darker rim at the bottom. Outlines are a warm
 // brown of each part's own hue. Gloss is kept for the eyes, nose, shoes and buttons.
 function bM(x, y, r, col) { const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.05, x, y + r * 0.1, r * 1.2); g.addColorStop(0, shade(col, 0.16)); g.addColorStop(0.6, col); g.addColorStop(1, mixHex(shade(col, -0.2), '#b86a4a', 0.2)); g.__c = col; return g; }
 const bStroke = col => { const h = typeof col === 'string' && /^#[0-9a-f]{6}$/i.test(col) ? col : col && col.__c || '#d8c0a8'; return mixHex(shade(h, -0.4), '#9a6244', 0.55); };
-// The head: a soft bun, wider than tall, flatter on top, with a fluffy bump at each lower cheek.
+// The head: a soft bun, wider than tall (about 1.2:1 as on the sheets), domed on top, fullest at the cheeks.
 const bBun = (rx, ry) => () => { ctx.beginPath(); ctx.moveTo(0, -ry);
-  ctx.bezierCurveTo(rx * 0.56, -ry, rx * 0.9, -ry * 0.92, rx * 0.97, -ry * 0.28); ctx.bezierCurveTo(rx * 1.04, ry * 0.12, rx * 1.04, ry * 0.4, rx * 0.92, ry * 0.56);
-  ctx.quadraticCurveTo(rx * 0.95, ry * 0.72, rx * 0.77, ry * 0.82); ctx.bezierCurveTo(rx * 0.55, ry * 1.0, rx * 0.25, ry * 1.0, 0, ry * 0.98);
-  ctx.bezierCurveTo(-rx * 0.25, ry * 1.0, -rx * 0.55, ry * 1.0, -rx * 0.76, ry * 0.82); ctx.quadraticCurveTo(-rx * 0.95, ry * 0.72, -rx * 0.92, ry * 0.56);
-  ctx.bezierCurveTo(-rx * 1.04, ry * 0.4, -rx * 1.04, ry * 0.12, -rx * 0.97, -ry * 0.28); ctx.bezierCurveTo(-rx * 0.9, -ry * 0.92, -rx * 0.56, -ry, 0, -ry); ctx.closePath(); };
+  ctx.bezierCurveTo(rx * 0.62, -ry, rx * 0.96, -ry * 0.66, rx * 0.99, -ry * 0.08); ctx.bezierCurveTo(rx * 1.03, ry * 0.3, rx * 0.96, ry * 0.66, rx * 0.66, ry * 0.88);
+  ctx.bezierCurveTo(rx * 0.42, ry * 1.02, rx * 0.2, ry * 1.0, 0, ry); ctx.bezierCurveTo(-rx * 0.2, ry * 1.0, -rx * 0.42, ry * 1.02, -rx * 0.66, ry * 0.88);
+  ctx.bezierCurveTo(-rx * 0.96, ry * 0.66, -rx * 1.03, ry * 0.3, -rx * 0.99, -ry * 0.08); ctx.bezierCurveTo(-rx * 0.96, -ry * 0.66, -rx * 0.62, -ry, 0, -ry); ctx.closePath(); };
 // The figure's shape in head radii, from the head's centre (y down).
 function bGeo(c) {
   const V = CH_BV, k = c.kind, feet = V.total - V.hry, top = 0.6, round = k === 'penguin' || k === 'chick' || k === 'cloud';
@@ -499,7 +494,7 @@ function bInside(path, fn) { ctx.save(); path(); ctx.clip(); fn(); ctx.restore()
 function bGloss(x, y, rx, ry, rot = -0.6, a = 0.42) { ctx.save(); ctx.globalAlpha *= a; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, TAU); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore(); }
 // The pose's hand positions (head radii), [left, right]. ctr: the counter edge (at the counter) or null (standing).
 function bHands(g, pose, ctr, hold) {
-  const rest = ctr != null ? [[-g.bw * 0.7, ctr], [g.bw * 0.7, ctr]] : [[-(g.bw + 0.04), g.top + 0.8], [g.bw + 0.04, g.top + 0.8]];
+  const rest = ctr != null ? [[-g.bw * 0.7, ctr], [g.bw * 0.7, ctr]] : [[-g.bw * 0.92, g.top + 1.0], [g.bw * 0.92, g.top + 1.0]]; // standing: hands on the hips
   if (hold && pose !== 'up' && pose !== 'face') return [[-0.3, g.top + 0.62], [0.3, g.top + 0.62]];
   if (pose === 'wave') return [rest[0], [g.bw + 0.42, g.top - 0.44]];
   if (pose === 'up') return [[-(g.bw + 0.36), g.top - 0.58], [g.bw + 0.36, g.top - 0.58]];
@@ -534,7 +529,7 @@ function bArm(c, g, sg, hand, sleeve, palm, rot) {
     ctx.strokeStyle = bStroke(col); ctx.lineWidth = B_LW * 0.6; ctx.beginPath(); ctx.moveTo(-s * 0.3, len * 0.55); ctx.quadraticCurveTo(0, len * 0.75, s * 0.3, len * 0.55); ctx.stroke();
     ctx.restore(); return;
   }
-  const mx = (sx + hx) / 2 + sg * 0.1, my = (sy + hy) / 2 + 0.06, ang = Math.atan2(hy - sy, hx - sx), nx = -Math.sin(ang), ny = Math.cos(ang), w0 = g.limb * 0.62, w1 = g.limb * 0.4;
+  const bend = hy > sy && Math.abs(hx) < Math.abs(sx) + 0.5 ? 0.34 : 0.1, mx = (sx + hx) / 2 + sg * bend, my = (sy + hy) / 2 + 0.02, ang = Math.atan2(hy - sy, hx - sx), nx = -Math.sin(ang), ny = Math.cos(ang), w0 = g.limb * 0.62, w1 = g.limb * 0.4;
   const arm = () => { ctx.beginPath(); ctx.moveTo(sx + nx * w0, sy + ny * w0); ctx.quadraticCurveTo(mx + nx * (w0 + w1) / 2, my + ny * (w0 + w1) / 2, hx + nx * w1, hy + ny * w1);
     ctx.lineTo(hx - nx * w1, hy - ny * w1); ctx.quadraticCurveTo(mx - nx * (w0 + w1) / 2, my - ny * (w0 + w1) / 2, sx - nx * w0, sy - ny * w0); ctx.closePath(); };
   bPaint(arm, sleeve, mx, my, 0.5); // a short arm, tapered to the mitten
@@ -588,8 +583,8 @@ function bNeck(c, g, o) {
     bPaint(bEll(0, t + 0.14, 0.12, 0.1), shade(tint, 0.1), 0, t + 0.12, 0.12, B_LW * 0.8);
   } else if (o.type === 'scarf') {
     bPaint(() => { rr(-g.tw * 0.95, t - 0.12, g.tw * 1.9, 0.24, 0.12); }, tint, 0, t, 0.6);
-    bPaint(() => { rr(0.08, t, 0.2, 0.62, 0.06); }, tint, 0.18, t + 0.3, 0.4);
-    ctx.strokeStyle = shade(tint, 0.25); ctx.lineWidth = 0.04; ctx.beginPath(); for (let i = 0; i < 4; i++) { ctx.moveTo(0.11 + i * 0.05, t + 0.62); ctx.lineTo(0.11 + i * 0.05, t + 0.7); } ctx.stroke();
+    bPaint(() => { rr(0.1, t, 0.24, 1.0, 0.07); }, tint, 0.2, t + 0.5, 0.5);
+    ctx.strokeStyle = shade(tint, 0.25); ctx.lineWidth = 0.04; ctx.beginPath(); for (let i = 0; i < 5; i++) { ctx.moveTo(0.12 + i * 0.05, t + 1.0); ctx.lineTo(0.12 + i * 0.05, t + 1.1); } ctx.stroke();
   } else if (o.type === 'bowtie') {
     ctx.save(); ctx.translate(0, t + 0.04); for (const sg of [-1, 1]) bPaint(() => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sg * 0.22, -0.12); ctx.quadraticCurveTo(sg * 0.26, 0, sg * 0.22, 0.12); ctx.closePath(); }, tint, sg * 0.12, 0, 0.2, B_LW * 0.8);
     bPaint(bEll(0, 0, 0.06, 0.06), shade(tint, 0.1), 0, 0, 0.06, B_LW * 0.8); ctx.restore();
@@ -611,7 +606,7 @@ function bEye(x, y, er, mood, blink, look) {
 // The face: eyes, tiny brows, cheeks, the nose or beak and the mouth by mood. o: the kind's placement.
 function bFace(c, V, o, look) {
   const mood = c.mood, er = V.eye * (o.er || 1), ex = (o.ex ?? V.eyeX), ey = (o.ey ?? V.eyeY), my = o.my ?? 0.44, ny = o.ny ?? 0.3;
-  for (const sg of [-1, 1]) chBlushB(sg * (ex + 0.22), ey + 0.26, 0.17, 0.11, c.blush);
+  for (const sg of [-1, 1]) chBlushB(sg * (ex + 0.23), ey + 0.4, 0.15, 0.11, c.blush);
   for (const sg of [-1, 1]) bEye(sg * ex, ey, er, mood, c.blink, look);
   // tiny brows that tell the feeling
   ctx.strokeStyle = o.brow || mixHex(shade(c.col, -0.5), B_INK, 0.5); ctx.lineWidth = 0.035; ctx.lineCap = 'round';
@@ -627,7 +622,7 @@ function bFace(c, V, o, look) {
     ctx.strokeStyle = B_INK; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.moveTo(0, ny + o.ns * 0.5); ctx.lineTo(0, my - 0.03); ctx.stroke(); }
   ctx.strokeStyle = B_INK; ctx.lineWidth = 0.04; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const w = (o.wide ? 0.2 : 0.1);
-  if (mood === 'happy' || mood === 'giggle') { const k = mood === 'giggle' ? 1.3 : 1, mp = () => { ctx.beginPath(); ctx.moveTo(-w * k, my - 0.02); ctx.quadraticCurveTo(0, my + 0.17 * k, w * k, my - 0.02); ctx.closePath(); };
+  if (mood === 'happy' || mood === 'giggle' || (o.wide && mood !== 'sad' && mood !== 'wow')) { const k = mood === 'giggle' ? 1.3 : 1, mp = () => { ctx.beginPath(); ctx.moveTo(-w * k, my - 0.02); ctx.quadraticCurveTo(0, my + 0.17 * k, w * k, my - 0.02); ctx.closePath(); };
     mp(); ctx.fillStyle = '#a8384a'; ctx.fill(); bInside(mp, () => { ctx.beginPath(); ctx.ellipse(0, my + 0.13 * k, w * 0.7 * k, 0.07 * k, 0, 0, TAU); ctx.fillStyle = '#ff8aa0'; ctx.fill(); }); mp(); ctx.stroke(); }
   else if (mood === 'wow') { ctx.beginPath(); ctx.ellipse(0, my + 0.04, 0.05, 0.065, 0, 0, TAU); ctx.fillStyle = '#a8384a'; ctx.fill(); ctx.stroke(); }
   else if (mood === 'sad') { ctx.beginPath(); ctx.arc(0, my + 0.1, w * 0.7, 1.2 * Math.PI, 1.8 * Math.PI); ctx.stroke(); }
@@ -644,24 +639,24 @@ function bHead(c, V, look) {
     if (tip) bInside(P, () => { ctx.beginPath(); ctx.arc(sg * 0.72, -ry - h, h * 0.42, 0, TAU); ctx.fillStyle = tip; ctx.fill(); });
     ctx.beginPath(); ctx.moveTo(sg * 0.34, -ry * 0.78); ctx.quadraticCurveTo(sg * 0.56, -ry - h * 0.6, sg * 0.7, -ry - h * 0.72); ctx.lineTo(sg * 0.78, -ry * 0.48); ctx.closePath(); ctx.fillStyle = vgrad(-ry - h, -ry * 0.4, inner, shade(inner, -0.12)); ctx.fill(); };
   // behind the head
-  if (k === 'bunny') for (const sg of [-1, 1]) ear(sg * 0.32, -ry - 0.55, 0.22, 0.62, sg * 0.1, true);
-  else if (k === 'bear') for (const sg of [-1, 1]) { ear(sg * 0.7, -ry * 0.7, 0.28, 0.28, 0, false); ctx.beginPath(); ctx.arc(sg * 0.7, -ry * 0.68, 0.15, 0, TAU); ctx.fillStyle = vgrad(-ry, -ry * 0.5, shade(col, 0.5), shade(col, 0.25)); ctx.fill(); }
-  else if (k === 'panda') for (const sg of [-1, 1]) bPaint(bEll(sg * 0.7, -ry * 0.7, 0.27, 0.27), '#4a3e42', sg * 0.7, -ry * 0.7, 0.27);
+  if (k === 'bunny') for (const sg of [-1, 1]) ear(sg * 0.34, -ry - 0.62, 0.25, 0.72, sg * 0.14, true);
+  else if (k === 'bear') for (const sg of [-1, 1]) { ear(sg * 0.78, -ry * 0.72, 0.33, 0.33, 0, false); ctx.beginPath(); ctx.arc(sg * 0.78, -ry * 0.7, 0.18, 0, TAU); ctx.fillStyle = vgrad(-ry, -ry * 0.5, shade(col, 0.5), shade(col, 0.25)); ctx.fill(); }
+  else if (k === 'panda') for (const sg of [-1, 1]) bPaint(bEll(sg * 0.78, -ry * 0.72, 0.32, 0.32), '#4a3e42', sg * 0.78, -ry * 0.72, 0.32);
   else if (k === 'cat') for (const sg of [-1, 1]) point(sg, 0.42, '#ffbfd0');
-  else if (k === 'fox') for (const sg of [-1, 1]) point(sg, 0.62, '#fff0e0', '#5a3a32');
-  else if (k === 'hedgehog') { ctx.beginPath(); const n = 18; for (let i = 0; i <= n; i++) { const a = Math.PI * (0.78 + i / n * 1.44), rr0 = i % 2 ? 1.08 : 1.42; ctx.lineTo(Math.cos(a) * rx * rr0, Math.sin(a) * ry * rr0 + 0.05); } ctx.closePath(); bPaint(() => {}, shade(col, -0.32), 0, -0.3, 1.4); for (const sg of [-1, 1]) ear(sg * 0.62, -ry * 0.68, 0.18, 0.17, 0, true); }
+  else if (k === 'fox') for (const sg of [-1, 1]) point(sg, 0.74, '#fff0e0', '#5a3a32');
+  else if (k === 'hedgehog') { ctx.beginPath(); const n = 18; for (let i = 0; i <= n; i++) { const a = Math.PI * (0.9 + i / n * 1.2), rr0 = i % 2 ? 1.04 : 1.38; ctx.lineTo(Math.cos(a) * rx * rr0, Math.sin(a) * ry * rr0 + 0.05); } ctx.closePath(); bPaint(() => {}, shade(col, -0.32), 0, -0.3, 1.4); for (const sg of [-1, 1]) ear(sg * 0.62, -ry * 0.68, 0.18, 0.17, 0, true); }
   else if (k === 'dog') { /* floppy ears go in front */ }
   else if (k === 'chick') { ctx.save(); ctx.translate(0, -ry * 0.94); [[-0.14, -0.5], [0, 0], [0.14, 0.5]].forEach(([fx, a]) => { ctx.save(); ctx.translate(fx, 0); ctx.rotate(a); bPaint(bEll(0, -0.16, 0.08, 0.2), shade(col, -0.04), 0, -0.16, 0.2, B_LW * 0.8); ctx.restore(); }); ctx.restore(); }
-  else if (k === 'frog') { for (const sg of [-1, 1]) bPaint(bEll(sg * 0.44, -ry * 0.72, 0.32, 0.3), col, sg * 0.44, -ry * 0.72, 0.32); }
+  else if (k === 'frog') { for (const sg of [-1, 1]) bPaint(bEll(sg * 0.46, -ry * 0.8, 0.36, 0.34), col, sg * 0.46, -ry * 0.8, 0.36); }
   // the head
-  let head = hp; if (k === 'frog') head = bEll(0, 0.04, rx * 1.12, ry * 0.88); if (k === 'cloud') head = () => { ctx.beginPath(); for (const [px, py, pr] of [[0, 0.06, 0.86], [-0.62, 0.22, 0.54], [0.62, 0.22, 0.54], [-0.36, -0.46, 0.56], [0.36, -0.5, 0.6]]) { ctx.moveTo(px + pr, py); ctx.arc(px, py, pr, 0, TAU); } };
-  if (k === 'cloud') { ctx.lineWidth = B_LW * 2; ctx.strokeStyle = bStroke(col); head(); ctx.stroke(); for (const [px, py, pr] of [[0, 0.06, 0.86], [-0.62, 0.22, 0.54], [0.62, 0.22, 0.54], [-0.36, -0.46, 0.56], [0.36, -0.5, 0.6]]) { ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.fillStyle = bM(px, py, pr, col); ctx.fill(); } }
+  let head = hp; if (k === 'frog') head = bEll(0, 0.04, rx * 1.12, ry * 0.88); if (k === 'cloud') head = () => { ctx.beginPath(); for (const [px, py, pr] of [[0, 0.08, 0.84], [-0.66, 0.26, 0.46], [0.66, 0.26, 0.46], [-0.58, -0.2, 0.42], [0.58, -0.22, 0.44], [-0.28, -0.56, 0.44], [0.26, -0.6, 0.46], [0, 0.56, 0.5], [-0.42, 0.58, 0.4], [0.42, 0.58, 0.4]]) { ctx.moveTo(px + pr, py); ctx.arc(px, py, pr, 0, TAU); } };
+  if (k === 'cloud') { ctx.lineWidth = B_LW * 2; ctx.strokeStyle = bStroke(col); head(); ctx.stroke(); for (const [px, py, pr] of [[0, 0.08, 0.84], [-0.66, 0.26, 0.46], [0.66, 0.26, 0.46], [-0.58, -0.2, 0.42], [0.58, -0.22, 0.44], [-0.28, -0.56, 0.44], [0.26, -0.6, 0.46], [0, 0.56, 0.5], [-0.42, 0.58, 0.4], [0.42, 0.58, 0.4]]) { ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.fillStyle = bM(px, py, pr, col); ctx.fill(); } }
   else { head(); ctx.fillStyle = bM(0, 0, 1.05, col); ctx.fill(); }
   bInside(head, () => {
     ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.ellipse(0, 1.0, 1.2, 0.5, 0, 0, TAU); ctx.fillStyle = mixHex(shade(col, -0.4), '#c06048', 0.3); ctx.fill(); ctx.globalAlpha = 1;
-    if (k === 'fox') { ctx.beginPath(); ctx.moveTo(-1.3, 0.08); ctx.quadraticCurveTo(-0.4, 0.0, 0, 0.3); ctx.quadraticCurveTo(0.4, 0.0, 1.3, 0.08); ctx.lineTo(1.3, 1.3); ctx.lineTo(-1.3, 1.3); ctx.closePath(); ctx.fillStyle = vgrad(0, 1, '#fffaf2', '#ffe2cc'); ctx.fill(); }
+    if (k === 'fox') { ctx.beginPath(); ctx.moveTo(-1.3, 0.12); ctx.quadraticCurveTo(-0.5, 0.1, -0.12, 0.34); ctx.quadraticCurveTo(0, 0.28, 0.12, 0.34); ctx.quadraticCurveTo(0.5, 0.1, 1.3, 0.12); ctx.lineTo(1.3, 1.3); ctx.lineTo(-1.3, 1.3); ctx.closePath(); ctx.fillStyle = vgrad(0, 1, '#fffaf2', '#ffe2cc'); ctx.fill(); }
     if (k === 'penguin') { ctx.beginPath(); ctx.moveTo(0, -0.34); ctx.bezierCurveTo(0.5, -0.72, 1.0, -0.1, 0.76, 0.44); ctx.quadraticCurveTo(0.44, 0.92, 0, 0.92); ctx.quadraticCurveTo(-0.44, 0.92, -0.76, 0.44); ctx.bezierCurveTo(-1.0, -0.1, -0.5, -0.72, 0, -0.34); ctx.fillStyle = vgrad(-0.4, 0.9, '#ffffff', '#e8ecf6'); ctx.fill(); }
-    if (k === 'hedgehog') { ctx.beginPath(); ctx.ellipse(0, 0.16, 0.78, 0.7, 0, 0, TAU); ctx.fillStyle = vgrad(-0.5, 0.9, '#f6e2c8', '#e8c8a4'); ctx.fill(); }
+    if (k === 'hedgehog') { ctx.beginPath(); ctx.ellipse(0, 0.14, 0.92, 0.8, 0, 0, TAU); ctx.fillStyle = vgrad(-0.5, 0.9, '#f6e2c8', '#e8c8a4'); ctx.fill(); }
     if (k === 'dog') { ctx.beginPath(); ctx.moveTo(-0.14, -ry); ctx.quadraticCurveTo(-0.1, -0.2, -0.42, 0.2); ctx.quadraticCurveTo(0, 0.9, 0.42, 0.2); ctx.quadraticCurveTo(0.1, -0.2, 0.14, -ry); ctx.closePath(); ctx.fillStyle = vgrad(-1, 0.8, '#fffaf0', '#fbe6c8'); ctx.fill(); }
     if (k === 'cat') { ctx.strokeStyle = shade(col, -0.25); ctx.lineWidth = 0.08; ctx.lineCap = 'round'; ctx.beginPath(); for (const sx of [-0.2, 0, 0.2]) { ctx.moveTo(sx, -ry); ctx.quadraticCurveTo(sx * 1.1, -ry * 0.78, sx, -ry * 0.6); } for (const sg of [-1, 1]) for (const yy of [0.02, 0.18]) { ctx.moveTo(sg * rx, yy); ctx.lineTo(sg * rx * 0.8, yy + 0.04); } ctx.stroke(); }
     if (k === 'panda') for (const sg of [-1, 1]) { const e = V.eye; ctx.save(); ctx.translate(sg * V.eyeX, V.eyeY + 0.03); ctx.rotate(-sg * 0.5); ctx.beginPath(); ctx.moveTo(0, -e * 1.5); ctx.bezierCurveTo(e * 1.75, -e * 1.5, e * 1.55, e * 1.3, 0, e * 2.3); ctx.bezierCurveTo(-e * 1.55, e * 1.3, -e * 1.75, -e * 1.5, 0, -e * 1.5); ctx.fillStyle = '#4a3e42'; ctx.fill(); ctx.restore(); } // tilted teardrops around the eyes
@@ -673,16 +668,16 @@ function bHead(c, V, look) {
   if (!['frog', 'penguin', 'cloud'].includes(k)) { ctx.save(); ctx.strokeStyle = mixHex(shade(col, -0.2), '#c08060', 0.2); ctx.globalAlpha = 0.5; ctx.lineWidth = 0.03; ctx.beginPath();
     for (const a of [0.1, 0.22, 0.78, 0.9, 1.06, 1.94]) { const t = a * Math.PI, ux = Math.cos(t), uy = Math.sin(t); ctx.moveTo(ux * rx * 0.97, uy * ry * 0.97); ctx.quadraticCurveTo(ux * rx * 0.9, uy * ry * 0.93, ux * rx * 0.84, uy * ry * 0.86 + 0.03); } ctx.stroke(); ctx.restore(); }
   // snouts and muzzles
-  if (k === 'bear') { bPaint(bEll(0, 0.36, 0.32, 0.24), shade(col, 0.45), 0, 0.32, 0.32, B_LW * 0.7); Object.assign(o, { nose: '#4a2a20', ns: 0.08, ny: 0.3, my: 0.46 }); }
-  else if (k === 'dog') { bPaint(bEll(0, 0.38, 0.3, 0.22), '#fff6e8', 0, 0.34, 0.3, B_LW * 0.6); Object.assign(o, { nose: '#4a2a20', ns: 0.09, ny: 0.3, my: 0.48 }); }
-  else if (k === 'cat') { bPaint(bEll(0, 0.36, 0.28, 0.2), '#fff6f0', 0, 0.32, 0.28, B_LW * 0.5); Object.assign(o, { nose: '#ff8fab', ns: 0.06, ny: 0.3, my: 0.44 }); }
-  else if (k === 'fox') Object.assign(o, { nose: '#4a2a20', ns: 0.075, ny: 0.32, my: 0.46 });
-  else if (k === 'panda') Object.assign(o, { nose: '#3a3034', ns: 0.08, ny: 0.32, my: 0.46 });
-  else if (k === 'bunny') Object.assign(o, { nose: '#ff8fab', ns: 0.06, ny: 0.3, my: 0.42 });
-  else if (k === 'hedgehog') Object.assign(o, { nose: '#4a2a20', ns: 0.08, ny: 0.32, my: 0.46 });
-  else if (k === 'chick' || k === 'penguin') Object.assign(o, { beak: true, ny: 0.32 });
-  else if (k === 'frog') Object.assign(o, { ey: -ry * 0.72, ex: 0.44, er: 0.95, my: 0.34, wide: true });
-  else if (k === 'cloud') Object.assign(o, { my: 0.42 });
+  if (k === 'bear') { bPaint(bEll(0, 0.38, 0.42, 0.3), '#f4d4a4', 0, 0.34, 0.42, B_LW * 0.7); Object.assign(o, { nose: '#4a2a20', ns: 0.09, ny: 0.27, my: 0.46 }); }
+  else if (k === 'dog') { bPaint(bEll(0, 0.38, 0.38, 0.28), '#fff3de', 0, 0.34, 0.38, B_LW * 0.6); Object.assign(o, { nose: '#4a2a20', ns: 0.1, ny: 0.27, my: 0.47 }); }
+  else if (k === 'cat') { bPaint(bEll(0, 0.37, 0.34, 0.24), '#fff4e6', 0, 0.33, 0.34, B_LW * 0.5); Object.assign(o, { nose: '#ff8fab', ns: 0.065, ny: 0.27, my: 0.44 }); }
+  else if (k === 'fox') Object.assign(o, { nose: '#4a2a20', ns: 0.08, ny: 0.28, my: 0.45 });
+  else if (k === 'panda') Object.assign(o, { nose: '#3a3034', ns: 0.09, ny: 0.27, my: 0.45 });
+  else if (k === 'bunny') { for (const sg of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sg * 0.2, 0.4, 0.28, 0.22, 0, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fill(); } Object.assign(o, { nose: '#ff8fab', ns: 0.065, ny: 0.27, my: 0.43 }); }
+  else if (k === 'hedgehog') Object.assign(o, { nose: '#4a2a20', ns: 0.09, ny: 0.28, my: 0.46 });
+  else if (k === 'chick' || k === 'penguin') Object.assign(o, { beak: true, ny: 0.3 });
+  else if (k === 'frog') Object.assign(o, { ey: -ry * 0.8, ex: 0.46, er: 0.95, my: 0.3, wide: true });
+  else if (k === 'cloud') Object.assign(o, { my: 0.36 });
   if (k === 'panda') o.brow = '#5a4a50';
   if (k === 'cat') { ctx.strokeStyle = 'rgba(120,70,60,.45)'; ctx.lineWidth = 0.025; for (const sg of [-1, 1]) for (const kk of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * 0.3, 0.38 + kk * 0.04); ctx.lineTo(sg * 0.62, 0.34 + kk * 0.1); ctx.stroke(); } }
   bFace(c, V, o, look);
@@ -729,6 +724,7 @@ function bFigure(c, layout, ctr, part, look) {
     else if (k === 'penguin') bPaint(bEll(lx + sg * 0.08, g.feet - 0.06, 0.26, 0.1), '#ffa63a', lx, g.feet - 0.08, 0.26);
     else { bPaint(bEll(lx + sg * 0.05, g.feet - 0.13, g.limb * 0.95, 0.17), '#8a5634', lx, g.feet - 0.16, 0.3); bGloss(lx + sg * 0.05 - 0.08, g.feet - 0.2, 0.1, 0.035, -0.2, 0.5); }
   }
+  if (o.type === 'raincoat') { rr(-g.bw * 1.12, g.top + 0.12, g.bw * 2.24, 1.0, 0.18); ctx.fillStyle = bM(-0.3, g.top + 0.4, 1.2, '#d0623a'); ctx.fill(); ctx.lineWidth = B_LW; ctx.strokeStyle = bStroke('#d0623a'); ctx.stroke(); } // the frog's backpack
   // the torso, painted, with the soft shade under the head and the outfit on it
   if (c.kind === 'penguin') { bPaint(tp, c.col, -0.1, g.top + 0.5, 1.2); bInside(tp, () => { ctx.beginPath(); ctx.ellipse(0, (g.top + g.bot) / 2 + 0.1, g.bw * 0.66, (g.bot - g.top) * 0.5, 0, 0, TAU); ctx.fillStyle = vgrad(g.top, g.bot, '#ffffff', '#e8ecf6'); ctx.fill(); }); }
   else if (c.kind === 'cloud') { ctx.beginPath(); for (const [px, py, pr] of [[0, (g.top + g.bot) / 2, g.bw * 0.92], [-g.bw * 0.72, (g.top + g.bot) / 2 + 0.12, g.bw * 0.5], [g.bw * 0.72, (g.top + g.bot) / 2 + 0.12, g.bw * 0.5]]) { ctx.moveTo(px + pr, py); ctx.arc(px, py, pr, 0, TAU); } ctx.lineWidth = B_LW * 2; ctx.strokeStyle = bStroke(c.col); ctx.stroke(); for (const [px, py, pr] of [[0, (g.top + g.bot) / 2, g.bw * 0.92], [-g.bw * 0.72, (g.top + g.bot) / 2 + 0.12, g.bw * 0.5], [g.bw * 0.72, (g.top + g.bot) / 2 + 0.12, g.bw * 0.5]]) { ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.fillStyle = bM(px, py, pr, c.col); ctx.fill(); } }
@@ -739,11 +735,11 @@ function bFigure(c, layout, ctr, part, look) {
     ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(g.tw * 0.8, g.top + 0.04); ctx.lineTo(-g.bw * 0.6, g.bot - 0.3); ctx.lineWidth = 0.09; ctx.strokeStyle = '#6a4228'; ctx.stroke(); ctx.lineWidth = 0.05; ctx.strokeStyle = '#9a6a44'; ctx.stroke();
     rr(-g.bw * 0.95, g.bot - 0.42, 0.42, 0.34, 0.06); ctx.fillStyle = bM(-g.bw * 0.8, g.bot - 0.3, 0.3, '#9a6a44'); ctx.fill(); ctx.lineWidth = B_LW; ctx.strokeStyle = '#5a3a24'; ctx.stroke();
     rr(-g.bw * 0.95, g.bot - 0.42, 0.42, 0.14, 0.05); ctx.fillStyle = '#7a4e30'; ctx.fill(); ctx.stroke(); }
+  if (o.type === 'raincoat') for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * g.tw * 0.7, g.top + 0.02); ctx.quadraticCurveTo(sg * g.bw * 0.72, g.top + 0.5, sg * g.bw * 0.8, g.top + 0.98); ctx.lineWidth = 0.1; ctx.strokeStyle = bStroke('#d0623a'); ctx.stroke(); ctx.lineWidth = 0.065; ctx.strokeStyle = '#d0623a'; ctx.stroke(); }
   // arms (those that hold the face go over it, below)
   const armsLater = pose === 'face';
   if (!armsLater) for (const i of [0, 1]) { if (part === 'still' && live && i === 1) continue; bArm(c, g, i ? 1 : -1, hands[i], sleeve, palm(i), rotOf(i)); }
   if (hold) bHeld(c, g, o, hands);
-  if (o.type === 'raincoat') bPaint(bEll(0, -0.06, V.hrx * 1.08, V.hry * 1.04), o.tint, 0, -0.2, 1.1); // the hood behind the head
   bHead(c, V, look);
   ctx.save(); ctx.translate(0, 0.14); bNeck(c, g, o); ctx.restore(); // the neck piece over the chin's edge, as on the sheets
   if (c.acc === 'chefhat' && !c.critic && !c.vip && c.kind !== 'frog') bToque();
