@@ -1,5 +1,7 @@
 # Characters: three looks to match the new style (mockups)
 
+**Round 2 is in `round2/`** (Jared: "look cuter and better"): the animals are redrawn, and `?chars=a|b|c` replaces the round-1 switch below. These round-1 pictures stay for the record.
+
 Jared: "Update the characters too, they have to match our style now." The UI is now Soft buttons and simple flat glyphs. These are three directions for the characters: the chef animals, the customers, Biscuit the title puppy and the pets. **Mockups only: the game doesn't change.** Without `?chars=1|2|3` the build is pixel-identical to the working branch (kitchen-style below).
 
 ## The directions

@@ -1,4 +1,4 @@
-// node tools/test/char-shots.mjs <html> <outdir> [variants=now:,1:chars=1,2:chars=2,3:chars=3]
+// node tools/test/char-shots.mjs <html> <outdir> [variants=now:,a:chars=a,b:chars=b,c:chars=c]
 // Character review sheets (docs/review/characters): the sample cast drawn by the game's own functions, at kitchen size
 // and at a large size. The player chef bunny, six customers in their moods (happy, waiting, upset), Biscuit the title
 // puppy and a chef in a wardrobe outfit (hat and apron). A variant is name:query; it writes <name>-cast.png.
@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve, join } from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
-const [src = 'index.html', out = 'char-review', vs = 'now:,1:chars=1,2:chars=2,3:chars=3'] = process.argv.slice(2);
+const [src = 'index.html', out = 'char-review', vs = 'now:,a:chars=a,b:chars=b,c:chars=c'] = process.argv.slice(2);
 await mkdir(out, { recursive: true });
 const SHEET = `((label) => {
   const W0 = 1500, H0 = 1040, k = 2, c = document.createElement('canvas'); c.width = W0 * k; c.height = H0 * k;
@@ -45,7 +45,7 @@ const SHEET = `((label) => {
   RS = rs; spriteCache.clear();
   return c.toDataURL('image/png');
 })`;
-const NAMES = { now: 'today (v0.82)', 1: '1 · Flat soft', 2: '2 · Soft outline', 3: '3 · Rounded sticker' };
+const NAMES = { now: 'today (v0.82)', 1: '1 · Flat soft', 2: '2 · Soft outline', 3: '3 · Rounded sticker', a: 'A · Sparkly', b: 'B · Dots', c: 'C · Chibi' };
 const browser = await chromium.launch(), errors = [];
 for (const v of vs.split(',')) {
   const [name, q] = v.split(':');

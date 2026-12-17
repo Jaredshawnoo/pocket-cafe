@@ -40,8 +40,8 @@ let GOLD_SHEEN = null;
    highlight. iconic() in zp_icons.js turns it on around every UI icon; food, dish and kitchen art never use it. */
 let ICON_ON = 0, ICON_TINT = null;
 // CHARACTER MOCKUPS (docs/review/characters, zr_chars.js): while CHAR_ON, a character's fills are flat and its outlines
-// thin and tinted (CHAR_LW, charStroke). Only with ?chars=1|2|3; otherwise CHAR_STYLE is 0 and nothing changes.
-const CHAR_STYLE = (() => { try { const m = /[?&]chars=([123])(&|$)/.exec(location.search); return m ? +m[1] : 0; } catch (e) { return 0; } })();
+// thin and warm (CHAR_LW, charStroke). Only with ?chars=a|b|c; otherwise CHAR_STYLE is 0 and nothing changes.
+const CHAR_STYLE = (() => { try { const m = /[?&]chars=([abc])(&|$)/.exec(location.search); return m ? m[1] : 0; } catch (e) { return 0; } })();
 let CHAR_ON = 0, CHAR_LW = 2, CHAR_GLOSS = 0;
 const ICON_LW = 2.25;
 const iconDark = c => c === INK || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) && hexRGB(c).reduce((a, v, i) => a + v * [0.299, 0.587, 0.114][i], 0) < 70);
@@ -63,7 +63,7 @@ function glow(cx, cy, r, c) {
   if (ICON_ON) { const g = vgrad(cy - r, cy + r, c, c); g.__c = c; return g; } // icons are flat (STYLE-GUIDE 3)
   const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.45, r * 0.08, cx, cy, r * 1.15); g.addColorStop(0, shade(c, 0.4)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.14)); return g; }
 function vgrad(y0, y1, a, b) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
-function gloss(x, y, rx, ry, a = 0.55) { if (CHAR_ON) { if (CHAR_STYLE === 2 || CHAR_GLOSS++) return; a = 0.45; } else if (ICON_ON) return; /* no shine on icons */ ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
+function gloss(x, y, rx, ry, a = 0.55) { if (CHAR_ON) { if (CHAR_GLOSS++) return; a = 0.4; } else if (ICON_ON) return; /* no shine on icons */ ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
 function txt(s, x, y, size, color = '#ffffff', align = 'center', weight = 700, outline = false, oc = INK) {
   ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
   // a white label with a coloured outline is a button label (STYLE-GUIDE 3): bold white with a soft shadow, no thick outline
@@ -376,6 +376,12 @@ function drawCritter(c, x, y, r, sq = 1) {
   }
   gloss(-r * 0.4, -r * 0.5, r * 0.24, r * 0.12, 0.5);
   drawFace(0, -r * 0.08, r, c.mood, c.blink, { ...face, look });
+  critterAcc(c, r);
+  ctx.restore();
+}
+
+// A critter's accessory, its critic beret and its VIP crown (r: its size), drawn at its centre.
+function critterAcc(c, r) {
   // accessories make every visitor a little different
   // Special guests already wear a crown or beret. Frogs have raised eyes,
   // so their small accessories sit on the side of the face instead.
@@ -398,9 +404,7 @@ function drawCritter(c, x, y, r, sq = 1) {
     if (!fr) circ(r * 0.3, -r * 0.12, r * 0.2, 'rgba(255,255,255,.18)', 3.5, '#c8a040'); if (!fr) { ctx.beginPath(); ctx.moveTo(r * 0.48, -r * 0.04); ctx.quadraticCurveTo(r * 0.62, r * 0.3, r * 0.46, r * 0.5); ctx.lineWidth = 2; ctx.strokeStyle = '#c8a040'; ctx.stroke(); } }
   // a star guest wears a little gold crown
   if (c.vip && !c.critic) { ctx.save(); ctx.translate(0, -r * 0.92); if (frog) ctx.scale(0.56, 0.85); ctx.beginPath(); ctx.moveTo(-r * 0.34, 0); ctx.lineTo(-r * 0.38, -r * 0.34); ctx.lineTo(-r * 0.17, -r * 0.16); ctx.lineTo(0, -r * 0.42); ctx.lineTo(r * 0.17, -r * 0.16); ctx.lineTo(r * 0.38, -r * 0.34); ctx.lineTo(r * 0.34, 0); ctx.closePath(); fs(glow(0, -r * 0.2, r * 0.4, '#ffd23d'), 3.5, '#9a6a0a'); circ(0, -r * 0.08, r * 0.06, '#ff5a7a', 2, '#9a1a3a'); ctx.restore(); }
-  ctx.restore();
 }
-
 // little paws resting on the counter (lift = 0..1 brings them up to the mouth while eating)
 function drawPaws(c, x, y, r, lift = 0) {
   const col = c.col, oc = shade(col, -0.52), lw = Math.max(2, r * 0.05), base = y + r + 2;
