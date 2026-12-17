@@ -41,6 +41,8 @@ async function device({ seed = null, test = true, server = null, size = { width:
 }
 const shot = (page, name) => shots ? page.screenshot({ path: resolve(shots, name + '.png') }) : null;
 const tap = async (page, x, y) => { const p = await page.evaluate(([x, y]) => toScreen(x, y), [x, y]); await page.mouse.click(p.x, p.y); await page.waitForTimeout(120); };
+// the main page's buttons sit centred on the chef card, so find the i-th one where it is now
+const syTap = async (page, i) => tap(page, 735, await page.evaluate(i => syBtnY(i, syncMainButtons().length), i));
 async function passGate(page) {
   await page.waitForSelector('#gate:not(.hidden)');
   const n = String(await page.evaluate(() => gateNum));
@@ -129,7 +131,7 @@ try {
   await A.evaluate(() => { wnShow = false; go('sync'); }); await A.waitForTimeout(900);
   assert.equal(await A.evaluate(() => SY.page + '|' + syncState()), 'main|guest');
   await shot(A, 'guest');
-  await tap(A, 735, 214); await passGate(A);
+  await syTap(A, 0); await passGate(A);
   await A.waitForSelector('#syncKey:not(.hidden) #fkShow:not(.hidden)');
   const key = (await A.textContent('#fkWords')).trim();
   assert.match(key, /^([a-z]{3,7} ){5}[1-9]\d\d$/);
@@ -150,7 +152,7 @@ try {
   await A.waitForTimeout(400); await shot(A, 'backup');
   // only after the gate: a second visit asks again
   await openSync(A);
-  await tap(A, 735, 386); assert.equal(await A.evaluate(() => !gateEl.classList.contains('hidden')), true, 'grown-up actions ask the gate again');
+  await syTap(A, 2); assert.equal(await A.evaluate(() => !gateEl.classList.contains('hidden')), true, 'grown-up actions ask the gate again');
   await A.click('#gclose');
 
   /* 3. A second device with its own guest chef types the key (messily) and continues the café as a new chef. */
@@ -158,7 +160,7 @@ try {
   const bOwn = await B.evaluate(() => localStorage.getItem('pocketcafe.v1'));
   await shareCloud(A, B);
   await openSync(B);
-  await tap(B, 735, 300); await passGate(B);
+  await syTap(B, 1); await passGate(B);
   await B.waitForSelector('#syncKey:not(.hidden) #fkType:not(.hidden)');
   assert.equal(await B.evaluate(() => document.activeElement.id), 'fkInput');
   await B.fill('#fkInput', 'apple tiger'); await B.click('#fkGo');
@@ -182,7 +184,7 @@ try {
   assert.equal(await B.evaluate(() => S().music), 0.6);
   // "We already have a family key" from Back up: a key with no backups is refused, so a typo can't start a new one
   { const C = await device(); await shareCloud(A, C); await openSync(C);
-    await tap(C, 735, 214); await passGate(C); await C.waitForSelector('#fkHave'); await C.click('#fkHave');
+    await syTap(C, 0); await passGate(C); await C.waitForSelector('#fkHave'); await C.click('#fkHave');
     await C.waitForSelector('#fkType:not(.hidden)');
     await C.fill('#fkInput', 'apple tiger cloud kite moon 483'); await C.click('#fkGo');
     await C.waitForFunction("/No cafés are backed up with this key/.test(fkMsg.textContent)", null, { polling: 50, timeout: 6000 });
@@ -218,7 +220,7 @@ try {
   r = await B.evaluate(async () => [await syncPush(), syncState(), syncStatus()]);
   assert.deepEqual(r, ['conflict', 'conflict', 'Saved on this device · Pick a save'], 'B cannot overwrite the newer backup');
   await openSync(B);
-  await tap(B, 735, 214); await passGate(B);
+  await syTap(B, 0); await passGate(B);
   await B.waitForFunction("SY.page==='conflict'", null, { polling: 50, timeout: 4000 });
   r = await B.evaluate(() => [SY.cf.local.sum.coins, SY.cf.cloud.sum.coins, typeof SY.cf.local.at, SY.cf.cloud.sum.cafe]);
   assert.deepEqual(r, [7, 1000, 'number', 'taco']);
@@ -228,7 +230,7 @@ try {
   r = await B.evaluate(() => [save.coins, chefCopies().map(b => JSON.parse(b.raw).coins)]);
   assert.equal(r[0], 1000); assert.equal(r[1][0], 7, "B's own café is the newest recovery copy");
   // ... and it can be brought back from Recovery copies (twice-tap), which goes up as the newest backup
-  await tap(B, 735, 386); await B.waitForTimeout(150); assert.equal(await B.evaluate(() => SY.page), 'copies');
+  await syTap(B, 2); await B.waitForTimeout(150); assert.equal(await B.evaluate(() => SY.page), 'copies');
   await tap(B, 790, 238); await tap(B, 790, 238);
   await B.waitForTimeout(1900); await settle(B);
   r = await B.evaluate(() => [save.coins, syncStatus(), chefLink().base, chefCopies()[0].why]);
@@ -246,7 +248,7 @@ try {
   await openSync(A);
   r = await A.evaluate(() => syncMainButtons().map(b => b[0]));
   assert.deepEqual(r, ['Sync now', 'Continue my café', 'Recovery copies', 'Family key']);
-  await tap(A, 735, 472); await passGate(A);
+  await syTap(A, 3); await passGate(A);
   assert.equal(await A.evaluate(() => SY.page), 'key'); await A.waitForTimeout(300); await shot(A, 'family-key');
   await tap(A, 500, 262); await A.waitForSelector('#syncKey:not(.hidden)');
   assert.equal((await A.textContent('#fkWords')).trim(), key, 'the key can be looked up again here'); assert.equal(await A.isVisible('#fkHave'), false);
@@ -272,7 +274,7 @@ try {
 
   /* 8. Delete this backup: gone from the cloud, kept on the devices; B finds its link gone and stays a guest café. */
   await shareCloud(A, B); const firstId = await A.evaluate(() => SY.meta.acct.id);
-  await openSync(A); await tap(A, 735, 472); await passGate(A); await tap(A, 500, 462);
+  await openSync(A); await syTap(A, 3); await passGate(A); await tap(A, 500, 462);
   r = await A.evaluate(() => SY.ask && [SY.ask.title, SY.ask.yes]); assert.deepEqual(r, ['Delete this backup?', 'Delete it']);
   await A.waitForTimeout(300); await shot(A, 'delete');
   await tap(A, 620, 430);
@@ -288,7 +290,7 @@ try {
   /* 9. Kids mode: the grown-up gate still guards every action */
   await A.evaluate(() => { PROF.list[PROF.cur].kids = true; go('title'); }); await A.waitForTimeout(900);
   await A.evaluate(() => go('sync')); await A.waitForTimeout(900);
-  await tap(A, 735, 214); assert.equal(await A.evaluate(() => !gateEl.classList.contains('hidden')), true);
+  await syTap(A, 0); assert.equal(await A.evaluate(() => !gateEl.classList.contains('hidden')), true);
   await A.context().close(); await B.context().close();
 
   /* 10. A local relay: the real endpoint. */
@@ -301,7 +303,7 @@ try {
     const sent = [];
     const R1 = await device({ seed: { ...OLD, up2: 1, up3: 1, up4: 1, up5: 1, menu2: 1 }, test: false, server: 'ws://127.0.0.1:' + old.address().port });
     R1.on('request', q => { if (q.url().includes('/backup')) sent.push(q.postDataJSON()); });
-    await openSync(R1); await tap(R1, 735, 214); await passGate(R1); await R1.waitForSelector('#fkShow:not(.hidden)');
+    await openSync(R1); await syTap(R1, 0); await passGate(R1); await R1.waitForSelector('#fkShow:not(.hidden)');
     const realKey = (await R1.textContent('#fkWords')).trim();
     await R1.click('#fkDone');
     await R1.waitForFunction("SY.note && /Can't reach the cloud/.test(SY.note)", null, { polling: 50, timeout: 8000 });
@@ -321,7 +323,7 @@ try {
     }
     // a second device continues through the relay
     const R2 = await device({ test: false, server: ws });
-    await openSync(R2); await tap(R2, 735, 300); await passGate(R2); await R2.waitForSelector('#fkType:not(.hidden)');
+    await openSync(R2); await syTap(R2, 1); await passGate(R2); await R2.waitForSelector('#fkType:not(.hidden)');
     await R2.fill('#fkInput', realKey.toUpperCase()); await R2.click('#fkGo');
     await R2.waitForFunction("SY.page==='list' && SY.list && SY.list.length===1", null, { polling: 50, timeout: 8000 });
     await tap(R2, 500, 360);
@@ -349,12 +351,12 @@ try {
   if (shots) for (const [name, size, scale] of [['iphone', { width: 932, height: 430 }, 3], ['ipad', { width: 1180, height: 820 }, 2]]) {
     const D = await device({ seed: { ...OLD, up2: 1, up3: 1, up4: 1, up5: 1, menu2: 1 }, size, scale });
     await openSync(D); await shot(D, name + '-1-guest');
-    await tap(D, 735, 214); await passGate(D); await D.waitForSelector('#fkShow:not(.hidden)'); await D.waitForTimeout(200); await shot(D, name + '-2-new-key');
+    await syTap(D, 0); await passGate(D); await D.waitForSelector('#fkShow:not(.hidden)'); await D.waitForTimeout(200); await shot(D, name + '-2-new-key');
     await D.click('#fkDone'); await D.waitForFunction("syncState()==='synced'", null, { polling: 50, timeout: 6000 }); await D.waitForTimeout(500); await shot(D, name + '-3-synced');
-    await tap(D, 735, 472); await D.waitForTimeout(300); await shot(D, name + '-4-family-key');
+    await syTap(D, 3); await D.waitForTimeout(300); await shot(D, name + '-4-family-key');
     await tap(D, 500, 462); await D.waitForTimeout(300); await shot(D, name + '-5-delete');
     await tap(D, 380, 430); await D.evaluate(() => { SY.page = 'main'; syncForget(); SY.adult = false; }); await D.waitForTimeout(300);
-    await tap(D, 735, 300); await passGate(D); await D.waitForSelector('#fkType:not(.hidden)'); await D.fill('#fkInput', 'apple tiger'); await D.click('#fkGo'); await D.waitForTimeout(200); await shot(D, name + '-6-type-key');
+    await syTap(D, 1); await passGate(D); await D.waitForSelector('#fkType:not(.hidden)'); await D.fill('#fkInput', 'apple tiger'); await D.click('#fkGo'); await D.waitForTimeout(200); await shot(D, name + '-6-type-key');
     await D.context().close();
   }
 

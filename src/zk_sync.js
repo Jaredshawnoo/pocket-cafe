@@ -496,7 +496,9 @@ function askDelete() {
   syncAsk('Delete this backup?', 'Every café backed up with this family key is removed from the cloud for good. They all stay saved on the devices that have them.',
     'Delete it', () => syncDelete().then(r => { if (r === 'deleted') { SY.page = 'main'; syncNote('Backup deleted. Every café is still on this device.'); } else syncNote("Can't reach the cloud, so nothing was deleted. Try again soon."); }));
 }
-const BTN_Y = [214, 300, 386, 472], KEY_Y = [262, 362, 462];
+// The main page's buttons and the note under them make one group, centred on the chef card (158 to 558).
+const KEY_Y = [262, 362, 462];
+const syBtnY = (i, n) => 358 - ((n - 1) * 86 + 105) / 2 + 34 + i * 86, syNoteY = n => syBtnY(n - 1, n) + 62;
 screens.sync = {
   enter() { Snd.setMood('menu'); SY.page = 'main'; SY.ask = null; SY.cf = null; SY.adult = false; SY.note = ''; if (SY.meta.acct && chefLink()) syncCheck(); },
   update(dt) { for (const id of ['sy0', 'sy1', 'sy2', 'sy3', 'syK0', 'syK1', 'syK2', 'syL', 'syR', 'syY', 'syN', 'syC0', 'syC1', 'syC2', 'syC3']) bS(id).update(dt); },
@@ -536,8 +538,8 @@ screens.sync = {
       pending: "Saved here. It will reach the cloud when there's internet.",
       conflict: 'This device and the backup both changed. A grown-up picks which café to keep.', synced: 'Saved here and backed up. It can continue on another device.' }[st];
     syWrap(why, 275, 446, 360, 19);
-    syncMainButtons().forEach(([label, col], i) => { const y = BTN_Y[i], k = bS('sy' + i).v; ctx.save(); ctx.translate(735, y); ctx.scale(k, k); cafeButton(0, 0, i === 3 ? 260 : 380, label, col, i === 3 ? 60 : 68); ctx.restore(); });
-    fittedLabel('Sound, controls and left-hand layout stay on each device.', 735, 540, 420, 17, '#8a5a4a', 600);
+    syncMainButtons().forEach(([label, col], i, a) => { const y = syBtnY(i, a.length), k = bS('sy' + i).v; ctx.save(); ctx.translate(735, y); ctx.scale(k, k); cafeButton(0, 0, i === 3 ? 260 : 380, label, col, i === 3 ? 60 : 68); ctx.restore(); });
+    fittedLabel('Sound, controls and left-hand layout stay on each device.', 735, syNoteY(syncMainButtons().length), 420, 17, '#8a5a4a', 600);
   },
   drawList() {
     fittedLabel('Pick a café to continue on this device', 500, 166, 760, 22, INK, 700);
@@ -587,7 +589,7 @@ screens.sync = {
     }
     if (SY.page === 'main') {
       const bs = syncMainButtons();
-      for (let i = 0; i < bs.length; i++) if (inBox(s, 735, BTN_Y[i], (i === 3 ? 260 : 380) + 12, 80)) { pressBtn('sy' + i); bs[i][2](); return true; }
+      for (let i = 0; i < bs.length; i++) if (inBox(s, 735, syBtnY(i, bs.length), (i === 3 ? 260 : 380) + 12, 80)) { pressBtn('sy' + i); bs[i][2](); return true; }
       return false;
     }
     if (SY.page === 'list') {
