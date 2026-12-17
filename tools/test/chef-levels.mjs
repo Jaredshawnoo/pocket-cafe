@@ -54,9 +54,9 @@ try {
   ok(await run(`(()=>{save.coins=1e6;Object.assign(decorStore,{id:'bakery',set:31,slot:1});return decorCommit('buy')&&hasPiece(collections[31],1);})()`), 'buy more of a started set');
 
   // ---- the level-up card
-  await run(`save.stock={};save.coins=500;stars(152);save.chefLv=16;at('town');lvDue=true;`);
+  await run(`save.stock={};save.coins=500;stars(152);save.chefLv=16;at('town');document.getElementById('saveStatus').textContent='';lvDue=true;`);
   await p.waitForTimeout(300);
-  ok(await run(`lvCard&&lvCard.L===17&&!lvCard.intro&&lvCard.sets.map(c=>c.name).join()==='Coral Reef'&&lvCard.title==='Master Chef'&&save.chefLv===17&&loadSave().chefLv===17`), 'card on Food Street');
+  ok(await run(`lvCard&&lvCard.L===17&&!lvCard.intro&&lvCard.sets.map(c=>c.name).join()==='Coral Reef'&&lvCard.title==='Master Chef'&&save.chefLv===17&&loadSave().chefLv===17&&document.getElementById('saveStatus').textContent===''`), 'card on Food Street, saved quietly (no toast on the card)');
   ok(await run(`hudButtons().length===0`), 'corner buttons hide under the card');
   await p.waitForTimeout(300); await tap(500, 30); // a tap off the card closes it
   ok(await run(`!lvCard&&screenName==='town'`), 'tap outside closes it');
@@ -83,7 +83,7 @@ try {
   ok(await run(`!lvCard&&save.chefLv===1`), 'a new chef gets no card');
   // the title shows the level by the chef
   await run(`stars(152);at('title')`); await p.waitForTimeout(150);
-  ok(await run(`(()=>{const T0=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...a){T0.push(String(s));return f.call(this,s,...a);};drawHud(0);CanvasRenderingContext2D.prototype.fillText=f;return T0.includes('Lv 17');})()`), 'title shows Lv 17');
+  ok(await run(`(()=>{const T0=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...a){T0.push(String(s));return f.call(this,s,...a);};drawHud(0);CanvasRenderingContext2D.prototype.fillText=f;return T0.includes('17');})()`), 'title shows the level (17) on the chef button');
   ok(await run(`(()=>{const T0=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...a){T0.push(String(s));return f.call(this,s,...a);};at('town');townFree=false;screen().draw();CanvasRenderingContext2D.prototype.fillText=f;return T0.includes('Lv 17 \\u00b7 Master Chef');})()`), 'Food Street badge');
 
   // ---- prestige rules, by seeded saves

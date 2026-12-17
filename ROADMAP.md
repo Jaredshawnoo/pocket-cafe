@@ -3,6 +3,18 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.84 release
+
+- Chef Level fits every screen: a round level medal inside the title's chef button, and a roomier Food Street level bubble ("15 ★ to Lv 16")
+
+## Chef Level fit (v0.84)
+
+- Jared (Dec 17): "the level thing on the icon character doesn't fit right and the level bubble too doesn't fit the screen ... I need this to work with all screens."
+- **Title chef button:** the sideways "Lv" tag is gone; the level is a round medal in the button's lower-left corner, inside its box and the safe area. The progress ring leaves a gap for the "+".
+- **Food Street bubble:** 72 tall on the 8-pt grid: hat, "Lv 15 · Head Chef" and "15 ★ to Lv 16" on one row, a full-width bar under them. The cloud behind it moved clear.
+- **Level-up and "Your Chef Level" cards** sit on the 8-pt grid and stay centred in the safe area; saving the level no longer flashes "Saved" on the card's edge.
+- layout-lint checks all of it on 8 screens (iPhone SE, iPhone 14 Pro Max with the cutout on either side, two iPads, a small and a tall Android, 568x320), both hands and Kids mode. `chef-level-grid.mjs` draws the grids in `docs/review/chef-levels-fit/`.
+
 ## v0.83 release
 
 - Save & Sync with a family key: a grown-up backs up every café to our own relay, encrypted on the device, and continues it on another phone or tablet with the 16-number key
