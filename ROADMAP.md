@@ -3,7 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Stars that looked lost (not released yet)
+## v0.67 release
+
+Stars that looked lost show again on every setting (one-time save fix, recovery copy first), and the Sharpness test gains part 2 (1 px lines in a small canvas, a picture and pixel mode). My Café decorating is not in this release: Jared asked to hold it while we fix things. No What's new card. `CACHE` is `pocket-cafe-v0.67`.
+
+## Stars that looked lost (v0.67)
 
 - Jared (Dec 17): on his wife's phone a shop read "60/60", but every level on its map showed 1 star.
 - Cause: since v0.56 the map on Easy, Normal and Hard shows solid stars only from the per-setting record (`save.ms`), which v0.55 started keeping. Stars won before v0.55 were never in it, so they showed faint (they look empty on a phone). Old Hard wins showed 1 star (the "old Hard wins count one" rule), so a chef on Hard saw exactly 1 star per level. The totals (`shopStars`) add up the best stars (`save.levels`, `save.lv`), which were never lost. It affects every chef with stars from before v0.55, in all 13 shops, on any setting except Relaxed. Nothing else ever lowered stars: the one-time fixes, kitchens going to 20 levels, Save & Sync, restore and chef switching keep them.
@@ -46,7 +50,7 @@ Released Dec 17 (Jared: "Yes publish"). Restore from code keeps a recovery copy 
 - Jared (Dec 17): on his iPhone 14 Pro Max (Chrome and the Home Screen app) the game looks blurry, not as clean as early versions. His Family Settings line says "drawing at 3x (screen 3x)", so the game asks for full sharpness, but his screenshots carry far less fine detail than the same screen drawn at 3x here, while the page's own text in the same screenshot is crisp. So only the game's canvas is soft on his phone.
 - The Family Settings line now also shows the canvas's real pixels, the size it's shown at, the window size and the page zoom, to see where the sharpness is lost on a real device.
 - Jared's v0.65 line: "drawing at 3x (screen 3x) · picture 2796×1290 shown at 932×430 · window 932×430 · zoom 1". So the canvas is full size and shown 1:1, yet text drawn straight onto it ("Play") is soft in his screenshots. Next: a **Sharpness test** button in Family Settings draws 1, 2 and 3 pixel lines and text straight onto the screen's pixels, plus text and art through the game's stage, so one screenshot shows which kind of drawing his phone softens. (v0.66)
-- Jared's Sharpness test screenshot (full 2796×1290): the 1 and 2 pixel lines come out flat grey (128) and the 3 pixel lines come out as a soft zig-zag that repeats every 12 pixels. The game draws them sharp, so the phone resamples the whole game canvas on its way to the screen, roughly as if it were half size and stretched back up. Nothing in our code or CSS scales it. Next: the test adds the same 1 pixel lines in a small separate canvas, in a picture and in a small canvas in pixel mode, laid over the game, to see whether the phone softens only the big canvas. (not released yet)
+- Jared's Sharpness test screenshot (full 2796×1290): the 1 and 2 pixel lines come out flat grey (128) and the 3 pixel lines come out as a soft zig-zag that repeats every 12 pixels. The game draws them sharp, so the phone resamples the whole game canvas on its way to the screen, roughly as if it were half size and stretched back up. Nothing in our code or CSS scales it. Next: the test adds the same 1 pixel lines in a small separate canvas, in a picture and in a small canvas in pixel mode, laid over the game, to see whether the phone softens only the big canvas. (v0.67)
 
 ## v0.64 release
 
