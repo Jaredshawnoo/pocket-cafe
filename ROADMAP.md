@@ -3,13 +3,17 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Restore from code keeps a recovery copy (not released yet)
+## v0.65 release
+
+Released Dec 17 (Jared: "Yes publish"). Restore from code keeps a recovery copy first, and the Family Settings line shows the canvas's pixels, shown size, window and zoom, to track down the blur on Jared's iPhone. What's new card `WN_VER` v0.65: Safer restore (grown-up chefs only). `CACHE` is `pocket-cafe-v0.65`.
+
+## Restore from code keeps a recovery copy (v0.65)
 
 - Jared (Dec 17): Restore from code replaces the selected chef's progress, so on a new device pick an unused chef slot, or copy the current chef's save code first.
 - Restore now keeps the chef's current progress as a recovery copy first ("Before a save code" in Save & Sync > Recovery copies, on this device only), so a mistaken restore can be undone. The Family Settings text and the confirm message say so, and tell you to pick an unused chef on a new device.
 - Test: `savesync.mjs`.
 
-## Blurry on Jared's iPhone: finding out why (not released yet)
+## Blurry on Jared's iPhone: finding out why (v0.65)
 
 - Jared (Dec 17): on his iPhone 14 Pro Max (Chrome and the Home Screen app) the game looks blurry, not as clean as early versions. His Family Settings line says "drawing at 3x (screen 3x)", so the game asks for full sharpness, but his screenshots carry far less fine detail than the same screen drawn at 3x here, while the page's own text in the same screenshot is crisp. So only the game's canvas is soft on his phone.
 - The Family Settings line now also shows the canvas's real pixels, the size it's shown at, the window size and the page zoom, to see where the sharpness is lost on a real device.
