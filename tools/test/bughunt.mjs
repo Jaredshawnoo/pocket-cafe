@@ -16,6 +16,7 @@
 // 15. If the host's end message is lost, the online guest ends by itself about 8 s after the clock, from its own numbers,
 //     and says the result may differ; a late end message from the host still decides.
 // 16. A friend's Beat-a-score run shows the friend's score on the goal bar, not the 3-star goals.
+// 17. The Chefs screen shows every chef in their own outfit pieces (read from that chef's save), not only the playing chef.
 // 14. Leaving an online match goes back to the Online screen it was opened from (the title if online is off), not 2 Players.
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
@@ -102,6 +103,17 @@ try {
     return { ok, cur: PROF.cur, mode: save.mode, copy: readBackups().find(b => b.key === bearKey && b.why === 'unreadable')?.raw };
   });
   assert.deepEqual(r, { ok: true, cur: 1, mode: 'relaxed', copy: '{"coins":9' });
+  // 17. Chefs screen: another chef wears the outfit pieces in their own save
+  r = await p.evaluate(() => {
+    const other = PROF.list.find((q, i) => i !== PROF.cur), key = profKey(other.id);
+    const o = JSON.parse(localStorage.getItem(key) || '{}'); o.village = { ...(o.village || {}), wear: { 'fashion:5': 3, 'fashion:0': 2 }, hatSlot: 0 }; localStorage.setItem(key, JSON.stringify(o));
+    save.village = { ...(save.village || {}), wear: {} };
+    const before = localStorage.getItem(key);
+    let marks = 0; const e0 = emblem; emblem = function () { marks++; return e0.apply(this, arguments); };
+    try { trans = null; screenName = 'chefs'; screens.chefs.enter(); screens.chefs.draw(); screens.chefs.draw(); } finally { emblem = e0; }
+    return { marks, same: localStorage.getItem(key) === before };
+  });
+  assert.equal(r.marks, 4, "the other chef's outfit pieces are drawn"); assert.ok(r.same, 'reading the look changes nothing');
   await p.close();
   // 6. dish of the day: on in the chef's own level, off in Chef Challenge and Team Cook
   p = await page();
@@ -214,5 +226,5 @@ try {
   assert.deepEqual(r, ['online', 'title'], 'leaving an online match goes back to Online (or the title), not 2 Players');
   await p.close();
   assert.deepEqual(errors, []);
-  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count, online Done goes back to Online, guest ends without the host\'s end message, Beat goal bar');
+  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count, online Done goes back to Online, guest ends without the host\'s end message, Beat goal bar, other chefs\' outfits');
 } finally { await browser.close(); }

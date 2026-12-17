@@ -7119,10 +7119,16 @@ function chefStars(p) {
   try { const s = p.id === PROF.list[PROF.cur].id ? save : JSON.parse(localStorage.getItem(profKey(p.id)) || '{}'); let n = 0;
     Object.values(s.levels || {}).forEach(v => (n += v || 0)); Object.values(s.lv || {}).forEach(o => Object.values(o || {}).forEach(v => (n += v || 0))); return n; } catch (e) { return 0; }
 }
+// Each other chef's Boutique look, read once per visit from their own save (read-only).
+let chefVillages = {};
+function chefVillage(pr) {
+  if (!(pr.id in chefVillages)) { let v = {}; try { const s = JSON.parse(localStorage.getItem(profKey(pr.id))); if (s && s.village && typeof s.village === 'object') v = s.village; } catch (e) {} chefVillages[pr.id] = v; }
+  return chefVillages[pr.id];
+}
 const chefPos = i => ({ x: 500 + (i - (Math.min(MAX_CHEFS, PROF.list.length + 1) - 1) / 2) * 210, y: 330 });
 const pickPos = i => ({ x: 500 + ((i % 5) - 2) * 150, y: 268 + ((i / 5) | 0) * 160 });
 screens.chefs = {
-  enter() { Snd.setMood('menu'); chefPick = false; chefPending = false; },
+  enter() { Snd.setMood('menu'); chefPick = false; chefPending = false; chefVillages = {}; },
   update(dt) { for (let i = 0; i < 10; i++) bS('ch' + i).update(dt); },
   draw() {
     drawMapBg(false);
@@ -7137,7 +7143,7 @@ screens.chefs = {
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
       if (pr) {
         shadowOn(12, 6, 0.25); rr(-90, -130, 180, 260, 30); fs(on ? '#fff1c8' : '#ffffff', on ? 6 : 4, on ? '#ffb020' : '#c98b6a'); shadowOff();
-        if(on)couture(0,-22,57);else dressedChef(pr,0,-22,57);
+        if(on)couture(0,-22,57);else couture(0,-22,57,-1,0,pr,chefVillage(pr));
         starIcon(-22, 76, 13, true); txt(String(chefStars(pr)), 14, 77, 24, INK, 'center', 700);
         if (on) { rr(-56, 98, 112, 34, 17); fs('#ffb020', 0); txt('Playing', 0, 115, 18, '#ffffff', 'center', 700); }
       } else if (i === PROF.list.length) {
@@ -10069,10 +10075,8 @@ function townBtn(x,y,w,label,fn,col='#25856b',h=56){
   cafeButton(x,y,w,label,col,h);
   townAction(x,y,w,h+6,fn);
 }
-function wearing(k){
-  const n=village().wear?.[k];
-  return boardNumber(n,k.startsWith('disc:')?5:24)?n:0;
-}
+const wearIn=(v,k)=>{const n=v?.wear?.[k];return boardNumber(n,k.startsWith('disc:')?5:24)?n:0;};
+function wearing(k){return wearIn(village(),k);}
 function drawPet(n,x,y,r){
   const i=(n-1)%8,k=KINDS[[1,6,0,7,8,2,9,1][i]],c=collections[n-1];
   if(!k||!c)return;
@@ -10089,10 +10093,11 @@ function shopPet(){
   const x=500+(S().reduceMotion?0:30*Math.sin(T*0.65));
   drawPet(n,x,184,20);
 }
-function couture(x,y,r,slot=-1,choice=0){
-  const look=boardChef(),pickStyle=i=>collections[(i===slot?choice:wearing('fashion:'+i))-1];
+// look and v: another chef's profile and village (the Chefs screen); the playing chef by default.
+function couture(x,y,r,slot=-1,choice=0,look=boardChef(),v=village()){
+  const pickStyle=i=>collections[(i===slot?choice:wearIn(v,'fashion:'+i))-1];
   ctx.save();ctx.translate(x,y);ctx.scale(r/64,r/64);
-  const hat=slot>=0&&slot<5?slot:(village().hatSlot??0);
+  const hat=slot>=0&&slot<5?slot:(v.hatSlot??0);
   const cap=pickStyle(hat);
   dressedChef({...look,hat:cap?4:look.hat},0,0,64);
   for(let i=5;i<10;i++){
