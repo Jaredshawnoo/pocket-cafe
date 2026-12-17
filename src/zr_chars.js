@@ -34,7 +34,7 @@ const chHas = key => chPool.has(key);
 function picName(c) {
   const k = c.kind === 'dog' ? 'biscuit' : c.kind;
   if (k === 'biscuit') return 'biscuit';
-  if ((c.chef || c.acc === 'chefhat' || c.outfit?.type === 'chef') && CHAR_SRC['chef-' + k]) return 'chef-' + k;
+  if (c.chef || c.acc === 'chefhat' || c.outfit?.type === 'chef') { const ch = (c.hatless ? 'chefb-' : 'chef-') + k; if (CHAR_SRC[ch]) return ch; } // chefb: the chef without the toque (another hat from the wardrobe, or none)
   const m = c.mood, mm = m === 'sad' ? 'upset' : m === 'idle' || m === 'eat' || m === 'calm' ? 'wait' : 'happy';
   return CHAR_SRC[k + '-' + mm] ? k + '-' + mm : null;
 }
@@ -50,7 +50,7 @@ function picPlace(c, x, y, r, n) {
 /* Anchor points for the wardrobe (claude/chef-wardrobe). CH_PIC_ANCHOR[picture] holds each picture's points as fractions
    of the picture (measured by hand, tools/charpics.py): hx, hy head centre, hw head width, top (top of the head, under ears
    and hat), eye (eye line), chin (for neck pieces), handx, handy (the hand on the viewer's right, for held items), foot
-   (bottom of the shoes). Pictures: chef-<kind>, <kind>-happy|wait|upset, biscuit. chPicHead(c, x, y, r) gives the same
+   (bottom of the shoes). Pictures: chef-<kind>, chefb-<kind> (no toque: c.hatless), <kind>-happy|wait|upset, biscuit. chPicHead(c, x, y, r) gives the same
    points in stage units for a critter drawn by drawCritter(c, x, y, r) (the transform at that call): { x, y } head
    centre, w head width, top, eye, chin, hand { x, y }, base (the feet), picture, layout ('counter', 'stand', 'small'),
    and scale (stage units a picture pixel). picName(c) says which picture a critter shows. */

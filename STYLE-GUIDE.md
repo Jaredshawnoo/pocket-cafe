@@ -155,6 +155,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 - The animals are pictures too (Jared, Dec 17 2026: the Figma pictures in the game "look way better" than the drawn ones). They use the same embed-and-load path as the food: data in a generated JS file, built into `index.html`, so the game stays offline.
 - **Sources:** `src/art/characters/*.webp`, cut out and see-through:
   - `chef-<kind>`: a chef for each of the 10 kinds
+  - `chefb-<kind>`: the same chef without the toque, for any other wardrobe hat or none (`c.hatless`)
   - `<kind>-happy|wait|upset`: each customer in three moods
   - `biscuit`: the puppy
   - The Figma sheets are in `docs/review/figma-characters/sheets`.
