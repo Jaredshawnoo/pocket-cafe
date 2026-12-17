@@ -46,6 +46,8 @@ async function device({ seed = null, welcome = false, kids = false } = {}) {
   return page;
 }
 const tap = async (page, x, y) => { const p = await page.evaluate(([x, y]) => toScreen(x, y), [x, y]); await page.mouse.click(p.x, p.y); await page.waitForTimeout(150); };
+// the name card opens from the chef screen's Pick a name / Change name (the leaderboard has no name button)
+async function nameCard(page) { await page.evaluate(() => { trans = null; go('chefs'); }); await page.waitForTimeout(700); const q = await page.evaluate(() => cpName()); await tap(page, q.x, q.y); await page.waitForSelector('#uname:not(.hidden)'); }
 async function passGate(page) {
   await page.waitForSelector('#gate:not(.hidden)');
   const n = String(await page.evaluate(() => gateNum));
@@ -200,8 +202,7 @@ try {
   TABLE.forEach(([n, ok], i) => { assert.equal(NAMES.check(n).ok, ok, 'relay: ' + n); assert.equal(inGame[i], ok, 'game: ' + n); });
   assert.equal(NAMES.check('12345abc').why, 'mostly');
   // the card only lets letters and numbers in, and explains kindly
-  await A.evaluate(() => { ranks.from = 'title'; go('board'); }); await A.waitForTimeout(900);
-  await A.evaluate(() => unameCard());
+  await nameCard(A);
   await A.locator('#unInput').pressSequentially('Pan cake!42');
   assert.equal(await A.inputValue('#unInput'), 'Pancake42', 'spaces and symbols never get in');
   assert.equal(await A.locator('#unMsg').textContent(), 'Looks good!');
@@ -218,7 +219,7 @@ try {
   const id = await A.evaluate(() => ranks.data.mine.id);
   assert.equal(await A.evaluate(() => boardName(ranks.data.mine)), 'Chef ' + id, 'no name yet: "Chef" and a number');
   A.sent.length = 0;
-  await A.evaluate(() => unameCard()); await A.fill('#unInput', 'Pancake42'); await A.click('#unSave');
+  await nameCard(A); await A.fill('#unInput', 'Pancake42'); await A.click('#unSave');
   assert.deepEqual(await A.evaluate(() => boardChef().uname), { want: 'Pancake42' });
   await A.evaluate(() => refreshBoard()); await A.waitForFunction(() => ranks.state === 'ready', null, { polling: 50 });
   assert.equal(await A.evaluate(() => boardName(ranks.data.mine)), 'Chef ' + id, 'still "Chef ####" before approval');
@@ -238,7 +239,7 @@ try {
   await B.click('#nameOK'); await B.waitForFunction(() => /Someone already has that name/.test(document.getElementById('nameMsg').textContent), null, { polling: 50, timeout: 15000 });
   assert.deepEqual(await B.evaluate(() => boardChef().uname), {}, 'the refused name is cleared for the chef to pick again');
   // a new name: the card offers the grown-up a shortcut (gate, then Family Settings at the name); approved, the board changes
-  await A.evaluate(() => { document.getElementById('parent').classList.add('hidden'); unameCard(); }); await A.fill('#unInput', 'Waffle7'); await A.click('#unSave');
+  await A.evaluate(() => { document.getElementById('parent').classList.add('hidden'); }); await nameCard(A); await A.fill('#unInput', 'Waffle7'); await A.click('#unSave');
   assert.ok(await A.locator('#unAsk').isVisible(), 'after a new name the card offers "Grown-up: say yes"');
   assert.equal(await A.evaluate(() => boardName(ranks.data.mine)), 'Pancake42', 'the old name stays on the board until a grown-up says yes');
   await A.click('#unAsk'); await passGate(A); await A.waitForSelector('#parent:not(.hidden)'); await A.waitForTimeout(200);

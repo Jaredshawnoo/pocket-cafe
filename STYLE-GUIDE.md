@@ -246,7 +246,7 @@ One set of numbers for every screen outside the kitchens (Jared, Dec 17 2026: "l
 | `k_kids.js` | Kids mode, spoken hints (`Voice`, `hintWords`), title buttons, seasonal looks and stickers, 3-star fireworks |
 | `l_battle.js` | 2 Players menu (`screens.duo`, `duoModes()`), Team Cook (`startTeam`), Kitchen Clash battle (`screens.battle`, `BATTLE`), arena rules (`applyArena`), attacks and power-ups, best of 3 |
 | `m_online.js` | Online Clash: lobby (`screens.online`; codes are 4 numbers, `numTile`, the 1-0 keypad `numX`/`numY`), the relay link (`ONLINE`, `onlineConnect`), the online battle as wrappers around `screens.play` when `P.online` |
-| `t_board.js` | World leaderboard ("Chef ####" until a name is approved), the chef's username card (`unameCard`) and the grown-up's approval in Family Settings (`nameRow`), per-chef opt-in and tie search. The name filter is `server/names.js` (`NAMES`), built in by `build.py` |
+| `t_board.js` | World leaderboard ("Chef ####" until a name is approved), the chef's username card (`unameCard`, opened from the chef screen only) and the grown-up's approval in Family Settings (`nameRow`), per-chef opt-in and tie search. The name filter is `server/names.js` (`NAMES`), built in by `build.py` |
 | `u_studio.js` | Shop studio, cosmetic snapshots and guest previews |
 | `v_boutique.js` | Coin catalogue, collection artwork, placements, completion clocks and savings goals |
 | `zh_newyear.js` | New Year: the Dec 31 ribbon and fireworks, the `newyear` look (title, Food Street confetti, kitchen bunting), the party balloons and card (`screens.newyear`), 3 shifts for the party garland and sticker (`nyShift`) |

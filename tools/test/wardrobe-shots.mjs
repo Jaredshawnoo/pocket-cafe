@@ -49,6 +49,7 @@ const LIST = [
   ['shop-chef-outfit', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 3; wardTap(WARD_BY.overalls, 'shop', 0, 0)`],
   ['kitchen-team-cook', `ONLINE.host = true; ONLINE.other = { kind: 'bear', col: '#c98a5a' }; ONLINE.ws = { readyState: 0, send() {}, close() {} }; startOnlineBattle('bakery', true); step(120); P.intro = false`],
   ['title', `at('title')`],
+  ['leaderboard', `ranks.from = 'title'; at('board')`], // no name button: the name is changed on the chef screen
   ['lookbook', LOOKBOOK + `; at('__look')`],
 ];
 const browser = await chromium.launch(); const errors = [];

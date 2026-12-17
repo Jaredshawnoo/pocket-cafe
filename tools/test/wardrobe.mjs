@@ -9,7 +9,7 @@
 //   6. Save & Sync: bought items and the look travel to a second device on the family key (the pretend cloud), and a new
 //      look alone queues a backup
 //   7. Change name from the chef screen: the name card, "Waffle7 waits for a grown-up" on the panel, "Grown-up: say yes"
-//      opens the gate and Family Settings at the name; the leaderboard keeps its own name button
+//      opens the gate and Family Settings at the name; the leaderboard has no name button
 // Never touches the live relay or leaderboard (the pretend cloud only).
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
@@ -195,10 +195,10 @@ try {
   await A.waitForTimeout(300);
   ok(await A.evaluate(() => !document.getElementById('parent').classList.contains('hidden') && !nameEls.nameBox.classList.contains('hidden') && /Waffle7 \(waiting\)/.test(nameEls.nameLine.textContent)), 'Family Settings opens at the name');
   await A.evaluate(() => { document.getElementById('parent').classList.add('hidden'); });
-  // the leaderboard keeps its own name button
-  await A.evaluate(() => { ranks.from = 'chefs'; }); await go(A, 'board');
+  // the leaderboard has no name button (Jared, Dec 17): the chef screen is the only place to pick or change it
+  await A.evaluate(() => { document.getElementById('uname').classList.add('hidden'); ranks.from = 'chefs'; }); await go(A, 'board');
   await tap(A, { x: 202, y: 535 });
-  ok(await A.evaluate(() => !document.getElementById('uname').classList.contains('hidden')), 'the leaderboard still has its name button');
+  ok(await A.evaluate(() => document.getElementById('uname').classList.contains('hidden')), 'no name button on the leaderboard');
   await A.context().close();
 } catch (e) { console.error(e); process.exitCode = 1; }
 await browser.close();

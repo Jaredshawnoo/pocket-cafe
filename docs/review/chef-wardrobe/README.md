@@ -12,5 +12,6 @@ Made with `node tools/test/wardrobe-shots.mjs index.html docs/review/chef-wardro
 | `shop-chef-outfit` | Outfits: overalls tried on |
 | `kitchen-team-cook` | The dressed chef in a kitchen: online Team Cook's bar (made locally, nothing sent) |
 | `kitchen-clash-ipad` | Kitchen Clash's bar on the iPad (player 1 is the dressed chef) |
+| `leaderboard` | The leaderboard's YOUR CHEF panel with no name button (Jared: the chef screen is the only place to change it): the name or "Chef ####" and "Waffle7 waits for a grown-up" |
 | `title` | The title's chef button and the door window |
 | `lookbook` | All ten animals in full outfits, one card background each: the pieces hang off anchor points, so they fit every head |
