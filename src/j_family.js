@@ -158,7 +158,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.69', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.70', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -267,6 +267,6 @@ screens.sharptest = {
   down() { sharpOverlay(false); go('title'); }
 };
 document.getElementById('sharpTest').addEventListener('click', () => { parentEl.classList.add('hidden'); go('sharptest'); });
-// Sharp screen (test): draw the game on a fresh canvas (see swapCanvas in b_core.js). Reloads to switch.
+// Sharp screen (on by default since v0.70): draw the game on a fresh canvas (see swapCanvas in b_core.js). Reloads to switch.
 { const b = document.getElementById('sharpMode'); const label = () => { b.textContent = 'Sharp screen: ' + (freshCanvasOn() ? 'on' : 'off'); }; label();
   b.addEventListener('click', () => { try { localStorage.setItem('pocketcafe.freshcv', freshCanvasOn() ? '0' : '1'); } catch (e) {} label(); location.reload(); }); }

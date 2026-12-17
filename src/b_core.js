@@ -259,13 +259,13 @@ function buzz(ms = 8) { if (navigator.vibrate) { try { navigator.vibrate(ms); } 
    ===================================================================== */
 let cv = document.getElementById('game');
 let ctx = cv.getContext('2d');
-// Sharp screen (test, Family Settings): on Jared's iPhone the page's own game canvas shows soft, while a
+// Sharp screen (on for everyone from v0.70; Family Settings can turn it off): on Jared's iPhone the page's own game canvas shows soft, while a
 // canvas made fresh in code, sized before it goes on the page, stays sharp at full size (Sharpness test
 // part 3). With the switch on, the game draws on such a fresh canvas, and a new one replaces it whenever
 // the screen size changes. Listeners on the canvas go through cvOn so they move with it.
 const cvEvents = [];
 function cvOn(type, fn, opt) { cvEvents.push([type, fn, opt]); cv.addEventListener(type, fn, opt); }
-const freshCanvasOn = () => { try { return localStorage.getItem('pocketcafe.freshcv') === '1'; } catch (e) { return false; } };
+const freshCanvasOn = () => { try { return localStorage.getItem('pocketcafe.freshcv') !== '0'; } catch (e) { return true; } };
 function swapCanvas(w, h) {
   const old = cv, c = document.createElement('canvas');
   c.id = 'game'; c.setAttribute('aria-label', old.getAttribute('aria-label') || 'Pocket Café game');
