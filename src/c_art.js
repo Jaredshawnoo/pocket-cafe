@@ -55,10 +55,10 @@ function leafPath(x, y, s, rot = 0) { const c = Math.cos(rot), si = Math.sin(rot
 function line(x1, y1, x2, y2, w = 4, c = INK) { if (ICON_ON && iconDark(c)) { w = Math.min(w, ICON_LW); c = iconInk(null); } ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.lineCap = 'round'; ctx.stroke(); }
 // Soft 3D fill: a radial gradient lit from the top left.
 function glow(cx, cy, r, c) {
-  if (ICON_ON) { const g = ICON_STYLE === 'b' ? vgrad(cy - r, cy + r, shade(c, 0.16), shade(c, -0.04)) : vgrad(cy - r, cy + r, c, c); g.__c = c; return g; } // icons are flat (STYLE-GUIDE 3; Bold keeps a soft tint)
+  if (ICON_ON) { const g = vgrad(cy - r, cy + r, c, c); g.__c = c; return g; } // icons are flat (STYLE-GUIDE 3)
   const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.45, r * 0.08, cx, cy, r * 1.15); g.addColorStop(0, shade(c, 0.4)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.14)); return g; }
 function vgrad(y0, y1, a, b) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
-function gloss(x, y, rx, ry, a = 0.55) { if (ICON_ON) { if (ICON_STYLE !== 'b') return; a *= 0.6; } /* no shine on Simple glyphs */ ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
+function gloss(x, y, rx, ry, a = 0.55) { if (ICON_ON) return; /* no shine on icons */ ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
 function txt(s, x, y, size, color = '#ffffff', align = 'center', weight = 700, outline = false, oc = INK) {
   ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
   // a white label with a coloured outline is a button label (STYLE-GUIDE 3): bold white with a soft shadow, no thick outline

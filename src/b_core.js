@@ -311,9 +311,6 @@ const TY = { min: 22, body: 24, label: 28, head: 32, title: 40 };
 // The header row: the title pill (and the map's coin and difficulty row) sits here on every menu.
 // The first row under it starts at HDR.row2 (HDR.bot + SP.m).
 const HDR = { y: 56, h: 48, top: 32, bot: 80, row2: 96, coinW: 160, titleMax: 384 };
-// The icon style while Jared compares two (icons v2): 'd' Simple glyphs (the default), 'b' Bold cartoon with ?icons=b.
-// Temporary: whichever is picked becomes the only style and this switch goes.
-const ICON_STYLE = (() => { try { return /[?&]icons=b(&|$)/.test(location.search) ? 'b' : 'd'; } catch (e) { return 'd'; } })();
 const HUD_M = 16; // corner buttons sit 16 CSS px inside the safe area on every menu (the in-game HUD keeps 14/10)
 let W = 0, H = 0, DPR = 1, SC = 1, OX = 0, OY = 0, VX0 = 0, VX1 = SW, VY0 = 0, VY1 = SH, RS = 1;
 let safe = { t: 0, r: 0, b: 0, l: 0 };
