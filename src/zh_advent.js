@@ -65,7 +65,7 @@ function drawGinger(x, y, k = 1) {
 Object.defineProperty(NEW_INFO, 'cookie', { get: () => (xmas() ? 'Gingerbread cookies' : 'Chocolate chip cookies'), enumerable: true });
 
 /* ---------- the present on the café sidewalk ---------- */
-const advSpot = () => ({ x: Math.min(VX1 - 52, 936), y: 462 });
+const advSpot = () => ({ x: Math.min(VX1 - 52, 936), y: isKids() ? 462 : 446 }); // SP.m clear of the Online button's tap area (the Kids title stays as it was)
 function drawAdventButton() {
   const p = advSpot(), k = bS('advent').v, bob = S().reduceMotion ? 0 : Math.sin(T * 2.6) * 3, ready = advReady();
   ctx.save(); ctx.translate(p.x, p.y + bob); ctx.scale(k, k);

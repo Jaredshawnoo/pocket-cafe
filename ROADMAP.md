@@ -3,6 +3,21 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.79 release
+
+- One menu layout system from the usual design standards: 8-point spacing, one header on every menu, readable text sizes and well-spaced buttons.
+
+## Menu layout system (v0.79)
+
+- Jared (Dec 17): "Look online for a proper layout for spacing and any other type of layout format. Apply those."
+- Standards used: an 8-point spacing scale (Material, IBM Carbon, Atlassian); space around a card never smaller than inside it (proximity); one consistent layout (Unity's mobile UI guide); 44 pt taps with 8 between them (Apple, Material); text no smaller than about 11 px on a small phone (Apple); safe areas (Apple HIG). Written up in STYLE-GUIDE 4.1.
+- Every menu: Back or Home at top left with the coins beside it, the title centred at the same height, the same gaps down the screen.
+- Text that was as small as 4 px is now at least 11 px on a 568x320 phone; taps are at least 44 px and 8 apart.
+- Shop cards are bigger, 3x2 with a More card. My Café Decor, Equipment and Inventory show fewer, bigger tiles per page. Makeovers, the results card, Food Street's locked plates and the title's Save & Sync label are tidied.
+- New test: `tools/test/layout-lint.mjs` (96 screen checks on iPhone, iPad and 568x320).
+- Save & Sync's layout waits for the family-key release, since that screen changes with it.
+- Pictures and the full list: docs/review/layout-standard/.
+
 ## v0.78 release
 
 - A layout pass: Food Street's header and locked shops, the level map header, My Café's Inventory, Rewards and Equipment tabs, the Shop's Kitchen and Guests grids and the title's Save & Sync button are centred and no longer overlap.

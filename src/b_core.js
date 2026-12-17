@@ -304,6 +304,14 @@ function swapCanvas(w, h) {
   try { if (MAINV.ctx === oldCtx) MAINV.ctx = ctx; } catch (e) {}
 }
 const SW = 1000, SH = 625;
+/* MENU LAYOUT SYSTEM (STYLE-GUIDE.md 4.1): the spacing scale, the type scale and the header row, in stage units.
+   On a 568x320 phone 1 unit is 0.512 CSS px, so TY.min 22 is 11.3 CSS px. The helpers are in r_ui.js. */
+const SP = { xs: 4, s: 8, m: 16, l: 24, xl: 32, xxl: 48, xxxl: 64 };
+const TY = { min: 22, body: 24, label: 28, head: 32, title: 40 };
+// The header row: the title pill (and the map's coin and difficulty row) sits here on every menu.
+// The first row under it starts at HDR.row2 (HDR.bot + SP.m).
+const HDR = { y: 56, h: 48, top: 32, bot: 80, row2: 96, coinW: 160, titleMax: 384 };
+const HUD_M = 16; // corner buttons sit 16 CSS px inside the safe area on every menu (the in-game HUD keeps 14/10)
 let W = 0, H = 0, DPR = 1, SC = 1, OX = 0, OY = 0, VX0 = 0, VX1 = SW, VY0 = 0, VY1 = SH, RS = 1;
 let safe = { t: 0, r: 0, b: 0, l: 0 };
 const safeProbe = document.createElement('div');

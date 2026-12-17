@@ -382,19 +382,20 @@ function decorThumb(c,i,x,y){
   const scale=[1.25,0.84,1.9,0.77,0.81,0.77,0.36,0.88,0.84,0.32,0.78][i];
   pieceArt(c,i,x,y+[ -18,23,-25,0,-10,0,-11,0,0,0,0 ][i],scale);
 }
-function decorHeading(label){
-  pill(258,23,484,62,'#fff9ed');
-  fittedLabel(label,500,55,455,31,'#b64a48');
-  coinPill(765,25,196);
-}
+// The header standard (STYLE-GUIDE 4.1): the title pill in the middle, the coins beside Back.
+function decorHeading(label){ menuTitle(label,'#b64a48'); menuCoins(); }
+// Decor collections' rows: the shop buttons under the header (88 tall, SP.m apart), then the two panels.
+const DC_ROW = HDR.row2 + 44, DC_TOP = DC_ROW + 44 + SP.s, DC_DY = DC_TOP - 186;
+const dcShopX = i => rowLeft(5 * 164 + 4 * SP.m, HDR.row2) + 82 + i * (164 + SP.m);
 // A small tag for the top sets: gold "Legendary" or purple "Premium". Short words a young reader knows from games.
 function rankTag(c,x,y,k=1){
   if(!c.rank)return;
   ctx.save();ctx.translate(x,y);ctx.scale(k,k);
-  const gold=c.rank==='Legendary', w=gold?128:110;
-  rr(-w/2,-15,w,30,15);fs(gold?goldMetal(-15,15):vgrad(-15,15,'#c9a2f2','#8a5cc4'),3,gold?'#7d4a06':'#553080');
-  if(gold)withGold(true,()=>{rr(-w/2+3,-12,w-6,12,6);fs('rgba(255,255,255,.35)',0);});
-  txt(c.rank,0,-1,18,'#ffffff','center',700,true,gold?'#8a5200':'#4a2a70');
+  // the word stays TY.min on the stage whatever the tag's scale
+  const gold=c.rank==='Legendary', f=Math.max(18,TY.min/k); ctx.font=`700 ${f}px ${FONT}`; const w=Math.max(gold?128:110,ctx.measureText(c.rank).width+24), h=f+12;
+  rr(-w/2,-h/2,w,h,h/2);fs(gold?goldMetal(-h/2,h/2):vgrad(-h/2,h/2,'#c9a2f2','#8a5cc4'),3,gold?'#7d4a06':'#553080');
+  if(gold)withGold(true,()=>{rr(-w/2+3,-h/2+3,w-6,h*0.4,h*0.2);fs('rgba(255,255,255,.35)',0);});
+  txt(c.rank,0,-1,f,'#ffffff','center',700,true,gold?'#8a5200':'#4a2a70');
   ctx.restore();
 }
 // Polished gold for cards and tags: deep amber, bright band, deep amber.
@@ -418,23 +419,27 @@ function setBook(){
   const d=decorStore;
   decorHeading('Collections   '+collectionSize()+' / '+collections.length*10);
   collections.slice(d.page*12,d.page*12+12).forEach((c,i)=>{
-    const x=158+(i%4)*228,y=164+Math.floor(i/4)*143,n=setCount(c),open=setOpen(c);
+    const {x,y}=sbPos(i),n=setCount(c),open=setOpen(c);
     rr(x-106,y-63,212,126,21);fs(c.gold?goldMetal(y-63,y+63):open?'#fff9ed':'#efe4da',c.gold?4.5:3,c.gold?'#7d4a06':open?c.edge:'#c9b2a2');
     if(c.gold){rr(x-99,y-56,198,112,16);fs(null,2,'rgba(255,250,220,.8)');goldSweep(x-106,y-63,212,126,21);}
     ctx.save();if(!open)ctx.globalAlpha=0.5;circ(x,y-25,28,c.gold?'#fff6d0':c.pale,2,c.gold?'#7d4a06':c.a);emblem(c,x,y-25,21);ctx.restore();
     if(c.gold)goldTwinkle([[x-70,y-38,7],[x+66,y-14,6],[x+44,y-48,5]]);
     rankTag(c,x-52,y-58,0.8);
     fittedLabel(c.name,x,y+19,190,22,open?INK:'#8a7060');
-    if(!open){lockIcon(x-74,y+44,0.5);fittedLabel(setNeedText(c),x+10,y+44,150,17,'#8a5a3a');return;}
-    rr(x-82,y+38,100,12,6);fs('#efdecb',0);
-    if(n){rr(x-82,y+38,n*10,12,6);fs('#259769',0);}
-    fittedLabel(n+'/10',x+56,y+44,68,17,'#755037');
+    if(!open){lockIcon(x-80,y+44,0.5);fittedLabel(setNeedText(c),x+12,y+44,164,TY.min,'#8a5a3a');return;}
+    rr(x-88,y+38,100,12,6);fs('#efdecb',0);
+    if(n){rr(x-88,y+38,n*10,12,6);fs('#259769',0);}
+    fittedLabel(n+'/10',x+56,y+44,72,TY.min,'#755037');
     if(n===10)selectionMark(x+82,y-40);
   });
-  bookPages().forEach((label,i)=>cafeButton(bookPageX(i),563,236,label,d.page===i?'#24866c':'#99715a',57));
+  bookPages().forEach((label,i)=>cafeButton(bookPageX(i),SB_PAGEY,236,label,d.page===i?'#24866c':'#99715a',57));
 }
+// The set book's grid (STYLE-GUIDE 4.1): 4 x 3 cards SP.m apart from the first row under the header,
+// slid right only as far as it takes to clear the Back button; the page buttons SP.m under it.
+const sbPos=i=>({x:rowLeft(4*216+3*SP.m,HDR.row2)+108+(i%4)*(216+SP.m),y:HDR.row2+66+Math.floor(i/4)*(132+SP.m)});
+const SB_PAGEY=HDR.row2+3*132+3*SP.m+43;
 const bookPages=()=>Array.from({length:Math.ceil(collections.length/12)},(_,i)=>'Sets '+(i*12+1)+' to '+Math.min(collections.length,i*12+12));
-const bookPageX=i=>500+(i-(bookPages().length-1)/2)*262;
+const bookPageX=i=>500+(i-(bookPages().length-1)/2)*(250+SP.m);
 function decorConfirm(c){
   const d=decorStore, cost=pieceCost(c,d.slot), w=pinnedPiece(), ready=save.coins>=cost;
   const pinned=w?.set===d.set && w.slot===d.slot && w.id===d.id;
@@ -473,8 +478,9 @@ screens.boutique={
     const d=decorStore,{id,slot,set}=d,c=collections[set],n=setCount(c);
     if(d.book)return setBook();
     decorHeading('Decor collections');
-    if(SHOPS[id]?.district) fittedLabel(SHOP_NAME(id),500,131,650,29);
-    else SHOP_LIST.forEach((shop,i)=>cafeButton(156+i*172,131,159,SHOP_NAME(shop),shop===id?'#238773':'#98705d',54));
+    if(SHOPS[id]?.district) fittedLabel(SHOP_NAME(id),500,DC_ROW,650,29);
+    else SHOP_LIST.forEach((shop,i)=>cafeButton(dcShopX(i),DC_ROW,159,SHOP_NAME(shop),shop===id?'#238773':'#98705d',54));
+    ctx.save(); ctx.translate(0, DC_DY); // the panels sit SP.s under the shop buttons
     const room=shopRoom(id),used=fittedPieces(id),equipped=room[5+slot]===c.id,owned=hasPiece(c,slot);
     if(d.full) room.splice(5,11,...pieces.map(()=>c.id));
     else if(!d.current)room[5+slot]=c.id;
@@ -487,33 +493,34 @@ screens.boutique={
     const price=pieceCost(c,slot), open=setOpen(c), label=owned?equipped?'Remove':'Use free':slot===10?'Collect all 10':!open?setNeedText(c):save.coins>=price?'Buy for '+price:'Pin goal  /  '+(price-save.coins)+' left';
     const goal=pinnedPiece(), pinned=goal?.set===set && goal.slot===slot && goal.id===id;
     cafeButton(248,509,331,d.full?n===10?'Use full set':open?'Choose a piece':setNeedText(c):pinned && price>save.coins?'Pinned  /  '+(price-save.coins)+' left':label,!open&&!owned?'#98705d':(!owned && slot!==10 && !d.full)?'#bf6727':'#258362',58);
-    fittedLabel(!open&&!owned?(c.gold?'Every other set and '+setStars(c)+' \u2605 to open':'Opens at '+setStars(c)+' \u2605  /  you have '+totalStars()):d.full?'Includes the bonus clock':owned?'Yours in every shop':slot===10?'Bonus for finishing this set':'Buy once for every shop',248,562,398,19,'#825641');
+    fittedLabel(!open&&!owned?(c.gold?'Every other set and '+setStars(c)+' \u2605 to open':'Opens at '+setStars(c)+' \u2605  /  you have '+totalStars()):d.full?'Includes the bonus clock':owned?'Yours in every shop':slot===10?'Bonus for finishing this set':'Buy once for every shop',248,562,398,TY.min,'#825641');
     boardPanel(482,186,485,405);
     if(c.gold){rr(488,192,473,393,24);fs(null,6,goldMetal(192,585));rr(488,192,473,393,24);fs(null,1.5,'#7d4a06');goldTwinkle([[505,215,7],[945,300,6],[505,570,6]]);}
-    cafeButton(532,231,66,'<','#9760ad',54);
-    cafeButton(918,231,66,'>','#9760ad',54);
-    fittedLabel(c.name,725,220,290,28,c.edge);
-    fittedLabel((c.rank?c.rank+' set':'Set '+(set+1)+' of '+collections.length)+'    /    '+n+' owned',725,249,283,18,c.gold?'#8a5200':c.rank?'#6a3fa0':'#78513d');
+    cafeButton(532,238,66,'<','#9760ad',54);
+    cafeButton(918,238,66,'>','#9760ad',54);
+    fittedLabel(c.name,725,224,290,28,c.edge);
+    fittedLabel((c.rank?c.rank+' set':'Set '+(set+1)+' of '+collections.length)+'  /  '+n+' owned',725,255,283,TY.min,c.gold?'#8a5200':c.rank?'#6a3fa0':'#78513d');
     for(let i=0;i<10;i++){
       const x=544+(i%5)*90,y=i<5?323:435, got=hasPiece(c,i);
       rr(x-41,y-51,82,103,14);fs(slot===i&&!d.full?c.pale:c.gold?'#fff6d6':'#fff1dc',slot===i&&!d.full?3.5:c.gold?2.5:1.5,slot===i&&!d.full?c.edge:c.gold?'#d9a414':'#e0b792');
-      decorThumb(c,i,x,y-19);
-      fittedLabel(pieces[i],x,y+15,76,17);
-      fittedLabel(got?used[i]===c.id?'In use':'Yours':''+pieceCost(c,i),x+(got?0:9),y+36,got?76:51,17,got?'#16754d':'#84420d');
-      if(!got)coinIcon(x-24,y+36,8);
+      // the piece's name is on the left panel when it's picked; the tile keeps its picture and a TY.min status line
+      decorThumb(c,i,x,y-12);
+      fittedLabel(got?used[i]===c.id?'In use':'Yours':''+pieceCost(c,i),x+(got?0:10),y+32,got?78:54,TY.min,got?'#16754d':'#84420d');
+      if(!got)coinIcon(x-26,y+32,9);
     }
-    cafeButton(581,539,158,'All sets','#9161b7',60);
-    cafeButton(751,539,158,d.full?'One piece':'Try set','#318574',60);
-    circ(898,538,38,slot===10?c.pale:'#ffe3a3',3,'#bc7b32');
-    pieceArt(c,10,898,538,0.93);
-    if(n===10)selectionMark(925,515);
+    cafeButton(573,539,158,'All sets','#9161b7',60);
+    cafeButton(759,539,158,d.full?'One piece':'Try set','#318574',60);
+    circ(906,538,38,slot===10?c.pale:'#ffe3a3',3,'#bc7b32');
+    pieceArt(c,10,906,538,0.93);
+    if(n===10)selectionMark(933,515);
+    ctx.restore();
     drawParts();
     if(d.zoom){
       fillView('rgba(64,29,33,.62)');
       boardPanel(40,63,920,500);
       fittedLabel(SHOP_NAME(id)+'   /   '+(d.full?c.name:c.name+' '+pieces[slot]),500,107,840,30);
       roomPreview(id,room,67,142,866);
-      fittedLabel('Tap to go back',500,536,560,21);
+      fittedLabel('Tap to go back',500,536,560,TY.body);
     }
     if(d.confirm)decorConfirm(c);
   },
@@ -527,21 +534,22 @@ screens.boutique={
       return true;
     }
     if(d.book){
-      for(let i=0;i<12;i++)if(inBox(s,158+(i%4)*228,164+Math.floor(i/4)*143,216,132))
+      for(let i=0;i<12;i++)if(inBox(s,sbPos(i).x,sbPos(i).y,216,132))
         selectDecor({set:d.page*12+i,book:false,full:true,slot:0});
-      bookPages().forEach((_,i)=>{if(inBox(s,bookPageX(i),563,250,70))d.page=i;});
+      bookPages().forEach((_,i)=>{if(inBox(s,bookPageX(i),SB_PAGEY,250,86))d.page=i;});
       return true;
     }
+    if(!SHOPS[id]?.district)for(let i=0;i<5;i++)if(inBox(s,dcShopX(i),DC_ROW,164,88))selectDecor({id:SHOP_LIST[i],full:d.full});
+    s={x:s.x,y:s.y-DC_DY}; // the panels' taps, in the panels' own places
     if(inBox(s,248,331,402,170)){d.zoom=true;return true;}
-    if(!SHOPS[id]?.district)for(let i=0;i<5;i++)if(inBox(s,156+i*172,131,164,62))selectDecor({id:SHOP_LIST[i],full:d.full});
     for(let i=0;i<10;i++)if(inBox(s,544+(i%5)*90,i<5?323:435,87,108))selectDecor({slot:i});
     const N=collections.length;
-    if(inBox(s,532,231,76,65))selectDecor({set:(set+N-1)%N,full:d.full});
-    if(inBox(s,918,231,76,65))selectDecor({set:(set+1)%N,full:d.full});
-    if(inBox(s,581,539,166,72))selectDecor({book:true,page:Math.floor(set/12)});
-    if(inBox(s,751,539,166,72))selectDecor({full:!d.full});
-    if(inBox(s,898,538,90,90))selectDecor({slot:10});
-    if(inBox(s,248,509,348,68)){
+    if(inBox(s,532,238,86,86))selectDecor({set:(set+N-1)%N,full:d.full});
+    if(inBox(s,918,238,86,86))selectDecor({set:(set+1)%N,full:d.full});
+    if(inBox(s,573,539,166,86))selectDecor({book:true,page:Math.floor(set/12)});
+    if(inBox(s,759,539,166,86))selectDecor({full:!d.full});
+    if(inBox(s,906,538,90,90))selectDecor({slot:10});
+    if(inBox(s,248,509,348,86)){
       if(d.full){if(setCount(c)===10)decorCommit('set');else selectDecor({});}
       else if(hasPiece(c,slot))decorCommit('toggle');
       else if(slot===10)selectDecor({full:true});

@@ -69,26 +69,28 @@ try {
     out.equip = myEquip('bakery').map(u => u.id).join(',');
     save.up.testtray = 1; out.equip2 = myEquip('bakery').some(u => u.id === 'testtray'); screen().draw();
     tapT(screen().targets(), 'tab_inventory'); screen().draw(); tapT(screen().targets(), 'iBook'); out.book = screenName; hud('back'); out.bookBack = screenName;
-    tapT(screen().targets(), 'tab_decor'); myDeco.page = 1; tapT(screen().targets(), 'dSets'); out.decor = screenName; hud('back'); out.decorBack = screenName;
+    tapT(screen().targets(), 'tab_decor'); myDeco.page = MY_PAGES - 1; tapT(screen().targets(), 'dSets'); out.decor = screenName; hud('back'); out.decorBack = screenName;
     // --- Shop: Owned / Equipped / Locked, every UPS entry listed, the card after buying
     save.open.taco = false; save.open.pasta = false; save.open.burger = false;
     at('title'); tapT(navTitleTargets(), 'mShop'); shopTab = 0; mkShop = 'bakery'; step(2);
     out.listed = ['testtray', 'testrail', 'testhold'].every(id => tabUps().some(u => u.id === id)) && tabUps().length >= 10;
-    { const L = tabUps(), K = shopCardK(), pos = L.map((_, i) => shopPos(i)); let bad = 0;
-      pos.forEach((a, i) => pos.forEach((b, j) => { if (i < j && Math.abs(a.x - b.x) < 284 * K && Math.abs(a.y - b.y) < 140 * K) bad++; if (a.y + 70 * K > 625 || a.y - 70 * K < 150) bad++; }));
-      out.gridOk = bad === 0; }
+    // (STYLE-GUIDE 4.1) cards come a page at a time: check every page's cards, and the More card
+    { const L = tabUps(), K = shopCardK(), h = shopCardH() * K; let bad = 0;
+      for (shopPage = 0; shopPage < shopPages(); shopPage++) { const pos = L.map((_, i) => shopPos(i)).filter(p => p.x > -9000).concat(shopMorePos() || []);
+        pos.forEach((a, i) => pos.forEach((b, j) => { if (i < j && Math.abs(a.x - b.x) < 284 * K && Math.abs(a.y - b.y) < h) bad++; if (a.y + h / 2 > 625 || a.y - h / 2 < SHOP_GRID_TOP - 1) bad++; })); }
+      shopPage = 0; out.gridOk = bad === 0; }
     screen().draw();
     UPS.splice(UPS.length - 3, 3); delete save.up.testtray;
     const pillAt = id => { const i = pillRow().indexOf(id); return { x: mkPillX(i), y: sectionY }; };
     screen().down({ s: pillAt('taco') }); step(4); out.lockedShop = mkShop;
     out.locked = tabUps().every(upLocked); out.why = lockWhy('taco');
-    const c0 = save.coins; screen().down({ s: shopPos(0) }); step(4); out.noBuy = save.coins === c0 && !navBought;
+    const c0 = save.coins; shopShow(0); screen().down({ s: shopPos(0) }); step(4); out.noBuy = save.coins === c0 && !navBought;
     screen().draw();
     screen().down({ s: pillAt('bakery') }); step(4); const i1 = tabUps().findIndex(u => upNow(u) < u.max);
-    const before = save.coins; screen().down({ s: shopPos(i1) }); out.bought = save.coins < before && !!navBought && navBought.equipped();
+    const before = save.coins; shopShow(i1); screen().down({ s: shopPos(i1) }); out.bought = save.coins < before && !!navBought && navBought.equipped();
     screen().down({ s: shopPos(i1) }); out.noDouble = !!navBought; step(10);
     screen().draw(); tapT(navBoughtTargets(), 'bView'); out.view = screenName + ':' + myCafe.tab + ':' + myCafe.shop;
-    at('shop'); const i2 = tabUps().findIndex(u => upNow(u) < u.max); screen().down({ s: shopPos(i2) }); step(10);
+    at('shop'); const i2 = tabUps().findIndex(u => upNow(u) < u.max); shopShow(i2); screen().down({ s: shopPos(i2) }); step(10);
     tapT(navBoughtTargets(), 'bKeep'); out.keep = screenName + ':' + !navBought;
     // decor collections: buying puts the piece up; the card offers Equip now when it isn't
     mkShop = 'bakery'; at('boutique'); Object.assign(decorStore, { id: 'bakery', set: 0, slot: 1 });

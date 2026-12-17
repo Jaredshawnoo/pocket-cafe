@@ -43,16 +43,20 @@ try {
       check(mine.every(u => u.max === 1 && u.cost[0] > 0 && u.name && u.info), s + ' play upgrades have a price, name and info');
       check(mine.find(u => (u.base || u.id) === 'ticketRail')?.tab === 3 && mine.filter(u => u.tab === 0).length === 2, s + ' tray and shelf on Kitchen, rail on Guests');
     }
-    // buy by a real tap on the card: the bakery's Kitchen tab has ten cards, in smaller rows of three
+    // buy by a real tap on the card: the bakery's Kitchen tab has ten cards, five a page with a More card (STYLE-GUIDE 4.1)
     trans = null; townUps = null; go('shop'); trans = null; screenName = 'shop'; mkShop = 'bakery'; shopTab = 0; adv(4);
-    check(tabUps().length === 10 && shopCardK() < 1, 'bakery Kitchen tab: ten cards, smaller');
-    const K = shopCardK(), boxes = tabUps().map((u, i) => { const c = shopPos(i); return [c.x - 142 * K, c.x + 142 * K, c.y - 70 * K, c.y + 70 * K]; });
-    check(boxes.every((a, i) => boxes.every((b, j) => i === j || a[1] <= b[0] || b[1] <= a[0] || a[3] <= b[2] || b[3] <= a[2])), 'shop cards do not overlap');
-    check(boxes.every(b => b[0] >= VX0 && b[1] <= VX1 && b[3] <= VY1), 'shop cards stay on screen');
+    check(tabUps().length === 10 && shopPages() === 2, 'bakery Kitchen tab: ten cards on two pages');
+    const K = shopCardK(), h = shopCardH() * K;
+    for (shopPage = 0; shopPage < shopPages(); shopPage++) {
+      const boxes = tabUps().map((u, i) => shopPos(i)).filter(c => c.x > -9000).concat(shopMorePos() || []).map(c => [c.x - 142 * K, c.x + 142 * K, c.y - h / 2, c.y + h / 2]);
+      check(boxes.every((a, i) => boxes.every((b, j) => i === j || a[1] <= b[0] || b[1] <= a[0] || a[3] <= b[2] || b[3] <= a[2])), 'shop cards do not overlap (page ' + (shopPage + 1) + ')');
+      check(boxes.every(b => b[0] >= VX0 && b[1] <= VX1 && b[3] <= VY1), 'shop cards stay on screen (page ' + (shopPage + 1) + ')');
+    }
+    shopPage = 0;
     for (const [s, id] of [['bakery', 'prepTray'], ['bakery', 'holdShelf'], ['district2', 'prepTray']]) {
       trans = null; townUps = SHOPS[s]?.district ? s : null; go('shop'); trans = null; screenName = 'shop'; mkShop = s; shopTab = 0; adv(10);
       save.stickers.upgrade = 1; // (the first upgrade's sticker pays 10 coins)
-      const i = tabUps().findIndex(u => (u.base || u.id) === id), c = shopPos(i), coins = save.coins, cost = tabUps()[i].cost[0];
+      const i = tabUps().findIndex(u => (u.base || u.id) === id); shopShow(i); const c = shopPos(i), coins = save.coins, cost = tabUps()[i].cost[0];
       tap(c); adv(4);
       check(upLv(id, s) === 1 && save.coins === coins - cost, `${s} ${id} bought by a tap (${coins} -> ${save.coins}, cost ${cost})`);
       check(!!navBought, s + ' ' + id + ': the "is yours!" card'); navBought = null;

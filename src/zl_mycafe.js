@@ -306,8 +306,8 @@ function resetLook(shop) { myDeco.drafts[shop] = MY_EMPTY(); sfx.pop(0.9); myMsg
 // Leaving My Café (or going to another screen from it) with a look not applied yet asks first.
 function leaveMy(then) { if (dirtyShops().length) { myDeco.ask = then; sfx.pop(1.1); } else then(); }
 function askTargets() {
-  return [{ id: 'aApply', x: 362, y: 452, w: 276, h: 88, label: 'Apply', col: '#4fcf7a', fn: () => { const go2 = myDeco.ask; myDeco.ask = null; if (dirtyShops().every(s => applyLook(s, true))) { sfx.buy(); myDeco.drafts = {}; go2(); } } },
-    { id: 'aLeave', x: 648, y: 452, w: 276, h: 88, label: 'Leave it', col: '#c3a2f2', fn: () => { const go2 = myDeco.ask; myDeco.ask = null; myDeco.drafts = {}; sfx.pop(0.9); go2(); } }];
+  return [{ id: 'aApply', x: 500 - 138 - SP.s, y: cardBtnY(380), w: 276, h: 88, label: 'Apply', col: '#4fcf7a', fn: () => { const go2 = myDeco.ask; myDeco.ask = null; if (dirtyShops().every(s => applyLook(s, true))) { sfx.buy(); myDeco.drafts = {}; go2(); } } },
+    { id: 'aLeave', x: 500 + 138 + SP.s, y: cardBtnY(380), w: 276, h: 88, label: 'Leave it', col: '#c3a2f2', fn: () => { const go2 = myDeco.ask; myDeco.ask = null; myDeco.drafts = {}; sfx.pop(0.9); go2(); } }];
 }
 
 /* ---------- drawing pieces of the tabs ---------- */
@@ -325,86 +325,95 @@ function slotTile(t, shop, L) {
     myPanelCard(0, 0, t.w - 4, t.h - 4, !!id);
     if (c) { ctx.save(); ctx.translate(0, -10); ctx.scale(0.62, 0.62); decorThumb(c, t.slot, 0, 0); ctx.restore(); }
     else { ctx.save(); ctx.setLineDash([5, 5]); circ(0, -10, 19, null, 2.5, '#d8b8a8'); ctx.restore(); line(-7, -10, 7, -10, 3, '#d8b8a8'); line(0, -17, 0, -3, 3, '#d8b8a8'); }
-    fittedLabel(pieces[t.slot], 0, 27, t.w - 14, 15, c ? INK : '#9a7a6a', 700);
+    fittedLabel(pieces[t.slot], 0, 26, t.w - 12, TY.min, c ? INK : '#9a7a6a', 700);
   } else if (t.bit) {
     const got = myHas(shop, t.bit), on = t.bit === MY_NEON ? L.neon : L.plates;
     myPanelCard(0, 0, t.w - 4, t.h - 4, got && on);
     if (t.bit === MY_NEON) neonBoard(shop, 0, -10, 46, 38); else plateIcon(shop, 0, -10, 0.62, true);
     if (!got) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(-t.w / 2 + 4, -t.h / 2 + 4, t.w - 8, t.h - 26); lockIcon(0, -10, 0.55); }
-    fittedLabel(!got ? (t.bit === MY_NEON ? `${Math.min(myData(shop).c, MY_CLEAN_NEED)}/${MY_CLEAN_NEED} rushes` : `${recipesDone(shop)}/${cafeRecipes(shop).length} served`) : t.bit === MY_NEON ? 'Neon sign' : 'Plate set', 0, 27, t.w - 12, 15, got ? INK : '#9a7a6a', 700);
-  } else if (t.id === 'dSets') { myPanelCard(0, 0, t.w - 4, t.h - 4, false); shopIcon(0, -10, '#9855ad', 0.55); fittedLabel('Get decor', 0, 27, t.w - 12, 15); }
-  else { button(0, 0, t.w - 6, t.h - 6, '#9760ad'); const d = myDeco.page ? -1 : 1; ctx.beginPath(); ctx.moveTo(-8 * d, -20); ctx.lineTo(8 * d, -8); ctx.lineTo(-8 * d, 4); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.stroke(); fittedLabel(myDeco.page ? 'Back' : 'More', 0, 24, t.w - 16, 17, '#fff', 700, '#4a2a6a'); }
+    fittedLabel(!got ? (t.bit === MY_NEON ? `${Math.min(myData(shop).c, MY_CLEAN_NEED)}/${MY_CLEAN_NEED} rushes` : `${recipesDone(shop)}/${cafeRecipes(shop).length} served`) : t.bit === MY_NEON ? 'Neon sign' : 'Plate set', 0, 26, t.w - 12, TY.min, got ? INK : '#9a7a6a', 700);
+  } else if (t.id === 'dSets') { myPanelCard(0, 0, t.w - 4, t.h - 4, false); shopIcon(0, -10, '#9855ad', 0.55); fittedLabel('Get decor', 0, 26, t.w - 12, TY.min); }
+  else { button(0, 0, t.w - 6, t.h - 6, '#9760ad'); const last = myDeco.page >= MY_PAGES - 1, d = last ? -1 : 1; ctx.beginPath(); ctx.moveTo(-8 * d, -20); ctx.lineTo(8 * d, -8); ctx.lineTo(-8 * d, 4); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.stroke(); fittedLabel(last ? 'Back' : 'More', 0, 22, t.w - 16, TY.min, '#fff', 700, '#4a2a6a'); }
   ctx.restore();
 }
 function lookPreview(shop, L, x, y, w) { withExtras(shop, L, () => roomPreview(shop, lookRoom(shop, L), x, y, w)); }
 function drawMyMsg(x, y, w) {
   const m = myDeco.msg, a = m ? clamp(3.2 - (T - myDeco.msgT), 0, 1) : 0; if (!a) return;
-  ctx.save(); ctx.globalAlpha = a; ctx.font = `700 19px ${FONT}`; const tw = Math.min(w, ctx.measureText(m).width + 40);
-  rr(x - tw / 2, y - 19, tw, 38, 19); fs('rgba(74,42,34,.86)', 0); fittedLabel(m, x, y + 1, tw - 26, 19, '#ffffff', 700); ctx.restore();
+  ctx.save(); ctx.globalAlpha = a; const L = wrapLines(m, w - 32, TY.min, 700, 2), h = 16 + L.length * 26; ctx.font = `700 ${TY.min}px ${FONT}`; const tw = Math.min(w, Math.max(...L.map(l => ctx.measureText(l).width)) + 32);
+  rr(x - tw / 2, y - h / 2, tw, h, Math.min(19, h / 2)); fs('rgba(74,42,34,.86)', 0); L.forEach((l, i) => fittedLabel(l, x, y + 1 + (i - (L.length - 1) / 2) * 26, tw - 26, TY.min, '#ffffff', 700)); ctx.restore();
 }
 
 /* ---------- the Decor tab: live preview, themed sets, spots to mix, Reset and Apply ---------- */
-const MY_COLS = [542, 632, 722, 812, 902], MY_ROWS = [470, 562];
+// The Decor tab (STYLE-GUIDE 4.1): the picture with Reset and Apply on the left; on the right three rows SP.m apart,
+// the themed sets (146 x 88, as before), then the spots in a 3 x 2 grid of 146 x 86 tiles (labels stay TY.min),
+// five to a page and More. The panel is wider on this tab so nothing had to get smaller.
+const MY_DL = 28, MY_DW = 456, MY_DR = MY_DL + MY_DW + SP.m, MY_TW = 146, MY_PER = 5;
+const MY_COLS = [0, 1, 2].map(i => MY_DR + MY_TW / 2 + i * (MY_TW + SP.m)), MY_ROWS = [MY_IN + 88 + SP.m + 43, MY_IN + 88 + 86 + 2 * SP.m + 43];
+const decorList = () => [...pieces.map((_, s) => ({ slot: s })), { bit: MY_NEON, id: 'dNeon' }, { bit: MY_PLATES, id: 'dPlates' }, { id: 'dSets' }];
+const MY_PAGES = Math.ceil((pieces.length + 3) / MY_PER);
+// the page a spot (slot number) or a reward (MY_NEON / MY_PLATES) is on
+const decorPageOf = (slot, bit) => Math.floor(decorList().findIndex(c => bit ? c.bit === bit : c.slot === slot) / MY_PER);
 function decorCells(shop) {
-  const cells = myDeco.page ? [{ slot: 9 }, { slot: 10 }, { bit: MY_NEON, id: 'dNeon' }, { bit: MY_PLATES, id: 'dPlates' }, { id: 'dSets' }] : pieces.slice(0, 9).map((_, s) => ({ slot: s }));
-  while (cells.length < 9) cells.push(null);
+  myDeco.page = Math.min(myDeco.page, MY_PAGES - 1);
+  const cells = decorList().slice(myDeco.page * MY_PER, myDeco.page * MY_PER + MY_PER);
+  while (cells.length < MY_PER) cells.push(null);
   cells.push({ id: 'dMore' });
-  return cells.map((c, i) => c && ({ ...c, id: c.id || 'dSlot' + c.slot, press: c.id || 'dSlot' + c.slot, x: MY_COLS[i % 5], y: MY_ROWS[(i / 5) | 0], w: 86, h: 86,
-    fn: c.slot != null ? () => cycleSlot(shop, c.slot) : c.bit ? () => toggleExtra(shop, c.bit) : c.id === 'dSets' ? () => leaveMy(() => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); }) : () => { myDeco.page = myDeco.page ? 0 : 1; sfx.pop(); } })).filter(Boolean);
+  return cells.map((c, i) => c && ({ ...c, id: c.id || 'dSlot' + c.slot, press: c.id || 'dSlot' + c.slot, x: MY_COLS[i % 3], y: MY_ROWS[(i / 3) | 0], w: MY_TW, h: 86,
+    fn: c.slot != null ? () => cycleSlot(shop, c.slot) : c.bit ? () => toggleExtra(shop, c.bit) : c.id === 'dSets' ? () => leaveMy(() => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); }) : () => { myDeco.page = (myDeco.page + 1) % MY_PAGES; sfx.pop(); } })).filter(Boolean);
 }
 const decorTab = MYCAFE_TABS.find(t => t.id === 'decor');
 Object.assign(decorTab, {
   targets: shop => [
-    { id: 'dPreview', x: 270, y: 430, w: 430, h: 184, fn: () => { myDeco.zoom = true; sfx.pop(1.1); } },
-    { id: 'dReset', press: 'dReset', x: 156, y: 568, w: 220, h: 86, label: 'Reset', col: '#ac7459', fn: () => resetLook(shop) },
-    { id: 'dApply', press: 'dApply', x: 384, y: 568, w: 220, h: 86, label: 'Apply', col: '#4fcf7a', fn: () => { if (myDirty(shop)) applyLook(shop); else { sfx.no(); buzz(8); myMsg('This look is already on'); } } },
-    ...[0, 1, 2].map(i => ({ id: 'dTheme' + i, press: 'dTheme' + i, x: 571 + i * 151, y: 378, w: 146, h: 88, fn: () => useTheme(shop, i) })),
+    { id: 'dPreview', x: MY_DL + MY_DW / 2, y: MY_IN + 92, w: 430, h: 184, fn: () => { myDeco.zoom = true; sfx.pop(1.1); } },
+    { id: 'dReset', press: 'dReset', x: MY_DL + 110, y: MY_ROWS[1], w: 220, h: 86, label: 'Reset', col: '#ac7459', fn: () => resetLook(shop) },
+    { id: 'dApply', press: 'dApply', x: MY_DL + MY_DW - 110, y: MY_ROWS[1], w: 220, h: 86, label: 'Apply', col: '#4fcf7a', fn: () => { if (myDirty(shop)) applyLook(shop); else { sfx.no(); buzz(8); myMsg('This look is already on'); } } },
+    ...[0, 1, 2].map(i => ({ id: 'dTheme' + i, press: 'dTheme' + i, x: MY_COLS[i], y: MY_IN + 44, w: MY_TW, h: 88, fn: () => useTheme(shop, i) })),
     ...decorCells(shop)],
   draw(shop, T0) {
     const L = draftOf(shop), dirty = myDirty(shop);
-    lookPreview(shop, L, 55, 338, 430);
+    const px = MY_DL + (MY_DW - 430) / 2, py = MY_IN; lookPreview(shop, L, px, py, 430);
     // a tag on the picture: is this the café now, or a preview?
-    { const tag = dirty ? 'Preview' : 'Your café now', tw = dirty ? 112 : 160; rr(67, 348, tw, 32, 16); fs(dirty ? '#ff8fb3' : '#4fcf7a', 2.5, '#ffffff'); fittedLabel(tag, 67 + tw / 2, 365, tw - 20, 17, '#ffffff', 700, dirty ? '#a03a5a' : '#1f7a3e'); }
-    circ(463, 360, 16, '#fffdf3', 2, '#794830'); circ(460, 357, 6, null, 2.5, INK); line(464, 361, 470, 367, 3, INK);
+    { const tag = dirty ? 'Preview' : 'Your café now', tw = dirty ? 124 : 176; rr(px + 12, py + 10, tw, 34, 17); fs(dirty ? '#ff8fb3' : '#4fcf7a', 2.5, '#ffffff'); fittedLabel(tag, px + 12 + tw / 2, py + 28, tw - 20, TY.min, '#ffffff', 700, dirty ? '#a03a5a' : '#1f7a3e'); }
+    circ(px + 408, py + 22, 16, '#fffdf3', 2, '#794830'); circ(px + 405, py + 19, 6, null, 2.5, INK); line(px + 409, py + 23, px + 415, py + 29, 3, INK);
     T0.forEach(t => {
       if (t.id === 'dPreview') return;
       if (t.id === 'dReset' || t.id === 'dApply') { const k = bS(t.id).v; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); button(0, 0, t.w - 6, t.h - 6, t.id === 'dApply' && !dirty ? '#b9d8c2' : t.col); fittedLabel(t.label, 0, -4, t.w - 40, 26, '#ffffff', 700, shade(t.id === 'dApply' && !dirty ? '#8aa894' : t.col, -0.5)); ctx.restore(); return; }
       if (/^dTheme/.test(t.id)) {
         const th = themeOf(shop, +t.id.slice(6)), on = themeOn(th, L), k = bS(t.id).v, n = themeOwned(th), all = Object.keys(th.fit).length;
         ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 6, t.h - 6, on);
-        circ(-44, -2, 25, th.main.pale, 2.5, th.main.a); emblem(th.main, -44, -2, 18);
-        fittedLabel(th.name, 24, -14, 86, 20); fittedLabel(`${n}/${all} yours`, 24, 14, 86, 15, n ? '#257449' : '#9a7a6a', 700);
+        // the set's emblem is a badge on the top-left corner, so both lines keep the card's width
+        circ(-t.w / 2 + 12, -t.h / 2 + 12, 17, th.main.pale, 2.5, th.main.a); emblem(th.main, -t.w / 2 + 12, -t.h / 2 + 12, 12);
+        fittedLabel(th.name, 6, -13, t.w - 30, TY.min); fittedLabel(`${n}/${all} yours`, 0, 15, t.w - 16, TY.min, n ? '#257449' : '#9a7a6a', 700);
         if (on) selectionMark(t.w / 2 - 10, -t.h / 2 + 8);
         ctx.restore(); return;
       }
       slotTile(t, shop, L);
     });
-    drawMyMsg(270, 412, 420);
+    drawMyMsg(MY_DL + MY_DW / 2, MY_IN + 100, 420);
   } });
 
 /* ---------- the Inventory tab: New / Equipped / All ---------- */
-const MY_INV_COLS = [125, 275, 425, 575], MY_INV_ROWS = [466, 558], MY_INV_N = 8;
-// The right column is one stack, centred top to bottom in the panel: the count, the page arrows (when
-// there are pages), the Sticker book and the Photo albums. With all four it can't fit, so the count
-// moves up beside the filters. Its sides line up with the panel's, as far in as the grid's left edge.
-const MY_INV_X = 818;
+// The Inventory tab (STYLE-GUIDE 4.1), on the wide panel: on the left the filters, then a 2 x 2 grid of 254 x 86
+// tiles (the piece on one line, its set on one line, TY.min). On the right one column, top down: the count, the page
+// arrows (when there are pages), the Sticker book and the Photo albums. With all four, the count and the arrows share
+// the top row.
+const MY_INV_L = 30, MY_INV_TW = 254, MY_INV_COLS = [0, 1].map(i => MY_INV_L + MY_INV_TW / 2 + i * (MY_INV_TW + SP.m)), MY_INV_ROWS = [MY_IN + 86 + SP.m + 43, MY_IN + 2 * (86 + SP.m) + 43], MY_INV_N = 4;
+const MY_INV_R = MY_INV_L + 2 * MY_INV_TW + 2 * SP.m, MY_INV_X = (MY_INV_R + 970) / 2; // the right column: 562 to 970
 function invColumn(paged, album) {
-  const parts = [...(paged && album ? [] : [['text', 50]]), ...(paged ? [['pager', 86]] : []), ['book', 86], ...(album ? [['album', 86]] : [])];
-  const top = 329, room = 601 - top, used = parts.reduce((a, p) => a + p[1], 0), gap = Math.min(30, (room - used) / Math.max(1, parts.length - 1));
-  let y = top + (room - used - gap * (parts.length - 1)) / 2; const at = {};
-  parts.forEach(([id, h]) => { at[id] = y + h / 2; y += h + gap; });
-  if (!at.text) at.textBeside = true;
+  const all4 = paged && album, parts = [...(all4 ? [] : ['text']), ...(paged ? ['pager'] : []), 'book', ...(album ? ['album'] : [])], at = {};
+  parts.forEach((id, i) => at[id] = [MY_IN + 43, ...MY_INV_ROWS][i]);
+  if (all4) { at.text = MY_IN + 43; at.textX = MY_INV_R + 100; at.textW = 196; at.pagerX = 970 - 94; } // count and arrows side by side
   return at;
 }
 const inventoryTab = MYCAFE_TABS.find(t => t.id === 'inventory');
 Object.assign(inventoryTab, {
   targets(shop) {
     const list = myFiltered(shop), pages = Math.max(1, Math.ceil(list.length / MY_INV_N)); myDeco.invPage = Math.min(myDeco.invPage, pages - 1);
-    const out = MY_FILTERS.map(([id, label], i) => ({ id: 'iF' + id, press: 'iF' + id, x: 120 + i * 142, y: 372, w: 136, h: 86, label, fn: () => { myDeco.inv = id; myDeco.invPage = 0; sfx.pop(1.1); } }));
+    const out = MY_FILTERS.map(([id, label], i) => ({ id: 'iF' + id, press: 'iF' + id, x: MY_INV_L + 68 + i * (136 + SP.m), y: MY_IN + 43, w: 136, h: 86, label, fn: () => { myDeco.inv = id; myDeco.invPage = 0; sfx.pop(1.1); } }));
     const col = invColumn(pages > 1, anyAlbum());
-    if (pages > 1) out.push({ id: 'iPrev', press: 'iPrev', x: MY_INV_X - 50, y: col.pager, w: 86, h: 86, label: '<', col: '#9760ad', fn: () => { myDeco.invPage = (myDeco.invPage + pages - 1) % pages; sfx.pop(); } },
-      { id: 'iNext', press: 'iNext', x: MY_INV_X + 50, y: col.pager, w: 86, h: 86, label: '>', col: '#9760ad', fn: () => { myDeco.invPage = (myDeco.invPage + 1) % pages; sfx.pop(); } });
-    list.slice(myDeco.invPage * MY_INV_N, myDeco.invPage * MY_INV_N + MY_INV_N).forEach((it, i) => out.push({ id: 'iItem' + i, press: 'iItem' + i, it, x: MY_INV_COLS[i % 4], y: MY_INV_ROWS[(i / 4) | 0], w: 142, h: 86, fn: () => useItem(shop, it) }));
+    if (pages > 1) out.push({ id: 'iPrev', press: 'iPrev', x: (col.pagerX || MY_INV_X) - 51, y: col.pager ?? col.text, w: 86, h: 86, label: '<', col: '#9760ad', fn: () => { myDeco.invPage = (myDeco.invPage + pages - 1) % pages; sfx.pop(); } },
+      { id: 'iNext', press: 'iNext', x: (col.pagerX || MY_INV_X) + 51, y: col.pager ?? col.text, w: 86, h: 86, label: '>', col: '#9760ad', fn: () => { myDeco.invPage = (myDeco.invPage + 1) % pages; sfx.pop(); } });
+    list.slice(myDeco.invPage * MY_INV_N, myDeco.invPage * MY_INV_N + MY_INV_N).forEach((it, i) => out.push({ id: 'iItem' + i, press: 'iItem' + i, it, x: MY_INV_COLS[i % 2], y: MY_INV_ROWS[(i / 2) | 0], w: MY_INV_TW, h: 86, fn: () => useItem(shop, it) }));
     out.push({ id: 'iBook', x: MY_INV_X, y: col.book, w: 250, h: 86, label: 'Sticker book', col: '#9969b9', fn: () => leaveMy(() => { backTo = 'mycafe'; go('book'); }) });
     if (anyAlbum()) out.push({ id: 'iAlbum', x: MY_INV_X, y: col.album, w: 250, h: 86, label: 'Photo albums', col: '#e0794c', fn: () => leaveMy(() => go('albums')) });
     return out;
@@ -415,28 +424,31 @@ Object.assign(inventoryTab, {
       const k = bS(t.press || t.id).v;
       if (/^iF/.test(t.id)) { const on = myDeco.inv === t.id.slice(2); ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k);
         if (on) button(0, 0, t.w - 6, t.h - 10, '#7fd6c2'); else pill(-(t.w - 6) / 2, -(t.h - 18) / 2, t.w - 6, t.h - 18, '#ffffff', '#e0c0b0');
-        fittedLabel(t.label, 0, -3, t.w - 30, 23, on ? '#ffffff' : '#885344', 700, on ? '#2c6f62' : null);
-        const n = t.id === 'iFnew' ? all.filter(i => i.isNew).length : 0; if (n) { circ(t.w / 2 - 14, -t.h / 2 + 14, 13, '#ff5a7a', 2.5, '#ffffff'); fittedLabel(String(n), t.w / 2 - 14, -t.h / 2 + 15, 18, 14, '#ffffff'); }
+        fittedLabel(t.label, 0, -3, t.w - 30, 24, on ? '#ffffff' : '#885344', 700, on ? '#2c6f62' : null);
+        const n = t.id === 'iFnew' ? all.filter(i => i.isNew).length : 0; if (n) { circ(t.w / 2 - 14, -t.h / 2 + 14, 15, '#ff5a7a', 2.5, '#ffffff'); fittedLabel(String(n), t.w / 2 - 14, -t.h / 2 + 15, 24, TY.min, '#ffffff'); }
         ctx.restore(); return; }
       if (t.it) {
         const it = t.it; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 6, t.h - 6, it.on);
         ctx.save(); ctx.beginPath(); ctx.rect(-t.w / 2 + 6, -t.h / 2 + 6, 64, t.h - 12); ctx.clip();
-        if (it.c) { ctx.translate(-36, 2); ctx.scale(0.58, 0.58); decorThumb(it.c, it.slot, 0, 0); }
-        else if (it.bit === MY_NEON) neonBoard(it.shop, -36, 0, 52, 44); else plateIcon(it.shop, -36, 2, 0.62, true);
+        const ix = -t.w / 2 + 38;
+        if (it.c) { ctx.translate(ix, 2); ctx.scale(0.58, 0.58); decorThumb(it.c, it.slot, 0, 0); }
+        else if (it.bit === MY_NEON) neonBoard(it.shop, ix, 0, 52, 44); else plateIcon(it.shop, ix, 2, 0.62, true);
         ctx.restore();
-        fittedLabel(it.c ? pieces[it.slot] : it.bit === MY_NEON ? 'Neon sign' : 'Plate set', 30, -10, 66, 18);
-        fittedLabel(it.c ? it.c.name : 'Earned here', 30, 14, 66, 14, '#8a5a4a', 600);
-        if (it.isNew) { rr(t.w / 2 - 52, -t.h / 2 - 2, 46, 22, 11); fs('#ff5a7a', 2, '#ffffff'); fittedLabel('New', t.w / 2 - 29, -t.h / 2 + 9, 36, 14, '#ffffff'); }
+        // the piece, then its set, one line each ("Strawberry Swirl", the longest set, is 167 wide)
+        const tx = -t.w / 2 + 6 + 64 + SP.s, tw = t.w / 2 - SP.s - tx;
+        fittedLabel(it.c ? pieces[it.slot] : it.bit === MY_NEON ? 'Neon sign' : 'Plate set', tx + tw / 2, -12, tw, TY.min);
+        fittedLabel(it.c ? it.c.name : 'Earned here', tx + tw / 2, 14, tw, TY.min, '#8a5a4a', 600);
+        if (it.isNew) { rr(t.w / 2 - 60, -t.h / 2 - 4, 56, 28, 14); fs('#ff5a7a', 2, '#ffffff'); fittedLabel('New', t.w / 2 - 32, -t.h / 2 + 10, 44, TY.min, '#ffffff'); }
         if (it.on) selectionMark(t.w / 2 - 14, t.h / 2 - 14);
         ctx.restore(); return;
       }
       navBtn(t);
     });
-    const col = invColumn(pages > 1, anyAlbum()), [tx, ty, tw] = col.textBeside ? [574, 372, 180] : [MY_INV_X, col.text, 250];
-    fittedLabel(`${all.length} thing${all.length === 1 ? '' : 's'} to use here`, tx, ty - 14, tw, 19);
-    fittedLabel(pages > 1 ? `Page ${myDeco.invPage + 1} of ${pages}` : `${totalStars()} stars · ${STICKERS.filter(st => save.stickers[st.id]).length} stickers`, tx, ty + 15, tw, 17, '#8a5a4a', 600);
-    if (!list.length) { fittedLabel(myDeco.inv === 'new' ? 'Nothing new yet' : myDeco.inv === 'on' ? 'Nothing up in this café yet' : 'No decor yet', 350, 498, 520, 26);
-      fittedLabel(myDeco.inv === 'new' ? 'New pieces and rewards show up here.' : 'Buy pieces in Get decor, or earn the neon sign and plate set.', 350, 534, 540, 18, '#8a5a4a', 600); }
+    const col = invColumn(pages > 1, anyAlbum()), [tx, ty, tw] = col.textX ? [col.textX, col.text, col.textW] : [MY_INV_X, col.text, 380];
+    fittedLabel(`${all.length} thing${all.length === 1 ? '' : 's'} to use here`, tx, ty - 13, tw, TY.min);
+    fittedLabel(pages > 1 ? `Page ${myDeco.invPage + 1} of ${pages}` : `${totalStars()} stars · ${STICKERS.filter(st => save.stickers[st.id]).length} stickers`, tx, ty + 14, tw, TY.min, '#8a5a4a', 600);
+    if (!list.length) { fittedLabel(myDeco.inv === 'new' ? 'Nothing new yet' : myDeco.inv === 'on' ? 'Nothing up in this café yet' : 'No decor yet', (MY_INV_L + MY_INV_R) / 2, MY_INV_ROWS[0], 500, 26);
+      wrapLabel(myDeco.inv === 'new' ? 'New pieces and rewards show up here.' : 'Buy pieces in Get decor, or earn the neon sign and plate set.', (MY_INV_L + MY_INV_R) / 2, MY_INV_ROWS[1] - 10, 500, TY.min, '#8a5a4a', 600); }
   } });
 // Tapping something you own puts it in (or takes it out of) the café's preview on the Decor tab.
 function useItem(shop, it) {
@@ -444,7 +456,7 @@ function useItem(shop, it) {
   markSeen([it]);
   if (it.c) { L.fit[it.slot] = L.fit[it.slot] === it.c.id ? 0 : it.c.id; myMsg((L.fit[it.slot] ? '' : 'Off: ') + it.c.name + ' ' + pieces[it.slot].toLowerCase() + '. Tap Apply to keep'); }
   else { const k = it.bit === MY_NEON ? 'neon' : 'plates'; L[k] = L[k] ? 0 : 1; myMsg((it.bit === MY_NEON ? 'Neon sign ' : 'Plate set ') + (L[k] ? 'on' : 'off') + '. Tap Apply to keep'); }
-  myCafe.tab = 'decor'; myDeco.page = it.c ? (it.slot >= 9 ? 1 : 0) : 1; sfx.pop(1.2);
+  myCafe.tab = 'decor'; myDeco.page = it.c ? decorPageOf(it.slot) : decorPageOf(null, it.bit); sfx.pop(1.2);
 }
 
 /* ---------- the Rewards tab: the two mastery rewards and how close they are ---------- */
@@ -459,31 +471,33 @@ function rewardRecipeIcons(shop, x0, y, w) {
     if (done) { circ(x + step * 0.3, y + step * 0.3, 9, '#25855a', 2, '#fff'); line(x + step * 0.3 - 4, y + step * 0.3, x + step * 0.3 - 1, y + step * 0.3 + 3, 2.5, '#fff'); line(x + step * 0.3 - 1, y + step * 0.3 + 3, x + step * 0.3 + 4, y + step * 0.3 - 3, 2.5, '#fff'); }
   });
 }
+const MY_RW_BTN = MY_IN + 2 * (86 + SP.m) + 43; // the Rewards buttons sit on the panel's bottom row
 MYCAFE_TABS.push({ id: 'rewards', label: 'Rewards', col: '#b48be8',
   targets(shop) {
     return [MY_NEON, MY_PLATES].map((bit, i) => {
       const got = myHas(shop, bit), x = 275 + i * 450;
-      return got ? { id: i ? 'rPlates' : 'rNeon', x, y: 554, w: 380, h: 86, label: 'Show in my café', col: '#ff8fb3', fn: () => { const L = draftOf(shop); L[bit === MY_NEON ? 'neon' : 'plates'] = 1; markSeen([{ shop, bit }]); myCafe.tab = 'decor'; myDeco.page = 1; sfx.pop(1.2); myMsg('Here it is! Tap Apply to keep it up'); } }
-        : { id: 'rPlay' + i, x, y: 554, w: 380, h: 86, label: 'Play ' + SHOP_NAME(shop), col: '#4fcf7a', fn: () => leaveMy(() => { townFree = false; streetShow(shop); go('town'); }) };
+      return got ? { id: i ? 'rPlates' : 'rNeon', x, y: MY_RW_BTN, w: 380, h: 86, label: 'Show in my café', col: '#ff8fb3', fn: () => { const L = draftOf(shop); L[bit === MY_NEON ? 'neon' : 'plates'] = 1; markSeen([{ shop, bit }]); myCafe.tab = 'decor'; myDeco.page = decorPageOf(null, bit); sfx.pop(1.2); myMsg('Here it is! Tap Apply to keep it up'); } }
+        : { id: 'rPlay' + i, x, y: MY_RW_BTN, w: 380, h: 86, label: 'Play ' + SHOP_NAME(shop), col: '#4fcf7a', fn: () => leaveMy(() => { townFree = false; streetShow(shop); go('town'); }) };
     });
   },
   draw(shop, T0) {
     const d = myData(shop), R = cafeRecipes(shop), done = recipesDone(shop);
     [MY_NEON, MY_PLATES].forEach((bit, i) => {
       const x = 275 + i * 450, got = !!(d.got & bit);
-      // a card a little shorter than before, so its button below has a clear gap
-      rr(x - 210, 336, 420, 156, 22); fs(got ? '#fff4c2' : '#ffffff', 3, got ? '#c88a10' : '#e0c0b0');
-      if (bit === MY_NEON) neonBoard(shop, x - 136, 412, 104, 88); else plateIcon(shop, x - 136, 414, 1.35, true);
-      if (!got) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - 196, 362, 124, 104); lockIcon(x - 136, 414, 0.8); }
-      fittedLabel(bit === MY_NEON ? 'Neon sign' : 'Plate set', x + 64, 362, 250, 28, got ? '#a06a00' : INK);
-      fittedLabel(bit === MY_NEON ? '3 clean rushes here' : 'Serve every recipe here', x + 64, 391, 250, 19, '#8a5a4a', 600);
+      // the card fills the panel above its button (SP.m gap); every line is TY.min or more
+      const top = MY_IN, h = MY_RW_BTN - 43 - SP.m - top, cy = top + h / 2;
+      rr(x - 210, top, 420, h, 22); fs(got ? '#fff4c2' : '#ffffff', 3, got ? '#c88a10' : '#e0c0b0');
+      if (bit === MY_NEON) neonBoard(shop, x - 136, cy, 104, 88); else plateIcon(shop, x - 136, cy + 2, 1.35, true);
+      if (!got) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - 196, cy - 52, 124, 104); lockIcon(x - 136, cy + 2, 0.8); }
+      fittedLabel(bit === MY_NEON ? 'Neon sign' : 'Plate set', x + 64, top + 22, 250, 28, got ? '#a06a00' : INK);
+      fittedLabel(bit === MY_NEON ? '3 clean rushes here' : 'Serve every recipe here', x + 64, top + 50, 250, TY.min, '#8a5a4a', 600);
       if (bit === MY_NEON) {
-        fittedLabel('A timed shift where no guest walks off', x + 64, 413, 250, 15, '#8a5a4a', 600);
-        for (let j = 0; j < MY_CLEAN_NEED; j++) starIcon(x + 14 + j * 52, 444, 19, j < d.c);
-        fittedLabel(got ? 'Earned!' : `${Math.min(d.c, MY_CLEAN_NEED)} of ${MY_CLEAN_NEED}`, x + 64, 476, 250, 18, got ? '#257449' : '#755037');
+        wrapLabel('A timed shift where no guest walks off', x + 64, top + 86, 250, TY.min, '#8a5a4a', 600, 2, 24);
+        for (let j = 0; j < MY_CLEAN_NEED; j++) starIcon(x + 14 + j * 52, top + h - 50, 17, j < d.c);
+        fittedLabel(got ? 'Earned!' : `${Math.min(d.c, MY_CLEAN_NEED)} of ${MY_CLEAN_NEED}`, x + 64, top + h - 18, 250, TY.min, got ? '#257449' : '#755037');
       } else {
-        rewardRecipeIcons(shop, x + 64, 436, 250);
-        fittedLabel(got ? 'Earned!' : `${done} of ${R.length} recipes served`, x + 64, 476, 250, 18, got ? '#257449' : '#755037');
+        rewardRecipeIcons(shop, x + 64, top + h - 56, 250);
+        fittedLabel(got ? 'Earned!' : `${done} of ${R.length} recipes served`, x + 64, top + h - 18, 250, TY.min, got ? '#257449' : '#755037');
       }
     });
     T0.forEach(navBtn);
@@ -506,7 +520,7 @@ MYCAFE_TABS.push({ id: 'rewards', label: 'Rewards', col: '#b48be8',
     if (myDeco.zoom) {
       drawMapBg(false); const shop = myCafe.shop, L = draftOf(shop);
       boardPanel(40, 63, 920, 500); fittedLabel(SHOP_NAME(shop) + (myDirty(shop) ? '   /   Preview' : ''), 500, 107, 840, 30);
-      lookPreview(shop, L, 67, 142, 866); fittedLabel('Tap to go back', 500, 536, 560, 21);
+      lookPreview(shop, L, 67, 142, 866); fittedLabel('Tap to go back', 500, 536, 560, TY.body);
       return;
     }
     myDeco.under = true; try { dr.call(this); } finally { myDeco.under = false; } // the screen under the card
@@ -514,8 +528,8 @@ MYCAFE_TABS.push({ id: 'rewards', label: 'Rewards', col: '#b48be8',
       dim(); drawCard(620, 380);
       ctx.save(); ctx.translate(500, 196); homeIcon(0, 0, '#ff8fb3', 1); ctx.restore();
       fittedLabel('Keep your new look?', 500, 282, 540, 34, '#ff5a7a', 700, '#ffffff');
-      fittedLabel(dirtyShops().map(SHOP_NAME).join(', ') + ' changed, but Apply wasn\'t tapped.', 500, 324, 540, 20, '#8a5a4a', 600);
-      fittedLabel('Your pieces stay yours either way.', 500, 356, 540, 18, '#8a5a4a', 600);
+      wrapLabel(dirtyShops().map(SHOP_NAME).join(', ') + ' changed, but Apply wasn\'t tapped.', 500, 326, 540, TY.body, '#8a5a4a', 600, 2, 26);
+      fittedLabel('Your pieces stay yours either way.', 500, 366, 540, TY.min, '#8a5a4a', 600);
       askTargets().forEach(navBtn);
     }
   };

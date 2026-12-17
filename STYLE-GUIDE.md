@@ -153,15 +153,15 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 - **Customers:** 3 spots at x 300/500/700, y 254. The order bubble sits above. The happiness face sits on the counter at y 336.
 - **HUD:** pause or home at top left, hints at top right and the goal bar at `(500, 37)`. Keep order bubbles inside each seat’s column. Use the same `bubbleLayout` for serving animations and order detail taps. Match the ingredient pictures on the detail card to the counter. Keep the card above the patience faces and clear of stations.
 - **Map screen:**
-  - Coin pill and difficulty buttons use `headerY` (58). The shop ribbon and Makeovers selector use `sectionY` (134). Use these coordinates for taps too.
+  - The difficulty buttons sit in the header row at `headerY` (= `HDR.y`, 56); the coins use `menuCoins()` (see 4.1). The shop ribbon uses `sectionY` (134). Use these coordinates for taps too.
   - Level nodes from `nodePos(i)`: 4 rows of 5 in a snake, scaled by `NODE_K` 0.75. Expert nodes are purple with a star cap.
   - The background takes the shop's wall colours.
 - **Food Street:**
-  - One strip of cards, 192 units apart, that you swipe sideways: the five campaign shops, then the eight town kitchens (`streetIds()`). Kids mode and Free Kitchen show only the five. Keep the shop picture at 0.6.
+  - One strip of cards, 200 units apart (`STREET_STEP`, so the 184-wide tap areas keep 16 between them), that you swipe sideways: the five campaign shops, then the eight town kitchens (`streetIds()`). Kids mode and Free Kitchen show only the five. Keep the shop picture at 0.6.
   - No pager bar (Jared, Dec 16): you only swipe, and the next page's cards peek in at the edge. A tap only counts when the finger lifts without sliding the strip. Each page holds as many whole cards as fit (5 on most screens, 6 on wide phones).
   - Place Go! at +136 and Challenge or Quick play at +216.
   - Share the bakery map background, ribbon and nodes. Fit ten Café Town levels into two rows. Stars belong under the Kitchen nodes and check marks belong under Quick wins. Use the same menu cards in every shop.
-  - Rank badge at y 170.
+  - Rank badge on the first row under the header (`HDR.row2 + 29`).
   - `townFree` turns it into the Free Kitchen picker.
 - **Cards:** `drawCard(w, h)` centred at `(500, 320)`, with the Go button at `(500, 466)`.
 - **Tap targets:** registered in `targets()` / `targetsG()` with `add(id, pos, w, h, fn, dy)`. Check with the audit script on 7 screen sizes: no overlaps, nothing off-screen, 75px or more where possible.
@@ -175,6 +175,40 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 - **Split-screen:** the game plays letterboxed whenever the device lies sideways, even if the window is taller than wide (iPad split-screen). The rotate card only shows when the device is upright (`devUpright()`, which reads `window.REAL_SCREEN` because the game's own `screen()` hides `window.screen`). Kitchen Clash also needs the middle bar to fit (`W >= 904 * barH() / 77`), otherwise it asks for the full screen.
 
 - **Battle (Kitchen Clash):** the iPad lies flat between two players. The bottom half is player 1, the top half is player 2 drawn turned around. A bar between them (`barH()`, 62–84px) holds each player's face, 5 hearts and Rush meter, and the clock in the middle (tap it to pause). Each half crops the top 46 stage units (`battleTop`) so the kitchen is bigger. Only offered when each half is big enough to tap (`canBattle()`: iPads, not phones).
+
+## 4.1 Menu layout system
+
+One set of numbers for every screen outside the kitchens (Jared, Dec 17 2026: "look online for a proper layout for spacing ... apply those"). Constants are in `b_core.js`, helpers in `r_ui.js`. `tools/test/layout-lint.mjs` measures all of it on an iPhone 14 Pro Max (932x430 with its safe areas), an iPad (1180x820) and a 568x320 phone, and must pass. The kitchens and the in-game HUD are not part of it (bakery reference).
+
+**Spacing: an 8-point scale** (spec.fm 8-pt grid, Material spacing, Atlassian spacing). `SP = { xs: 4, s: 8, m: 16, l: 24, xl: 32, xxl: 48, xxxl: 64 }` in stage units. Gaps, padding and sizes come from it; 4 only for fine steps. No one-off 13, 22 or 27 for spacing.
+- **Internal ≤ external, proximity** (NN/g, Gestalt proximity). Padding inside a panel or card (8–16) is never bigger than the gap between groups (16). Rows of one group sit `SP.m` apart.
+
+**The header** (Unity mobile UI: "be consistent"). Every menu, the same way (`HDR = { y: 56, h: 48, top: 32, bot: 80, row2: 96 }`):
+- Back/Home top left, `HUD_M` = 16 CSS px inside the safe area (`zo_layout.js`). Top-right round buttons end 16 inside the right edge, 12 apart.
+- `menuTitle(label, col, icon, extra)`: the title pill centred at x 500, top `HDR.top`, height `HDR.h`, width fitted to the label (256 to `HDR.titleMax` 384), text `TY.head`.
+- `menuCoins()`: the coin pill, 160 x 48, `SP.m` right of the Back button (`hdrCoinX()`), on every screen that shows coins.
+- A screen's own top-right button (Recipe book, Break tie, Leaderboard) ends at `hdrRight()`, in the header row.
+- The map and the Shop put their row of choices (difficulty, tabs) in the header band instead of a title, centred at 500 and slid right only far enough to clear the coins (`diffLeft()`, `shopTabX()`).
+- The first row under the header starts at `HDR.row2` (`SP.m` below). A row that reaches the Back button's height on a phone uses `rowLeft(w, top)`: centred, slid right only far enough to keep `SP.m` from it.
+
+**Type scale** (Apple: about 11 pt is the smallest readable size). `TY = { min: 22, body: 24, label: 28, head: 32, title: 40 }`. `TY.min` is 11.3 CSS px on a 568x320 phone; no menu text is smaller on screen. When text doesn't fit, `wrapLabel()` / `wrapLines()` wrap it onto two lines (a balanced break, after a full stop when it can) instead of shrinking. Text drawn inside a scaled card uses `TY.min / scale`. Painted shop signs inside pictures are art, not text.
+
+**Touch targets** (Apple 44 pt, Material 48 dp with 8 dp between, NN/g: children need bigger). Measured on screen:
+- 44 CSS px floor, 75 px goal (as before). On a 568x320 phone 44 px is 86 stage units, so menu tap areas are 86–88 tall.
+- **New:** at least 8 CSS px (16 stage units) between neighbouring tap areas on 568x320.
+- Kids mode's buttons stay as they were. No tap area got smaller in this pass.
+
+**Grids.** Equal gutters (`SP.m`), a short last row centred, cards of one kind the same size on every tab. A list too long for the room pages: five and a More tile/card (My Café Decor spots, the Shop's cards); My Café Equipment shows six a page (300-wide tiles) and Inventory four (2 x 2, 254-wide tiles).
+- **Text in its box:** a name is one line and its note one line (two at most in a small tile or label); no text crosses a border or the stitched line inside it, and no text runs over a shop picture. Make the tile wider rather than wrap a third line.
+
+**Safe areas** (Apple HIG). Text, drawn buttons and panels keep 16 CSS px inside the safe area; invisible tap padding only has to stay inside it. Panels are centred on x 500 (the middle of the safe area) with equal side margins.
+
+**Cards and overlays.** `drawCard(w, h)` centred at (500, 320). Buttons 88 tall, `SP.m` apart, one row centred on 500 (`centreRow()`), `SP.xl` above the card's bottom (`cardBtnY(h)`). The pause and results cards' square buttons are 120 wide with 128-wide tap areas (`CARD_SQ`). The parent gate's keys are 8 apart; Family Settings' switches and sliders are 44 tall.
+
+**Known exceptions** (listed by the lint, not failed):
+- The level map's shop ribbon (tap 52 tall): the 4 x 5 level map has no room for an 88-tall tap there without moving the node map; its nodes (102-wide circles, 108 apart) are the same.
+- Decor collections' ten piece tiles (87 x 108, 90 apart): 16 between them needs about 50 more units than the panel has without making them smaller.
+- Not measured by the lint (round or computed hit areas): sticker book stickers and page arrows, map nodes, Shop studio swatches.
 
 ## 5. Code map (`src/`)
 | file | what's in it |
@@ -196,6 +230,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 | `v_boutique.js` | Coin catalogue, collection artwork, placements, completion clocks and savings goals |
 | `zk_nav.js` | Finding your way: the title's four places, Save & Sync, Settings card, Play (`screens.playhub`), My Café (`screens.mycafe`, tabs in `MYCAFE_TABS`), the card after buying, the next goal on the results card |
 | `zl_mycafe.js` | My Café phase 3: live preview drafts (`myDeco`, `draftOf`, `applyLook`), themed sets (`MY_THEMES`), Inventory filters and seen pieces (`save.seen`), the Rewards tab, and the mastery rewards (`save.mycafe[shop]`: clean rushes, recipes served, earned and shown bits), the neon sign (`myNeonBox`, `neonBoard`) and plate set (`plateTrim`) |
+| `zo_layout.js` | the menu layout system's corner buttons: on menus they sit `HUD_M` (16) CSS px inside the safe area; the in-game HUD and the Kids title keep 14/10 |
 | `zn_modelocks.js` | each difficulty is its own run: the once-per-setting card ("Hard has its own levels!", `save.modeTip`) when a chef switches to a setting where levels lock; the rule itself is `unlocked()` in `e_screens.js` |
 | `zk_sync.js` | Save & Sync (not released yet): `screens.sync`, `syncStatus()`, the sync layer (`syncPush`, `syncCheck`, `syncResolve`) and the pretend cloud `fakeCloud()`. Recovery copies (`keepBackup`, `SAVE_FLAGS`) live in `b_core.js`: add the flag of any new one-time save fix to `SAVE_FLAGS`. |
 
@@ -242,12 +277,14 @@ Playwright scripts in the repo (`tools/test/`, run with `NODE_PATH=/opt/node22/l
 - `advent.mjs <html>`: the advent calendar shows only in December with the Christmas look (parents' season choice wins), future doors stay shut, missed ones open, coins and stickers are right, and it's kept after a reload and fresh the next year.
 - `knockout.mjs <html>`: Knockout opens from the 2 Players menu (not in Kids mode), a real round played by following the hint rings scores points, missed customers and burnt food cost points, the lowest is out each round, the critters finish it when you're out, the winner gets coins and stickers, Mix changes shop every round, and pausing can start over or leave.
 - `teamcook.mjs <html>`: online Team Cook over a local relay: the lobby has Battle and Team Cook only, each chef sees what the other is doing, a finished dish dragged onto the pal's face lands on their plate (bakery and pizza), unfinished dishes stay, the pal's face lights up for a dish they need, and odd data from a pal is cleaned or dropped.
+- `layout-lint.mjs <html> [v]`: the menu layout system (4.1) on every menu screen and overlay, on iPhone 14 Pro Max, iPad and 568x320: header pieces in the same place on every screen, smallest text 11 CSS px or more, tap areas 44 px or more and 8 apart on 568x320, corner buttons and panels 16 px inside the safe area, panels centred, no text crossing a border (stitching included) or a shop picture, and no more than 2 lines in a small box (100 x 420 stage units or less). Prints a table and lists the known exceptions. Must pass.
 - `navigation.mjs <html>`: the title's four places, Save & Sync, Settings and Family Settings behind the gate, Online off until a grown-up switches it on, Play, My Café (every open café, Customize, the three tabs, new upgrades in UPS show up), the Shop's Owned / Equipped / Locked states and the card after buying, the next goal and Try it / Get it after a shift, new chefs start in the standard game and Kids mode is kept. Then every new menu tap area on a 568x320 phone, iPhone 14 Pro Max with safe areas and two iPads, both hands: 44 px or more, no overlaps, nothing off-screen or under the corner buttons.
 - `my-cafe.mjs <html> [shots folder]`: My Café phase 3. Live preview with nothing saved before Apply, three themed sets in all 13 cafés from existing collections, mixing pieces from different sets, Apply and Reset with nothing owned lost, the "Keep your new look?" card, New / Equipped / All, the neon sign (3 clean rushes) and plate set (every recipe) earned only in the chef's own shifts and shown only in their own kitchen, old saves counted honestly, Kids mode untouched. Then all 13 kitchens on 6 screens, both hands, with every decor spot filled: tap areas unchanged, the sign clear of every tap area, guest, bubble and corner button and on screen, bubbles and corner buttons pixel-identical with and without decor. Then every My Café tap area on 4 screens, both hands. With a folder it saves kitchens and tabs to look at.
 - `gold-decor.mjs <html>`: Premium and Legendary price tiers, owners keep every piece, new buys pay the new price, Solid Gold's sheen has real highlights and shades and stays on gold pieces, twinkles only over gold and still with Reduce motion. `gold-shots.mjs <html> <outdir> [prefix]` saves the gold review pictures, and `coin-income.mjs <html> [mode] [pace]` plays shifts by the hint ring and prints what each pays.
 - `mode-locks.mjs <html> [shots folder]`: each difficulty opens its own levels (map, taps, next-level button, Expert row, Food Street and Quick play, hint card), Relaxed and Kids keep best stars, old saves keep their wins open, and the save never changes.
 - `play-upgrades.mjs <html>`: the Extra prep tray, Holding shelf and Ticket rail. Each shop buys its own (a real tap, the bakery's four-across Kitchen tab too), the tray adds one plate up to five, all three stay off in Chef Challenge, Team Cook, both Kitchen Clash halves, Knockout, online clashes, practice and Free Kitchen, the shelf takes only finished dishes by tap or drag and serves, returns or bins them, the rail pins one guest who waits twice as long and is served first (never in Relaxed), and a real shift with all three is played by the hint rings in three kitchens, both hands.
-- `savesync.mjs <html> [shots folder]`: Save & Sync against the pretend cloud. An old guest save loads with its progress and a recovery copy taken before the one-time fixes, two devices back up and continue a café (the second device's own chef untouched, sound and controls kept per device), offline progress shows Sync pending and syncs when the cloud is back, an older device can't write over a newer backup, a conflict settles either way with the other kept as a recovery copy (and brought back), and a new account sees none of the last one's cafés. Grown-up actions need the parent gate, also in Kids mode.
+- `savesync.mjs <html> [shots folder]`: Save & Sync with a family key. The word list (256 words, no two a typo apart), messy typing (capitals, commas, one letter off) and the example key refused. Against the pretend cloud: an old guest save loads with its progress and a recovery copy taken before the one-time fixes, a grown-up makes a key and backs up, a second device types the key and continues the café (its own chef untouched, sound and controls kept per device), "We already have a family key" refuses a key with no backups, offline progress shows Sync pending and syncs later, an older device can't write over a newer backup, a conflict settles either way with the other kept as a recovery copy (and brought back), Forget keeps every café and another key sees nothing of the first, and Delete removes the backup so other devices drop their link instead of making it again. Grown-up actions need the parent gate, also in Kids mode. Then against a local relay: only a lookup id and encrypted text are sent, an old relay without backups (or no internet) fails gently and keeps trying, two devices sync and conflict through it, and delete empties it. The released game sends nothing until a grown-up acts. With a folder, it also saves iPhone (932x430, 3x) and iPad (1180x820) screenshots.
+- `backup-server.mjs`: the relay's backup endpoint with no browser: versions, 8 cafés per key, size caps, keys kept apart, delete, the 12-month clean-up, and over HTTP the origin check, size cap, rate limit and CORS.
 - `clash-kit.mjs <html>`: Kitchen Clash kitchens. Upgraded brings each player's own boosts (at most one level each), Equal gives both every boost, ranked online is always Equal, Team Cook keeps the whole shop, and nothing leaks into the next normal level.
 
 Scripts live outside the repo, in the dev box's `test3/`:

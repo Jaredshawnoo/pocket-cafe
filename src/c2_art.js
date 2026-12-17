@@ -559,19 +559,24 @@ function drawChili(x, y, s = 1, col = '#ff4a3a') {
   ctx.restore();
 }
 const DIFF_UI = [['relaxed', 'Relaxed', '#7fd6c2', 0], ['easy', 'Easy', '#7fcf6a', 1], ['normal', 'Normal', '#ffb03a', 2], ['hard', 'Hard', '#ff5a4a', 3]];
-// The coins and the four settings make one row centred on the screen, slid back left only as far as
-// it takes to stay 24 clear of the round Sticker book button on narrow screens.
-const diffShift = () => { const B = hudB(), book = (W - safe.r - 14 - 2 * B - 12 - OX) / SC; return clamp(Math.floor(book - 24 - 751), 0, 28); };
-const diffBtnX = id => ({ relaxed: 436, easy: 548, normal: 630, hard: 712 })[id] + diffShift();
+// The four settings sit in the header row (STYLE-GUIDE 4.1): tap areas 140 and 96 wide (49 CSS px or more on a
+// 568x320 phone), SP.m apart, as one group centred at 500. It slides right only as far as it takes to stay SP.m
+// clear of the coin pill beside the Back button, and never closer than SP.m to the Sticker book button.
+const DIFF_TW = { relaxed: 140, easy: 96, normal: 96, hard: 96 }, DIFF_GW = 140 + 3 * 96 + 3 * SP.m; // 96: "Normal" fits inside the pill's stitching
+const diffLeft = () => { const B = hudB(), book = (W - safe.r - HUD_M - 2 * B - 12 - OX) / SC, lo = hdrCoinX() + HDR.coinW + SP.m, hi = book - SP.m - DIFF_GW;
+  return Math.round(Math.max(lo, Math.min(500 - DIFF_GW / 2, hi))); };
+const diffShift = () => diffLeft() - (500 - DIFF_GW / 2);
+const diffBtnX = id => { let x = diffLeft(); for (const [d] of DIFF_UI) { if (d === id) return x + DIFF_TW[d] / 2; x += DIFF_TW[d] + SP.m; } return x; };
 function drawDiffButtons(y) {
   DIFF_UI.forEach(([id, label, col, n]) => {
-    const on = save.mode === id, k = bS(id).v, w = id === 'relaxed' ? 130 : 78;
+    const on = save.mode === id, k = bS(id).v, w = DIFF_TW[id] - 8;
     ctx.save(); ctx.translate(diffBtnX(id), y); ctx.scale(k, k);
-    if (on) button(0, 0, w, 70, col); else { pill(-w / 2, -35, w, 64, '#ffffff', '#e0c0b0'); }
-    if (id === 'relaxed') { leafPath(-44, -4, 13, 0.7); fs(on ? '#ffffff' : col, 3); txt(label, 12, -4, 20, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }
-    else { for (let c = 0; c < n; c++) drawChili((c - (n - 1) / 2) * 17, -14, 0.62, on ? '#ff4a3a' : '#f0a090');
-      txt(label, 0, 12, 16, on ? '#ffffff' : '#b08070', 'center', 700, on, shade(col, -0.5)); }
-    if (on && n) diffTag(id, 0, 44);
+    // an unpicked setting is a plain white pill (no stitched line, which the chilis and label would cross at 48 tall)
+    if (on) button(0, 0, w, HDR.h, col); else { shadowOn(6, 3, 0.18); rr(-w / 2, -HDR.h / 2, w, HDR.h, HDR.h / 2); fs('#ffffff', 3, '#e0c0b0'); shadowOff(); }
+    if (id === 'relaxed') { leafPath(-46, -4, 13, 0.7); fs(on ? '#ffffff' : col, 3); fittedLabel(label, 12, -4, 92, TY.min, on ? '#ffffff' : '#b08070', 700, on ? shade(col, -0.5) : null); }
+    else { for (let c = 0; c < n; c++) drawChili((c - (n - 1) / 2) * 15, -13, 0.5, on ? '#ff4a3a' : '#f0a090');
+      fittedLabel(label, 0, 6, w - 6, TY.min, on ? '#ffffff' : '#b08070', 700, on ? shade(col, -0.5) : null); }
+    if (on && n) diffTag(id, 0, 38); // under the label, clear of it
     ctx.restore();
   });
 }
@@ -579,16 +584,16 @@ function drawDiffButtons(y) {
 const diffPct = id => Math.round((DIFFS[id]?.bonus || 0) * 100);
 // A small gold tag on the chosen difficulty: how much extra the harder settings pay.
 function diffTag(id, x, y) {
-  const t = '+' + diffPct(id) + '%'; ctx.font = `700 15px ${FONT}`; const w = ctx.measureText(t).width + 30;
-  rr(x - w / 2, y - 12, w, 24, 12); fs('#fff6c8', 2.5, '#b98a1a'); coinIcon(x - w / 2 + 12, y, 7); txt(t, x + 7, y + 1, 15, '#7a5208', 'center', 700);
+  const t = '+' + diffPct(id) + '%'; ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(t).width + 36;
+  rr(x - w / 2, y - 14, w, 28, 14); fs('#fff6c8', 2.5, '#b98a1a'); coinIcon(x - w / 2 + 14, y, 9); txt(t, x + 9, y + 1, TY.min, '#7a5208', 'center', 700);
 }
 // Level card: the setting's chilies and its bonus, opposite the Expert badge.
 function diffBadge(x, y, id) {
   const n = DIFF_UI.find(d => d[0] === id)?.[3] || 0, t = '+' + diffPct(id) + '% coins';
-  ctx.font = `700 18px ${FONT}`; const w = ctx.measureText(t).width + 26 + n * 15;
+  ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(t).width + 28 + n * 15;
   rr(x - w / 2, y - 18, w, 36, 18); fs('#fff1e8', 3, '#c0503a');
   for (let c = 0; c < n; c++) drawChili(x - w / 2 + 18 + c * 15, y - 1, 0.5, '#ff4a3a');
-  txt(t, x - w / 2 + 14 + n * 15, y + 1, 18, '#a8341f', 'left', 700);
+  txt(t, x - w / 2 + 14 + n * 15, y + 1, TY.min, '#a8341f', 'left', 700);
 }
 // Results card: "Hard bonus +80", in the setting's colour.
 const diffBonusText = r => (DIFF_UI.find(d => d[0] === r.mode)?.[1] || 'Bonus') + ' bonus +' + r.bonus;
@@ -599,7 +604,7 @@ function diffBonusPill(r, x, y) {
   txt(diffBonusText(r), x + w / 2, y + 1, 22, '#ffffff', 'center', 700, true, shade(col, -0.5));
 }
 function diffDown(p, y) {
-  for (const [id] of DIFF_UI) if (inBox(p.s, diffBtnX(id), y, id === 'relaxed' ? 132 : 80, 80)) {
+  for (const [id] of DIFF_UI) if (inBox(p.s, diffBtnX(id), y, DIFF_TW[id], 88)) {
     pressBtn(id); if (save.mode !== id) { save.mode = id; persist(); sfx.star(); } return true; }
   return false;
 }
