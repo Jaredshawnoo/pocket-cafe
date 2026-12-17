@@ -64,7 +64,46 @@
   .card .btn { padding:8px 18px; margin-top:12px; } .card .btn.primary { background:#7fd6c2; } .card .btn.warn { background:#ffe1dc; }
   .btns { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .link { display:block; margin:14px auto 0; background:none; border:none; color:#7a4e44; font:inherit; text-decoration:underline; min-height:44px; }
+  .link.hidden { display:none; }
+  .fkLinks { display:flex; justify-content:center; gap:8px 28px; flex-wrap:wrap; } .fkLinks .link { margin:8px 0 0; }
+  @media (max-height:500px) {
+    #fkCard { width:640px !important; padding:10px 20px; max-height:96vh; }
+    #fkCard h2 { font-size:23px; margin:0 0 2px; } #fkWhy { font-size:15px; margin:2px 0; line-height:1.3; }
+    #fkWords { font-size:25px !important; padding:6px 10px !important; margin:6px 0 !important; }
+    #fkCard .btn { margin-top:4px; min-height:48px; } #fkMsg { font-size:15px; margin:2px 0; min-height:0; } .fkLinks .link { margin:0; }
+  }
   .fine { font-size:18px; opacity:.85; }
+  /* the account card: title, a scrolling middle (with a shadow when there's more), and the buttons always in view */
+  #acCard { display:flex; flex-direction:column; max-height:94vh; overflow:hidden; padding:16px 24px 8px; }
+  #acBody { flex:1 1 auto; min-height:0; overflow:auto; margin:0 -8px; padding:0 8px;
+    background:linear-gradient(#fff8ec 30%, rgba(255,248,236,0)) top/100% 24px no-repeat local, linear-gradient(rgba(255,248,236,0), #fff1dc 70%) bottom/100% 24px no-repeat local,
+      radial-gradient(farthest-side at 50% 0, rgba(90,50,30,.28), transparent) top/100% 10px no-repeat scroll, radial-gradient(farthest-side at 50% 100%, rgba(90,50,30,.28), transparent) bottom/100% 10px no-repeat scroll; }
+  #acCard { position:relative; } #acCard h2 { padding:0 48px; }
+  #acClose { position:absolute; top:8px; right:12px; width:48px; min-height:48px; height:48px; margin:0; padding:0; font-size:22px; line-height:1; }
+  #acLinks { justify-content:flex-start; } #acLinks .link { margin:0; } #acLinks:not(:has(.link:not(.hidden))) { display:none; }
+  #acFoot { flex:none; position:relative; border-top:2px solid #dfad8c; margin:8px -24px 0; padding:0 24px 8px; }
+  #acMoreBelow { position:absolute; left:50%; top:0; transform:translate(-50%,-50%); padding:4px 14px; border-radius:14px; background:#923853; color:#fff; font-size:15px; font-weight:700; box-shadow:0 2px 6px #46242150; pointer-events:none; }
+  #acMoreBelow.hidden { display:none; }
+  #acFoot .btn { margin-top:16px; } /* room for the More below tag, which sits on the line above the buttons */
+  .acF { display:block; margin:8px 0; font-size:17px; font-weight:600; }
+  .acF input, #unInput { display:block; width:100%; box-sizing:border-box; font:inherit; font-size:20px; font-weight:500; min-height:48px; margin-top:4px; padding:8px 12px; border:3px solid #945339; border-radius:14px; background:#fffaf2; color:#4a2e28; -webkit-user-select:text; user-select:text; }
+  #acPrivacy { margin:8px 0; padding:4px 12px; border:2px dashed #deb798; border-radius:14px; background:#fffaf2; }
+  #acPrivacy .fine { margin:4px 0; font-size:16px; line-height:1.35; }
+  #acPrivacy .link { display:inline; margin:0; min-height:44px; padding:0 4px; font-weight:700; }
+  #acKeep { margin:4px 0; padding-left:20px; font-size:16px; line-height:1.35; } #acKeep li { margin:3px 0; }
+  #acMsg, #unMsg { min-height:1.3em; color:#923853; font-weight:600; }
+  #nameLine { font-weight:600; }
+  #acCard .fkLinks { margin-top:8px; }
+  .acF.hidden, #acPrivacy.hidden, #acKeep.hidden, #nameBox.hidden, #nameBtns.hidden, .card .btn.hidden { display:none; }
+  @media (max-height:500px) {
+    #acCard { padding:8px 20px 4px; max-height:98vh; } #unCard { padding:10px 20px; max-height:96vh; } #acCard h2, #unCard h2 { font-size:22px; margin:0; }
+    #acWhy, #unWhy { font-size:15px; margin:2px 0; line-height:1.3; }
+    .acF { display:flex; align-items:center; gap:12px; margin:8px 0; font-size:15px; } .acF span { flex:0 0 128px; } .acF input { margin:0; }
+    .acF input, #unInput { min-height:44px; padding:4px 10px; font-size:18px; }
+    #unCard .btn { margin-top:6px; min-height:48px; } #acFoot .btn { margin-top:14px; min-height:46px; } #acFoot .fkLinks .link { margin:0; }
+    #acFoot .btns { flex-wrap:nowrap; } #acFoot { margin-top:6px; padding-bottom:6px; } #acClose { top:4px; right:8px; width:44px; min-height:44px; height:44px; }
+    #acPrivacy .fine, #acKeep { font-size:15px; } #acMsg { margin:2px 0; }
+  }
   .card {
     border-color:#8d503b; background:linear-gradient(#fffdf8,#fff1dc);
     box-shadow:inset 0 3px #fff,0 6px #723823,0 16px 30px #46242140;
@@ -148,11 +187,17 @@
     <div class="row"><label for="optVoice">Spoken hints</label><select id="optVoice"><option value="kids">Kids mode only</option><option value="on">Always</option><option value="off">Off</option></select></div>
     <h3>Online</h3>
     <div class="row"><label for="optBoard">Global scores for this chef</label><input type="checkbox" id="optBoard"></div>
-    <p class="fine"><strong id="boardNote"></strong> Off by default. Anyone on the leaderboard can see this approved nickname, chef number, campaign stars, best Chef Challenge, new online wins, survival and weekly tournament scores. The server keeps these records and a hash of a random device key. No typing or chat. To erase the listing and wins, turn this off and tap Done while connected. Kids mode and resetting also request removal. Remove before clearing device data. Save codes cannot recover listings.</p>
+    <p class="fine"><strong id="boardNote"></strong> Off by default. Anyone on the leaderboard can see this chef's name (once you approve it, or "Chef" and a number), campaign stars, best Chef Challenge, new online wins, survival and weekly tournament scores. The server keeps these records and a hash of a random device key. No chat. To erase the listing, name and wins, turn this off and tap Done while connected. Kids mode and resetting also request removal. Remove before clearing device data. Save codes cannot recover listings.</p>
+    <div id="nameBox">
+      <div class="row"><span id="nameLine">Leaderboard name</span></div>
+      <p class="fine" id="nameNote"></p>
+      <div class="btns" id="nameBtns"><button class="btn" id="nameNo">Not this one</button><button class="btn primary" id="nameOK">Approve name</button><button class="btn" id="nameOff">Take the name off</button></div>
+      <p class="fine" id="nameMsg" aria-live="polite"></p>
+    </div>
     <div class="row"><label for="optTie">Tie challenges for this chef</label><input type="checkbox" id="optTie"></div>
     <p class="fine">Optional. Requires global scores and online play. Lets this chef search for a one-round bakery battle with another player at the same rank, including people you do not know. Both players must search. No chat, direct invitations or contact details.</p>
     <div class="row"><label for="optOnline">Online play</label><input type="checkbox" id="optOnline"></div>
-    <p class="fine">Off until you switch it on. Adds Online play to the 2 Players menu: one player makes a code of 4 food pictures, a friend types it in on their own device and you battle or serve 12 customers together. Both devices see the host's shop colours and decorations. There are no typed names, chat or accounts. Our server relays chef animals and game updates. Temporary room codes and reconnect keys stay in memory only. A dropped connection has 30 seconds to rejoin. Never shown to Kids mode chefs. Needs the internet.</p>
+    <p class="fine">Off until you switch it on. Adds Online play to the 2 Players menu: one player makes a code of 4 numbers, a friend types it in on their own device and you battle or serve 12 customers together. Both devices see the host's shop colours and decorations. There is no chat, and no typed names in online play. Our server relays chef animals and game updates. Temporary room codes and reconnect keys stay in memory only. A dropped connection has 30 seconds to rejoin. Never shown to Kids mode chefs. Needs the internet.</p>
     <h3>Sound</h3>
     <div class="row"><label for="musVol">Music</label><input type="range" id="musVol" min="0" max="1" step="0.05"></div>
     <div class="row"><label for="sfxVol">Cooking and effects</label><input type="range" id="sfxVol" min="0" max="1" step="0.05"></div>
@@ -170,7 +215,7 @@
     <div class="btns"><button class="btn" id="copyCode">Copy save code</button><button class="btn" id="loadCode">Restore from code</button></div>
     <p class="fine" id="codeMsg" aria-live="polite"></p>
     <h3>Privacy</h3>
-    <p class="fine">No accounts, ads, tracking or purchases. Coins are earned only by playing. Full progress stays on this device. Global scores are optional. Each chef (tap the face on the title screen) has their own save.</p>
+    <p class="fine">No ads, tracking, analytics or purchases. Coins are earned only by playing. Full progress stays on this device. Children never type an email or anything personal: only a grown-up can make an account (Save &amp; Sync, Account), and a chef's leaderboard name shows only after you approve it. Global scores are optional. Each chef (tap the face on the title screen) has their own save.</p>
     <p class="fine" id="verLine"></p>
     <div class="btns"><button class="btn" id="sharpTest">Sharpness test</button><button class="btn" id="sharpMode">Sharp screen: off</button></div>
     <h3 id="resetHeading">Reset progress</h3>
@@ -183,20 +228,62 @@
   </div>
 </div>
 
-<div id="syncSign" class="ov hidden" role="dialog" aria-label="Grown-up sign-in">
-  <div class="card" style="width:460px">
-    <h2 style="text-align:center">Grown-up sign-in</h2>
-    <p class="fine" id="signWhy">Sign in with a grown-up's email. We send a 6-digit code, so there's no password to remember. Nothing about your child is asked for.</p>
-    <div id="signStep1">
-      <input id="signEmail" type="email" autocomplete="email" inputmode="email" placeholder="Grown-up's email" aria-label="Grown-up's email" style="width:100%;box-sizing:border-box;font:inherit;border:3px solid #945339;border-radius:14px;padding:10px">
-      <div class="btns"><button class="btn primary" id="signSend">Send code</button></div>
+<div id="syncKey" class="ov hidden" role="dialog" aria-labelledby="fkTitle">
+  <div class="card" id="fkCard" style="width:520px">
+    <h2 id="fkTitle" style="text-align:center">Family key</h2>
+    <p class="fine" id="fkWhy"></p>
+    <div id="fkShow">
+      <p id="fkWords" style="margin:10px 0;padding:14px 10px;border:3px dashed #945339;border-radius:16px;background:#fffaf2;text-align:center;font-size:30px;line-height:1.35;font-weight:700;letter-spacing:1px;word-spacing:10px;user-select:all;-webkit-user-select:all"></p>
+      <div class="btns"><button class="btn" id="fkCopy">Copy</button><button class="btn primary" id="fkDone">I wrote it down</button></div>
     </div>
-    <div id="signStep2" class="hidden">
-      <input id="signCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="6-digit code" style="width:100%;box-sizing:border-box;font:inherit;font-size:26px;letter-spacing:6px;text-align:center;border:3px solid #945339;border-radius:14px;padding:8px">
-      <div class="btns"><button class="btn primary" id="signGo">Sign in</button></div>
+    <div id="fkType" class="hidden">
+      <input id="fkInput" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" inputmode="numeric" placeholder="4821 0937 5560 2174" aria-label="Family key: 16 numbers" style="width:100%;box-sizing:border-box;font:inherit;font-size:22px;text-align:center;border:3px solid #945339;border-radius:14px;padding:10px">
+      <div class="btns"><button class="btn primary" id="fkGo">Continue</button></div>
     </div>
-    <p class="fine" id="signMsg" aria-live="polite"></p>
-    <button class="link" id="signClose">Cancel</button>
+    <p class="fine" id="fkMsg" aria-live="polite"></p>
+    <div class="fkLinks"><button class="link" id="fkHave">We already have a family key</button><button class="link" id="fkClose">Cancel</button></div>
+  </div>
+</div>
+
+<div id="acct" class="ov hidden" role="dialog" aria-labelledby="acTitle">
+  <form class="card" id="acCard" style="width:540px" autocomplete="on" onsubmit="return false">
+    <h2 id="acTitle" style="text-align:center">Grown-up account</h2>
+    <button class="btn" id="acClose" type="button" aria-label="Close">✕</button>
+    <div id="acBody">
+      <p class="fine" id="acWhy"></p>
+      <label class="acF" data-m="signin signup forgot mail mailcode"><span>Email</span><input id="acEmail" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" maxlength="254"></label>
+      <label class="acF" data-m="change delete unlock"><span id="acOldL">Password</span><input id="acOld" type="password" autocomplete="current-password" maxlength="128"></label>
+      <label class="acF" data-m="forgot unlock"><span>Recovery key</span><input id="acRec" type="text" inputmode="numeric" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="4821 0937 5560 2174"></label>
+      <label class="acF" data-m="confirm mailcode"><span>Code from the email</span><input id="acCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+      <label class="acF" data-m="signin signup forgot mailcode change"><span id="acPassL">Password</span><input id="acPass" type="password" autocomplete="current-password" maxlength="128"></label>
+      <label class="acF" data-m="signup forgot mailcode change"><span>Password again</span><input id="acPass2" type="password" autocomplete="new-password" maxlength="128"></label>
+      <div class="fkLinks" id="acLinks"><button class="link" id="acForgot" type="button" data-m="signin">Forgot password?</button><button class="link" id="acMail" type="button" data-m="forgot">Email me a code instead</button></div>
+      <div id="acPrivacy" data-m="signup">
+        <p class="fine">We keep a scrambled email and password, and your cafés locked. Nothing from your child. No ads or tracking. <button class="link" id="acMore" type="button" aria-expanded="false">What we keep</button></p>
+        <ul id="acKeep" class="hidden">
+          <li>A scrambled form of your email, to find your account and send a reset code.</li>
+          <li>A scrambled form of your password. We never see the password itself.</li>
+          <li>Your cafés, locked on this device with your password.</li>
+          <li>A chef's username, only after you approve it.</li>
+          <li>No IP addresses or logs. Delete it any time in Save &amp; Sync, Account. Unused for 12 months: deleted.</li>
+        </ul>
+      </div>
+      <p class="fine" id="acMsg" aria-live="polite"></p>
+    </div>
+    <footer id="acFoot">
+      <div id="acMoreBelow" class="hidden" aria-hidden="true">More below ▾</div>
+      <div class="btns"><button class="btn" id="acAlt" type="button"></button><button class="btn primary" id="acGo" type="submit"></button></div>
+    </footer>
+  </form>
+</div>
+
+<div id="uname" class="ov hidden" role="dialog" aria-labelledby="unTitle">
+  <div class="card" id="unCard" style="width:520px">
+    <h2 id="unTitle" style="text-align:center">Pick your chef name</h2>
+    <p class="fine" id="unWhy">Letters and numbers only, like Chef4Life. A grown-up checks it before it shows on the leaderboard.</p>
+    <input id="unInput" type="text" maxlength="12" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Chef4Life" aria-label="Chef name: letters and numbers">
+    <p class="fine" id="unMsg" aria-live="polite"></p>
+    <div class="btns"><button class="btn" id="unCancel">Cancel</button><button class="btn primary" id="unSave">Save name</button></div>
   </div>
 </div>
 
@@ -240,6 +327,8 @@ function chefsFromSaves() {
   if (!ids.length) ids.push(0);
   return ids.sort((a, b) => a - b).slice(0, 4).map((id, i) => ({ id, kind: looks[i][0], col: looks[i][1] }));
 }
+// A brand-new install (no chef list and no chef saves yet): the welcome card shows once (zp_account.js).
+const FRESH_START = (() => { try { if (localStorage.getItem(PROF_KEY) != null) return false; for (let i = 0; i < localStorage.length; i++) if (/^pocketcafe\.v1/.test(localStorage.key(i) || '')) return false; return true; } catch (e) { return false; } })();
 let PROF = loadProfiles();
 const profKey = id => (id === 0 ? SAVE_BASE : SAVE_BASE + '.p' + id);
 let SAVE_KEY = profKey(PROF.list[PROF.cur].id);
@@ -7478,7 +7567,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.82', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.83', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -8342,7 +8431,7 @@ STICKERS.push(
 
 /* =====================================================================
    ONLINE CLASH (v0.25): a Kitchen Clash between two devices.
-   One player makes a code (4 food pictures), the other types it in. Each player cooks in their own full-screen
+   One player makes a code (4 numbers, 0 to 9; Dec 2026, was 4 food pictures), the other types it in. Each player cooks in their own full-screen
    kitchen; a bar at the top shows both players' hearts, the clock and the Rush button.
    Kid-safe: off until a parent switches it on (parent area), never shown to Kids mode chefs, no names, no chat,
    no accounts. The relay persists only opt-in leaderboard records. The player who made the code (the host) decides the timer and the winner.
@@ -8481,8 +8570,8 @@ function onlineMsg(m) {
     if (!liveMatch()) { onlineLost(); onlineClose(); return; }
     cancelGestures(); link.waiting = true; return;
   }
-  if (m.t === 'room' && Array.isArray(m.code) && m.code.length === 4) { ONLINE.code = m.code.map(n => num(n, 0, 7) | 0); ONLINE.st = 'hosting'; sfx.bell(); return; }
-  if (m.t === 'nope') { onlineClose(); ONLINE.st = 'join'; ONLINE.err = 'No one has that code. Check the foods!'; sfx.no(); return; }
+  if (m.t === 'room' && Array.isArray(m.code) && m.code.length === 4) { ONLINE.code = m.code.map(n => num(n, 0, 9) | 0); ONLINE.st = 'hosting'; sfx.bell(); return; }
+  if (m.t === 'nope') { onlineClose(); ONLINE.st = 'join'; ONLINE.err = 'No one has that code. Check the numbers!'; sfx.no(); return; }
   if (m.t === 'busy') { onlineFail('The battle server is busy. Try again in a minute.'); return; }
   if (m.t === 'joined') { ONLINE.token = m.token; ONLINE.other = safeLook(m.look); ONLINE.st = 'lobby'; ONLINE.err = ''; sfx.fanfare();
     ONLINE.ranked=m.ranked===true;
@@ -8545,7 +8634,7 @@ function guestFallback() {
 function showHostShop() {
   onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:shopRoom(duoShop),ups:clashUpsOn()}});
 }
-function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', recovery: true, profile: boardProfile(), look: myLook() })); }
+function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', digits: true, recovery: true, profile: boardProfile(), look: myLook() })); }
 function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); onlineConnect(() => onlineSend({ t: 'join', code, recovery: true, profile: boardProfile(), look: myLook() })); }
 
 /* ---------- the online battle (runs in the normal kitchen screen, with P.online set) ---------- */
@@ -8724,7 +8813,13 @@ function foodTile(i, x, y, s, sel) {
   // the food's name stays TY.min; the small tiles on the menu cards are pictures only
   if (s >= 90) fittedLabel(CODE_FOODS[i][1], 0, s * 0.36, s - 10, Math.max(TY.min, s * 0.15)); ctx.restore();
 }
-const keyX = i => 500 + ((i % 4) - 1.5) * 140, keyY = i => (i < 4 ? 336 : 460);
+const keyX = i => 500 + ((i % 4) - 1.5) * 140, keyY = i => (i < 4 ? 336 : 460); // the food keypad (Beat a score)
+// Online codes are 4 numbers: a big number tile, and a 1-0 keypad in two rows of five (taps 112 x 100, 20 apart).
+function numTile(d, x, y, w, h, sel) {
+  ctx.save(); ctx.translate(x, y); rr(-w / 2, -h / 2, w, h, Math.min(w, h) * 0.22); fs(sel ? '#fff1a8' : '#ffffff', 4, sel ? '#ffb020' : '#c98b6a');
+  txt(String(d), 0, 2, Math.max(TY.min, h * 0.56), '#3f6fa8', 'center', 700); ctx.restore();
+}
+const numKey = i => (i + 1) % 10, numX = i => 500 + ((i % 5) - 2) * 132, numY = i => (i < 5 ? 322 : 446);
 screens.online = {
   enter() { Snd.setMood('menu'); if (!['lobby', 'hosting', 'waking'].includes(ONLINE.st)) { ONLINE.st = 'menu'; ONLINE.err = ''; }
     // Hosts start on the first five shops; the kitchens appear once the guest says it can play them.
@@ -8740,7 +8835,7 @@ screens.online = {
         const k = bS(id).v; ctx.save(); ctx.translate(x, 300); ctx.scale(k, k); shadowOn(12, 5, 0.22); rr(-170, -140, 340, 280, 30); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
         stitch(-161,-131,322,262,24);
         playWindow(280,140,-116,bg);
-        if (id === 'oHost') [0, 3, 4, 6].forEach((f, i) => foodTile(f, -96 + i * 64, -46, 56, false)); else { [0, 1, 2, 3].forEach(i => { ctx.save(); ctx.translate(-96 + i * 64, -46); rr(-28, -28, 56, 56, 12); fs('#ffffff', 3, '#c98b6a'); ctx.restore(); }); for (let i=0;i<4;i++) txt('?', -96+i*64, -46, 30, '#956446', 'center', 700); }
+        if (id === 'oHost') [4, 7, 1, 9].forEach((d, i) => numTile(d, -96 + i * 64, -46, 56, 56, false)); else { [0, 1, 2, 3].forEach(i => { ctx.save(); ctx.translate(-96 + i * 64, -46); rr(-28, -28, 56, 56, 12); fs('#ffffff', 3, '#c98b6a'); ctx.restore(); }); for (let i=0;i<4;i++) txt('?', -96+i*64, -46, 30, '#956446', 'center', 700); }
         txt(t, 0, 66, 32, INK, 'center', 700); txt(sub, 0, 102, TY.min, '#8a5a4a', 'center', 600); ctx.restore(); });
       fittedLabel(o.st === 'error' ? o.err : 'Both players need the internet. No names, no chat: just cooking!', 500, 500, 900, o.st === 'error' ? TY.body : TY.min, o.st === 'error' ? '#c0501a' : '#8a5a4a', 700);
       fittedLabel('The code maker hosts a battle or Team Cook in their shop.', 500, 534, 900, TY.min, '#8a5a4a', 600);
@@ -8751,14 +8846,14 @@ screens.online = {
       big('oCancel', 500, 520, 200, 72, '#c3a2f2', '#6a4aa8', 'Cancel');
     } else if (o.st === 'hosting') {
       txt('Your code', 500, 152, 26, '#8a5a4a', 'center', 700);
-      (o.code || []).forEach((f, i) => foodTile(f, 500 + (i - 1.5) * 136, 262, 120, false));
-      txt('Tell your friend these 4 foods, in order', 500, 362, TY.body, INK, 'center', 700);
+      (o.code || []).forEach((d, i) => numTile(d, 500 + (i - 1.5) * 136, 262, 120, 120, false));
+      txt('Tell your friend these 4 numbers, in order', 500, 362, TY.body, INK, 'center', 700);
       txt('Waiting for your friend' + '.'.repeat(1 + ((T * 2) | 0) % 3), 500, 402, TY.min, '#8a5a4a', 'center', 600);
       big('oCancel', 500, 520, 200, 72, '#c3a2f2', '#6a4aa8', 'Cancel');
     } else if (o.st === 'join') {
-      for (let i = 0; i < 4; i++) { const x = 500 + (i - 1.5) * 112; if (o.entry[i] != null) foodTile(o.entry[i], x, 196, 96, false); else { rr(x - 48, 148, 96, 96, 20); fs('rgba(255,255,255,.6)', 4, '#c98b6a'); txt(String(i + 1), x, 196, 30, '#c9a896', 'center', 700); } }
+      for (let i = 0; i < 4; i++) { const x = 500 + (i - 1.5) * 112; if (o.entry[i] != null) numTile(o.entry[i], x, 196, 96, 96, false); else { rr(x - 48, 148, 96, 96, 20); fs('rgba(255,255,255,.6)', 4, '#c98b6a'); txt(String(i + 1), x, 196, 30, '#c9a896', 'center', 700); } }
       { const k = bS('oDel').v; ctx.save(); ctx.translate(780, 196); ctx.scale(k, k); button(0, 0, 90, 84, '#ffb3c6'); ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-6, -16); ctx.lineTo(24, -16); ctx.lineTo(24, 16); ctx.lineTo(-6, 16); ctx.closePath(); fs('#ffffff', 3.5, '#9a3a5a'); line(2, -7, 15, 7, 4, '#9a3a5a'); line(15, -7, 2, 7, 4, '#9a3a5a'); ctx.restore(); }
-      for (let i = 0; i < 8; i++) { const k = bS('ok' + i).v; ctx.save(); ctx.translate(keyX(i), keyY(i)); ctx.scale(k, k); foodTile(i, 0, 0, 116, false); ctx.restore(); }
+      for (let i = 0; i < 10; i++) { const k = bS('ok' + i).v; ctx.save(); ctx.translate(numX(i), numY(i)); ctx.scale(k, k); numTile(numKey(i), 0, 0, 104, 92, false); ctx.restore(); }
       if (o.err) txt(o.err, 500, 112 + 16, TY.min, '#c0501a', 'center', 700);
       if (o.entry.length === 4) big('oGo', 500, 572, 220, 70, '#4fcf7a', '#1f7a3e', 'Join!');
     } else if (o.st === 'lobby') {
@@ -8795,7 +8890,7 @@ screens.online = {
     }
     if (o.st === 'waking' || o.st === 'hosting') { if (inBox(s, 500, 520, 216, 88)) { pressBtn('oCancel'); onlineClose(); o.st = 'menu'; o.err = ''; return true; } return false; }
     if (o.st === 'join') {
-      for (let i = 0; i < 8; i++) if (inBox(s, keyX(i), keyY(i), 128, 120)) { bS('ok' + i).kick(-5); sfx.tap(i); if (o.entry.length < 4) o.entry.push(i); o.err = ''; return true; }
+      for (let i = 0; i < 10; i++) if (inBox(s, numX(i), numY(i), 112, 100)) { bS('ok' + i).kick(-5); sfx.tap(i % 8); if (o.entry.length < 4) o.entry.push(numKey(i)); o.err = ''; return true; }
       if (inBox(s, 780, 196, 100, 96)) { pressBtn('oDel'); o.entry.pop(); return true; }
       if (o.entry.length === 4 && inBox(s, 500, 572, 236, 84)) { pressBtn('oGo'); onlineJoin(); return true; }
       return false;
@@ -9288,21 +9383,92 @@ function openingRibbon() {
 }
 let opening=null;
 
-/* Global scores. Only local, reviewed words can reach the canvas. Keep the
-   word order stable: public profiles store a number, never arbitrary text. */
-const boardFirst = ['Maple','Peach','Sunny','Berry','Cocoa','Mint','Honey','Cherry','Mango','Lemon','Apple','Vanilla'];
-const boardLast = ['Muffin','Panda','Waffle','Bunny','Cookie','Kitten','Pudding','Fox','Pancake','Penguin','Cupcake','Cub'];
-function defaultAlias() {
-  const pr=boardChef();
-  // pick once and keep it, so the same nickname shows on the board and in the parent area
-  if (!boardNumber(pr.alias,143)) { pr.alias=Math.floor(Math.random()*144); saveProfiles(); }
-}
+/* Chef usernames: the one filter, shared by the game (built in by src/build.py) and the relay (board.js).
+   Jared, Dec 17 2026: letters and numbers only, 3 to 12, no profanity; a grown-up approves a name before it
+   shows on the leaderboard. Rules: ^[A-Za-z0-9]{3,12}$, at least 2 letters, at most 4 digits (no phone numbers
+   or birthdays). Then the word check:
+   - look-alikes and repeats: each letter of a word also matches its look-alikes (0 o, 1 i or l, 3 e, 4 a, 5 s, 7 t,
+     8 b, 9 g, v u, and @ $ ! + although they can't be typed), any number of times ("fuuuck"); the name is also checked
+     with its digits taken out ("f2u2c2k");
+   - inside a name: longer words anywhere; three-letter ones ("ass", "tit") only at the start or end, so they
+     don't catch "bassoon" or "constitution";
+   - Scunthorpe: innocent words that hold a bad one ("class", "grape", "spoon", "cocktail") are blanked first;
+   - names that pretend to be us ("admin", "mod", "pocketcafe").
+   Word list: LDNOOBW (List of Dirty, Naughty, Obscene, and Otherwise Bad Words), English, CC BY 4.0
+   (github.com/LDNOOBW), single words of 3 to 12 letters, plus a few additions. Stored ROT13 so the words don't
+   sit readable in the game's page. */
+const NAMES = (() => {
+  const rot = s => s.replace(/[a-z]/g, c => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97));
+  const SHORT = rot('nff ooj phz snt ubr xxx xlf frk gvg jgs kkk').split(' ');
+  const STRONG = rot('nany navyvathf nahf ncrfuvg nefr nefrubyr nffubyr nffzhapu nhgbrebgvp nmmubyr onorynaq onatoebf onatohf ' +
+    'oneronpx oneranxrq onfgneq onfgneqb onfgvanqb oqfz ornare ornaref ornfgvnyvgl orfgvnyvgl ovngpu ovzob ovzobf ' +
+    'oveqybpx ovgpu ovgpurf oybjwbo oyhzcxva obyybpx obyybpxf obaqntr obare obbo obbof ogpu ohxxnxr ohyyqlxr ' +
+    'ohyyfuvg ohatubyr ohfgl ohgg ohggpurrxf ohggubyr pnztvey pnzfyhg pnzjuber pvnyvf pvepyrwrex pyvg pyvgbevf ' +
+    'pyhfgreshpx pbpx pbpxf pbba pbbaf pbcebyntavn pbcebcuvyvn pbeaubyr pernzcvr phpx phzzvat phzfubg phzfubgf ' +
+    'phaavyvathf phag qnzavg qnexvr qngrencr qrrcguebng qraqebcuvyvn qvpx qvyqb qvatyroreel qbttvrfglyr qbttlfglyr ' +
+    'qbyprgg qbzvangvba qbzvangevk qbzzrf qbhpur qhzonff qiqn rppuv rwnphyngvba rebgvp rebgvfz rfpbeg rhahpu snttbg ' +
+    'spx sphx srpny srypu sryyngvb srygpu srzqbz svttvat svatreonat svatrevat svfgvat sbbgwbo sebggvat shpx shpxva ' +
+    'shpxvat shpxgneqf shqtrcnpxre shx shd shgnanev sipx tnatonat travgnyf tbngpk tbngfr tbxxha tbbqcbbc tbertnfz ' +
+    'tebcr theb unaqwbo uneqpber uragnv uvgyre ubzbrebgvp ubaxrl ubbxre ubeal uhzcvat vapry vaprfg vagrepbhefr ' +
+    'wnpxnff wnvyonvg wvtnobb wvttnobb wvttreobb wvmm whttf xvxr xvaonxh xvaxfgre xvaxl xaboovat yvirfrk ybyvgn ' +
+    'ybirznxvat znfgheongr znfgheongvat znfgheongvba zvys zbyrfg zbat zbgureshpxre zhssqvivat anzoyn anjnfuv anmv ' +
+    'arteb arbanmv avttn avttre avzcubznavn avccyr avccyrf afsj ahqr ahqvgl ahggra alzcub alzcubznavn bpgbchffl ' +
+    'bzbenfuv betnfz betl cnrqbcuvyr cnxv cnagvrf cnagl crqb crqborne crqbcuvyr crttvat cravf cuhpx cuhx cvxrl cvff ' +
+    'cvffvat cvffcvt cynlobl cbalcynl cbbs cbba cbbagnat cbbcpuhgr cbea cbeab cbeabtencul cevpx cgup chorf chanal ' +
+    'chffl dhrns dhrrs dhvz enturnq encr encrl encvat encvfg erpghz ergneq evzwbo evzzvat fnqvfz fnagbehz fpng ' +
+    'fpuybat fpvffbevat frzra frkpnz frkb frkhny frkhnyvgl frkhnyyl frkl furznyr fuvonev fuvg fuvgoyvzc fuvggl ' +
+    'fubgn fuevzcvat fulg fxnax fxrrg fynt fynagrlr fyhg fzhg fangpu fabjonyyvat fbqbzvmr fbqbzl fcnfgvp fcrez fcvp ' +
+    'fcybbtr fcbbtr fchax fgsh fgencba fgenccnqb fhpx fhpxf fjnfgvxn fjvatre gubg guerrfbzr guebngvat guhzomvyyn ' +
+    'gvgf gvggvrf gvggl gbcyrff gbffre gbjryurnq genaal gevonqvfz ghotvey ghful gjng gjvax gjvaxvr haqerffvat ' +
+    'hcfxveg hebcuvyvn intvan ivnten ivoengbe ibenercuvyvn iblrhe iblrhejro iblhre ihyin jnax jnaxre jrgonpx juber ' +
+    'jbeyqfrk lnbv lvssl mbbcuvyvn').split(' ');
+  // innocent words that contain a blocked one (the Scunthorpe problem); grow this from the test table
+  const ALLOW = ('scunthorpe class glass grass brass bass pass mass lass sass compass assassin assist assembl asset assign ' +
+    'assume assort assure embassy bassoon massive classic passion cassie cassidy sassy cucumber document cumin cumulus ' +
+    'circum accumul incumb title titan tito petit tithe sussex essex sextet sexton shoe hoedown analy analog canal banal ' +
+    'janus uranus butter button buttress raccoon racoon cocoon tycoon peacock cockatoo cockatiel cockpit cocktail ' +
+    'hancock cockle shuttlecock woodcock dicken dickinson among mongoose mongol spoon harpoon lampoon grape drape ' +
+    'scrape trapeze parapet scatter spice spicy despic conspic auspic honeysuck shiitake shitake georgy pakistan ' +
+    'twinkl booboo rapp mood charset tilt parse sparse arsenal arsenic prickl torpedo pedometer cuckoo therapist thorny thumping').split(' ');
+  // names that pretend to be the game or its grown-ups: anywhere, or as the whole name (digits aside)
+  const ANY = ['admin', 'moderator', 'pocketcafe', 'official', 'claude', 'anthropic', 'jared'];
+  const WHOLE = ['mod', 'mods', 'dev', 'gm', 'root', 'owner', 'staff', 'system', 'support', 'helpdesk', 'server', 'bot', 'cafe', 'pocket'];
+  const LIKE = { a: 'a4@', b: 'b8', e: 'e3', g: 'g9', i: 'i1!', l: 'l1', o: 'o0', u: 'uv', s: 's5$', t: 't7+' };
+  const pat = w => [...w].map(c => '[' + (LIKE[c] || c).replace(/[$+!]/g, '\\$&') + ']+').join('');
+  const any = L => new RegExp('(?:' + L.map(pat).join('|') + ')');
+  const RX = {
+    allow: new RegExp('(?:' + ALLOW.map(pat).join('|') + ')', 'g'),
+    strong: any([...STRONG, ...ANY]),
+    edge: new RegExp('^[_0-9]*(?:' + SHORT.map(pat).join('|') + ')|(?:' + SHORT.map(pat).join('|') + ')[_0-9]*$'),
+    whole: new RegExp('^[_0-9]*(?:' + WHOLE.map(pat).join('|') + ')[_0-9]*$')
+  };
+  const blocked = s => { const t = s.replace(RX.allow, '_'); return RX.strong.test(t) || RX.edge.test(t) || RX.whole.test(t); };
+  // -> { ok: true, name } or { ok: false, why: 'rules' | 'mostly' | 'word' }
+  function check(raw) {
+    const name = String(raw == null ? '' : raw).trim();
+    if (!/^[A-Za-z0-9]{3,12}$/.test(name)) return { ok: false, why: 'rules' };
+    const letters = name.replace(/[^A-Za-z]/g, '').length;
+    if (letters < 2 || name.length - letters > 4) return { ok: false, why: 'mostly' };
+    const low = name.toLowerCase(), bare = low.replace(/[0-9]/g, '');
+    if (blocked(low) || (bare !== low && blocked(bare))) return { ok: false, why: 'word' };
+    return { ok: true, name };
+  }
+  // the board's uniqueness key: case doesn't count ("Pancake42" and "pancake42" are one name)
+  const key = n => String(n).toLowerCase();
+  return { check, key };
+})();
+if (typeof module === 'object' && module && module.exports) module.exports = NAMES;
+
+/* Global scores and chef usernames (Jared, Dec 17 2026). A chef shows as "Chef" and their row number on the
+   relay until a grown-up approves the name the chef typed (Family Settings, behind the parent gate). A name is
+   letters and numbers and passes the shared filter (server/names.js) here and again on the relay; a name that
+   isn't approved never leaves the device. The old pre-made nicknames are gone (alias is sent as 0).
+   pr.uname: { want: typed, waiting for a grown-up; name: approved, on the board }. */
 const boardChef = () => PROF.list[PROF.cur];
 const boardNumber = (n,max=Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n>=0 && n<=max;
-function boardName(n) {
-  if (!boardNumber(n,143)) n=0;
-  return boardFirst[Math.floor(n/12)]+' '+boardLast[n%12];
-}
+const unameOf = (pr=boardChef()) => (pr && pr.uname && typeof pr.uname==='object' ? pr.uname : {});
+const goodName = n => typeof n==='string' && NAMES.check(n).ok;
+const boardName = row => row && goodName(row.name) ? row.name : 'Chef '+(row && boardNumber(row.id) ? row.id : '');
 const ranks = {tab:0,diff:1,page:0,from:'title',seq:0,state:'off',data:null,legacy:false};
 // Stars and Chef Challenge have a board for each of Easy, Normal and Hard (Jared, Dec 16: so an Easy score
 // can't top a Hard one). Server tabs: 0-2 the old boards and battle wins, 3-5 stars, 6-8 challenge.
@@ -9339,7 +9505,7 @@ function boardProfile(pr=boardChef(), s=save) {
     const levels=boardLevels(s,shop);
     for (let i=0;i<LEVEL_N;i++) if (boardNumber(levels[i],3)) stars+=levels[i];
   }
-  return {key:pr.boardKey,alias:boardNumber(pr.alias,143)?pr.alias:0,stars,challenge,
+  return {key:pr.boardKey,alias:0,stars,challenge,
     modes:{stars:BOARD_MODES.map(m=>modeStars(m,s)),challenge:BOARD_MODES.map(m=>modeChal(m,s))}};
 }
 function boardRequest(payload) {
@@ -9381,12 +9547,15 @@ async function refreshBoard(page=0, again=false) {
       return boardRequest({...profile,op:'sync',page,tab});
     });
     if (seq!==ranks.seq || profile.key!==boardProfile()?.key) return;
-    const valid=row=>row && boardNumber(row.alias,143) && boardNumber(row.id) &&
+    const valid=row=>row && (row.name==null || goodName(row.name)) && boardNumber(row.id) &&
       boardNumber(row.score) && (boardNumber(row.place) || (row.score===0 && row.place===null));
     if (!Array.isArray(d.rows) || d.rows.length>4 || !d.rows.every(valid) ||
         !valid(d.mine) || !boardNumber(d.page) || !boardNumber(d.total)) throw Error();
     boardSent.set(profile.key,boardSig(profile));
     ranks.data=d; ranks.page=d.page; ranks.state='ready';
+    // The relay's word is final: a name it no longer holds (freed, or never approved there) isn't shown as ours.
+    const pr=boardChef(), u=unameOf(pr), held=d.mine.name ?? null;
+    if ('name' in d.mine && (u.name ?? null)!==held && profile.key===pr.boardKey) { pr.uname={...u,name:held}; saveProfiles(); }
   } catch (e) {
     if (seq!==ranks.seq) return;
     // One refusal can be a relay hiccup: ask once more before deciding the relay is too old for the difficulty
@@ -9453,14 +9622,14 @@ function tieOptions() {
 optPlay.addEventListener('change',tieOptions);
 optBoard.addEventListener('change',tieOptions);
 function boardOptions() {
-  defaultAlias();
   const pr=boardChef();
   optBoard.disabled=optKids.checked || !!pr.removing;
   if (optBoard.disabled) optBoard.checked=false;
   tieOptions();
   document.getElementById('boardNote').textContent=pr.removing
     ? 'Removal pending. Connect and tap Done to retry.'
-    : 'Public nickname: '+boardName(pr.alias)+'.';
+    : 'Public name: '+(unameOf(pr).name || '"Chef" and a number')+'.';
+  nameRow();
 }
 optKids.addEventListener('change',boardOptions);
 // Retain a pending deletion across reloads. In Kids mode, only a parent
@@ -9487,6 +9656,7 @@ async function removeBoard(pr) {
     const current=PROF.list.find(p=>p.boardKey===key);
     if (current) {
       delete current.boardKey; delete current.removing;
+      if (current.uname) current.uname={want:current.uname.want}; // the relay freed the name with the record
       saveProfiles();
       if(current===boardChef()) {
         boardOptions();
@@ -9507,12 +9677,6 @@ function setBoardOption() {
     if (!saveProfiles()) { delete pr.boardKey; saveNotice(false,'Check storage to enable sharing.'); return; }
   }
   refreshBoard();
-}
-function saveAlias() {
-  const pr=boardChef(),old=ranks.original;
-  pr.alias=ranks.draft;
-  if (!saveProfiles()) { pr.alias=old; saveNotice(false); return; }
-  if (pr.boardKey && !pr.removing) refreshBoard(ranks.page);
 }
 function openBoard(from) {
   if (!isKids()) { ranks.from=from; go('board'); }
@@ -9537,10 +9701,11 @@ function boardPanel(x,y,w,h) {
   rr(x,y+6,w,h,29); fs('#b57755',4,'#784334');
   rr(x,y,w,h,29); fs('#fff8e9',4,'#8c503a');
 }
-function boardFace(alias,x,y,r) {
+// a face for a row, from its chef number (the same face every time)
+function boardFace(n,x,y,r) {
   const animal=[2,7,5,0,3,6,4,8,2,9,6,1];
-  const kd=KINDS[animal[alias%12]];
-  drawCritter({kind:kd.kind,col:kd.cols[0],acc:'none',mood:'happy',blink:0,arr:alias|0},x,y,r);
+  const kd=KINDS[animal[(n|0)%12]];
+  drawCritter({kind:kd.kind,col:kd.cols[0],acc:'none',mood:'happy',blink:0,arr:n|0},x,y,r);
 }
 function boardRow(row,y,me) {
   const medal=['#ffd553','#dae5f1','#ffb77e'][row.place-1];
@@ -9548,49 +9713,34 @@ function boardRow(row,y,me) {
   rr(389,y-26,535,52,18); fs(me?'#cef5dd':'#ffecd1',me?3:0,'#318760');
   if (medal) circ(428,y,21,glow(422,y-8,23,medal),3,shade(medal,-0.35));
   fittedLabel(''+row.place,428,y,50,24);
-  boardFace(row.alias,489,y+4,16);
-  fittedLabel(boardName(row.alias),627,y,211,24);
+  boardFace(row.id,489,y+4,16);
+  fittedLabel(boardName(row),627,y,211,24);
   fittedLabel(me?'YOU':'#'+row.id,776,y,76,TY.min,me?'#16704b':'#93634c');
   const won=boardNumber(row.breaks) && row.breaks>0;
   fittedLabel(''+row.score,867,won?y-11:y,94,won?TY.min:27,boardColors[ranks.tab]);
   if(won) fittedLabel(row.breaks+(row.breaks===1?' tie won':' ties won'),867,y+12,108,TY.min,'#6e4837');
 }
 screens.board={
-  enter(){ Snd.setMood('menu'); defaultAlias(); ranks.picking=false; ranks.legacy=false; ranks.tab=ranks.returnTab??0; ranks.returnTab=null; ranks.page=0;
+  enter(){ Snd.setMood('menu'); ranks.legacy=false; ranks.tab=ranks.returnTab??0; ranks.returnTab=null; ranks.page=0;
     if (ranks.returnDiff==null) ranks.diff=Math.max(0,BOARD_MODES.indexOf(save.mode==='relaxed'?'normal':save.mode)); ranks.returnDiff=null; refreshBoard(); },
   draw(){
     drawMapBg(false);
     const {tab,data:d,state}=ranks, color=boardColors[tab], pr=boardChef();
-    menuTitle(ranks.picking?'Chef nickname':'World leaderboard','#b84e48',(x,y)=>trophyIcon(x+4,y,0.62));
-    if (ranks.picking) {
-      pill(209,BOARD_ROW-27,582,53,'#fff8ee');
-      fittedLabel('Pick two words or shuffle for a surprise!',500,BOARD_ROW-1,545,25);
-    } else boardTabs.forEach((name,i)=>cafeButton(boardTabX(i),BOARD_ROW,278,name,i===tab?color:'#876553',57));
-    if(!ranks.picking && d?.mine.tied && pr.ties && onlineOK())
+    menuTitle('World leaderboard','#b84e48',(x,y)=>trophyIcon(x+4,y,0.62));
+    boardTabs.forEach((name,i)=>cafeButton(boardTabX(i),BOARD_ROW,278,name,i===tab?color:'#876553',57));
+    if(d?.mine.tied && pr.ties && onlineOK())
       cafeButton(breakTieX(),HDR.y,224,'Break tie','#238773',HDR.h+8);
     boardPanel(57,194,290,390);
     boardPanel(369,194,574,390);
-    const alias=ranks.picking?ranks.draft:(boardNumber(pr.alias,143)?pr.alias:0);
+    const u=unameOf(pr);
     fittedLabel('YOUR CHEF',202,229,225,TY.min,'#996447');
     circ(202,307,55,'#ffdf9f',4,'#edaf58');
-    boardFace(alias,202,320,37);
-    fittedLabel(boardName(alias),202,394,259,28);
-    fittedLabel(ranks.picking?'Preview':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'Nickname',202,431,246,TY.min,'#90624a');
+    boardFace(d?d.mine.id:0,202,320,37);
+    fittedLabel(d?boardName(d.mine):u.name||'Your chef',202,394,259,28);
+    fittedLabel(u.want?'Waiting for a grown-up':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'Pick a name',202,431,246,TY.min,u.want?'#8958aa':'#90624a');
     const onMode=tab<2&&!ranks.legacy?' on '+MODE_NAMES[ranks.diff]:'';
-    fittedLabel(d && !ranks.picking?d.mine.score+' '+['stars','served','wins'][tab]+onMode:'',202,469,241,26,color);
-    cafeButton(202,535,232,ranks.picking?'Done':'Edit name','#9462b8',55);
-    if (ranks.picking) {
-      fittedLabel('Pick a name',656,235,499,32,'#8958aa');
-      [boardFirst[Math.floor(alias/12)],boardLast[alias%12]].forEach((word,i)=>{
-        const y=310+102*i;
-        pill(508,y-32,296,64,'#ffdfac');
-        fittedLabel(word,656,y,268,31);
-        cafeButton(454,y,80,'<','#328c6a',65);
-        cafeButton(858,y,80,'>','#328c6a',65);
-      });
-      cafeButton(656,522,269,'Shuffle name','#cb732d',64);
-      return;
-    }
+    fittedLabel(d?d.mine.score+' '+['stars','served','wins'][tab]+onMode:'',202,469,241,26,color);
+    cafeButton(202,535,232,u.name||u.want?'Change name':'Pick a name','#9462b8',55);
     if (state==='ready') {
       if (tab<2&&!ranks.legacy) modeChips(color);
       else fittedLabel(['Most stars across all 100 levels','Most served in one challenge','Online Clash wins'][tab],656,229,520,24,color);
@@ -9613,24 +9763,10 @@ screens.board={
   },
   down({s}){
     const d=ranks.data;
-    if(!ranks.picking && d?.mine.tied && boardChef().ties && onlineOK() && inBox(s,breakTieX(),HDR.y,231,88)){
+    if(d?.mine.tied && boardChef().ties && onlineOK() && inBox(s,breakTieX(),HDR.y,231,88)){
       go('rival');return true;
     }
-    if (inBox(s,202,535,240,86)) {
-      if (ranks.picking && ranks.draft!==ranks.original) saveAlias();
-      else ranks.draft=ranks.original=boardNumber(boardChef().alias,143)?boardChef().alias:0;
-      ranks.picking=!ranks.picking;
-      sfx.pop();
-    }
-    else if (ranks.picking) {
-      const n=ranks.draft;
-      const step=s.x<656?11:1;
-      if (inBox(s,656,522,269,86)) ranks.draft=(n+1+Math.floor(Math.random()*143))%144;
-      else if (inBox(s,s.x<656?454:858,310,90,86)) ranks.draft=((Math.floor(n/12)+step)%12)*12+n%12;
-      else if (inBox(s,s.x<656?454:858,412,90,86)) ranks.draft=n-n%12+(n+step)%12;
-      else return true;
-      sfx.pop();
-    }
+    if (inBox(s,202,535,240,86)) { sfx.pop(); unameCard(); }
     else if (inBox(s,656,509,285,86) && ranks.state==='off') openGate();
     else if (inBox(s,656,509,285,86) && ranks.state==='offline') refreshBoard();
     else if (d?.page && inBox(s,460,BOARD_PAGEY,139,88)) refreshBoard(d.page-1);
@@ -9677,6 +9813,65 @@ screens.rival={
     return true;
   }
 };
+
+/* ---- the chef's username: typed here (HTML, so the keyboard works), approved by a grown-up ---- */
+const unEl=document.getElementById('uname'), unIn=document.getElementById('unInput'), unMsg=document.getElementById('unMsg');
+const UN_SAY={rules:'Use 3 to 12 letters and numbers.',mostly:'Use mostly letters, like Chef4Life.',word:'Try a different name.'};
+function unameCard() {
+  if (isKids()) return;
+  const u=unameOf();
+  unIn.value=u.want||u.name||''; unMsg.textContent=u.want?'Waiting for a grown-up to say yes.':'';
+  unEl.classList.remove('hidden'); unIn.focus();
+}
+// only letters and numbers can be typed; say kindly what's wrong, never why a word is blocked
+unIn.addEventListener('input',()=>{
+  const v=unIn.value.replace(/[^A-Za-z0-9]/g,'').slice(0,12); if (v!==unIn.value) unIn.value=v;
+  const r=NAMES.check(v); unMsg.textContent=!v?'':r.ok?'Looks good!':UN_SAY[r.why];
+});
+function unameSave() {
+  const v=unIn.value.trim(), r=NAMES.check(v);
+  if (!r.ok) { unMsg.textContent=UN_SAY[r.why]; return; }
+  const pr=boardChef(), u=unameOf(pr), was=pr.uname;
+  pr.uname={...u,want:r.name===u.name?undefined:r.name};
+  if (!pr.uname.want) delete pr.uname.want;
+  if (!saveProfiles()) { pr.uname=was; unMsg.textContent='Could not save. Check device storage.'; return; }
+  unEl.classList.add('hidden');
+  saveNotice(true,pr.uname.want?'Saved! A grown-up will check it in Family Settings.':'Name kept.');
+}
+document.getElementById('unSave').addEventListener('click',unameSave);
+document.getElementById('unCancel').addEventListener('click',()=>unEl.classList.add('hidden'));
+unIn.addEventListener('keydown',e=>{ if(e.key==='Enter') unameSave(); });
+
+// Family Settings: the grown-up approves (or not) the name this chef typed. Only then does it go to the relay.
+const nameEls=['nameBox','nameLine','nameNote','nameOK','nameNo','nameOff','nameMsg'].reduce((o,id)=>(o[id]=document.getElementById(id),o),{});
+function nameRow(msg) {
+  const pr=boardChef(), u=unameOf(pr), E=nameEls;
+  E.nameBox.classList.toggle('hidden',!!(optKids.checked || pr.kids));
+  E.nameLine.textContent='Leaderboard name: '+(u.want?u.want+' (waiting)':u.name||'none yet');
+  E.nameNote.textContent=u.want?"Your chef picked this name. Only approve a name that isn't their real name. Everyone on the leaderboard can see it."
+    :u.name?'Shown on the leaderboard. Your chef can pick another; you approve it here.'
+    :'Shown as "Chef" and a number. Your chef can pick a name on the leaderboard, and you approve it here.';
+  E.nameOK.classList.toggle('hidden',!u.want); E.nameNo.classList.toggle('hidden',!u.want); E.nameOff.classList.toggle('hidden',!!u.want || !u.name);
+  document.getElementById('nameBtns').classList.toggle('hidden',!u.want && !u.name);
+  E.nameMsg.textContent=msg||'';
+}
+let nameBusy=false;
+async function nameSend(name) {
+  const pr=boardChef(), profile=boardProfile();
+  if (!profile) return nameRow('Turn on global scores for this chef and tap Done first. Then approve the name.');
+  if (nameBusy) return; nameBusy=true; nameEls.nameMsg.textContent='Sending…';
+  let d=null; try { d=await queueBoard(profile.key,()=>boardRequest({...profile,op:'name',name})); } catch(e) {}
+  nameBusy=false;
+  const u=unameOf(pr);
+  if (!d || !('named' in d)) return nameRow("Can't reach the leaderboard. Try again when you're online.");
+  if (d.named===false) { pr.uname=u.name?{name:u.name}:{}; saveProfiles(); return nameRow(d.why==='taken'?'Someone already has that name. Ask your chef to pick another one.':"That name can't be used. Ask your chef to pick another one."); }
+  pr.uname=d.named?{name:d.named}:{}; saveProfiles();
+  if (ranks.data) refreshBoard(ranks.page);
+  nameRow(d.named?'Approved. It shows on the leaderboard now.':'Taken off. The leaderboard shows "Chef" and a number.');
+}
+nameEls.nameOK.addEventListener('click',()=>{ const w=unameOf().want; if (w && NAMES.check(w).ok) nameSend(w); });
+nameEls.nameNo.addEventListener('click',()=>{ const pr=boardChef(); pr.uname=unameOf(pr).name?{name:unameOf(pr).name}:{}; saveProfiles(); nameRow('Cleared. Your chef can pick another name.'); });
+nameEls.nameOff.addEventListener('click',()=>nameSend(null));
 
 /* Shop Studio. Only small cosmetic indices travel to the other kitchen. */
 const decorKeys=['bunting','plants','lights','wallpaper','booth','inlay'];
@@ -15950,77 +16145,212 @@ function navResultGo(id, r) {
   };
 }
 
-/* ---------- Save & Sync (stage 1: a pretend cloud only) ----------
+/* ---------- Save & Sync: a family key and an encrypted backup ----------
    Guests are the default: every chef's café is saved on this device and nothing else is needed.
-   A grown-up (behind the parent gate) can sign in, back up a chef's café and continue it on another device.
+   A grown-up (behind the parent gate) can back up a chef's café and continue it on another device.
+   The device makes a family key (16 numbers in groups of four; with a grown-up account it is the recovery key) that the
+   grown-up writes down and types on the other device. From the key, the device works out two things:
+   a lookup id and an AES-GCM key (PBKDF2). Only the lookup id and the encrypted café go to our relay
+   (server/backup.js), so the server can't read a save or tie it to a person.
    What syncs: everything in the chef's save except save.settings (sound, comfort, handedness, season, online
    switch), plus the chef's look (animal, colour, hat, apron). Kids mode and leaderboard keys stay on the device.
-   Stage 1 talks only to fakeCloud(), which lives in this page's memory. No network calls until Jared picks
-   a real service (docs/SAVE-SYNC-PROPOSAL.md).
    Rules: a backup only lands if the cloud is still at the version this device last saw (base); if both sides
    changed, the grown-up picks one and the other becomes a recovery copy (keepBackup in b_core.js). Coins and
-   unlocks are never merged. "Synced" only shows after the cloud confirms. */
-const SYNC_KEY = 'pocketcafe.sync', SYNC_V = 1;
+   unlocks are never merged. "Synced" only shows after the cloud confirms.
+   Tests use fakeCloud() (localStorage['pocketcafe.synctest'] = '1'), the same calls answered in this page. */
+const SYNC_KEY = 'pocketcafe.sync', SYNC_V = 2;
 let syncLabelMemo = { t: 0, v: '' }; // syncStatus() cache, cleared whenever sync state is saved
 const CHEF_LOOK = ['kind', 'col', 'hat', 'apron', 'pattern'];
-const chefLook = pr => { const o = {}; for (const k of CHEF_LOOK) if (pr && pr[k] !== undefined) o[k] = pr[k]; return o; };
+const chefLook = pr => { const o = {}; for (const k of CHEF_LOOK) if (pr && pr[k] !== undefined && /^[#\w-]{0,24}$/.test(String(pr[k]))) o[k] = pr[k]; return o; };
 
-/* ---- the pretend cloud: the same calls a real service would answer ----
-   Every call is async and can fail with {offline}, {auth} (sign in again), {bad} or {conflict, ver}. */
-function fakeCloud() {
-  const accts = {}, tokens = {}, codes = {};
-  const norm = e => String(e || '').trim().toLowerCase();
-  const mask = e => { const [u, d] = e.split('@'); return u.slice(0, 1) + '•••@' + d; };
-  const clone = o => JSON.parse(JSON.stringify(o));
-  const head = c => ({ slot: c.slot, ver: c.ver, at: c.at, chef: clone(c.chef), sum: clone(c.sum) });
+/* ---- the family key: 16 numbers (Dec 2026) ----
+   "4821 0937 5560 2174": 15 random digits and a check digit (Damm), about 50 bits. The check digit catches any one
+   wrong number and any two neighbours swapped, so a typo is caught before it reaches the cloud. Spaces, dashes
+   and dots are fine. Turning a key into its lookup id takes PBKDF2 with many rounds, so guessing keys is slow even
+   for someone holding a copy of the server's database.
+   Before it, testers' keys were five words and a number; those still open (typed or kept on a device):
+   256 short, kid-safe words (food, animals, nature, things), no two a typo apart, then a number from 100 to 999:
+   5 words x 8 bits + 9.8 bits, about 50 bits. Turning a key into its lookup id takes PBKDF2 with many rounds,
+   so guessing keys is slow even for someone holding a copy of the server's database. */
+const FK_WORDS = ('apple bagel banana basil butter cake cocoa cookie corn cream curry grape gravy honey jam jelly kiwi lemon lime mango maple melon mint muffin noodle ' +
+  'olive onion pasta peach pepper pickle pizza popcorn potato pudding radish rice salad salsa soup taco toast tomato waffle almond cashew ginger sugar ' +
+  'syrup egg peanut raisin celery squash turnip walnut cracker biscuit cheese pancake cupcake brownie custard fudge caramel toffee bread bunny chick cow ' +
+  'crab dog dove duck eagle elk fish fox frog goose hen koala lamb lion llama mouse newt otter owl panda pig pony puppy robin sheep snail swan tiger toad ' +
+  'trout turtle wolf zebra camel gecko hippo parrot raven salmon sloth bison badger beetle cricket dolphin donkey finch hamster jaguar lobster moth ' +
+  'octopus oyster pelican pigeon rabbit rhino shrimp spider walrus breeze brook cloud comet coral creek daisy dawn dune fern field forest frost garden ' +
+  'hill island leaf lily meadow moon moss ocean palm pebble petal planet river shell sky spring stone stream sunset tree tulip valley willow cactus ' +
+  'clover oak canyon reef bamboo blossom puddle rainbow pumpkin anchor apron ball balloon banjo basket bike blanket boat bucket button candle castle ' +
+  'chair clock crayon crown cup drum flag flute gift glove guitar harp helmet kite ladder lantern map marble paint pencil piano puzzle quilt robot rocket ' +
+  'ruler scarf scooter shovel slide sock spoon sled swing table teapot tent ticket trumpet tuba violin wagon wheel whistle window zipper train tractor ' +
+  'bridge tower igloo jacket kettle ribbon saddle sandal stamp sticker magnet compass feather bubble amber gold green jade').split(' ');
+const FK_N = 5, FK_ITER = 250000, FK_SALT = 'pocket-cafe family key v1', FK_EXAMPLE = '4821 0937 5560 2174', FK_OLD_EXAMPLE = 'apple tiger cloud kite moon 482';
+// Damm check digit: one table, no weights
+const DAMM = ['0317598642', '7092154863', '4206871359', '1750983426', '6123045978', '3674209581', '5869720134', '8945362017', '9438617205', '2581436790'];
+const dammOf = ds => { let c = 0; for (const d of ds) c = +DAMM[c][+d]; return c; };
+const fkGroups = ds => ds.match(/.{4}/g).join(' ');
+function makeFamilyKey() {
+  let ds = '';
+  while (ds.length < 15) for (const b of crypto.getRandomValues(new Uint8Array(16))) if (b < 250 && ds.length < 15) ds += b % 10; // no bias
+  const k = fkGroups(ds + dammOf(ds));
+  return k === FK_EXAMPLE ? makeFamilyKey() : k;
+}
+function editDist1(a, b) { // one letter wrong, missing, extra, or two letters swapped
+  if (a === b) return true; const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  let i = 0; while (i < la && i < lb && a[i] === b[i]) i++;
+  if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+// Whatever the grown-up typed (spaces, dashes, dots) -> the key, or what to fix.
+function readFamilyKey(text) {
+  const raw = String(text || '');
+  if (!/[a-z]/i.test(raw)) {
+    const ds = raw.replace(/\D/g, '');
+    if (ds.length !== 16) return { err: 'A family key is 16 numbers, like "' + FK_EXAMPLE + '". ' + (ds.length ? `That's ${ds.length}.` : '') };
+    const key = fkGroups(ds);
+    if (key === FK_EXAMPLE) return { err: "That's the example. Type the key your family wrote down." }; // or everyone who copies it shares one backup
+    if (dammOf(ds) !== 0) return { err: "One of the numbers doesn't look right. Check each group of four." };
+    return { key };
+  }
+  return readWordKey(raw);
+}
+// Testers' keys from before Dec 2026: capitals, commas, dashes and one small typo per word are fine.
+function readWordKey(text) {
+  const t = String(text || '').toLowerCase().replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z])/g, '$1 $2').split(/[^a-z0-9]+/).filter(Boolean);
+  if (t.length !== FK_N + 1 || !/^[1-9]\d\d$/.test(t[FK_N])) return { err: 'A family key is 16 numbers, like "' + FK_EXAMPLE + '".' };
+  const words = [];
+  for (let i = 0; i < FK_N; i++) {
+    if (FK_WORDS.includes(t[i])) { words.push(t[i]); continue; }
+    const near = FK_WORDS.filter(w => editDist1(t[i], w));
+    if (near.length !== 1) return { err: `Word ${i + 1} doesn't look right. Check its spelling.` };
+    words.push(near[0]);
+  }
+  const key = words.join(' ') + ' ' + t[FK_N];
+  if (key === FK_OLD_EXAMPLE) return { err: "That's the example. Type the key your family wrote down." };
+  return { key };
+}
+const fkLabel = k => { const p = String(k || '').split(' '); return p.length > 2 ? p[0] + ' … ' + p[p.length - 1] : ''; };
+const toHex = a => Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+function toB64(a) { let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); }
+const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+// key -> { lid: the lookup id the server sees, ek: the encryption key, which never leaves this device }
+async function familyKeyParts(key) {
+  if (!window.crypto || !crypto.subtle) throw { nocrypto: true };
+  const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(key), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(FK_SALT), iterations: FK_ITER }, base, 512));
+  return { lid: toHex(bits.subarray(0, 32)), ek: toB64(bits.subarray(32)) };
+}
+const aesMemo = new Map();
+function aesOf(acct) {
+  if (!aesMemo.has(acct.ek)) aesMemo.set(acct.ek, crypto.subtle.importKey('raw', fromB64(acct.ek), 'AES-GCM', false, ['encrypt', 'decrypt']));
+  return aesMemo.get(acct.ek);
+}
+// Encrypted text: base64 of a fresh 12-byte IV and the AES-GCM result. The slot and part are bound in, so the
+// server can't swap one café's data for another's.
+async function seal(acct, obj, tag) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(tag) }, await aesOf(acct), new TextEncoder().encode(JSON.stringify(obj))));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return toB64(out);
+}
+async function unseal(acct, b64, tag) {
+  try {
+    const a = fromB64(b64);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: a.subarray(0, 12), additionalData: new TextEncoder().encode(tag) }, await aesOf(acct), a.subarray(12));
+    return JSON.parse(new TextDecoder().decode(pt));
+  } catch (e) { throw { bad: 'key' }; }
+}
+const syncSlotId = () => toHex(crypto.getRandomValues(new Uint8Array(6)));
+
+/* ---- the cloud: the same calls for the real relay and the pretend one ----
+   Every call is async and can fail with {offline}, {bad}, {full} or {conflict, ver}.
+   send(request) talks to POST /backup on the relay (or the pretend server in tests). */
+function familyCloud(send, test) {
   const api = {
-    test: true, online: true, testCode: '123456',
-    async ready() { await new Promise(r => setTimeout(r, 30)); if (!api.online) throw { offline: true }; },
-    who(token) { const e = tokens[token]; if (!e || !accts[e]) throw { auth: true }; return accts[e]; },
-    async requestCode(email) { await api.ready(); email = norm(email); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw { bad: 'email' }; codes[email] = api.testCode; return { sent: true }; },
-    async verify(email, code) {
-      await api.ready(); email = norm(email);
-      if (!codes[email] || codes[email] !== String(code || '').trim()) throw { bad: 'code' };
-      delete codes[email];
-      const a = accts[email] || (accts[email] = { id: 'a' + Math.random().toString(36).slice(2, 10), label: mask(email), slots: {}, next: 1 });
-      const token = 't' + Math.random().toString(36).slice(2) + Date.now().toString(36); tokens[token] = email;
-      return { token, acct: { id: a.id, label: a.label } };
+    test, online: true,
+    async list(a) {
+      const r = await send({ op: 'list', id: a.lid }), out = [];
+      for (const c of r.slots || []) { try { const h = await unseal(a, c.head, 'head:' + c.slot); out.push({ slot: c.slot, ver: c.ver, at: h.at, chef: h.chef, sum: h.sum }); } catch (e) {} }
+      return out.sort((x, y) => y.at - x.at);
     },
-    async list(token) { await api.ready(); return Object.values(api.who(token).slots).map(head).sort((a, b) => b.at - a.at); },
-    async head(token, slot) { await api.ready(); const c = api.who(token).slots[slot]; return c ? head(c) : null; },
-    async pull(token, slot) { await api.ready(); const c = api.who(token).slots[slot]; if (!c) throw { bad: 'gone' }; return { ...head(c), data: clone(c.data) }; },
-    async push(token, slot, base, p) {
-      await api.ready(); const a = api.who(token);
-      if (slot == null) slot = 'c' + a.next++;
-      const cur = a.slots[slot], ver = cur ? cur.ver : 0;
-      if (base !== ver) throw { conflict: true, ver }; // never let an older device write over a newer backup
-      a.slots[slot] = { slot, ver: ver + 1, at: p.at, chef: clone(p.chef), sum: clone(p.sum), data: clone(p.data) };
-      return { slot, ver: ver + 1 };
+    async head(a, slot) { const r = await send({ op: 'head', id: a.lid, slot }); return r.ver ? { slot, ver: r.ver } : null; },
+    async pull(a, slot) {
+      const r = await send({ op: 'pull', id: a.lid, slot }), h = await unseal(a, r.head, 'head:' + slot);
+      return { slot, ver: r.ver, at: h.at, chef: h.chef, sum: h.sum, data: await unseal(a, r.body, 'body:' + slot) };
     },
-    async signOut(token) { delete tokens[token]; },
-    // tests: copy the cloud between two pages to act as one shared server
-    export() { return JSON.stringify(accts); },
-    import(j) { const o = JSON.parse(j); for (const k of Object.keys(accts)) delete accts[k]; Object.assign(accts, o); }
+    async push(a, slot, base, p) {
+      const head = await seal(a, { at: p.at, chef: p.chef, sum: p.sum }, 'head:' + slot), body = await seal(a, p.data, 'body:' + slot);
+      const r = await send({ op: 'push', id: a.lid, slot, base, head, body }); return { slot, ver: r.ver };
+    },
+    async wipe(a) { return send({ op: 'wipe', id: a.lid }); }
   };
+  return api;
+}
+// The real one: our own relay on Fly.io (the same address as Online Clash; tests point it at a local relay).
+const syncURL = () => onlineURL().replace(/^ws/, 'http') + '/backup';
+async function httpSend(req) {
+  let res, o = {};
+  try {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
+    res = await fetch(syncURL(), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(req), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ac.signal });
+    clearTimeout(t); o = await res.json();
+  } catch (e) { throw { offline: true }; } // no internet, or a relay without backups yet: keep it here and try later
+  if (res.ok) return o;
+  if (res.status === 409) throw { conflict: true, ver: o.ver | 0 };
+  if (o.error === 'gone') throw { bad: 'gone' };
+  if (o.error === 'full') throw { full: true };
+  if (res.status === 400 || res.status === 413) throw { bad: o.error || 'bad' };
+  throw { offline: true }; // busy or slow down: try again later
+}
+// The pretend one: the relay's rules, in this page's memory.
+function fakeCloud() {
+  const rows = {};
+  const handle = m => {
+    const k = rows[m.id] || (rows[m.id] = {});
+    if (m.op === 'list') return { slots: Object.entries(k).map(([slot, c]) => ({ slot, ver: c.ver, head: c.head })) };
+    if (m.op === 'wipe') { const n = Object.keys(k).length; delete rows[m.id]; return { removed: n }; }
+    const c = k[m.slot];
+    if (m.op === 'head') return { ver: c ? c.ver : 0 };
+    if (m.op === 'pull') { if (!c) throw { bad: 'gone' }; return { ver: c.ver, head: c.head, body: c.body }; }
+    if (m.op === 'push') {
+      const ver = c ? c.ver : 0; if (m.base !== ver) throw { conflict: true, ver }; // never let an older device write over a newer backup
+      if (!c && Object.keys(k).length >= 8) throw { full: true };
+      k[m.slot] = { ver: ver + 1, head: m.head, body: m.body }; return { ver: ver + 1 };
+    }
+    throw { bad: 'bad' };
+  };
+  const api = familyCloud(async m => { await new Promise(r => setTimeout(r, 30)); if (!api.online) throw { offline: true }; return handle(JSON.parse(JSON.stringify(m))); }, true);
+  // tests: copy the cloud between two pages to act as one shared server
+  api.export = () => JSON.stringify(rows);
+  api.import = j => { const o = JSON.parse(j); for (const k of Object.keys(rows)) delete rows[k]; Object.assign(rows, o); };
   return api;
 }
 
 /* ---- local sync state (never part of a save, never synced) ----
-   acct: the signed-in grown-up {id, label, token, expired} or null.
+   acct: the family key on this device {id, key, lid, ek} or null. id names the key in links; key is the words,
+   kept so a grown-up can look it up again here (behind the parent gate).
    chefs[profile id]: { at: last played, link: { acct, slot, base (cloud version last seen), hash (what the cloud
-   confirmed), err, conflict, behind } }. A link only counts while its own account is signed in. */
+   confirmed), err, conflict, behind } }. A link only counts while its own key is on the device. */
 function readSyncMeta() {
   try { const m = JSON.parse(localStorage.getItem(SYNC_KEY)); if (m && m.v === SYNC_V && m.chefs && typeof m.chefs === 'object') return m; } catch (e) {}
-  return { v: SYNC_V, acct: null, chefs: {} };
+  return { v: SYNC_V, acct: null, chefs: {} }; // stage 1 (v1) only ever held the pretend cloud: start fresh
 }
-const SY = { meta: readSyncMeta(), cloud: fakeCloud(), page: 'main', from: 'title', adult: false, busy: 0, list: null, listErr: '',
-  cf: null, ask: null, note: '', noteT: 0, copyArm: null, memo: { raw: null, h: '' }, pushT: 0, retryT: 0 };
+const SY = { meta: readSyncMeta(), cloud: localStorage.getItem('pocketcafe.synctest') === '1' ? fakeCloud() : familyCloud(httpSend, false),
+  page: 'main', from: 'title', adult: false, busy: 0, list: null, listErr: '', cf: null, ask: null, note: '', noteT: 0, copyArm: null,
+  memo: { raw: null, h: '' }, pushT: 0, retryT: 0 };
 const saveSyncMeta = () => { syncLabelMemo.t = 0; try { localStorage.setItem(SYNC_KEY, JSON.stringify(SY.meta)); } catch (e) {} };
 const curChefId = () => PROF.list[PROF.cur].id;
 const chefMeta = id => SY.meta.chefs[id] || (SY.meta.chefs[id] = {});
 function chefLink(id = curChefId()) { const L = SY.meta.chefs[id]?.link, a = SY.meta.acct; return a && L && L.acct === a.id ? L : null; }
+// No free text leaves the device. The game has no place where a child types, so a save holds only the game's
+// own ids, numbers and colours; anything with spaces or odd characters (a hand-edited save code) stays here.
+function scrubText(v) {
+  if (typeof v === 'string') return v.length <= 400 && /^[\x21-\x7e]*$/.test(v) ? v : undefined;
+  if (Array.isArray(v)) return v.map(scrubText).filter(x => x !== undefined);
+  if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) { const x = scrubText(v[k]); if (x !== undefined && scrubText(k) !== undefined) o[k] = x; } return o; }
+  return v;
+}
 // The café part of a save: everything but the device's own settings.
-const syncPart = s => { const o = { ...s }; delete o.settings; return o; };
+const syncPart = s => { const o = { ...s }; delete o.settings; return scrubText(o); };
 function canon(v) { // the same text for the same save, whatever order its keys were written in
   if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
   if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}';
@@ -16058,7 +16388,7 @@ function syncWhen(ms) {
 function syncState(id = curChefId()) {
   const L = chefLink(id); if (!L) return 'guest';
   if (L.conflict) return 'conflict';
-  if (L.err || L.behind || SY.meta.acct.expired || storedHash(profKey(id)) !== L.hash) return 'pending';
+  if (L.err || L.behind || storedHash(profKey(id)) !== L.hash) return 'pending';
   return 'synced';
 }
 const SYNC_LABELS = { guest: 'Saved on this device', pending: 'Saved on this device · Sync pending', conflict: 'Saved on this device · Pick a save', synced: 'Synced' };
@@ -16068,7 +16398,7 @@ function syncStatus() {
   let v; try { v = SYNC_LABELS[syncState()]; } catch (e) { v = SYNC_LABELS.guest; }
   syncLabelMemo = { t: now, v }; return v;
 }
-// Chefs on this device whose newest progress hasn't reached the signed-in account yet.
+// Chefs on this device whose newest progress hasn't reached the family key's backup yet.
 const unsyncedChefs = () => PROF.list.filter(p => { const st = syncState(p.id); return st === 'pending' || st === 'conflict'; });
 
 /* ---- every save write marks the chef as played and queues a backup ---- */
@@ -16083,48 +16413,44 @@ function queuePush(sec) { clearTimeout(SY.pushT); SY.pushT = setTimeout(() => sy
 let syncQ = Promise.resolve();
 function syncRun(fn) { SY.busy++; const run = syncQ.then(fn); syncQ = run.catch(() => {}).then(() => { SY.busy--; }); return run; }
 function cloudFail(L, e) {
-  if (e && e.auth) { SY.meta.acct.expired = true; saveSyncMeta(); return 'auth'; }
   if (L) { L.err = e && e.offline ? 'offline' : 'error'; saveSyncMeta(); }
   clearTimeout(SY.retryT); SY.retryT = setTimeout(() => syncPush(), 20000); // keep trying; the save is safe here
   return 'offline';
 }
+// This café's backup was deleted (from another device): it stays here as a guest café, and isn't made again.
+function syncGone(id) {
+  const m = chefMeta(id); delete m.link; saveSyncMeta(); SY.list = null;
+  if (id === curChefId()) syncNote("This café's backup was deleted. It's saved on this device.");
+  return 'gone';
+}
 const payloadOf = (id, raw) => { const data = syncPart(JSON.parse(raw)), pr = PROF.list.find(p => p.id === id); return { at: chefMeta(id).at || Date.now(), chef: chefLook(pr), sum: cafeSum(data), data }; };
 
-// Send this chef's café if it changed. Returns 'synced', 'same', 'offline', 'auth', 'conflict' or 'guest'.
+// Send this chef's café if it changed. Returns 'synced', 'same', 'offline', 'conflict', 'gone', 'full' or 'guest'.
 function syncPush(id = curChefId()) {
   return syncRun(async () => {
-    const L = chefLink(id), acct = SY.meta.acct; if (!L) return 'guest';
-    if (L.conflict) return 'conflict'; if (acct.expired) return 'auth';
+    const L = chefLink(id); if (!L) return 'guest';
+    if (L.conflict) return 'conflict';
     const key = profKey(id), raw = localStorage.getItem(key); if (raw == null) return 'same';
     const h = storedHash(key); if (h === L.hash && !L.err && !L.behind) return 'same';
     if (L.behind) return syncCheckNow(id);
-    try {
-      const r = await SY.cloud.push(acct.token, L.slot, L.base, payloadOf(id, raw));
-      L.base = r.ver; L.hash = h; L.err = null; saveSyncMeta(); return 'synced';
-    } catch (e) {
-      if (e && e.conflict) {
-        if (e.ver === 0 && L.base > 0) { L.base = 0; saveSyncMeta(); return 'retry'; } // the backup was removed: make it again
-        L.err = null; L.conflict = true; saveSyncMeta(); return 'conflict';
-      }
-      return cloudFail(L, e);
-    }
-  }).then(r => (r === 'retry' ? syncPush(id) : r));
+    return pushNow(id);
+  });
 }
 // Only swap a newer backup in where nothing is mid-game.
 const syncSafeNow = () => ['title', 'sync', 'chefs'].includes(screenName);
 // Compare this chef with its backup: send ours, bring a newer one in, or ask the grown-up.
 function syncCheck(id = curChefId()) { return syncRun(() => syncCheckNow(id)); }
 async function syncCheckNow(id) {
-  const L = chefLink(id), acct = SY.meta.acct; if (!L) return 'guest'; if (acct.expired) return 'auth'; if (L.conflict) return 'conflict';
+  const L = chefLink(id), acct = SY.meta.acct; if (!L) return 'guest'; if (L.conflict) return 'conflict';
   let head;
-  try { head = await SY.cloud.head(acct.token, L.slot); } catch (e) { return cloudFail(L, e); }
+  try { head = await SY.cloud.head(acct, L.slot); } catch (e) { return cloudFail(L, e); }
   const key = profKey(id), dirty = storedHash(key) !== L.hash;
-  if (!head) { L.base = 0; L.behind = false; saveSyncMeta(); return pushNow(id); }
+  if (!head) return L.base > 0 ? syncGone(id) : pushNow(id); // never landed yet: send it now
   if (head.ver === L.base) { L.behind = false; saveSyncMeta(); return dirty || L.err ? pushNow(id) : 'same'; }
   if (head.ver < L.base) { L.base = head.ver; saveSyncMeta(); return pushNow(id); }
   if (dirty) { L.conflict = true; L.behind = false; saveSyncMeta(); return 'conflict'; } // both changed: a grown-up picks
   if (id !== curChefId() || !syncSafeNow()) { L.behind = true; saveSyncMeta(); return 'behind'; }
-  let full; try { full = await SY.cloud.pull(acct.token, L.slot); } catch (e) { return cloudFail(L, e); }
+  let full; try { full = await SY.cloud.pull(acct, L.slot); } catch (e) { return e && e.bad === 'gone' ? syncGone(id) : cloudFail(L, e); }
   if (storedHash(key) !== L.hash || !syncSafeNow()) { L.behind = true; saveSyncMeta(); return 'behind'; } // played meanwhile
   if (!adoptCloud(id, full, 'cloud')) return 'error';
   syncNote('Brought in the newer backup');
@@ -16132,8 +16458,16 @@ async function syncCheckNow(id) {
 }
 async function pushNow(id) {
   const L = chefLink(id), acct = SY.meta.acct, key = profKey(id), raw = localStorage.getItem(key), h = storedHash(key);
-  try { const r = await SY.cloud.push(acct.token, L.slot, L.base, payloadOf(id, raw)); L.base = r.ver; L.hash = h; L.err = null; saveSyncMeta(); return 'synced'; }
-  catch (e) { if (e && e.conflict) { L.conflict = true; L.err = null; saveSyncMeta(); return 'conflict'; } return cloudFail(L, e); }
+  if (!L || raw == null) return 'guest';
+  try { const r = await SY.cloud.push(acct, L.slot, L.base, payloadOf(id, raw)); L.base = r.ver; L.hash = h; L.err = null; L.behind = false; saveSyncMeta(); return 'synced'; }
+  catch (e) {
+    if (e && e.conflict) {
+      if (e.ver === 0 && L.base > 0) return syncGone(id);
+      L.conflict = true; L.err = null; saveSyncMeta(); return 'conflict';
+    }
+    if (e && e.full) { delete chefMeta(id).link; saveSyncMeta(); return 'full'; }
+    return cloudFail(L, e);
+  }
 }
 // Put a cloud café on this device's chef id (the current one), keeping a recovery copy of what was there.
 function adoptCloud(id, full, why) {
@@ -16153,38 +16487,36 @@ function restyleChef(id, look) {
 }
 
 /* ---- grown-up actions ---- */
-async function syncSignedIn(r) {
-  SY.meta.acct = { id: r.acct.id, label: r.acct.label, token: r.token }; SY.list = null; saveSyncMeta();
-  await syncCheck();
+// Put a family key on this device (made here, or typed from another device).
+async function syncUseKey(key) {
+  const parts = await familyKeyParts(key);
+  SY.meta.acct = { id: parts.lid.slice(0, 16), key, lid: parts.lid, ek: parts.ek }; SY.list = null; saveSyncMeta();
+  return SY.meta.acct;
 }
-// Back up the current chef: a new café in the account, or a sync if it's already linked.
+// Back up the current chef: a new café on the family key, or a sync if it's already linked.
+// The link is made first, so a backup that can't reach the cloud yet keeps trying by itself.
 async function syncBackUp() {
   const id = curChefId(), acct = SY.meta.acct; if (!acct) return 'guest';
   if (chefLink(id)) return syncPush(id).then(r => (r === 'same' ? 'synced' : r));
-  return syncRun(async () => {
-    const key = profKey(id); if (!persist()) return 'error';
-    const raw = localStorage.getItem(key);
-    try {
-      const r = await SY.cloud.push(acct.token, null, 0, payloadOf(id, raw));
-      chefMeta(id).link = { acct: acct.id, slot: r.slot, base: r.ver, hash: storedHash(key), err: null }; saveSyncMeta(); SY.list = null; return 'synced';
-    } catch (e) { return cloudFail(null, e); }
-  });
+  if (!persist()) return 'error';
+  chefMeta(id).link = { acct: acct.id, slot: syncSlotId(), base: 0, hash: '', err: null }; saveSyncMeta(); SY.list = null;
+  return syncPush(id);
 }
 async function syncLoadList() {
   const acct = SY.meta.acct; SY.list = null; SY.listErr = '';
   if (!acct) return null;
-  try { SY.list = await SY.cloud.list(acct.token); }
-  catch (e) { if (e && e.auth) { acct.expired = true; saveSyncMeta(); SY.listErr = 'Please sign in again.'; } else SY.listErr = "Can't reach the cloud right now. Every café is still saved on this device."; }
+  try { SY.list = await SY.cloud.list(acct); }
+  catch (e) { SY.listErr = "Can't reach the cloud right now. Every café is still saved on this device."; }
   return SY.list;
 }
-// The chef on this device that already holds a cloud café (by account and slot), if any.
+// The chef on this device that already holds a cloud café (by key and slot), if any.
 const chefOfSlot = slot => PROF.list.findIndex(p => { const L = chefLink(p.id); return L && L.slot === slot; });
 // "Continue my café": never writes over a chef's progress without the chooser.
 async function syncContinue(slot) {
   const acct = SY.meta.acct; if (!acct) return 'guest';
   const here = chefOfSlot(slot);
   if (here >= 0) { if (here !== PROF.cur && !switchChef(here)) return 'error'; return syncCheck(); }
-  let full; try { full = await SY.cloud.pull(acct.token, slot); } catch (e) { return cloudFail(null, e); }
+  let full; try { full = await SY.cloud.pull(acct, slot); } catch (e) { return cloudFail(null, e); }
   if (PROF.list.length < MAX_CHEFS) { // room for one more chef: the café arrives as a new chef
     const id = Math.max(...PROF.list.map(p => p.id)) + 1, key = profKey(id), stale = localStorage.getItem(key);
     if (!keptCopy(key, stale, 'cloud', id)) return 'error';
@@ -16202,7 +16534,7 @@ async function syncContinue(slot) {
 const localSide = () => ({ chef: chefLook(PROF.list[PROF.cur]), sum: cafeSum(save), at: chefMeta(curChefId()).at });
 async function syncOpenConflict() {
   const L = chefLink(), acct = SY.meta.acct; if (!L) return 'guest';
-  let full; try { full = await SY.cloud.pull(acct.token, L.slot); } catch (e) { return cloudFail(L, e); }
+  let full; try { full = await SY.cloud.pull(acct, L.slot); } catch (e) { return e && e.bad === 'gone' ? syncGone(curChefId()) : cloudFail(L, e); }
   if (!persist()) return 'error';
   SY.cf = { slot: L.slot, local: localSide(), cloud: { chef: full.chef, sum: full.sum, at: full.at }, full, why: 'sync' };
   return 'choose';
@@ -16224,11 +16556,19 @@ function syncResolve(keep) {
     return pushNow(id);
   });
 }
-function syncSignOut() {
-  const a = SY.meta.acct; if (!a) return;
-  try { SY.cloud.signOut(a.token).catch(() => {}); } catch (e) {}
-  // Saves stay on the device. Links stay too, but only count when that same account signs in again.
+// "Forget this key on this device": saves stay. Links stay too, but only count when the same key is typed again.
+function syncForget() {
+  if (!SY.meta.acct) return;
   SY.meta.acct = null; SY.list = null; SY.cf = null; saveSyncMeta();
+}
+// "Delete this backup": every café on this family key leaves the cloud. Every café stays on this device.
+function syncDelete() {
+  return syncRun(async () => {
+    const acct = SY.meta.acct; if (!acct) return 'guest';
+    try { await SY.cloud.wipe(acct); } catch (e) { return 'offline'; }
+    for (const m of Object.values(SY.meta.chefs)) if (m.link && m.link.acct === acct.id) delete m.link;
+    syncForget(); return 'deleted';
+  });
 }
 // Recovery copies of the current chef, newest first.
 const chefCopies = () => readBackups().filter(b => b.key === SAVE_KEY).reverse();
@@ -16254,7 +16594,8 @@ setTimeout(() => { if (SY.meta.acct && chefLink()) syncCheck(); }, 1200);
 /* ---- the screen ---- */
 function syncNote(t) { SY.note = t; SY.noteT = T; }
 function syncAdult(fn) { if (SY.adult) return fn(); openGate(() => { SY.adult = true; fn(); }); }
-function syncAsk(title, text, yes, fn, no = 'Not now') { SY.ask = { title, text, yes, fn, no }; }
+// no: null for a card with one button (the sign-in summary); nofn runs when the grown-up says no
+function syncAsk(title, text, yes, fn, no = 'Not now', nofn = null) { SY.ask = { title, text, yes, fn, no, nofn }; }
 function syWrap(s, x, y, width, size, color = '#8a5a4a', lh = 1.3) {
   ctx.font = `600 ${size}px ${FONT}`; const words = s.split(' '), lines = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > width && cur) { lines.push(cur); cur = w; } else cur = t; }
@@ -16294,53 +16635,70 @@ function cafeCard(x, y, side, title, btn, id) {
   ctx.restore();
 }
 // buttons on the main page: [label, colour, action]
-// Until the real family-key cloud is built, the released game shows only recovery copies (the pretend
-// cloud can be tried with localStorage['pocketcafe.synctest'] = '1', which savesync.mjs sets).
+// The released game talks to our relay; tests use the pretend cloud (localStorage['pocketcafe.synctest'] = '1').
 const syncCloudOn = () => !SY.cloud.test || localStorage.getItem('pocketcafe.synctest') === '1';
+const CANT_REACH = "Can't reach the cloud. Saved here, and it will keep trying.";
 function syncMainButtons() {
   const a = SY.meta.acct, st = syncState(), out = [];
   if (!syncCloudOn()) return [['Recovery copies', '#9a7ad0', () => syncAdult(() => { SY.page = 'copies'; SY.copyArm = null; })]];
-  if (a && a.expired) out.push(['Sign in again', '#e8843a', () => syncAdult(() => syncSignIn())]);
-  else if (st === 'conflict') out.push(['Choose a save', '#e8843a', () => syncAdult(() => syncOpenConflict().then(r => { if (r === 'choose') SY.page = 'conflict'; else syncNote("Can't reach the cloud. Try again soon."); }))]);
-  else if (a && chefLink()) out.push(['Sync now', '#32996e', () => syncAdult(() => syncCheck().then(r => syncNote(r === 'conflict' ? 'Both changed. Pick which café to keep.' : syncState() === 'synced' ? 'Synced!' : "Can't reach the cloud. It will keep trying.")))]);
-  else out.push(['Back up this café', '#32996e', () => syncAdult(() => (SY.meta.acct ? doBackUp() : syncSignIn(doBackUp)))]);
-  out.push(['Continue my café', '#3b8fd0', () => syncAdult(() => (SY.meta.acct ? openList() : syncSignIn(openList)))]);
+  if (st === 'conflict') out.push(['Choose a save', '#e8843a', () => syncAdult(() => syncOpenConflict().then(r => { if (r === 'choose') SY.page = 'conflict'; else if (r !== 'gone') syncNote("Can't reach the cloud. Try again soon."); }))]);
+  else if (a && chefLink()) out.push(['Sync now', '#32996e', () => syncAdult(() => syncCheck().then(r => { if (r !== 'gone') syncNote(r === 'conflict' ? 'Both changed. Pick which café to keep.' : syncState() === 'synced' ? 'Synced!' : CANT_REACH); }))]);
+  else out.push(['Back up this café', '#32996e', () => syncAdult(() => (SY.meta.acct ? doBackUp() : keyCard('new', doBackUp)))]);
+  out.push(['Continue my café', '#3b8fd0', () => syncAdult(() => (SY.meta.acct ? openList() : keyCard('type', openList)))]);
   out.push(['Recovery copies', '#9a7ad0', () => syncAdult(() => { SY.page = 'copies'; SY.copyArm = null; })]);
-  if (a) out.push(['Sign out', '#c96a5a', () => syncAdult(askSignOut)]);
+  if (a) out.push(['Family key', '#c96a5a', () => syncAdult(() => { SY.page = 'key'; })]);
   return out;
 }
-const doBackUp = () => syncBackUp().then(r => syncNote(r === 'synced' ? 'Backed up! Synced.' : r === 'conflict' ? 'Both changed. Pick which café to keep.' : "Can't reach the cloud. Saved here, and it will keep trying."));
+const doBackUp = () => syncBackUp().then(r => syncNote(r === 'synced' ? 'Backed up! Synced.' : r === 'conflict' ? 'Both changed. Pick which café to keep.'
+  : r === 'full' ? 'This family key already holds 8 cafés.' : r === 'error' ? "Couldn't save here. Check device storage." : CANT_REACH));
 function openList() { SY.page = 'list'; syncLoadList(); }
-function askSignOut() {
+// The "Family key" page: show it again, forget it here, or delete the backup.
+const KEY_BTNS = [
+  ['Show the family key', '#3b8fd0', () => keyCard('show')],
+  ['Forget this key on this device', '#9a8070', () => askForget()],
+  ['Delete this backup', '#c96a5a', () => askDelete()]];
+function askForget() {
   const n = unsyncedChefs().length;
-  syncAsk('Sign out?', n ? `${n === 1 ? 'One chef has' : n + ' chefs have'} progress that hasn't reached the cloud yet. It stays saved on this device, but it won't be backed up until you sign in again.` : 'Every café stays saved on this device. Sign in again any time to keep backing up.',
-    n ? 'Sign out anyway' : 'Sign out', () => { syncSignOut(); syncNote('Signed out. Every café is still on this device.'); });
+  syncAsk('Forget this key here?', (n ? `${n === 1 ? 'One chef has' : n + ' chefs have'} progress that hasn't reached the backup yet. It stays saved on this device, but it won't be backed up until the key is typed again. ` : 'Every café stays saved on this device. ')
+    + 'The backup stays in the cloud for your other devices.', n ? 'Forget anyway' : 'Forget it', () => { syncForget(); SY.page = 'main'; syncNote('Forgot the family key. Every café is still on this device.'); });
 }
-const BTN_Y = [214, 300, 386, 472];
+function askDelete() {
+  syncAsk('Delete this backup?', 'Every café backed up with this family key is removed from the cloud for good. They all stay saved on the devices that have them.',
+    'Delete it', () => syncDelete().then(r => { if (r === 'deleted') { SY.page = 'main'; syncNote('Backup deleted. Every café is still on this device.'); } else syncNote("Can't reach the cloud, so nothing was deleted. Try again soon."); }));
+}
+// The main page's buttons and the note under them make one group, centred on the chef card (158 to 558).
+// (STYLE-GUIDE 4.1) Tap areas are 88 tall and SP.m apart; the note is TY.min on two lines.
+const KEY_Y = [256, 360, 464];
+const syBtnY = (i, n) => Math.max(146, 358 - (n * 88 + (n - 1) * SP.m + SP.m + 50) / 2) + 44 + i * (88 + SP.m), syNoteY = n => syBtnY(n - 1, n) + 44 + SP.m + 25;
 screens.sync = {
   enter() { Snd.setMood('menu'); SY.page = 'main'; SY.ask = null; SY.cf = null; SY.adult = false; SY.note = ''; if (SY.meta.acct && chefLink()) syncCheck(); },
-  update(dt) { for (const id of ['sy0', 'sy1', 'sy2', 'sy3', 'syL', 'syR', 'syY', 'syN', 'syC0', 'syC1', 'syC2', 'syC3']) bS(id).update(dt); },
+  update(dt) { for (const id of ['sy0', 'sy1', 'sy2', 'sy3', 'syK0', 'syK1', 'syK2', 'syL', 'syR', 'syY', 'syN', 'syC0', 'syC1', 'syC2', 'syC3']) bS(id).update(dt); },
   draw() {
     drawMapBg(false);
-    pill(320, 40, 360, 58); txt('Save & Sync', 500, 70, 32, '#ff5a7a', 'center', 700);
+    menuTitle('Save & Sync');
     const a = SY.meta.acct, noteOn = SY.note && T - SY.noteT < 5;
-    fittedLabel(noteOn ? SY.note : a ? 'Grown-up signed in: ' + a.label : 'Playing as a guest', 500, 128, 760, 22, noteOn ? '#2f7d58' : '#8a5a4a', 700);
+    fittedLabel(noteOn ? SY.note : ACC.meta ? 'Signed in: ' + maskEmail(ACC.meta.email) : a ? 'Family key on this device: ' + fkLabel(a.key) : 'Playing as a guest', 500, 128, 760, 22, noteOn ? '#2f7d58' : '#8a5a4a', 700);
+    if (acctOn() && !SY.ask) cafeButton(hdrRight() - 104, HDR.y, 204, 'Account', '#8a62b8', HDR.h + 8);
+    if (ACC.summary && !SY.ask) acctSummary();
     if (SY.page === 'main') this.drawMain();
     else if (SY.page === 'list') this.drawList();
     else if (SY.page === 'conflict' && SY.cf) {
       cafeCard(290, 374, SY.cf.local, 'On this device', 'Keep this one', 'syL');
       cafeCard(710, 374, SY.cf.cloud, 'In the backup', 'Keep this one', 'syR');
-      fittedLabel(SY.cf.why === 'continue' ? 'All 4 chef spots are taken, so pick one café for ' + chefLabel() + '.' : 'Both changed since the last sync. Pick the café to keep.', 500, 166, 800, 21, INK, 700);
-      fittedLabel('The other one is kept as a recovery copy, so nothing is lost.', 500, 584, 800, 20, '#8a5a4a', 600);
+      fittedLabel(SY.cf.why === 'continue' ? 'All 4 chef spots are taken, so pick one café for ' + chefLabel() + '.' : 'Both changed since the last sync. Pick the café to keep.', 500, 166, 860, TY.min, INK, 700);
+      fittedLabel('The other one is kept as a recovery copy, so nothing is lost.', 500, 584, 860, TY.min, '#8a5a4a', 600);
     } else if (SY.page === 'copies') this.drawCopies();
-    if (!syncCloudOn()) fittedLabel('Backing up to another device is coming soon.', 500, 610, 700, 18, '#a07a6a', 600);
-    else if (SY.cloud.test) fittedLabel('Test mode: the cloud is pretend. Nothing leaves this device yet.', 500, 610, 700, 16, '#a07a6a', 600);
+    else if (SY.page === 'key') this.drawKey();
+    else if (SY.page === 'account') this.drawAccount();
+    if (!syncCloudOn()) fittedLabel('Backing up to another device is coming soon.', 500, 584, 800, TY.min, '#a07a6a', 600);
+    else if (SY.cloud.test) fittedLabel('Test mode: the cloud is pretend. Nothing leaves this device.', 500, 584, 800, TY.min, '#a07a6a', 600);
+    else if (SY.page === 'main' && !SY.ask) fittedLabel(ACC.meta ? "Backups are locked with your password. We can't read them." : "Backups are locked with your family key. We can't read them.", 500, 584, 800, TY.min, '#a07a6a', 600);
     if (SY.ask) {
       ctx.fillStyle = 'rgba(70,36,30,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
       drawCard(600, 330); fittedLabel(SY.ask.title, 500, 205, 520, 32, '#923853');
-      syWrap(SY.ask.text, 500, 258, 500, 21, INK);
-      ctx.save(); ctx.translate(380, 430); ctx.scale(bS('syN').v, bS('syN').v); cafeButton(0, 0, 220, SY.ask.no, '#9a8070', 62); ctx.restore();
-      ctx.save(); ctx.translate(620, 430); ctx.scale(bS('syY').v, bS('syY').v); cafeButton(0, 0, 220, SY.ask.yes, '#c96a5a', 62); ctx.restore();
+      syWrap(SY.ask.text, 500, 258, 520, TY.min, INK);
+      if (SY.ask.no) { ctx.save(); ctx.translate(374, 430); ctx.scale(bS('syN').v, bS('syN').v); cafeButton(0, 0, 220, SY.ask.no, '#9a8070', 62); ctx.restore(); }
+      ctx.save(); ctx.translate(SY.ask.no ? 626 : 500, 430); ctx.scale(bS('syY').v, bS('syY').v); cafeButton(0, 0, 220, SY.ask.yes, SY.ask.no ? '#c96a5a' : '#32996e', 62); ctx.restore();
     }
     drawParts();
   },
@@ -16351,27 +16709,35 @@ screens.sync = {
     fittedLabel(chefLabel(), 275, 330, 360, 24, INK);
     statusBadge(st, 275, 384, 340);
     const why = { guest: SY.meta.acct ? "This café isn't backed up yet. A grown-up can back it up to continue on another device." : "This café is saved on this phone or tablet. It won't follow you to a new device unless a grown-up backs it up.",
-      pending: SY.meta.acct?.expired ? 'Saved here. A grown-up needs to sign in again before it can back up.' : "Saved here. It will reach the cloud when there's internet.",
+      pending: "Saved here. It will reach the cloud when there's internet.",
       conflict: 'This device and the backup both changed. A grown-up picks which café to keep.', synced: 'Saved here and backed up. It can continue on another device.' }[st];
-    syWrap(why, 275, 446, 360, 19);
-    syncMainButtons().forEach(([label, col], i) => { const y = BTN_Y[i], k = bS('sy' + i).v; ctx.save(); ctx.translate(735, y); ctx.scale(k, k); cafeButton(0, 0, i === 3 ? 260 : 380, label, col, i === 3 ? 60 : 68); ctx.restore(); });
-    fittedLabel('Sound, controls and left-hand layout stay on each device.', 735, 540, 420, 17, '#8a5a4a', 600);
+    syWrap(why, 275, 446, 370, TY.min);
+    syncMainButtons().forEach(([label, col], i, a) => { const y = syBtnY(i, a.length), k = bS('sy' + i).v; ctx.save(); ctx.translate(735, y); ctx.scale(k, k); cafeButton(0, 0, i === 3 ? 260 : 380, label, col, i === 3 ? 60 : 68); ctx.restore(); });
+    // (with four buttons there's no room above the footer line, which says the more important thing)
+    if (syncMainButtons().length < 4) wrapLabel('Sound, controls and left-hand layout stay on each device.', 735, syNoteY(syncMainButtons().length), 420, TY.min, '#8a5a4a', 600, 2, 25);
   },
   drawList() {
     fittedLabel('Pick a café to continue on this device', 500, 166, 760, 22, INK, 700);
     if (!SY.list) { syWrap(SY.listErr || 'Looking in the cloud…', 500, 330, 640, 24, INK); return; }
-    if (!SY.list.length) { syWrap('No cafés are backed up on this account yet. On the other device, tap "Back up this café".', 500, 320, 640, 24, INK); return; }
+    if (!SY.list.length) { syWrap('No cafés are backed up with this family key yet. Check each word, or on the other device tap "Back up this café".', 500, 320, 640, 24, INK); return; }
     SY.list.slice(0, 4).forEach((c, i) => {
       const n = Math.min(4, SY.list.length), x = 500 + (i - (n - 1) / 2) * 225, y = 360, k = bS('syC' + i).v, here = chefOfSlot(c.slot);
       ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
       shadowOn(10, 5, 0.22); rr(-102, -160, 204, 320, 26); fs(here === PROF.cur ? '#fff1c8' : '#fffaf2', 4, here === PROF.cur ? '#ffb020' : '#c98b6a'); shadowOff();
       dressedChef({ kind: 'bunny', col: '#fff3f6', ...c.chef }, 0, -92, 38);
-      fittedLabel(SHOP_NAME(c.sum.cafe) || 'Bakery', 0, -12, 186, 21, INK); fittedLabel('Level ' + c.sum.level, 0, 16, 186, 20, INK, 600);
-      starIcon(-48, 50, 13, true); fittedLabel(String(c.sum.stars), -18, 51, 44, 20, INK); coinIcon(26, 50, 13); fittedLabel(String(c.sum.coins), 64, 51, 60, 20, INK);
-      fittedLabel(syncWhen(c.at), 0, 86, 186, 17, '#8a5a4a', 600);
+      fittedLabel(SHOP_NAME(c.sum.cafe) || 'Bakery', 0, -12, 186, TY.min, INK); fittedLabel('Level ' + c.sum.level, 0, 16, 186, TY.min, INK, 600);
+      starIcon(-52, 50, 13, true); fittedLabel(String(c.sum.stars), -20, 51, 48, TY.min, INK); coinIcon(24, 50, 13); fittedLabel(String(c.sum.coins), 64, 51, 66, TY.min, INK);
+      fittedLabel(syncWhen(c.at), 0, 86, 186, TY.min, '#8a5a4a', 600);
       fittedLabel(here >= 0 ? 'On this device' : 'Continue', 0, 128, 170, 22, here >= 0 ? '#8a5a4a' : '#2f7d58', 700);
       ctx.restore();
     });
+  },
+  drawKey() {
+    const a = SY.meta.acct; if (!a) { SY.page = 'main'; return; }
+    fittedLabel('Family key', 500, 172, 760, 26, '#923853', 700);
+    syWrap('It opens this backup on any phone or tablet. Keep it written down somewhere safe.', 500, 202, 760, TY.min);
+    KEY_BTNS.forEach(([label, col], i) => { const k = bS('syK' + i).v; ctx.save(); ctx.translate(500, KEY_Y[i]); ctx.scale(k, k); cafeButton(0, 0, 460, label, col, 68); ctx.restore(); });
+    fittedLabel('Forgetting keeps the backup. Deleting removes it from the cloud.', 500, 540, 800, TY.min, '#8a5a4a', 600);
   },
   drawCopies() {
     const list = chefCopies().slice(0, 3);
@@ -16381,24 +16747,26 @@ screens.sync = {
       let sum; try { sum = cafeSum(JSON.parse(b.raw)); } catch (e) { sum = { stars: 0, coins: 0, cafe: 'bakery', level: 1 }; }
       const y = 240 + i * 120, k = bS('syC' + i).v; ctx.save(); ctx.translate(500, y); ctx.scale(k, k);
       shadowOn(8, 4, 0.2); rr(-400, -50, 800, 100, 26); fs('#fffaf2', 4, '#c98b6a'); shadowOff();
-      fittedLabel(COPY_WHY[b.why] || 'A copy', -200, -16, 360, 22, INK); fittedLabel(syncWhen(b.at), -200, 16, 360, 18, '#8a5a4a', 600);
-      fittedLabel(sumLine(sum), 70, -14, 220, 19, INK, 600); starIcon(14, 18, 12, true); fittedLabel(String(sum.stars), 44, 19, 40, 18, INK); coinIcon(84, 18, 12); fittedLabel(String(sum.coins), 124, 19, 60, 18, INK);
+      fittedLabel(COPY_WHY[b.why] || 'A copy', -200, -16, 360, TY.min, INK); fittedLabel(syncWhen(b.at), -200, 16, 360, TY.min, '#8a5a4a', 600);
+      fittedLabel(sumLine(sum), 70, -14, 220, TY.min, INK, 600); starIcon(14, 18, 12, true); fittedLabel(String(sum.stars), 46, 19, 44, TY.min, INK); coinIcon(88, 18, 12); fittedLabel(String(sum.coins), 128, 19, 64, TY.min, INK);
       cafeButton(290, -2, 190, SY.copyArm === b.id ? 'Tap again' : 'Bring back', SY.copyArm === b.id ? '#e8843a' : '#32996e', 58);
       ctx.restore();
     });
-    fittedLabel("Bringing a copy back keeps the chef's current café as a copy too.", 500, 590, 760, 17, '#8a5a4a', 600);
+    fittedLabel("Bringing a copy back keeps the chef's current café as a copy too.", 500, 584, 800, TY.min, '#8a5a4a', 600);
   },
   down(p) {
     const s = p.s;
     if (SY.ask) {
-      if (inBox(s, 380, 430, 236, 80)) { pressBtn('syN'); SY.ask = null; }
-      else if (inBox(s, 620, 430, 236, 80)) { pressBtn('syY'); const f = SY.ask.fn; SY.ask = null; f(); }
+      if (SY.ask.no && inBox(s, 374, 430, 236, 88)) { pressBtn('syN'); const f = SY.ask.nofn; SY.ask = null; if (f) f(); }
+      else if (inBox(s, SY.ask.no ? 626 : 500, 430, 236, 88)) { pressBtn('syY'); const f = SY.ask.fn; SY.ask = null; if (f) f(); }
       else sfx.tap(1);
       return true;
     }
+    if (acctOn() && inBox(s, hdrRight() - 104, HDR.y, 212, 88)) { pressBtn('syA'); syncAdult(() => (ACC.meta ? (SY.page = 'account') : acctCard('signin'))); return true; }
+    if (SY.page === 'account') return acctDown(s);
     if (SY.page === 'main') {
       const bs = syncMainButtons();
-      for (let i = 0; i < bs.length; i++) if (inBox(s, 735, BTN_Y[i], (i === 3 ? 260 : 380) + 12, 80)) { pressBtn('sy' + i); bs[i][2](); return true; }
+      for (let i = 0; i < bs.length; i++) if (inBox(s, 735, syBtnY(i, bs.length), (i === 3 ? 260 : 380) + 12, 88)) { pressBtn('sy' + i); bs[i][2](); return true; }
       return false;
     }
     if (SY.page === 'list') {
@@ -16416,15 +16784,19 @@ screens.sync = {
       return false;
     }
     if (SY.page === 'conflict' && SY.cf) {
-      for (const [x, keep, id] of [[290, 'device', 'syL'], [710, 'cloud', 'syR']]) if (inBox(s, x, 374 + 138, 274, 76)) {
+      for (const [x, keep, id] of [[290, 'device', 'syL'], [710, 'cloud', 'syR']]) if (inBox(s, x, 374 + 138, 274, 88)) {
         pressBtn(id); syncResolve(keep).then(r => { SY.page = 'main'; syncNote(r === 'error' ? "Couldn't save. Check device storage." : r === 'kept' ? "Kept this chef's café. Nothing changed." : r === 'synced' || r === 'cloud' ? 'Done! The other café is a recovery copy.' : 'Kept. It will back up when the cloud is reachable.'); });
         return true;
       }
       return false;
     }
+    if (SY.page === 'key') {
+      for (let i = 0; i < KEY_BTNS.length; i++) if (inBox(s, 500, KEY_Y[i], 472, 88)) { pressBtn('syK' + i); KEY_BTNS[i][2](); return true; }
+      return false;
+    }
     if (SY.page === 'copies') {
       const list = chefCopies().slice(0, 3);
-      for (let i = 0; i < list.length; i++) if (inBox(s, 790, 238 + i * 120, 204, 72)) {
+      for (let i = 0; i < list.length; i++) if (inBox(s, 790, 238 + i * 120, 204, 88)) {
         pressBtn('syC' + i);
         if (SY.copyArm !== list[i].id) { SY.copyArm = list[i].id; return true; }
         SY.copyArm = null; const r = restoreCopy(list[i]); syncNote(r === 'unreadable' ? "That copy can't be opened, so nothing was changed." : r ? 'Brought back. The café from before is a copy now.' : "Couldn't bring it back, so nothing changed. Check device storage."); SY.page = 'main';
@@ -16439,51 +16811,391 @@ screens.sync = {
   if (screenName !== 'sync') return hud();
   const B = hudB(), m = 14;
   return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => {
-    if (SY.ask) { SY.ask = null; return; }
+    if (SY.ask) { const f = SY.ask.nofn; SY.ask = null; if (f) f(); return; }
     if (SY.page !== 'main') { SY.page = 'main'; SY.cf = null; return; }
     go(screens[SY.from] && SY.from !== 'sync' ? SY.from : 'title');
   } }];
 }; }
 
-/* ---- the grown-up sign-in card (HTML, so the email keyboard works) ---- */
-const signEl = document.getElementById('syncSign');
-let signEmail = '', signNext = null;
-function syncSignIn(then) {
-  const go2 = () => {
-    signNext = typeof then === 'function' ? then : null;
-    document.getElementById('signStep1').classList.remove('hidden'); document.getElementById('signStep2').classList.add('hidden');
-    document.getElementById('signMsg').textContent = ''; document.getElementById('signCode').value = '';
-    signEl.classList.remove('hidden'); document.getElementById('signEmail').focus();
-  };
-  // Signing in as someone else while a café waits to back up: say so first.
-  const a = SY.meta.acct, n = unsyncedChefs().length;
-  if (a && !a.expired && n) return syncAsk('Switch grown-up?', "Some progress hasn't reached the cloud yet. It stays on this device, but it won't go to the other account.", 'Switch anyway', () => { syncSignOut(); go2(); });
-  if (a && !a.expired) syncSignOut();
-  go2();
+/* ---- the family key card (HTML, so the keyboard, copying and big readable text work) ----
+   'new': make a key and show it to write down. 'type': type a key from another device ('join' when backing up
+   into a key the family already has). 'show': this device's key again. */
+const keyEl = document.getElementById('syncKey'), keyMsg = document.getElementById('fkMsg'), keyIn = document.getElementById('fkInput');
+let keyNext = null, keyMade = '', keyMode = '', keyBusy = false;
+function keyCard(mode, then) {
+  keyNext = typeof then === 'function' ? then : null; keyMode = mode; keyBusy = false; keyMsg.textContent = '';
+  if (mode === 'new') keyMade = makeFamilyKey();
+  const show = mode === 'new' || mode === 'show' || mode === 'recovery';
+  document.getElementById('fkShow').classList.toggle('hidden', !show); document.getElementById('fkType').classList.toggle('hidden', show);
+  document.getElementById('fkTitle').textContent = mode === 'new' ? 'Your new family key' : mode === 'show' ? 'Your family key' : mode === 'recovery' ? 'Your recovery key' : 'Type your family key';
+  // 'recovery': the same family key, shown once at sign-up (and on the Account page) as the account's recovery key
+  document.getElementById('fkWhy').textContent = mode === 'recovery'
+    ? "Keep this somewhere safe. Anyone with it can get into this account. If you forget your password, it gets your cafés back: we can't."
+    : show
+    ? "Write this down and keep it safe. You'll type it on another phone or tablet to continue. It's the only way back in: we can't send it to you or reset it."
+    : '16 numbers, made when a café was first backed up. Find it on that device: Save & Sync, Family key, Show the family key.';
+  document.getElementById('fkWords').textContent = mode === 'show' || mode === 'recovery' ? SY.meta.acct.key : keyMade;
+  document.getElementById('fkDone').textContent = mode === 'new' || mode === 'recovery' ? 'I wrote it down' : 'Done';
+  document.getElementById('fkHave').classList.toggle('hidden', mode !== 'new');
+  keyIn.value = '';
+  keyEl.classList.remove('hidden');
+  if (!show) keyIn.focus();
 }
-document.getElementById('signSend').addEventListener('click', async () => {
-  const msg = document.getElementById('signMsg'); signEmail = document.getElementById('signEmail').value;
-  msg.textContent = 'Sending…';
+const keyClose = () => { keyEl.classList.add('hidden'); keyMade = ''; keyIn.value = ''; };
+// Make the key this device's, then carry on (back up, or open the list).
+async function keyAccept(key, mustExist) {
+  if (keyBusy) return; keyBusy = true; keyMsg.textContent = 'Opening…';
   try {
-    await SY.cloud.requestCode(signEmail);
-    document.getElementById('signStep1').classList.add('hidden'); document.getElementById('signStep2').classList.remove('hidden');
-    msg.textContent = 'Check your email for a 6-digit code.' + (SY.cloud.test ? ' (Test mode: the code is ' + SY.cloud.testCode + '.)' : '');
-    document.getElementById('signCode').focus();
-  } catch (e) { msg.textContent = e && e.bad ? "That email doesn't look right." : "Can't reach the cloud right now. Your café is still saved here."; }
+    if (mustExist) { // joining a family's key: check it holds a café, so a typo doesn't start a new backup by mistake
+      const parts = await familyKeyParts(key), list = await SY.cloud.list(parts);
+      if (!list.length) { keyMsg.textContent = 'No cafés are backed up with this key. Check each word and try again.'; keyBusy = false; return; }
+    }
+    await syncUseKey(key);
+  } catch (e) {
+    keyMsg.textContent = e && e.nocrypto ? "This browser can't open family keys." : "Can't reach the cloud right now. Your café is still saved here.";
+    keyBusy = false; return;
+  }
+  keyClose(); syncNote('The family key is on this device.');
+  const then = keyNext; keyNext = null; if (then) then();
+}
+document.getElementById('fkDone').addEventListener('click', () => { if (keyMode === 'new') keyAccept(keyMade, false); else { const then = keyNext; keyNext = null; keyClose(); if (then) then(); } });
+document.getElementById('fkCopy').addEventListener('click', async () => {
+  const el = document.getElementById('fkWords'); let ok = false;
+  try { await navigator.clipboard.writeText(el.textContent); ok = true; } catch (e) {
+    try { const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); ok = document.execCommand('copy'); } catch (e2) {}
+  }
+  keyMsg.textContent = ok ? 'Copied. Paste it somewhere safe, like your notes.' : 'Press on the words to select and copy them.';
 });
-document.getElementById('signGo').addEventListener('click', async () => {
-  const msg = document.getElementById('signMsg');
-  try {
-    const r = await SY.cloud.verify(signEmail, document.getElementById('signCode').value);
-    signEl.classList.add('hidden'); await syncSignedIn(r); syncNote('Signed in.');
-    const then = signNext; signNext = null; if (then) then();
-  } catch (e) { msg.textContent = e && e.bad ? "That code doesn't match. Check the email and try again." : "Can't reach the cloud right now."; }
+// A family that already has a key: type it, and this café is backed up there too.
+document.getElementById('fkHave').addEventListener('click', () => { keyCard('type', keyNext); keyMode = 'join'; });
+document.getElementById('fkGo').addEventListener('click', () => {
+  const r = readFamilyKey(keyIn.value);
+  if (r.err) { keyMsg.textContent = r.err; return; }
+  keyAccept(r.key, keyMode === 'join');
 });
-document.getElementById('signClose').addEventListener('click', () => { signNext = null; signEl.classList.add('hidden'); });
-// Temporary way in from the parent area (the main menu button comes with the new navigation).
+keyIn.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('fkGo').click(); });
+document.getElementById('fkClose').addEventListener('click', () => { keyNext = null; keyClose(); });
 // The one-time fixes above only write the save when they changed something, so an old save could keep a
 // missing flag and be copied again on every start. Store the fixed save once (the copy was taken in b_core.js).
 try { const raw = localStorage.getItem(SAVE_KEY); if (raw && needsFix(raw) && SAVE_FLAGS.every(f => save[f])) writeVerified(SAVE_KEY, save); } catch (e) {}
+
+/* ---------- Grown-up accounts and the first-open welcome (Jared, Dec 17 2026) ----------
+   Every player starts as a guest. Only a grown-up, behind the parent gate, signs in or makes an account, with an
+   email and a password; children never type an email. An account is a locked box around the family key
+   (zk_sync.js): the device turns email + password into an auth key (sent) and a box key (never sent), and the
+   relay (server/account.js) keeps the family key encrypted with the box key. Signing in on another device opens
+   the box, and the family key brings every café, so sync, conflicts and versions are all the family key's.
+   The family key is the account's recovery key: shown once at sign-up, it resets a forgotten password.
+   What stays on this device: the email (to show "Signed in as …") and a session token, never the password.
+   Reset by email only works once Jared adds a mail key to the relay; until then the recovery key is the way. */
+const ACC_KEY = 'pocketcafe.account', AC_ITER = 600000, AC_SALT = 'pocket-cafe account v1|', AC_BOX = 'pocket-cafe box v1';
+function readAcc() { try { const m = JSON.parse(localStorage.getItem(ACC_KEY)); if (m && typeof m.email === 'string' && typeof m.token === 'string') return m; } catch (e) {} return null; }
+const ACC = { meta: readAcc(), summary: null, caps: null, busy: false, mode: 'signin', pend: null };
+const saveAcc = () => { try { if (ACC.meta) localStorage.setItem(ACC_KEY, JSON.stringify(ACC.meta)); else localStorage.removeItem(ACC_KEY); } catch (e) {} syncLabelMemo.t = 0; };
+// The account needs our relay: not in the pretend-cloud test mode.
+const acctOn = () => syncCloudOn() && !SY.cloud.test;
+function maskEmail(e) {
+  const [u, d] = String(e || '').split('@'); if (!d) return '';
+  const dot = d.lastIndexOf('.');
+  return u.slice(0, 1) + '•••@' + d.slice(0, 1) + '•••' + (dot > 0 ? d.slice(dot) : '');
+}
+
+/* ---- keys ---- */
+const cleanEmail = e => { const s = String(e || '').trim().toLowerCase(); return s.length >= 6 && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) && !/\.\./.test(s) ? s : null; };
+const COMMON_PW = 'password password1 12345678 123456789 1234567890 qwerty123 qwertyuiop iloveyou 11111111 00000000 abc12345 abcd1234 password123 welcome1 sunshine princess football baseball monkey123 letmein1 starwars dragon123 trustno1 superman 87654321 asdfghjk zxcvbnm1 pocketcafe'.split(' ');
+function pwProblem(pw, email) {
+  if (pw.length < 8) return 'Pick a longer password: 8 letters or more.';
+  if (pw.length > 128) return 'That password is too long.';
+  if (COMMON_PW.includes(pw.toLowerCase()) || pw.toLowerCase() === email) return 'That password is too easy to guess. Try another.';
+  return '';
+}
+// email + password -> { auth: what the relay checks (hex), bk: the box key, which never leaves this device }
+async function acctKeys(email, pw) {
+  if (!window.crypto || !crypto.subtle) throw { nocrypto: true };
+  const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(AC_SALT + email), iterations: AC_ITER }, base, 512));
+  return { auth: toHex(bits.subarray(0, 32)), bk: bits.slice(32) };
+}
+async function boxSeal(bk, key) {
+  const k = await crypto.subtle.importKey('raw', bk, 'AES-GCM', false, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(AC_BOX) }, k, new TextEncoder().encode(key)));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return toB64(out);
+}
+async function boxOpen(bk, b64) {
+  try {
+    const k = await crypto.subtle.importKey('raw', bk, 'AES-GCM', false, ['decrypt']), a = fromB64(b64);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: a.subarray(0, 12), additionalData: new TextEncoder().encode(AC_BOX) }, k, a.subarray(12)));
+  } catch (e) { throw { error: 'box' }; }
+}
+
+/* ---- the relay: POST /account ---- */
+const acctURL = () => onlineURL().replace(/^ws/, 'http') + '/account';
+async function acctSend(req) {
+  let res, o = {};
+  try {
+    res = await fetch(acctURL(), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(req), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined });
+    o = await res.json();
+  } catch (e) { throw { error: 'offline' }; } // no internet, or a relay without accounts yet
+  if (res.ok) return o;
+  throw { error: o.error || 'offline', mins: o.mins | 0 };
+}
+const AC_SAY = { nomatch: "That email and password don't match.", taken: 'That email already has an account. Sign in instead.', email: 'Check the email address.',
+  offline: "Can't reach the cloud right now. You can play as a guest and sign in later.", code: "That code isn't right, or it's too old.", slow: 'Too many tries. Wait a little and try again.',
+  busy: "Can't reach the cloud right now. Try again soon.", signedout: 'Please sign in again.', nomail: "Email codes aren't set up yet. Use your recovery key.", box: "That didn't open your cafés. Check the recovery key.",
+  nocrypto: "This browser can't make an account.", bad: 'Something went wrong. Try again.' };
+const acSay = e => (e && e.error === 'locked' ? `Too many tries. Try again in ${Math.max(1, e.mins)} minute${e.mins === 1 ? '' : 's'}.` : AC_SAY[(e && (e.error || (e.nocrypto && 'nocrypto'))) || 'bad'] || AC_SAY.bad);
+
+/* ---- signing in: the family key arrives, then every chef syncs ---- */
+// The account's other cafés: blank chefs here (never played) take them first, then they arrive as new chefs while
+// there's room (4). The rest are left for the grown-up to pick in "Continue my café". No chef with progress is
+// written over or merged.
+const blankChef = id => { try { const s = JSON.parse(localStorage.getItem(profKey(id)) || 'null'); return !s || (cafeSum(s).stars === 0 && !(s.stats && s.stats.served)); } catch (e) { return false; } };
+async function pullInto(id, slot) {
+  const acct = SY.meta.acct; let full; try { full = await SY.cloud.pull(acct, slot); } catch (e) { return false; }
+  const fresh = id == null; if (fresh) id = Math.max(...PROF.list.map(p => p.id)) + 1;
+  const key = profKey(id);
+  if (!keptCopy(key, localStorage.getItem(key), 'cloud', id)) return false;
+  const next = normalizeSave(full.data); next.settings = save.settings;
+  if (!writeVerified(key, next)) return false;
+  if (fresh) { const profiles = { cur: PROF.cur, list: [...PROF.list, { id, ...chefLook(full.chef) }] }; if (!saveProfiles(profiles)) return false; PROF = profiles; }
+  else { if (id === curChefId()) { save = next; bgCache.clear(); curShop = 'bakery'; } restyleChef(id, full.chef); }
+  chefMeta(id).link = { acct: acct.id, slot, base: full.ver, hash: storedHash(key), err: null }; chefMeta(id).at = full.at; saveSyncMeta();
+  return true;
+}
+async function acctSyncAll() {
+  const acct = SY.meta.acct; if (!acct) return null;
+  persist();
+  let list; try { list = await SY.cloud.list(acct); } catch (e) { return { offline: true }; }
+  const todo = list.filter(c => chefOfSlot(c.slot) < 0), left = [];
+  let added = 0, backed = 0;
+  for (const p of [...PROF.list]) { if (!todo.length) break; if (chefLink(p.id) || !blankChef(p.id)) continue; if (await pullInto(p.id, todo[0].slot)) { todo.shift(); added++; } }
+  for (const p of PROF.list) if (!chefLink(p.id) && !blankChef(p.id)) { chefMeta(p.id).link = { acct: acct.id, slot: syncSlotId(), base: 0, hash: '', err: null }; backed++; }
+  saveSyncMeta();
+  for (const p of PROF.list) if (chefLink(p.id)) await syncPush(p.id);
+  for (const c of todo) { if (PROF.list.length >= MAX_CHEFS) { left.push(c); continue; } if (await pullInto(null, c.slot)) added++; }
+  SY.list = null; useChefLook();
+  return { added, backed, left: left.length };
+}
+async function acctSignedIn(email, token, key, made = false) {
+  ACC.meta = { email, token }; saveAcc();
+  await syncUseKey(key);
+  if (made) keyCard('recovery'); // a new account: write the recovery key down now
+  ACC.summary = { busy: true };
+  const r = await acctSyncAll();
+  ACC.summary = r || { offline: true };
+}
+// The sign-in summary, on the Save & Sync screen.
+function acctSummary() {
+  const r = ACC.summary; if (!r || r.busy) { if (r) fittedLabel('Syncing every chef…', 500, 166, 760, 22, INK, 700); return; }
+  ACC.summary = null;
+  if (r.offline) return syncAsk('Signed in', "Can't reach the cloud right now. Every café is saved here, and they'll sync when there's internet.", 'OK', null, null);
+  const parts = [];
+  if (r.added) parts.push(`${r.added} café${r.added === 1 ? '' : 's'} added from your account.`);
+  parts.push(r.backed || r.added ? 'Every chef here syncs to your account.' : 'Every chef here is in your account.');
+  if (r.left) return syncAsk('Signed in', parts.join(' ') + ` ${r.left} more ${r.left === 1 ? 'is' : 'are'} in your account, but all 4 chef spots are taken.`, 'Pick cafés', () => openList(), 'Later');
+  syncAsk('Signed in', parts.join(' '), 'Great', null, null);
+}
+
+/* ---- the account card (HTML, so the keyboard and password managers work) ----
+   modes: signin, signup, confirm (email code at sign-up), forgot (recovery key), mail and mailcode (reset by email),
+   change (password), delete, unlock (refill the box after an email reset) */
+const acEl = document.getElementById('acct'), acMsg = document.getElementById('acMsg'), acIn = id => document.getElementById(id);
+const AC_MODES = {
+  signin: ['Grown-up account', "Sign in to sync every chef across your family's phones and tablets.", 'Sign in', 'Make an account'],
+  signup: ['Make an account', 'For grown-ups: your email and a password (8 letters or more).', 'Make account', 'I have an account'],
+  confirm: ['Check your email', 'We sent a 6-digit code. Type it here to finish making your account.', 'Finish', 'Back'],
+  forgot: ['Forgot your password?', 'Type your email, the recovery key you wrote down, and a new password. Your cafés stay as they are.', 'Reset password', 'Back'],
+  mail: ['Email me a code', "We'll send a 6-digit code to your email.", 'Send code', 'Back'],
+  mailcode: ['Type the code', 'Check your email for the 6-digit code, then pick a new password.', 'Reset password', 'Back'],
+  change: ['Change password', 'Your other phones and tablets will need the new password.', 'Change password', 'Cancel'],
+  delete: ['Delete account', 'This deletes your account and every café backed up in it. The cafés stay on this device. Type your password to confirm.', 'Delete account', 'Cancel'],
+  unlock: ['Unlock your cafés', 'After a reset by email, your cafés in the cloud need your recovery key and password once.', 'Unlock', 'Cancel']
+};
+function acctCard(mode, msg = '') {
+  ACC.mode = mode; ACC.busy = false;
+  const [title, why, go, alt] = AC_MODES[mode];
+  acIn('acTitle').textContent = title; acIn('acWhy').textContent = why; acIn('acGo').textContent = go; acIn('acAlt').textContent = alt;
+  acIn('acGo').classList.toggle('warn', mode === 'delete'); acIn('acGo').classList.toggle('primary', mode !== 'delete');
+  acEl.querySelectorAll('[data-m]').forEach(e => e.classList.toggle('hidden', !e.dataset.m.split(' ').includes(mode)));
+  acIn('acMail').classList.toggle('hidden', mode !== 'forgot' || !(ACC.caps && ACC.caps.mail));
+  acIn('acPassL').textContent = ['signin'].includes(mode) ? 'Password' : 'New password';
+  acIn('acPass').autocomplete = mode === 'signin' ? 'current-password' : 'new-password';
+  acIn('acOldL').textContent = mode === 'change' ? 'Password now' : 'Password';
+  for (const id of ['acPass', 'acPass2', 'acOld', 'acRec', 'acCode']) acIn(id).value = '';
+  if (ACC.meta && !acIn('acEmail').value) acIn('acEmail').value = ACC.meta.email;
+  acIn('acKeep').classList.add('hidden'); acIn('acMore').setAttribute('aria-expanded', 'false'); acIn('acMore').textContent = 'What we keep';
+  acMsg.textContent = msg; acEl.classList.remove('hidden'); acIn('acBody').scrollTop = 0; acMoreBelow();
+  if (mode === 'forgot') acCaps(); // only asks the relay when it matters
+  const first = acEl.querySelector('.acF:not(.hidden) input'); if (first && !first.value) first.focus();
+}
+const acClose = () => { acEl.classList.add('hidden'); for (const id of ['acPass', 'acPass2', 'acOld', 'acRec', 'acCode']) acIn(id).value = ''; ACC.pend = null; ACC.busy = false; welcomeDone(); };
+// Whether reset by email is set up on the relay (asked once, when a card opens).
+async function acCaps() { if (ACC.caps) return; try { ACC.caps = await acctSend({ op: 'caps' }); if (ACC.mode === 'forgot') acIn('acMail').classList.toggle('hidden', !ACC.caps.mail); } catch (e) {} }
+
+async function acGo() {
+  if (ACC.busy) return;
+  const mode = ACC.mode, email = cleanEmail(acIn('acEmail').value), pw = acIn('acPass').value, pw2 = acIn('acPass2').value;
+  const needEmail = ['signin', 'signup', 'forgot', 'mail', 'mailcode'].includes(mode), newPw = ['signup', 'forgot', 'mailcode', 'change'].includes(mode);
+  if (needEmail && !email) { acMsg.textContent = AC_SAY.email; return; }
+  if (mode === 'signin' && !pw) { acMsg.textContent = 'Type your password.'; return; }
+  if (newPw) { const bad = pwProblem(pw, mode === 'change' ? ACC.meta.email : email); if (bad) { acMsg.textContent = bad; return; } if (pw !== pw2) { acMsg.textContent = "The two passwords don't match."; return; } }
+  let rec = null;
+  if (mode === 'forgot' || mode === 'unlock') { const r = readFamilyKey(acIn('acRec').value); if (r.err) { acMsg.textContent = r.err; return; } rec = r.key; }
+  ACC.busy = true; acMsg.textContent = mode === 'mail' ? 'Sending…' : 'Just a moment…';
+  try {
+    if (mode === 'signin') {
+      const k = await acctKeys(email, pw), r = await acctSend({ op: 'signin', email, auth: k.auth });
+      if (r.box) return acFinish(email, r.token, await boxOpen(k.bk, r.box));
+      // the box was cleared by a reset email: a device that still holds the family key refills it
+      ACC.meta = { email, token: r.token }; saveAcc();
+      if (SY.meta.acct) { await acctSend({ op: 'rebox', token: r.token, rec: SY.meta.acct.lid, box: await boxSeal(k.bk, SY.meta.acct.key) }); return acFinish(email, r.token, SY.meta.acct.key); }
+      return acctCard('unlock', 'Signed in. To open your cafés in the cloud, type your recovery key once.');
+    }
+    if (mode === 'signup' || mode === 'confirm') {
+      if (mode === 'signup') {
+        const key = SY.meta.acct ? SY.meta.acct.key : makeFamilyKey(), k = await acctKeys(email, pw), parts = await familyKeyParts(key);
+        ACC.pend = { email, key, req: { op: 'signup', email, auth: k.auth, rec: parts.lid, box: await boxSeal(k.bk, key) } };
+      }
+      const P = ACC.pend; if (!P) return acctCard('signup');
+      const r = await acctSend(mode === 'confirm' ? { ...P.req, code: acIn('acCode').value.trim() } : P.req);
+      if (r.confirm) { ACC.busy = false; return acctCard('confirm'); }
+      ACC.pend = null;
+      return acFinish(P.email, r.token, P.key, true);
+    }
+    if (mode === 'forgot') {
+      const k = await acctKeys(email, pw), parts = await familyKeyParts(rec);
+      const r = await acctSend({ op: 'recover', email, rec: parts.lid, newAuth: k.auth, newBox: await boxSeal(k.bk, rec) });
+      return acFinish(email, r.token, rec);
+    }
+    if (mode === 'mail') { await acctSend({ op: 'resetStart', email }); const e = acIn('acEmail').value; acctCard('mailcode', 'If that email has an account, a code is on its way.'); acIn('acEmail').value = e; return; }
+    if (mode === 'mailcode') {
+      const k = await acctKeys(email, pw), r = await acctSend({ op: 'resetFinish', email, code: acIn('acCode').value.trim(), newAuth: k.auth });
+      ACC.meta = { email, token: r.token }; saveAcc();
+      if (SY.meta.acct) { await acctSend({ op: 'rebox', token: r.token, rec: SY.meta.acct.lid, box: await boxSeal(k.bk, SY.meta.acct.key) }); return acFinish(email, r.token, SY.meta.acct.key); }
+      return acctCard('unlock', 'New password set. To open your cafés in the cloud, type your recovery key once.');
+    }
+    const m = ACC.meta; if (!m) return acctCard('signin');
+    if (mode === 'unlock') {
+      const k = await acctKeys(m.email, acIn('acOld').value), parts = await familyKeyParts(rec);
+      await acctSend({ op: 'rebox', token: m.token, rec: parts.lid, box: await boxSeal(k.bk, rec) });
+      return acFinish(m.email, m.token, rec);
+    }
+    if (mode === 'change') {
+      const key = SY.meta.acct && SY.meta.acct.key; if (!key) return acctCard('unlock');
+      const old = await acctKeys(m.email, acIn('acOld').value), k = await acctKeys(m.email, pw);
+      await acctSend({ op: 'password', token: m.token, auth: old.auth, newAuth: k.auth, newBox: await boxSeal(k.bk, key) });
+      acClose(); syncNote('Password changed. Other devices will ask for it.'); return;
+    }
+    if (mode === 'delete') {
+      const k = await acctKeys(m.email, acIn('acOld').value);
+      await acctSend({ op: 'delete', token: m.token, auth: k.auth, lid: SY.meta.acct ? SY.meta.acct.lid : undefined });
+      const acct = SY.meta.acct;
+      if (acct) for (const c of Object.values(SY.meta.chefs)) if (c.link && c.link.acct === acct.id) delete c.link;
+      syncForget(); ACC.meta = null; saveAcc(); acClose(); SY.page = 'main';
+      const listed = PROF.list.filter(p => p.boardKey && !p.removing);
+      if (listed.length) syncAsk('Account deleted', 'Every café is still on this device. Also take your chefs off the leaderboard?', 'Take them off', () => listed.forEach(p => removeBoard(p)), 'Keep them');
+      else syncNote('Account deleted. Every café is still on this device.');
+      return;
+    }
+  } catch (e) {
+    ACC.busy = false;
+    if (e && e.error === 'signedout') { ACC.meta = null; saveAcc(); return acctCard('signin', AC_SAY.signedout); }
+    acMsg.textContent = acSay(e); return;
+  }
+}
+// Signed in (or the account was just made): this device takes the family key and every chef syncs.
+async function acFinish(email, token, key, made = false) {
+  const old = SY.meta.acct;
+  acEl.classList.add('hidden'); ACC.busy = false;
+  try { localStorage.setItem(WELCOMED, '1'); } catch (e) {}
+  for (const id of ['acPass', 'acPass2', 'acOld', 'acRec', 'acCode']) acIn(id).value = '';
+  // carry on on Save & Sync (its enter() clears any question, so wait until it's there)
+  if (screenName !== 'sync' || trans) { if (!trans) { SY.from = 'title'; go('sync'); } await new Promise(r => { const t = () => (screenName === 'sync' && !trans ? r() : setTimeout(t, 50)); t(); }); }
+  const finish = () => acctSignedIn(email, token, key, made);
+  if (old && old.key !== key) // this device's cafés are backed up with another family key
+    syncAsk('Move these cafés?', "This device's cafés are backed up with a different family key. Move them into your account? The old backup stays until it's deleted or unused for 12 months.",
+      'Move them', finish, 'Not now', () => { acctSend({ op: 'signout', token }).catch(() => {}); ACC.meta = null; saveAcc(); syncNote('Not signed in. Nothing changed.'); });
+  else { ACC.meta = { email, token }; saveAcc(); finish(); }
+}
+acIn('acGo').addEventListener('click', acGo);
+acIn('acAlt').addEventListener('click', () => {
+  const m = ACC.mode;
+  if (m === 'signin') acctCard('signup'); else if (m === 'signup') acctCard('signin');
+  else if (['confirm', 'forgot', 'mail', 'mailcode'].includes(m)) acctCard(m === 'confirm' ? 'signup' : 'signin');
+  else acClose();
+});
+acIn('acForgot').addEventListener('click', () => acctCard('forgot'));
+// "More below": shown while the middle of the card has more under it, so nothing is hidden by surprise
+function acMoreBelow() { const b = acIn('acBody'); acIn('acMoreBelow').classList.toggle('hidden', b.scrollHeight - b.clientHeight - b.scrollTop < 8); }
+acIn('acBody').addEventListener('scroll', acMoreBelow); window.addEventListener('resize', acMoreBelow);
+// the privacy note: one line, and the whole list behind "What we keep"
+acIn('acMore').addEventListener('click', () => { const open = acIn('acKeep').classList.toggle('hidden') === false; acIn('acMore').setAttribute('aria-expanded', String(open)); acIn('acMore').textContent = open ? 'Show less' : 'What we keep'; acMoreBelow(); });
+// a message (an error, "Just a moment…") is always scrolled into view, next to the buttons
+new MutationObserver(() => { if (acMsg.textContent) acMsg.scrollIntoView({ block: 'nearest' }); }).observe(acMsg, { childList: true, characterData: true, subtree: true });
+acIn('acMail').addEventListener('click', () => acctCard('mail'));
+acIn('acClose').addEventListener('click', acClose);
+acEl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); acGo(); } });
+
+/* ---- the Account page on Save & Sync (signed in) ---- */
+const ACC_BTNS = () => [
+  ['Change password', '#3b8fd0', () => acctCard('change'), 500, 256, 460],
+  SY.meta.acct ? ['Show recovery key', '#c96a5a', () => keyCard('recovery'), 500, 360, 460] : ['Unlock with recovery key', '#c96a5a', () => acctCard('unlock'), 500, 360, 460],
+  ['Sign out', '#9a8070', () => acctSignOut(), 330, 464, 300],
+  ['Delete account', '#c0504a', () => acctCard('delete'), 670, 464, 300]];
+screens.sync.drawAccount = function () {
+  if (!ACC.meta) { SY.page = 'main'; return; }
+  fittedLabel('Grown-up account', 500, 172, 760, 26, '#923853', 700);
+  fittedLabel('Every chef on this device syncs to your account.', 500, 204, 760, TY.min, '#8a5a4a', 600);
+  ACC_BTNS().forEach(([label, col, , x, y, w], i) => { const k = bS('syK' + i).v; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); cafeButton(0, 0, w, label, col, 68); ctx.restore(); });
+  fittedLabel('Signing out keeps every café on this device.', 500, 548, 800, TY.min, '#8a5a4a', 600);
+};
+function acctDown(s) {
+  const bs = ACC_BTNS();
+  for (let i = 0; i < bs.length; i++) if (inBox(s, bs[i][3], bs[i][4], bs[i][5] + 12, 88)) { pressBtn('syK' + i); bs[i][2](); return true; }
+  return false;
+}
+function acctSignOut() {
+  syncAsk('Sign out here?', 'Every café stays on this device, but it stops syncing until a grown-up signs in again. Your account and its cafés stay in the cloud.', 'Sign out', () => {
+    const m = ACC.meta; if (m) acctSend({ op: 'signout', token: m.token }).catch(() => {});
+    ACC.meta = null; saveAcc(); syncForget(); SY.page = 'main'; syncNote('Signed out. Every café is still on this device.');
+  });
+}
+// Signed in elsewhere since (a password change or recovery signs other devices out): stop quietly, keep the cafés.
+setTimeout(() => { const m = ACC.meta; if (m && acctOn()) acctSend({ op: 'me', token: m.token }).catch(e => { if (e && e.error === 'signedout' && ACC.meta === m) { ACC.meta = null; saveAcc(); syncForget(); } }); }, 2500);
+
+/* ---- first open: a guest by default, nothing blocks play ----
+   Only on a brand-new install (FRESH_START, b_core.js), never in Kids mode, and once. Automated test browsers
+   skip it (navigator.webdriver) unless they ask for it with localStorage['pocketcafe.welcometest'] = '1', so the
+   other tests still start on the title. */
+const WELCOMED = 'pocketcafe.welcomed';
+function welcomeDone() { try { localStorage.setItem(WELCOMED, '1'); } catch (e) {} if (screenName === 'welcome') go('title'); }
+// Two buttons the same size (600 x 76, taps 88 tall). The guest note sits SP.s under its own button; the grown-ups'
+// button starts SP.m under the note (STYLE-GUIDE 4.1).
+const WEL_W = 600, WEL_Y = 372, WEL_NOTE = WEL_Y + 44 + SP.s + TY.min / 2, WEL = { play: [500, WEL_Y, WEL_W], adult: [500, WEL_NOTE + TY.min / 2 + SP.m + 44, WEL_W] };
+screens.welcome = {
+  enter() { Snd.setMood('menu'); },
+  update(dt) { bS('wel0').update(dt); bS('wel1').update(dt); },
+  draw() {
+    drawMapBg(false);
+    menuTitle('Welcome to Pocket Café!');
+    const pr = PROF.list[PROF.cur];
+    dressedChef(pr, 500, 214, 52);
+    [['Play as a guest', '#32996e', WEL.play, 'wel0'], ['Grown-ups: sign in or make an account', '#8a62b8', WEL.adult, 'wel1']].forEach(([label, col, [x, y, w], id], i) => {
+      const k = bS(id).v; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); cafeButton(0, 0, w, label, col, 76); ctx.restore();
+    });
+    fittedLabel('Your café saves on this device. No account needed.', 500, WEL_NOTE, WEL_W, TY.min, '#8a5a4a', 600);
+    drawParts();
+  },
+  down({ s }) {
+    if (inBox(s, ...WEL.play.slice(0, 2), WEL.play[2] + 12, 88)) { pressBtn('wel0'); sfx.pop(); welcomeDone(); return true; }
+    if (inBox(s, ...WEL.adult.slice(0, 2), WEL.adult[2] + 12, 88)) { pressBtn('wel1'); sfx.pop(); openGate(() => acctCard('signin')); return true; }
+    return true;
+  }
+};
+{ const hud = hudButtons; hudButtons = function () { return screenName === 'welcome' ? [] : hud(); }; }
+{ let show = false;
+  try { show = FRESH_START && !localStorage.getItem(WELCOMED) && !isKids() && (!navigator.webdriver || localStorage.getItem('pocketcafe.welcometest') === '1'); } catch (e) {}
+  if (show) { screenName = 'welcome'; screens.welcome.enter(); } }
 
 /* =====================================================================
    MY CAFÉ, PHASE 3: each café's own look

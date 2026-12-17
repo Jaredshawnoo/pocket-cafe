@@ -1,18 +1,13 @@
-/* Global scores. Only local, reviewed words can reach the canvas. Keep the
-   word order stable: public profiles store a number, never arbitrary text. */
-const boardFirst = ['Maple','Peach','Sunny','Berry','Cocoa','Mint','Honey','Cherry','Mango','Lemon','Apple','Vanilla'];
-const boardLast = ['Muffin','Panda','Waffle','Bunny','Cookie','Kitten','Pudding','Fox','Pancake','Penguin','Cupcake','Cub'];
-function defaultAlias() {
-  const pr=boardChef();
-  // pick once and keep it, so the same nickname shows on the board and in the parent area
-  if (!boardNumber(pr.alias,143)) { pr.alias=Math.floor(Math.random()*144); saveProfiles(); }
-}
+/* Global scores and chef usernames (Jared, Dec 17 2026). A chef shows as "Chef" and their row number on the
+   relay until a grown-up approves the name the chef typed (Family Settings, behind the parent gate). A name is
+   letters and numbers and passes the shared filter (server/names.js) here and again on the relay; a name that
+   isn't approved never leaves the device. The old pre-made nicknames are gone (alias is sent as 0).
+   pr.uname: { want: typed, waiting for a grown-up; name: approved, on the board }. */
 const boardChef = () => PROF.list[PROF.cur];
 const boardNumber = (n,max=Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n>=0 && n<=max;
-function boardName(n) {
-  if (!boardNumber(n,143)) n=0;
-  return boardFirst[Math.floor(n/12)]+' '+boardLast[n%12];
-}
+const unameOf = (pr=boardChef()) => (pr && pr.uname && typeof pr.uname==='object' ? pr.uname : {});
+const goodName = n => typeof n==='string' && NAMES.check(n).ok;
+const boardName = row => row && goodName(row.name) ? row.name : 'Chef '+(row && boardNumber(row.id) ? row.id : '');
 const ranks = {tab:0,diff:1,page:0,from:'title',seq:0,state:'off',data:null,legacy:false};
 // Stars and Chef Challenge have a board for each of Easy, Normal and Hard (Jared, Dec 16: so an Easy score
 // can't top a Hard one). Server tabs: 0-2 the old boards and battle wins, 3-5 stars, 6-8 challenge.
@@ -49,7 +44,7 @@ function boardProfile(pr=boardChef(), s=save) {
     const levels=boardLevels(s,shop);
     for (let i=0;i<LEVEL_N;i++) if (boardNumber(levels[i],3)) stars+=levels[i];
   }
-  return {key:pr.boardKey,alias:boardNumber(pr.alias,143)?pr.alias:0,stars,challenge,
+  return {key:pr.boardKey,alias:0,stars,challenge,
     modes:{stars:BOARD_MODES.map(m=>modeStars(m,s)),challenge:BOARD_MODES.map(m=>modeChal(m,s))}};
 }
 function boardRequest(payload) {
@@ -91,12 +86,15 @@ async function refreshBoard(page=0, again=false) {
       return boardRequest({...profile,op:'sync',page,tab});
     });
     if (seq!==ranks.seq || profile.key!==boardProfile()?.key) return;
-    const valid=row=>row && boardNumber(row.alias,143) && boardNumber(row.id) &&
+    const valid=row=>row && (row.name==null || goodName(row.name)) && boardNumber(row.id) &&
       boardNumber(row.score) && (boardNumber(row.place) || (row.score===0 && row.place===null));
     if (!Array.isArray(d.rows) || d.rows.length>4 || !d.rows.every(valid) ||
         !valid(d.mine) || !boardNumber(d.page) || !boardNumber(d.total)) throw Error();
     boardSent.set(profile.key,boardSig(profile));
     ranks.data=d; ranks.page=d.page; ranks.state='ready';
+    // The relay's word is final: a name it no longer holds (freed, or never approved there) isn't shown as ours.
+    const pr=boardChef(), u=unameOf(pr), held=d.mine.name ?? null;
+    if ('name' in d.mine && (u.name ?? null)!==held && profile.key===pr.boardKey) { pr.uname={...u,name:held}; saveProfiles(); }
   } catch (e) {
     if (seq!==ranks.seq) return;
     // One refusal can be a relay hiccup: ask once more before deciding the relay is too old for the difficulty
@@ -163,14 +161,14 @@ function tieOptions() {
 optPlay.addEventListener('change',tieOptions);
 optBoard.addEventListener('change',tieOptions);
 function boardOptions() {
-  defaultAlias();
   const pr=boardChef();
   optBoard.disabled=optKids.checked || !!pr.removing;
   if (optBoard.disabled) optBoard.checked=false;
   tieOptions();
   document.getElementById('boardNote').textContent=pr.removing
     ? 'Removal pending. Connect and tap Done to retry.'
-    : 'Public nickname: '+boardName(pr.alias)+'.';
+    : 'Public name: '+(unameOf(pr).name || '"Chef" and a number')+'.';
+  nameRow();
 }
 optKids.addEventListener('change',boardOptions);
 // Retain a pending deletion across reloads. In Kids mode, only a parent
@@ -197,6 +195,7 @@ async function removeBoard(pr) {
     const current=PROF.list.find(p=>p.boardKey===key);
     if (current) {
       delete current.boardKey; delete current.removing;
+      if (current.uname) current.uname={want:current.uname.want}; // the relay freed the name with the record
       saveProfiles();
       if(current===boardChef()) {
         boardOptions();
@@ -217,12 +216,6 @@ function setBoardOption() {
     if (!saveProfiles()) { delete pr.boardKey; saveNotice(false,'Check storage to enable sharing.'); return; }
   }
   refreshBoard();
-}
-function saveAlias() {
-  const pr=boardChef(),old=ranks.original;
-  pr.alias=ranks.draft;
-  if (!saveProfiles()) { pr.alias=old; saveNotice(false); return; }
-  if (pr.boardKey && !pr.removing) refreshBoard(ranks.page);
 }
 function openBoard(from) {
   if (!isKids()) { ranks.from=from; go('board'); }
@@ -247,10 +240,11 @@ function boardPanel(x,y,w,h) {
   rr(x,y+6,w,h,29); fs('#b57755',4,'#784334');
   rr(x,y,w,h,29); fs('#fff8e9',4,'#8c503a');
 }
-function boardFace(alias,x,y,r) {
+// a face for a row, from its chef number (the same face every time)
+function boardFace(n,x,y,r) {
   const animal=[2,7,5,0,3,6,4,8,2,9,6,1];
-  const kd=KINDS[animal[alias%12]];
-  drawCritter({kind:kd.kind,col:kd.cols[0],acc:'none',mood:'happy',blink:0,arr:alias|0},x,y,r);
+  const kd=KINDS[animal[(n|0)%12]];
+  drawCritter({kind:kd.kind,col:kd.cols[0],acc:'none',mood:'happy',blink:0,arr:n|0},x,y,r);
 }
 function boardRow(row,y,me) {
   const medal=['#ffd553','#dae5f1','#ffb77e'][row.place-1];
@@ -258,49 +252,34 @@ function boardRow(row,y,me) {
   rr(389,y-26,535,52,18); fs(me?'#cef5dd':'#ffecd1',me?3:0,'#318760');
   if (medal) circ(428,y,21,glow(422,y-8,23,medal),3,shade(medal,-0.35));
   fittedLabel(''+row.place,428,y,50,24);
-  boardFace(row.alias,489,y+4,16);
-  fittedLabel(boardName(row.alias),627,y,211,24);
+  boardFace(row.id,489,y+4,16);
+  fittedLabel(boardName(row),627,y,211,24);
   fittedLabel(me?'YOU':'#'+row.id,776,y,76,TY.min,me?'#16704b':'#93634c');
   const won=boardNumber(row.breaks) && row.breaks>0;
   fittedLabel(''+row.score,867,won?y-11:y,94,won?TY.min:27,boardColors[ranks.tab]);
   if(won) fittedLabel(row.breaks+(row.breaks===1?' tie won':' ties won'),867,y+12,108,TY.min,'#6e4837');
 }
 screens.board={
-  enter(){ Snd.setMood('menu'); defaultAlias(); ranks.picking=false; ranks.legacy=false; ranks.tab=ranks.returnTab??0; ranks.returnTab=null; ranks.page=0;
+  enter(){ Snd.setMood('menu'); ranks.legacy=false; ranks.tab=ranks.returnTab??0; ranks.returnTab=null; ranks.page=0;
     if (ranks.returnDiff==null) ranks.diff=Math.max(0,BOARD_MODES.indexOf(save.mode==='relaxed'?'normal':save.mode)); ranks.returnDiff=null; refreshBoard(); },
   draw(){
     drawMapBg(false);
     const {tab,data:d,state}=ranks, color=boardColors[tab], pr=boardChef();
-    menuTitle(ranks.picking?'Chef nickname':'World leaderboard','#b84e48',(x,y)=>trophyIcon(x+4,y,0.62));
-    if (ranks.picking) {
-      pill(209,BOARD_ROW-27,582,53,'#fff8ee');
-      fittedLabel('Pick two words or shuffle for a surprise!',500,BOARD_ROW-1,545,25);
-    } else boardTabs.forEach((name,i)=>cafeButton(boardTabX(i),BOARD_ROW,278,name,i===tab?color:'#876553',57));
-    if(!ranks.picking && d?.mine.tied && pr.ties && onlineOK())
+    menuTitle('World leaderboard','#b84e48',(x,y)=>trophyIcon(x+4,y,0.62));
+    boardTabs.forEach((name,i)=>cafeButton(boardTabX(i),BOARD_ROW,278,name,i===tab?color:'#876553',57));
+    if(d?.mine.tied && pr.ties && onlineOK())
       cafeButton(breakTieX(),HDR.y,224,'Break tie','#238773',HDR.h+8);
     boardPanel(57,194,290,390);
     boardPanel(369,194,574,390);
-    const alias=ranks.picking?ranks.draft:(boardNumber(pr.alias,143)?pr.alias:0);
+    const u=unameOf(pr);
     fittedLabel('YOUR CHEF',202,229,225,TY.min,'#996447');
     circ(202,307,55,'#ffdf9f',4,'#edaf58');
-    boardFace(alias,202,320,37);
-    fittedLabel(boardName(alias),202,394,259,28);
-    fittedLabel(ranks.picking?'Preview':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'Nickname',202,431,246,TY.min,'#90624a');
+    boardFace(d?d.mine.id:0,202,320,37);
+    fittedLabel(d?boardName(d.mine):u.name||'Your chef',202,394,259,28);
+    fittedLabel(u.want?'Waiting for a grown-up':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'Pick a name',202,431,246,TY.min,u.want?'#8958aa':'#90624a');
     const onMode=tab<2&&!ranks.legacy?' on '+MODE_NAMES[ranks.diff]:'';
-    fittedLabel(d && !ranks.picking?d.mine.score+' '+['stars','served','wins'][tab]+onMode:'',202,469,241,26,color);
-    cafeButton(202,535,232,ranks.picking?'Done':'Edit name','#9462b8',55);
-    if (ranks.picking) {
-      fittedLabel('Pick a name',656,235,499,32,'#8958aa');
-      [boardFirst[Math.floor(alias/12)],boardLast[alias%12]].forEach((word,i)=>{
-        const y=310+102*i;
-        pill(508,y-32,296,64,'#ffdfac');
-        fittedLabel(word,656,y,268,31);
-        cafeButton(454,y,80,'<','#328c6a',65);
-        cafeButton(858,y,80,'>','#328c6a',65);
-      });
-      cafeButton(656,522,269,'Shuffle name','#cb732d',64);
-      return;
-    }
+    fittedLabel(d?d.mine.score+' '+['stars','served','wins'][tab]+onMode:'',202,469,241,26,color);
+    cafeButton(202,535,232,u.name||u.want?'Change name':'Pick a name','#9462b8',55);
     if (state==='ready') {
       if (tab<2&&!ranks.legacy) modeChips(color);
       else fittedLabel(['Most stars across all 100 levels','Most served in one challenge','Online Clash wins'][tab],656,229,520,24,color);
@@ -323,24 +302,10 @@ screens.board={
   },
   down({s}){
     const d=ranks.data;
-    if(!ranks.picking && d?.mine.tied && boardChef().ties && onlineOK() && inBox(s,breakTieX(),HDR.y,231,88)){
+    if(d?.mine.tied && boardChef().ties && onlineOK() && inBox(s,breakTieX(),HDR.y,231,88)){
       go('rival');return true;
     }
-    if (inBox(s,202,535,240,86)) {
-      if (ranks.picking && ranks.draft!==ranks.original) saveAlias();
-      else ranks.draft=ranks.original=boardNumber(boardChef().alias,143)?boardChef().alias:0;
-      ranks.picking=!ranks.picking;
-      sfx.pop();
-    }
-    else if (ranks.picking) {
-      const n=ranks.draft;
-      const step=s.x<656?11:1;
-      if (inBox(s,656,522,269,86)) ranks.draft=(n+1+Math.floor(Math.random()*143))%144;
-      else if (inBox(s,s.x<656?454:858,310,90,86)) ranks.draft=((Math.floor(n/12)+step)%12)*12+n%12;
-      else if (inBox(s,s.x<656?454:858,412,90,86)) ranks.draft=n-n%12+(n+step)%12;
-      else return true;
-      sfx.pop();
-    }
+    if (inBox(s,202,535,240,86)) { sfx.pop(); unameCard(); }
     else if (inBox(s,656,509,285,86) && ranks.state==='off') openGate();
     else if (inBox(s,656,509,285,86) && ranks.state==='offline') refreshBoard();
     else if (d?.page && inBox(s,460,BOARD_PAGEY,139,88)) refreshBoard(d.page-1);
@@ -387,3 +352,62 @@ screens.rival={
     return true;
   }
 };
+
+/* ---- the chef's username: typed here (HTML, so the keyboard works), approved by a grown-up ---- */
+const unEl=document.getElementById('uname'), unIn=document.getElementById('unInput'), unMsg=document.getElementById('unMsg');
+const UN_SAY={rules:'Use 3 to 12 letters and numbers.',mostly:'Use mostly letters, like Chef4Life.',word:'Try a different name.'};
+function unameCard() {
+  if (isKids()) return;
+  const u=unameOf();
+  unIn.value=u.want||u.name||''; unMsg.textContent=u.want?'Waiting for a grown-up to say yes.':'';
+  unEl.classList.remove('hidden'); unIn.focus();
+}
+// only letters and numbers can be typed; say kindly what's wrong, never why a word is blocked
+unIn.addEventListener('input',()=>{
+  const v=unIn.value.replace(/[^A-Za-z0-9]/g,'').slice(0,12); if (v!==unIn.value) unIn.value=v;
+  const r=NAMES.check(v); unMsg.textContent=!v?'':r.ok?'Looks good!':UN_SAY[r.why];
+});
+function unameSave() {
+  const v=unIn.value.trim(), r=NAMES.check(v);
+  if (!r.ok) { unMsg.textContent=UN_SAY[r.why]; return; }
+  const pr=boardChef(), u=unameOf(pr), was=pr.uname;
+  pr.uname={...u,want:r.name===u.name?undefined:r.name};
+  if (!pr.uname.want) delete pr.uname.want;
+  if (!saveProfiles()) { pr.uname=was; unMsg.textContent='Could not save. Check device storage.'; return; }
+  unEl.classList.add('hidden');
+  saveNotice(true,pr.uname.want?'Saved! A grown-up will check it in Family Settings.':'Name kept.');
+}
+document.getElementById('unSave').addEventListener('click',unameSave);
+document.getElementById('unCancel').addEventListener('click',()=>unEl.classList.add('hidden'));
+unIn.addEventListener('keydown',e=>{ if(e.key==='Enter') unameSave(); });
+
+// Family Settings: the grown-up approves (or not) the name this chef typed. Only then does it go to the relay.
+const nameEls=['nameBox','nameLine','nameNote','nameOK','nameNo','nameOff','nameMsg'].reduce((o,id)=>(o[id]=document.getElementById(id),o),{});
+function nameRow(msg) {
+  const pr=boardChef(), u=unameOf(pr), E=nameEls;
+  E.nameBox.classList.toggle('hidden',!!(optKids.checked || pr.kids));
+  E.nameLine.textContent='Leaderboard name: '+(u.want?u.want+' (waiting)':u.name||'none yet');
+  E.nameNote.textContent=u.want?"Your chef picked this name. Only approve a name that isn't their real name. Everyone on the leaderboard can see it."
+    :u.name?'Shown on the leaderboard. Your chef can pick another; you approve it here.'
+    :'Shown as "Chef" and a number. Your chef can pick a name on the leaderboard, and you approve it here.';
+  E.nameOK.classList.toggle('hidden',!u.want); E.nameNo.classList.toggle('hidden',!u.want); E.nameOff.classList.toggle('hidden',!!u.want || !u.name);
+  document.getElementById('nameBtns').classList.toggle('hidden',!u.want && !u.name);
+  E.nameMsg.textContent=msg||'';
+}
+let nameBusy=false;
+async function nameSend(name) {
+  const pr=boardChef(), profile=boardProfile();
+  if (!profile) return nameRow('Turn on global scores for this chef and tap Done first. Then approve the name.');
+  if (nameBusy) return; nameBusy=true; nameEls.nameMsg.textContent='Sending…';
+  let d=null; try { d=await queueBoard(profile.key,()=>boardRequest({...profile,op:'name',name})); } catch(e) {}
+  nameBusy=false;
+  const u=unameOf(pr);
+  if (!d || !('named' in d)) return nameRow("Can't reach the leaderboard. Try again when you're online.");
+  if (d.named===false) { pr.uname=u.name?{name:u.name}:{}; saveProfiles(); return nameRow(d.why==='taken'?'Someone already has that name. Ask your chef to pick another one.':"That name can't be used. Ask your chef to pick another one."); }
+  pr.uname=d.named?{name:d.named}:{}; saveProfiles();
+  if (ranks.data) refreshBoard(ranks.page);
+  nameRow(d.named?'Approved. It shows on the leaderboard now.':'Taken off. The leaderboard shows "Chef" and a number.');
+}
+nameEls.nameOK.addEventListener('click',()=>{ const w=unameOf().want; if (w && NAMES.check(w).ok) nameSend(w); });
+nameEls.nameNo.addEventListener('click',()=>{ const pr=boardChef(); pr.uname=unameOf(pr).name?{name:unameOf(pr).name}:{}; saveProfiles(); nameRow('Cleared. Your chef can pick another name.'); });
+nameEls.nameOff.addEventListener('click',()=>nameSend(null));

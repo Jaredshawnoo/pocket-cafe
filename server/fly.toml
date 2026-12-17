@@ -10,6 +10,8 @@ primary_region = "iad"
 
 [env]
   BOARD_DB = "/data/leaderboard.sqlite"
+  BACKUP_DB = "/data/backups.sqlite"
+  ACCOUNT_DB = "/data/accounts.sqlite"
   PORT = "8080"
   ALLOWED_ORIGINS = "https://jaredshawnoo.github.io"
 

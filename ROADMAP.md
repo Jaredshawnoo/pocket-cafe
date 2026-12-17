@@ -3,6 +3,41 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.83 release
+
+- Save & Sync with a family key: a grown-up backs up every café to our own relay, encrypted on the device, and continues it on another phone or tablet with the 16-number key
+- Grown-up accounts (email and password, behind the parent gate) that keep every chef in sync; the recovery key is the family key
+- Usernames: letters and numbers only, a bad-word filter on the device and the relay, and a grown-up approves each name before it shows on the leaderboard ("Chef ####" until then); the pre-made nicknames are gone
+- A welcome screen on a brand-new install: Play as a guest, or a grown-up signs in
+- Online Clash codes are 4 numbers on a 0-9 keypad; ranked clashes keep decor sets up to 35
+- Relay deployed by Jared on Dec 17 before this release (backups, accounts, names, number codes, decor cap)
+
+## Grown-up accounts and usernames (v0.83)
+
+- Jared (Dec 17): "Take out the pre-made usernames and allow them to be a guest when they first open the screen ... continue as guest or sign in with an email and password ... so that they can sync across all their phones." His answers: a grown-up signs in, never the child (COPPA: nothing collected from children); email and password only; usernames letters and numbers, filtered, approved by a grown-up. Design: `docs/review/accounts/DESIGN.md`; privacy policy draft: `docs/privacy.md` (for Jared to review before anything goes live).
+- **First open:** a brand-new install shows a welcome: "Play as a guest" (the big default) and "Grown-ups: sign in or make an account" (parent gate first). Once, never for existing players or Kids mode, nothing blocks play, works offline.
+- **Accounts:** an account is a locked box around the family key. The device turns email + password into an auth key and a box key (PBKDF2, 600,000 rounds); the relay keeps an HMAC of the email (never the address), scrypt hashes, and the family key encrypted with the box key. It can't read the password, the key or a café. Sync, conflicts and versions are the family key's, unchanged. Sessions are random tokens stored hashed (180 days unused). 5 wrong passwords lock for 15 minutes, doubling; an unknown email gets the same answer. No IPs or logs. Accounts unused for 12 months are deleted.
+- **Signing in** backs up every chef on the device, fills a blank chef with the account's café, and adds the account's other cafés as new chefs while there's room (4), with a short summary ("1 café added from your account"). The rest wait in Continue my café; no chef with progress is written over or merged without the chooser.
+- **Recovery key:** the family key, shown once at sign-up ("Keep this somewhere safe. Anyone with it can get into this account."). Forgot password: email, recovery key and a new password. Reset by email (Resend, a 6-digit code, no links) stays off until Jared sets `RESEND_API_KEY` and `MAIL_FROM` on Fly.
+- **Account page** (Save & Sync, Account, behind the gate): Change password, Show recovery key, Sign out (cafés stay; syncing stops), Delete account (the account and every backup on it; cafés stay; offers to take the chefs off the leaderboard).
+- **Usernames:** the pre-made nicknames are gone. A chef types a name on the leaderboard ("Pick a name"): letters and numbers, 3 to 12, at least 2 letters, at most 4 digits. It stays on the device until a grown-up approves it in Family Settings; until then the board shows "Chef" and the chef's number. One filter for the game and the relay (`server/names.js`): look-alikes and repeated letters, bad words inside a name, innocent words kept (Scunthorpe), names that pretend to be us. Word list LDNOOBW (CC BY 4.0). Unique on the board, case aside.
+- **Numbers-only codes** (Jared, Dec 17): the family/recovery key is 16 numbers in groups of four, with a check digit that catches one wrong number or two swapped (about 50 bits, as before; testers' word keys still open). Online Clash codes are 4 numbers on a 1-0 keypad (10,000 codes, up from 4,096 food pictures); the relay still gives older games food codes.
+- **Relay:** deploy with `cd server && fly deploy --ha=false` (same app and volume; `accounts.sqlite` appears beside the others; no secrets needed).
+- Tests: `accounts.mjs`, `account-server.mjs` (local relay only), plus layout-lint on the welcome, account card, recovery key, name card, Account page and sign-in summary. Pictures: `docs/review/accounts/`.
+
+## Save & Sync: family key (v0.83)
+
+- Jared picked the family key (Dec 17): no email and no accounts. This is stage 2 of Save & Sync: a real cloud on our own relay.
+- **Backing up:** "Back up this café" asks the grown-up number, then the device makes a family key: 16 numbers in groups of four, like "4821 0937 5560 2174" (five words and a number until Dec 17), shown big with "Write this down", a Copy button and "I wrote it down". The words come from 256 short, kid-safe words (food, animals, nature, things), with no two a typo apart. "We already have a family key" lets a second device back its café up into the family's key (it checks that key already holds a café, so a typo can't start a new backup by mistake).
+- **Continuing:** "Continue my café" asks the grown-up number, then the key. Capitals, commas, dashes and one wrong, missing or swapped letter per word are all fine. The backed-up cafés show as before, and the one picked arrives as a new chef.
+- **Family key page** (shown once a key is on the device): Show the family key, Forget this key on this device (cafés stay here; the backup stays for other devices) and Delete this backup (every café on that key leaves the cloud for good; they stay on the devices). After a delete, another device with the same key finds its café's backup gone and keeps it as a guest café: it doesn't quietly make it again.
+- **Privacy:** the device turns the key into a lookup id and an encryption key (PBKDF2-SHA-256, 250,000 rounds). The relay gets only the lookup id and the café encrypted with AES-GCM, so it can't read a save or tie it to a person. It stores a hash of the lookup id, a random café slot, a version, the encrypted data and the day it was made and last used. No email, IPs, names or logs. Before a save leaves, anything with spaces or unusual characters is dropped (the game has nowhere a child types, so this only matters for a hand-edited save code). The key is about 50 bits and every guess costs the PBKDF2 work, so guessing keys is very slow even with a copy of the database.
+- **Same rules as stage 1:** conflicts side by side with nothing mixed, an older device can't write over a newer backup (the relay checks the version), "Sync pending" offline, recovery copies, and gentle failure: if the relay can't be reached (or isn't updated yet) it says "Can't reach the cloud. Saved here, and it will keep trying." and does.
+- **Relay:** `POST /backup` on the existing Fly.io relay (`server/backup.js`, its own SQLite file on the same disk). Only the game's own site, 40 requests a minute per IP (counted in memory and forgotten each minute), a save up to about 400 KB, 8 cafés per key, all backups under 700 MB, and backups unused for 12 months deleted twice a day.
+- The released game now shows the full Save & Sync screen. It sends nothing until a grown-up backs up or continues. The pretend cloud stays for tests (`localStorage['pocketcafe.synctest'] = '1'`).
+- Fixed a flaky check in `savesync.mjs` (about 1 run in 4 here, the whole save gone after a reload): the test's Playwright init script touched localStorage at the very start of the reloaded file:// page, which sometimes swapped in a fresh, empty storage area. The game wasn't at fault. The init script now only runs on the first load.
+- Save & Sync's buttons and note are centred on the chef card (layout pass, commit d5e1fc2), and the screen joins the menu layout system (commit f0ae35b); both ship with the family key.
+- Test: `savesync.mjs` (pretend cloud and a local relay), `backup-server.mjs`.
 ## v0.82 release
 
 - New icons: simple solid symbols, white on the coloured buttons (Jared picked style D)

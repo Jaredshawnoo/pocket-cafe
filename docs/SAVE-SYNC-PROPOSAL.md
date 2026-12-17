@@ -1,5 +1,7 @@
 # Save & Sync: what a real cloud would need
 
+> Update, Dec 17: Jared picked the family key (no email, no accounts, no email service or domain needed). What was built is in ROADMAP.md, "Save & Sync: family key". The email parts below were not built.
+
 For Jared. Written Dec 17, 2026. Nothing here is switched on yet. The game has a working Save & Sync screen, but it talks to a pretend cloud that lives only in the open game, so nothing leaves the device. This page covers what it would take to make it real, so you can decide.
 
 ## The decision first
