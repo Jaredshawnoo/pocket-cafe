@@ -47,7 +47,8 @@ try {
     return out;
   });
   assert.deepEqual(r.open, ['shop', 'district4', true]);
-  assert.deepEqual(r.tabs, [5, 5, 6, 1]); assert.deepEqual(r.pizzaTabs, [5, 5, 6, 1]); assert.equal(r.cold, false);
+  // Kitchen: 4 machines, warming lamp, prep tray, holding shelf; Guests: 5 + ticket rail
+  assert.deepEqual(r.tabs, [7, 6, 6, 1]); assert.deepEqual(r.pizzaTabs, [7, 6, 6, 1]); assert.equal(r.cold, false);
   assert.deepEqual(r.bought.slice(0, 3), [1, 0, 0]); assert(r.bought[3] <= 4810, 'paid 200 coins (a first-upgrade sticker can add a few back)');
   assert.equal(r.pill, null);
   assert.deepEqual(r.studio, ['studio', 'district4']); assert.deepEqual(r.back, ['shop', 'district4']);

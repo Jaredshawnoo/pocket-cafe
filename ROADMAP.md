@@ -19,6 +19,23 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Not changed: the cooking screens. Kids mode's title (Snack Time, Free Kitchen, Team Cook) is the same.
 - Test: `navigation.mjs`, including every new button on a small phone, iPhone 14 Pro Max and iPads, both hands.
 
+## Upgrades that change how you play (not released yet)
+
+- Jared asked for upgrades that change how you play, not just make things faster. Each one is bought with coins from playing, in the same upgrade shop, and each shop buys its own. Kitchens without them play exactly as before.
+- I checked whether each idea fits before building it:
+  - **One more plate:** the plate tray already grows from 3 to 5 plates as levels go up. A sixth plate would be too small to tap on a small phone (5 plates are already at the 44-pixel minimum there). So the Extra prep tray adds one plate only up to 5. It helps in levels 1 to 9 of each shop (3 plates become 4, 4 become 5). From level 10 every kitchen already has 5, so it adds nothing there. The shop card says "+1 plate, up to 5".
+  - **Insulated holding station:** food on a plate never cools or spoils in this game, and food left in the cooker burning is already what the Warming lamp slows down. A station that "keeps food warm longer" would be the Warming lamp again. So I built a **Holding shelf** instead: a little warm stand on the wall shelf that keeps one finished dish ready.
+  - **Ticket rail:** customers already have a patience ring and an order bubble, so "pinning" means choosing one customer to look after first.
+- **Extra prep tray** (Kitchen tab, 155 coins): one more plate, up to 5. For players who like to make lots at once.
+- **Holding shelf** (Kitchen tab, 180 coins): the right-hand wall shelf gets a warm stand where one finished dish can wait. Tap it (or drag a finished plate onto it) to park a dish and free the plate. When someone wants that dish, tap the shelf (or drag from it to them) to hand it over; the hint ring points at it. If nobody wants it yet, a tap puts it back on a plate. Dishes that aren't finished can't go on it, and it can be dragged to the bin. For players who like to make dishes ahead. The small jar or plant on that shelf moves out to make room; the picture frame (and the bakery's album photo) stays.
+- **Ticket rail** (Guests tab, 235 coins): tap a waiting customer to pin their order. A pin appears on their bubble, they wait twice as long, and the hints and plate taps serve them first. One pin at a time; tap them again to unpin, and the pin comes off when they're served or leave. For players who like to choose who to help first. The first three shifts after buying it say "Tap a guest to pin their order". It does nothing in Relaxed, where nobody waits.
+- What each one does is shown before buying: the shop card has a moving picture (the new plate pulses in, the shelf's dish steams, the pinned ticket's wait ring empties half as fast as a plain one) and a short line.
+- They work in your own shifts only (all 13 kitchens, both hands, and Beat-a-friend codes, like the other guest upgrades). They are off in Kitchen Clash (both halves on one iPad), online battles, Knockout, Chef Challenge, Team Cook, practice and Free Kitchen, so those stay equal. Kitchen Clash boosts are unchanged.
+- The bakery's Kitchen tab now has 10 upgrades, more than nine, so the Shop shows it in four rows of three smaller cards (the navigation work's rule for any long tab).
+- Balance: all three together cost about 570 coins in each shop. A 3-star shift pays about 45 coins at level 1, 90 to 185 at level 5 and 200 or more from level 10, so the prep tray is affordable while it still helps (levels 1 to 9), and the other two come within a few shifts. That adds about a tenth to what a shop's kitchen and guest upgrades cost.
+- Later, with My Café: the mastery rewards (a neon sign for three clean rushes, a plate set for serving every recipe in a café) are decor and aren't built yet.
+- Test: `play-upgrades.mjs`. `audit7.mjs` now also checks every kitchen with these upgrades on all 7 screen sizes, both hands.
+
 ## v0.63 release
 
 Released Dec 17 (Jared: "Publish now"). Knockout, sharper art on 3x iPhones and spacing fixes, the easier mixing bowl, Banquet removed, and Team Cook dish sharing (all below). What's new card `WN_VER` v0.63: Knockout, Team Cook together (grown-up chefs only; Team Cook only when online play is on), Easier mixing, Sharper on big phones. `CACHE` is `pocket-cafe-v0.63`.
