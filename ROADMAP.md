@@ -3,7 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Each difficulty is its own run (not released yet)
+## v0.74 release
+
+- Easy, Normal and Hard each open their levels one by one on their own wins. Relaxed and Kids mode keep best stars.
+
+## Each difficulty is its own run (v0.74)
 
 - Jared: "if they move to easy normal and hard they should have to do them over. So it properly tracks each difficulty." And (Dec 17): "when you switch difficulties the ones we haven't completed stay locked."
 - **Easy, Normal and Hard each open level by level on their own wins.** A level opens once the level before it has stars on that same setting (`modeStarsAt`, so old stars placed by `zj_stars.js` and pre-v0.55 Hard wins still count). Level 1 is always open.
