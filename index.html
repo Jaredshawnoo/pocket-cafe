@@ -15313,7 +15313,7 @@ const MYCAFE_TABS = [
   { id: 'equipment', label: 'Upgrades', col: '#ffc23d',
     targets(shop) {
       const all = cafeUpList(shop), pages = Math.max(1, Math.ceil(all.length / MY_UP_N)); myCafe.page = Math.min(myCafe.page, pages - 1);
-      const list = all.slice(myCafe.page * MY_UP_N, myCafe.page * MY_UP_N + MY_UP_N).map((e, i) => ({ id: 'mu' + i, press: 'mu' + i, e, x: [292, 708][i % 2], y: [389, 517][(i / 2) | 0], w: 404, h: 120, fn() { cafeBuy(e, this); } }));
+      const list = all.slice(myCafe.page * MY_UP_N, myCafe.page * MY_UP_N + MY_UP_N).map((e, i) => ({ id: 'mu' + i, press: 'mu' + i, e, x: [304, 696][i % 2], y: [389, 517][(i / 2) | 0], w: 376, h: 120, fn() { cafeBuy(e, this); } }));
       if (pages > 1) list.push({ id: 'ePrev', press: 'ePrev', x: 46, y: 453, w: 86, h: 120, fn: () => { myCafe.page = (myCafe.page + pages - 1) % pages; sfx.pop(); } },
         { id: 'eNext', press: 'eNext', x: 954, y: 453, w: 86, h: 120, fn: () => { myCafe.page = (myCafe.page + 1) % pages; sfx.pop(); } });
       return list;
@@ -15322,7 +15322,7 @@ const MYCAFE_TABS = [
       const pages = Math.max(1, Math.ceil(cafeUpList(shop).length / MY_UP_N));
       if (!cafeUpList(shop).length) fittedLabel('Nothing here yet', 500, 440, 600, 30);
       T0.forEach(t => { if (t.e) upCard(t.e, t.x, t.y, t.w, t.h, t.id); else roundArrow(t.x, t.y, t.id === 'ePrev' ? -1 : 1, t.id); });
-      if (pages > 1) for (let i = 0; i < pages; i++) circ(500 + (i - (pages - 1) / 2) * 22, 596, i === myCafe.page ? 7 : 5, i === myCafe.page ? '#ff8f3d' : '#e8d2c4', 2, '#c98b6a');
+      if (pages > 1) for (let i = 0; i < pages; i++) { const on = i === myCafe.page; circ(500 + (i - (pages - 1) / 2) * 28, 595, on ? 10 : 5, on ? '#ff8f3d' : '#e8d2c4', on ? 3 : 2, on ? '#9a4a10' : '#c98b6a'); }
     } },
   { id: 'inventory', label: 'My things', col: '#7fd6c2',
     targets: shop => [
@@ -17490,16 +17490,16 @@ function cafeUpList(shop) {
 const MY_UP_N = 4;
 function upCard(e, x, y, w, h, id) {
   const { u, g, c } = e, lv = upNow(u), maxed = lv >= u.max, cost = maxed ? 0 : u.cost[lv], locked = upLocked(u), can = !maxed && !locked && save.coins >= cost;
-  const done = menuCard(x, y, w, h, false, id), pw = h - 16;
-  rr(-w / 2 + 8, -h / 2 + 8, pw, pw, 16); fs(vgrad(-h / 2, h / 2, '#ffdfb0', '#fff5dd'), 0);
-  ctx.save(); ctx.translate(-w / 2 + h / 2, 2); ctx.scale(0.72 * pw / 102, 0.72 * pw / 102);
+  const done = menuCard(x, y, w, h, false, id), pw = h - 30;
+  rr(-w / 2 + 10, -pw / 2, pw, pw, 16); fs(vgrad(-h / 2, h / 2, '#ffdfb0', '#fff5dd'), 0);
+  ctx.save(); ctx.translate(-w / 2 + 10 + pw / 2, 2); ctx.scale(0.72 * pw / 102, 0.72 * pw / 102);
   if (e.mk) { const bak = u.shop === 'bakery' || u.id === 'cafe', t = Math.min(3, lv + (maxed ? 0 : 1)); blit(bak ? storeMini(t) : shopMini(u.shop, t), 0, 0, 300, bak ? 200 : 230, 0.45); } else upIcon(u.id, 0, 0);
   ctx.restore();
   // the text: 26 stage units or more, so 18 CSS px or more on a 932x430 phone
-  const x0 = -w / 2 + h + 2, tw = w / 2 - 12 - x0, tx = x0 + tw / 2;
+  const x0 = -w / 2 + pw + 20, tw = w / 2 - 10 - x0, tx = x0 + tw / 2;
   fittedLabel(e.mk ? (maxed ? tierName(u.shop, lv) : tierName(u.shop, lv + 1)) : u.name, tx, -h / 2 + 26, tw, 28);
-  const line2 = e.mk ? (maxed ? 'Makeover · done' : `Makeover ${lv + 1} of ${u.max}`) : u.max > 1 ? `${g} · ${lv} of ${u.max}` : `${g}${lv ? ' · yours' : ''}`;
-  circ(x0 + 9, -h / 2 + 60, 8, c, 2.5, shade(c, -0.45)); fittedLabel(line2, tx + 12, -h / 2 + 60, tw - 26, 27, '#7a4a3a', 700);
+  const line2 = e.mk ? (maxed ? 'Makeover · done' : `Makeover ${lv + 1} of ${u.max}`) : u.max > 1 ? `${g} · ${lv} of ${u.max}` : `${g}${lv ? ' · Owned' : ''}`;
+  fittedLabel(line2, tx, -h / 2 + 60, tw, 27, '#7a4a3a', 700);
   const py = h / 2 - 24, bw = Math.min(tw, 190);
   rr(tx - bw / 2, py - 19, bw, 38, 19); fs(locked ? '#e2d8d2' : maxed ? '#97dec0' : can ? '#ffd23d' : '#efe4dc', 2.5, locked ? '#a8968c' : maxed ? '#257449' : can ? '#a8740a' : '#c6a28c');
   if (locked) { lockIcon(tx - bw / 2 + 24, py + 1, 0.5); fittedLabel('Locked', tx + 14, py, bw - 60, 27, '#6a5a54'); }

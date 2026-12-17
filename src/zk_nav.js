@@ -264,7 +264,7 @@ const MYCAFE_TABS = [
   { id: 'equipment', label: 'Upgrades', col: '#ffc23d',
     targets(shop) {
       const all = cafeUpList(shop), pages = Math.max(1, Math.ceil(all.length / MY_UP_N)); myCafe.page = Math.min(myCafe.page, pages - 1);
-      const list = all.slice(myCafe.page * MY_UP_N, myCafe.page * MY_UP_N + MY_UP_N).map((e, i) => ({ id: 'mu' + i, press: 'mu' + i, e, x: [292, 708][i % 2], y: [389, 517][(i / 2) | 0], w: 404, h: 120, fn() { cafeBuy(e, this); } }));
+      const list = all.slice(myCafe.page * MY_UP_N, myCafe.page * MY_UP_N + MY_UP_N).map((e, i) => ({ id: 'mu' + i, press: 'mu' + i, e, x: [304, 696][i % 2], y: [389, 517][(i / 2) | 0], w: 376, h: 120, fn() { cafeBuy(e, this); } }));
       if (pages > 1) list.push({ id: 'ePrev', press: 'ePrev', x: 46, y: 453, w: 86, h: 120, fn: () => { myCafe.page = (myCafe.page + pages - 1) % pages; sfx.pop(); } },
         { id: 'eNext', press: 'eNext', x: 954, y: 453, w: 86, h: 120, fn: () => { myCafe.page = (myCafe.page + 1) % pages; sfx.pop(); } });
       return list;
@@ -273,7 +273,7 @@ const MYCAFE_TABS = [
       const pages = Math.max(1, Math.ceil(cafeUpList(shop).length / MY_UP_N));
       if (!cafeUpList(shop).length) fittedLabel('Nothing here yet', 500, 440, 600, 30);
       T0.forEach(t => { if (t.e) upCard(t.e, t.x, t.y, t.w, t.h, t.id); else roundArrow(t.x, t.y, t.id === 'ePrev' ? -1 : 1, t.id); });
-      if (pages > 1) for (let i = 0; i < pages; i++) circ(500 + (i - (pages - 1) / 2) * 22, 596, i === myCafe.page ? 7 : 5, i === myCafe.page ? '#ff8f3d' : '#e8d2c4', 2, '#c98b6a');
+      if (pages > 1) for (let i = 0; i < pages; i++) { const on = i === myCafe.page; circ(500 + (i - (pages - 1) / 2) * 28, 595, on ? 10 : 5, on ? '#ff8f3d' : '#e8d2c4', on ? 3 : 2, on ? '#9a4a10' : '#c98b6a'); }
     } },
   { id: 'inventory', label: 'My things', col: '#7fd6c2',
     targets: shop => [
