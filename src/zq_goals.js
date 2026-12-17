@@ -235,6 +235,8 @@ function openGoals() { goalsFrom = screenName; goalsTab = goalsReady() && !goals
 let goalsTab = 'day';
 const GOAL_TABS = [['day', 'Today'], ['week', 'This week']], GOAL_TAB_W = 208;
 const goalTabX = id => { const w = 2 * GOAL_TAB_W + SP.m, x0 = Math.max(500 - w / 2, hdrCoinX() + HDR.coinW + SP.m); return x0 + GOAL_TABS.findIndex(t => t[0] === id) * (GOAL_TAB_W + SP.m) + GOAL_TAB_W / 2; };
+// Collect and Not yet are drawn the same height in their column (layout audit); Collect's tap area stays 88
+const GOAL_BTN_H = 56;
 const GP = { x: 60, w: 880, top: HDR.row2, bot: HDR.row2 + 480, row0: HDR.row2 + SP.l + 48, rowH: 96, btnW: 176 }; // 24 inside, top and bottom
 const goalRowY = i => GP.row0 + i * (GP.rowH + SP.m);
 const GOAL_FOOT = goalRowY(3); // the weekly bonus row / the note under the daily goals
@@ -295,8 +297,8 @@ function drawGoalRow(q, y, i) {
   // Collect, or a tick
   const bx = x0 + w - SP.m - GP.btnW / 2;
   if (q.paid) { const kx = bx - 62; circ(kx, y, 18, '#4fcf7a', 0); soft(() => { line(kx - 8, y, kx - 2, y + 6, 4.5, '#ffffff'); line(kx - 2, y + 6, kx + 9, y - 6, 4.5, '#ffffff'); }, '#4fcf7a'); txt('Collected', bx + 16, y + 1, TY.min, '#207355', 'center', 700); }
-  else if (done) cafeButton(bx, y, GP.btnW, 'Collect', '#4fcf7a', 80);
-  else { offPill(bx - GP.btnW / 2, y - 26, GP.btnW, 52, 26); txt('Not yet', bx, y + 1, TY.min, '#a08070', 'center', 700); }
+  else if (done) cafeButton(bx, y, GP.btnW, 'Collect', '#4fcf7a', GOAL_BTN_H);
+  else { offPill(bx - GP.btnW / 2, y - GOAL_BTN_H / 2, GP.btnW, GOAL_BTN_H, GOAL_BTN_H / 2); txt('Not yet', bx, y - 2, TY.min, '#a08070', 'center', 700); }
 }
 // the weekly bonus: three ticks, the reward and Collect
 function drawGoalBonus(y) {
@@ -308,8 +310,8 @@ function drawGoalBonus(y) {
   const lines = g.wb ? ['Week bonus collected!', 'New goals on Monday.'] : ['Finish all three this week', '+' + (g.wbPay || goalBonus()) + ' coins' + (first ? ' and a sticker' : '')];
   fittedLabel(lines[0], tx + tw / 2, y - 14, tw, TY.body, INK, 700); fittedLabel(lines[1], tx + tw / 2, y + 18, tw, TY.body, g.wb ? '#207355' : '#9a6a0a', 700);
   if (g.wb) { circ(bx, y, 22, '#4fcf7a', 0); soft(() => { line(bx - 9, y, bx - 3, y + 7, 5, '#ffffff'); line(bx - 3, y + 7, bx + 10, y - 7, 5, '#ffffff'); }, '#4fcf7a'); }
-  else if (goalBonusReady()) cafeButton(bx, y, GP.btnW, 'Collect', '#4fcf7a', 80);
-  else { offPill(bx - GP.btnW / 2, y - 26, GP.btnW, 52, 26); txt('Not yet', bx, y + 1, TY.min, '#a08070', 'center', 700); }
+  else if (goalBonusReady()) cafeButton(bx, y, GP.btnW, 'Collect', '#4fcf7a', GOAL_BTN_H);
+  else { offPill(bx - GP.btnW / 2, y - GOAL_BTN_H / 2, GP.btnW, GOAL_BTN_H, GOAL_BTN_H / 2); txt('Not yet', bx, y - 2, TY.min, '#a08070', 'center', 700); }
 }
 
 /* ---------- "Goal done!" notes: on the results card or the next menu, never during play ---------- */
