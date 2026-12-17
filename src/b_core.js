@@ -64,6 +64,31 @@ function readChef(key) {
 function loadSave() {
   try { return readChef(SAVE_KEY); } catch (e) { saveNotice(false); return freshSave(); }
 }
+// Recovery copies: a versioned local copy of a chef's save, taken before anything rewrites it (a one-time
+// save fix, a café brought back from Save & Sync, a sync choice, a restore). Never leaves the device.
+// SAVE_FLAGS lists the one-time fixes (z_district.js, za_album.js). Add the flag of any new fix here,
+// so an old save gets copied before that fix changes it.
+const BACKUP_KEY = 'pocketcafe.backups', BACKUP_V = 1, BACKUP_MAX = 12, SAVE_FLAGS = ['menu2', 'up2', 'up3', 'up4', 'up5'];
+function readBackups() {
+  try { const b = JSON.parse(localStorage.getItem(BACKUP_KEY)); if (b && b.v === BACKUP_V && Array.isArray(b.list)) return b.list; } catch (e) {}
+  return [];
+}
+// raw: the save exactly as stored (a string). why: 'update', 'cloud', 'choice', 'restore'. Returns false if storage is full.
+function keepBackup(key, raw, why, chefId) {
+  if (raw == null) return false;
+  let list = readBackups().filter(b => !(b.key === key && b.raw === raw)); // the same copy once is enough
+  list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, chef: chefId, at: Date.now(), why, fmt: SAVE_FLAGS.length, raw });
+  // Keep the newest 3 copies of each chef, and 12 in all.
+  const per = {}; list = list.reverse().filter(b => (per[b.key] = (per[b.key] || 0) + 1) <= 3).slice(0, BACKUP_MAX).reverse();
+  while (list.length) { try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: BACKUP_V, list })); return true; } catch (e) { list.shift(); } }
+  return false;
+}
+const needsFix = raw => { try { const s = JSON.parse(raw); return !!s && typeof s === 'object' && SAVE_FLAGS.some(f => !s[f]); } catch (e) { return false; } };
+// Before this version's one-time fixes run, copy every chef's save that still needs one.
+function backupBeforeFixes() {
+  for (const p of PROF.list) { try { const key = profKey(p.id), raw = localStorage.getItem(key); if (raw && needsFix(raw)) keepBackup(key, raw, 'update', p.id); } catch (e) {} }
+}
+backupBeforeFixes();
 let save = loadSave();
 function persist() {
   const ok = writeVerified(SAVE_KEY, save);

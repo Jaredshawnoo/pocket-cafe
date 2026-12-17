@@ -3,6 +3,23 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Save & Sync (not released yet)
+
+- Jared (Dec 17): make progress portable. Guest stays the default, nothing needs an account or internet, and a grown-up can back up a café and continue it on a new phone or iPad.
+- Stage 1 is built and waiting for your decision on a real cloud. Right now the "cloud" is pretend: it lives only in the open game, so nothing leaves the device. The screen says "Test mode" at the bottom.
+- The plan for a real cloud, its cost, and what you'd need to set up is in `docs/SAVE-SYNC-PROPOSAL.md`. Nothing paid or new is switched on until you say yes. It also changes the "no accounts" rule, so it's your call.
+- Where it is: Parent area > "Save & Sync (test)" for now. The navigation work adds the real button to the main menu.
+- What a family sees:
+  - Guests: "Saved on this device", and a plain note that the café won't follow them to a new device unless a grown-up backs it up.
+  - "Back up this café" and "Continue my café" both ask the grown-up number first (every visit, Kids mode too), then a grown-up's email and a 6-digit code. No password, and nothing about the child.
+  - On a new device, "Continue my café" shows the backed-up cafés with the café and level reached, stars, coins and when it was last played. The café arrives as a new chef, so nothing on that device is written over.
+  - Playing offline keeps saving here and shows "Sync pending". It keeps trying and only says "Synced" once the cloud confirms.
+  - If this device and the backup both changed, it shows both side by side and the grown-up picks one. The other is kept as a recovery copy. Coins and unlocks are never mixed together, and an older device can't write over a newer backup.
+  - Signing out keeps every café on the device, warns first if something hasn't backed up yet, and the next grown-up who signs in sees none of the last one's cafés.
+  - What syncs: coins, stars, open shops, upgrades, decor and each café's look, plus the chef's animal and outfit. Sound, controls, left-hand layout, Kids mode and leaderboard settings stay on each device.
+- Recovery copies: before a game update changes an old save, before a backup comes in, and when a sync choice is made, the game keeps a copy on the device (3 per chef). "Recovery copies" on the Save & Sync screen brings one back.
+- Test: `savesync.mjs`.
+
 ## Mixing bowl, Banquet out, Team Cook together (not released yet)
 
 - Jared (Dec 17): take the little icons off the mixing bowl, make the three stirs easier to understand, maybe float the icons over the bowl ("you decide"). Take Banquet out. Team Cook should show what each person is doing, so making orders is more of a team effort.

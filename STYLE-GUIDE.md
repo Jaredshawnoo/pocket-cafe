@@ -190,6 +190,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 | `t_board.js` | World leaderboard, approved nickname picker, per-chef opt-in and tie search |
 | `u_studio.js` | Shop studio, cosmetic snapshots and guest previews |
 | `v_boutique.js` | Coin catalogue, collection artwork, placements, completion clocks and savings goals |
+| `zk_sync.js` | Save & Sync (not released yet): `screens.sync`, `syncStatus()`, the sync layer (`syncPush`, `syncCheck`, `syncResolve`) and the pretend cloud `fakeCloud()`. Recovery copies (`keepBackup`, `SAVE_FLAGS`) live in `b_core.js`: add the flag of any new one-time save fix to `SAVE_FLAGS`. |
 
 The relay server lives in `server/` (Node + `ws`, deployed to Fly.io as one machine). Rooms stay in memory. Only global leaderboard records persist, in SQLite. The origin must match the game site.
 | `r_ui.js` | shared menu pieces: pills, coin pill, ribbon, menu background, stitched lines, HUD button size |
@@ -233,6 +234,7 @@ Playwright scripts in the repo (`tools/test/`, run with `NODE_PATH=/opt/node22/l
 - `advent.mjs <html>`: the advent calendar shows only in December with the Christmas look (parents' season choice wins), future doors stay shut, missed ones open, coins and stickers are right, and it's kept after a reload and fresh the next year.
 - `knockout.mjs <html>`: Knockout opens from the 2 Players menu (not in Kids mode), a real round played by following the hint rings scores points, missed customers and burnt food cost points, the lowest is out each round, the critters finish it when you're out, the winner gets coins and stickers, Mix changes shop every round, and pausing can start over or leave.
 - `teamcook.mjs <html>`: online Team Cook over a local relay: the lobby has Battle and Team Cook only, each chef sees what the other is doing, a finished dish dragged onto the pal's face lands on their plate (bakery and pizza), unfinished dishes stay, the pal's face lights up for a dish they need, and odd data from a pal is cleaned or dropped.
+- `savesync.mjs <html> [shots folder]`: Save & Sync against the pretend cloud. An old guest save loads with its progress and a recovery copy taken before the one-time fixes, two devices back up and continue a café (the second device's own chef untouched, sound and controls kept per device), offline progress shows Sync pending and syncs when the cloud is back, an older device can't write over a newer backup, a conflict settles either way with the other kept as a recovery copy (and brought back), and a new account sees none of the last one's cafés. Grown-up actions need the parent gate, also in Kids mode.
 - `clash-kit.mjs <html>`: Kitchen Clash kitchens. Upgraded brings each player's own boosts (at most one level each), Equal gives both every boost, ranked online is always Equal, Team Cook keeps the whole shop, and nothing leaks into the next normal level.
 
 Scripts live outside the repo, in the dev box's `test3/`:

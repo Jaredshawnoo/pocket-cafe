@@ -1323,7 +1323,9 @@ const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'
 let gateNum = 47, gateIn = '';
 const numWords = n => TENS[(n / 10) | 0] + (n % 10 ? '-' + ONES[n % 10] : '');
 function newGate() { do { gateNum = 21 + ((Math.random() * 79) | 0); } while (gateNum % 10 === 0); gateIn = ''; document.getElementById('gword').textContent = numWords(gateNum); document.getElementById('gdisp').textContent = '_ _'; }
-function openGate() { newGate(); gateEl.classList.remove('hidden'); }
+// then: what opens once the grown-up gets the number right (the parent area unless something else asks, like Save & Sync)
+let gateThen = null;
+function openGate(then) { gateThen = typeof then === 'function' ? then : null; newGate(); gateEl.classList.remove('hidden'); }
 (function buildKeys() {
   const keys = document.getElementById('keys');
   ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].forEach(k => {
@@ -1331,11 +1333,11 @@ function openGate() { newGate(); gateEl.classList.remove('hidden'); }
     b.addEventListener('click', () => {
       if (k === '⌫') gateIn = gateIn.slice(0, -1); else if (gateIn.length < 2) gateIn += k;
       document.getElementById('gdisp').textContent = (gateIn + '__').slice(0, 2).split('').join(' ');
-      if (gateIn.length === 2) { if (parseInt(gateIn, 10) === gateNum) { gateEl.classList.add('hidden'); openParent(); } else { const c = document.getElementById('gateCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); setTimeout(newGate, 350); } }
+      if (gateIn.length === 2) { if (parseInt(gateIn, 10) === gateNum) { gateEl.classList.add('hidden'); const then = gateThen; gateThen = null; (then || openParent)(); } else { const c = document.getElementById('gateCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); setTimeout(newGate, 350); } }
     });
     keys.appendChild(b);
   });
-  document.getElementById('gclose').addEventListener('click', () => gateEl.classList.add('hidden'));
+  document.getElementById('gclose').addEventListener('click', () => { gateThen = null; gateEl.classList.add('hidden'); });
 })();
 let resetArmed = false;
 const chefLabel = () => `Chef ${PROF.cur + 1} (${capName(PROF.list[PROF.cur].kind)})`;
