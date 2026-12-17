@@ -1,0 +1,724 @@
+screen            | size   | header (CSS px)                | min text | min tap | min gap | panel off / margins | result     
+------------------|--------|--------------------------------|----------|---------|---------|---------------------|------------
+title             | iphone |                                | 8.9      | 56.3    | 0.7     | -                   | 3 problems 
+kids-title        | iphone | (kept as it was, not judged)   | 19.6     | 56.3    | -3.3    | -                   | info       
+play              | iphone | title y43 h38                  | 11.5     | 72      | 11.8    | -                   | 1 problem  
+food-street       | iphone | title y43 h38 coins x318 y88   | 10.5     | 45.8    | 5.2     | -                   | 2 problems 
+free-kitchen      | iphone | title y43 h38                  | 17       | 52.4    | 5.2     | -                   | ok         
+map               | iphone | no title pill coins x283 y19   | 9.8      | 52.4    | 1.3     | -                   | 7 problems 
+mycafe-decor      | iphone | title y15 h41 coins x639 y16   | 9.8      | 56.3    | 2       | 0 / 99,99           | 3 problems 
+mycafe-equipment  | iphone | title y15 h41 coins x639 y16   | 11.1     | 56.3    | 6.5     | 0 / 99,99           | 2 problems 
+mycafe-inventory  | iphone | title y15 h41 coins x639 y16   | 7.2      | 56.3    | 3.9     | 0 / 99,99           | 3 problems 
+mycafe-rewards    | iphone | title y15 h41 coins x639 y16   | 9.5      | 56.3    | 6.5     | 0 / 99,99           | 3 problems 
+shop-kitchen      | iphone | no title pill coins x219 y19   | 9.9      | 38      | 0       | -                   | 8 problems 
+shop-guests       | iphone | no title pill coins x219 y19   | 9.3      | 38      | 0       | -                   | 8 problems 
+shop-decor        | iphone | no title pill coins x219 y19   | 11.8     | 38      | 0       | -                   | 9 problems 
+shop-makeovers    | iphone | no title pill coins x219 y19   | 13.7     | 38      | 0       | +0 / 185,185        | 7 problems 
+decor-collections | iphone | title y15 h41 coins x639 y16   | 10.7     | 40.6    | 2.6     | 0 / 101,101         | 10 problems
+decor-setbook     | iphone | title y15 h41 coins x639 y16   | 11.1     | 45.8    | 7.2     | -                   | 2 problems 
+studio            | iphone | title y16 h39                  | 10.5     | 43.2    | 13.1    | 0 / 114,114         | 4 problems 
+leaderboard       | iphone | title y18 h41                  | 12.4     | 41.2    | 11.1    | 0 / 117,117         | 6 problems 
+sync              | iphone | title y26 h38                  | 10.5     | 52.4    | 3.9     | +0.3 / 126,125      | 3 problems 
+sticker-book      | iphone | title y43 h38                  | 15.7     | 72      | -       | -                   | 1 problem  
+2-players         | iphone | title y43 h38                  | 11.5     | 49.7    | 11.5    | +0 / 99,99          | 1 problem  
+online-lobby      | iphone | title y34 h38                  | 5.5      | 72      | 39.3    | +0 / 165,165        | 3 problems 
+chef-picker       | iphone | title y43 h38                  | 11.8     | 44.5    | 13.1    | -                   | 1 problem  
+settings          | iphone |                                | 12.4     | 57.6    | 9.2     | -                   | ok         
+online-off        | iphone |                                | 12.4     | 57.6    | 14.4    | -                   | ok         
+after-purchase    | iphone |                                | 9.9      | 57.6    | 9.2     | -                   | 1 problem  
+level-card        | iphone |                                | 11.8     | 72      | -       | -                   | ok         
+pause             | iphone |                                | 11.8     | 68.1    | 10.5    | -                   | ok         
+results           | iphone |                                | 11.8     | 47.1    | 4.6     | -                   | ok         
+pop-up            | iphone |                                | 10.5     | 45.8    | 5.2     | -                   | 1 problem  
+parent-gate       | iphone |                                | 19       | 44      | 6       | +0 / 107,107        | ok         
+family-settings   | iphone |                                | 15       | 32      | 26      | +0 / 97,97          | 9 problems 
+title             | ipad   |                                | 11.8     | 78.7    | 1.2     | -                   | 2 problems 
+kids-title        | ipad   | (kept as it was, not judged)   | 35.4     | 78.7    | -5.9    | -                   | info       
+play              | ipad   | title y121 h68                 | 20.8     | 96      | 21.2    | -                   | 1 problem  
+food-street       | ipad   | title y121 h68 coins x323 y203 | 18.9     | 82.6    | 9.4     | -                   | 1 problem  
+free-kitchen      | ipad   | title y121 h68                 | 30.7     | 94.4    | 9.4     | -                   | ok         
+map               | ipad   | no title pill coins x260 y77   | 17.7     | 94.4    | 2.4     | -                   | 4 problems 
+mycafe-decor      | ipad   | title y70 h73 coins x903 y73   | 17.7     | 96      | 3.5     | 0 / 35,35           | 2 problems 
+mycafe-equipment  | ipad   | title y70 h73 coins x903 y73   | 20.1     | 96      | 11.8    | 0 / 35,35           | 2 problems 
+mycafe-inventory  | ipad   | title y70 h73 coins x903 y73   | 13       | 96      | 7.1     | 0 / 35,35           | 2 problems 
+mycafe-rewards    | ipad   | title y70 h73 coins x903 y73   | 17.2     | 96      | 11.8    | 0 / 35,35           | 2 problems 
+shop-kitchen      | ipad   | no title pill coins x144 y77   | 14.7     | 68.4    | 0       | -                   | 2 problems 
+shop-guests       | ipad   | no title pill coins x144 y77   | 16.9     | 68.4    | 0       | -                   | 2 problems 
+shop-decor        | ipad   | no title pill coins x144 y77   | 21.2     | 68.4    | 0       | -                   | 2 problems 
+shop-makeovers    | ipad   | no title pill coins x144 y77   | 24.8     | 68.4    | 0       | 0 / 189,189         | 2 problems 
+decor-collections | ipad   | title y70 h73 coins x903 y73   | 19.3     | 73.2    | 4.7     | 0 / 39,39           | 2 problems 
+decor-setbook     | ipad   | title y70 h73 coins x903 y73   | 20.1     | 82.6    | 13      | -                   | 2 problems 
+studio            | ipad   | title y72 h71                  | 18.9     | 77.9    | 23.6    | 0 / 61,61           | 2 problems 
+leaderboard       | ipad   | title y75 h74                  | 22.4     | 74.3    | 20.1    | 0 / 67,67           | 2 problems 
+sync              | ipad   | title y90 h68                  | 18.9     | 94.4    | 7.1     | +0.6 / 83,81        | 2 problems 
+sticker-book      | ipad   | title y121 h68                 | 28.3     | 96      | -       | -                   | 1 problem  
+2-players         | ipad   | title y121 h68                 | 20.8     | 89.7    | 20.8    | +0 / 34,34          | 1 problem  
+online-lobby      | ipad   | title y105 h68                 | 9.9      | 96      | 70.8    | 0 / 153,153         | 3 problems 
+chef-picker       | ipad   | title y121 h68                 | 21.2     | 80.2    | 23.6    | -                   | 1 problem  
+settings          | ipad   |                                | 22.4     | 103.8   | 16.5    | -                   | ok         
+online-off        | ipad   |                                | 22.4     | 103.8   | 26      | -                   | ok         
+after-purchase    | ipad   |                                | 14.7     | 103.8   | 16.5    | -                   | ok         
+level-card        | ipad   |                                | 21.2     | 129.8   | -       | -                   | ok         
+pause             | ipad   |                                | 21.2     | 122.7   | 18.9    | -                   | ok         
+results           | ipad   |                                | 21.2     | 85      | 8.3     | -                   | ok         
+pop-up            | ipad   |                                | 18.9     | 82.6    | 9.4     | -                   | ok         
+parent-gate       | ipad   |                                | 19       | 44      | 10      | +0 / 430,430        | ok         
+family-settings   | ipad   |                                | 16       | 32      | 32      | +0 / 280,280        | 9 problems 
+title             | small  |                                | 7        | 44      | 0.5     | -                   | 9 problems 
+kids-title        | small  | (kept as it was, not judged)   | 15.4     | 44      | -2.6    | -                   | info       
+play              | small  | title y34 h30                  | 9        | 56.3    | 9.2     | -                   | 2 problems 
+food-street       | small  | title y34 h30 coins x168 y69   | 8.2      | 35.8    | 4.1     | -                   | 11 problems
+free-kitchen      | small  | title y34 h30                  | 13.3     | 41      | 4.1     | -                   | 6 problems 
+map               | small  | no title pill coins x141 y15   | 7.7      | 41      | 1       | -                   | 14 problems
+mycafe-decor      | small  | title y12 h32 coins x420 y13   | 7.7      | 44      | 0.8     | +0 / 43,43          | 57 problems
+mycafe-equipment  | small  | title y12 h32 coins x420 y13   | 8.7      | 44      | 0.8     | +0 / 43,43          | 16 problems
+mycafe-inventory  | small  | title y12 h32 coins x420 y13   | 5.6      | 44      | 0.8     | +0 / 43,43          | 42 problems
+mycafe-rewards    | small  | title y12 h32 coins x420 y13   | 7.5      | 44      | 0.8     | +0 / 43,43          | 14 problems
+shop-kitchen      | small  | no title pill coins x90 y15    | 7.1      | 29.7    | 0       | -                   | 43 problems
+shop-guests       | small  | no title pill coins x90 y15    | 7.3      | 29.7    | 0       | -                   | 28 problems
+shop-decor        | small  | no title pill coins x90 y15    | 9.2      | 29.7    | 0       | -                   | 31 problems
+shop-makeovers    | small  | no title pill coins x90 y15    | 10.8     | 29.7    | 0       | +0 / 110,110        | 29 problems
+decor-collections | small  | title y12 h32 coins x420 y13   | 8.4      | 31.7    | -4.4    | +0 / 45,45          | 19 problems
+decor-setbook     | small  | title y12 h32 coins x420 y13   | 8.7      | 35.8    | -16.1   | -                   | 44 problems
+studio            | small  | title y12 h31                  | 8.2      | 33.8    | -4.9    | +0 / 55,55          | 7 problems 
+leaderboard       | small  | title y14 h32                  | 9.7      | 32.3    | -8.5    | +0 / 57,57          | 9 problems 
+sync              | small  | title y20 h30                  | 8.2      | 41      | 3.1     | +0.3 / 64,63        | 8 problems 
+sticker-book      | small  | title y34 h30                  | 12.3     | 56.3    | -       | -                   | 1 problem  
+2-players         | small  | title y34 h30                  | 9        | 38.9    | 9       | +0 / 43,43          | 3 problems 
+online-lobby      | small  | title y27 h30                  | 4.3      | 56.3    | 24.2    | +0 / 95,95          | 3 problems 
+chef-picker       | small  | title y34 h30                  | 9.2      | 34.8    | 10.2    | -                   | 4 problems 
+settings          | small  |                                | 9.7      | 45.1    | 7.2     | -                   | 3 problems 
+online-off        | small  |                                | 9.7      | 45.1    | 11.3    | -                   | 1 problem  
+after-purchase    | small  |                                | 7.1      | 45.1    | 7.2     | -                   | 2 problems 
+level-card        | small  |                                | 9.2      | 56.3    | -       | -                   | 1 problem  
+pause             | small  |                                | 9.2      | 53.2    | 8.2     | -                   | 1 problem  
+results           | small  |                                | 9.2      | 36.9    | 3.6     | -                   | 10 problems
+pop-up            | small  |                                | 8.2      | 35.8    | 4.1     | -                   | 10 problems
+parent-gate       | small  |                                | 19       | 44      | 6       | 0 / 23,23           | 26 problems
+family-settings   | small  |                                | 15       | 32      | 26      | 0 / 23,23           | 9 problems 
+
+96 screen checks, 77 with problems, 610 problems
+  title iphone: text < 11px: "Saved on this device" 8.9
+  title iphone: hud:chefs 10 from the safe edge < 16
+  title iphone: hud:gear 14 from the safe edge < 16
+  play iphone: hud:back 10 from the safe edge < 16
+  food-street iphone: coins at 318,88,424,126, others 639,16,768,54
+  food-street iphone: text < 11px: "45" 10.5
+  map iphone: coins at 283,19,394,57, others 639,16,768,54
+  map iphone: back at 73,10,133,70, others 73,10,145,82
+  map iphone: top-right at 727,10,787,70 799,10,859,70, others 703,10,775,82 787,10,859,82
+  map iphone: text < 11px: "+25%" 9.8, "Easy" 10.5, "Normal" 10.5, "Hard" 10.5
+  map iphone: hud:street 10 from the safe edge < 16
+  map iphone: hud:book 10 from the safe edge < 16
+  map iphone: hud:shop 10 from the safe edge < 16
+  mycafe-decor iphone: title at y/h 15.1/40.6, others 43.2/38
+  mycafe-decor iphone: text < 11px: "0/7 yours" 9.8, "2/6 yours" 9.8, "7/7 yours" 9.8, "Flags" 9.8, "Planters" 9.8, "Lights" 9.8 (+6)
+  mycafe-decor iphone: hud:back 10 from the safe edge < 16
+  mycafe-equipment iphone: title at y/h 15.1/40.6, others 43.2/38
+  mycafe-equipment iphone: hud:back 10 from the safe edge < 16
+  mycafe-inventory iphone: title at y/h 15.1/40.6, others 43.2/38
+  mycafe-inventory iphone: text < 11px: "Lemon Grove" 7.2, "Cherry Picnic" 7.2, "Earned here" 7.8, "Wallpaper" 9.3, "Neon sign" 9.9 (+4)
+  mycafe-inventory iphone: hud:back 10 from the safe edge < 16
+  mycafe-rewards iphone: title at y/h 15.1/40.6, others 43.2/38
+  mycafe-rewards iphone: text < 11px: "A timed shift where no g" 9.5
+  mycafe-rewards iphone: hud:back 10 from the safe edge < 16
+  shop-kitchen iphone: coins at 219,19,321,57, others 639,16,768,54
+  shop-kitchen iphone: text < 11px: "+1" 9.9, "Owned" 10.4
+  shop-kitchen iphone: hud:back 10 from the safe edge < 16
+  shop-kitchen iphone: box4 93x38 < 44
+  shop-kitchen iphone: box5 93x38 < 44
+  shop-kitchen iphone: box6 93x38 < 44
+  shop-kitchen iphone: box7 93x38 < 44
+  shop-kitchen iphone: box8 93x38 < 44
+  shop-guests iphone: coins at 219,19,321,57, others 639,16,768,54
+  shop-guests iphone: text < 11px: "×2" 9.3, "Double pay, sometimes" 10.1, "Owned" 10.5, "Pinned guest waits 2×" 10.6
+  shop-guests iphone: hud:back 10 from the safe edge < 16
+  shop-guests iphone: box4 93x38 < 44
+  shop-guests iphone: box5 93x38 < 44
+  shop-guests iphone: box6 93x38 < 44
+  shop-guests iphone: box7 93x38 < 44
+  shop-guests iphone: box8 93x38 < 44
+  shop-decor iphone: coins at 219,19,321,57, others 639,16,768,54
+  shop-decor iphone: hud:back 10 from the safe edge < 16
+  shop-decor iphone: box0 213x43 < 44
+  shop-decor iphone: box1 232x43 < 44
+  shop-decor iphone: box6 93x38 < 44
+  shop-decor iphone: box7 93x38 < 44
+  shop-decor iphone: box8 93x38 < 44
+  shop-decor iphone: box9 93x38 < 44
+  shop-decor iphone: box10 93x38 < 44
+  shop-makeovers iphone: coins at 219,19,321,57, others 639,16,768,54
+  shop-makeovers iphone: hud:back 10 from the safe edge < 16
+  shop-makeovers iphone: box4 93x38 < 44
+  shop-makeovers iphone: box5 93x38 < 44
+  shop-makeovers iphone: box6 93x38 < 44
+  shop-makeovers iphone: box7 93x38 < 44
+  shop-makeovers iphone: box8 93x38 < 44
+  decor-collections iphone: title at y/h 15.1/40.6, others 43.2/38
+  decor-collections iphone: text < 11px: "Wallpaper" 10.7
+  decor-collections iphone: hud:back 10 from the safe edge < 16
+  decor-collections iphone: box1 107x41 < 44
+  decor-collections iphone: box2 107x41 < 44
+  decor-collections iphone: box3 107x41 < 44
+  decor-collections iphone: box4 107x41 < 44
+  decor-collections iphone: box5 107x41 < 44
+  decor-collections iphone: box16 50x43 < 44
+  decor-collections iphone: box17 50x43 < 44
+  decor-setbook iphone: title at y/h 15.1/40.6, others 43.2/38
+  decor-setbook iphone: hud:back 10 from the safe edge < 16
+  studio iphone: title at y/h 15.7/39.3, others 43.2/38
+  studio iphone: text < 11px: "Auto" 10.5
+  studio iphone: hud:back 10 from the safe edge < 16
+  studio iphone: box2 559x43 < 44
+  leaderboard iphone: title at y/h 17.7/41.2, others 43.2/38
+  leaderboard iphone: hud:back 10 from the safe edge < 16
+  leaderboard iphone: box0 157x43 < 44
+  leaderboard iphone: box3 182x41 < 44
+  leaderboard iphone: box4 182x41 < 44
+  leaderboard iphone: box5 182x41 < 44
+  sync iphone: title at y/h 26.2/38, others 43.2/38
+  sync iphone: text < 11px: "Backups are locked with " 10.5, "Sound, controls and left" 10.6
+  sync iphone: hud:back 10 from the safe edge < 16
+  sticker-book iphone: hud:back 10 from the safe edge < 16
+  2-players iphone: hud:back 10 from the safe edge < 16
+  online-lobby iphone: title at y/h 34/38, others 43.2/38
+  online-lobby iphone: text < 11px: "Cupcake" 5.5, "Pizza" 5.5, "Taco" 5.5, "Burger" 5.5
+  online-lobby iphone: hud:back 10 from the safe edge < 16
+  chef-picker iphone: hud:back 10 from the safe edge < 16
+  after-purchase iphone: text < 11px: "+1" 9.9, "Owned" 10.4
+  pop-up iphone: text < 11px: "45" 10.5
+  family-settings iphone: optKids 58x34 < 44
+  family-settings iphone: optBoard 58x34 < 44
+  family-settings iphone: optTie 58x34 < 44
+  family-settings iphone: optOnline 58x34 < 44
+  family-settings iphone: musVol 285x32 < 44
+  family-settings iphone: sfxVol 285x32 < 44
+  family-settings iphone: characterVol 285x32 < 44
+  family-settings iphone: optReduce 58x34 < 44
+  family-settings iphone: optLeft 58x34 < 44
+  title ipad: hud:chefs 10 from the safe edge < 16
+  title ipad: hud:gear 14 from the safe edge < 16
+  play ipad: hud:back 10 from the safe edge < 16
+  food-street ipad: coins at 323,203,514,271, others 903,73,1134,141
+  map ipad: coins at 260,77,460,146, others 903,73,1134,141
+  map ipad: hud:street 10 from the safe edge < 16
+  map ipad: hud:book 10 from the safe edge < 16
+  map ipad: hud:shop 10 from the safe edge < 16
+  mycafe-decor ipad: title at y/h 70.4/73.2, others 121.1/68.4
+  mycafe-decor ipad: hud:back 10 from the safe edge < 16
+  mycafe-equipment ipad: title at y/h 70.4/73.2, others 121.1/68.4
+  mycafe-equipment ipad: hud:back 10 from the safe edge < 16
+  mycafe-inventory ipad: title at y/h 70.4/73.2, others 121.1/68.4
+  mycafe-inventory ipad: hud:back 10 from the safe edge < 16
+  mycafe-rewards ipad: title at y/h 70.4/73.2, others 121.1/68.4
+  mycafe-rewards ipad: hud:back 10 from the safe edge < 16
+  shop-kitchen ipad: coins at 144,77,328,146, others 903,73,1134,141
+  shop-kitchen ipad: hud:back 10 from the safe edge < 16
+  shop-guests ipad: coins at 144,77,328,146, others 903,73,1134,141
+  shop-guests ipad: hud:back 10 from the safe edge < 16
+  shop-decor ipad: coins at 144,77,328,146, others 903,73,1134,141
+  shop-decor ipad: hud:back 10 from the safe edge < 16
+  shop-makeovers ipad: coins at 144,77,328,146, others 903,73,1134,141
+  shop-makeovers ipad: hud:back 10 from the safe edge < 16
+  decor-collections ipad: title at y/h 70.4/73.2, others 121.1/68.4
+  decor-collections ipad: hud:back 10 from the safe edge < 16
+  decor-setbook ipad: title at y/h 70.4/73.2, others 121.1/68.4
+  decor-setbook ipad: hud:back 10 from the safe edge < 16
+  studio ipad: title at y/h 71.6/70.8, others 121.1/68.4
+  studio ipad: hud:back 10 from the safe edge < 16
+  leaderboard ipad: title at y/h 75.1/74.3, others 121.1/68.4
+  leaderboard ipad: hud:back 10 from the safe edge < 16
+  sync ipad: title at y/h 90.4/68.4, others 121.1/68.4
+  sync ipad: hud:back 10 from the safe edge < 16
+  sticker-book ipad: hud:back 10 from the safe edge < 16
+  2-players ipad: hud:back 10 from the safe edge < 16
+  online-lobby ipad: title at y/h 104.6/68.4, others 121.1/68.4
+  online-lobby ipad: text < 11px: "Cupcake" 9.9, "Pizza" 9.9, "Taco" 9.9, "Burger" 9.9
+  online-lobby ipad: hud:back 10 from the safe edge < 16
+  chef-picker ipad: hud:back 10 from the safe edge < 16
+  family-settings ipad: optKids 58x34 < 44
+  family-settings ipad: optBoard 58x34 < 44
+  family-settings ipad: optTie 58x34 < 44
+  family-settings ipad: optOnline 58x34 < 44
+  family-settings ipad: musVol 283x32 < 44
+  family-settings ipad: sfxVol 283x32 < 44
+  family-settings ipad: characterVol 283x32 < 44
+  family-settings ipad: optReduce 58x34 < 44
+  family-settings ipad: optLeft 58x34 < 44
+  title small: text < 11px: "Saved on this device" 7
+  title small: hud:chefs 10 from the safe edge < 16
+  title small: hud:board 15.1 from the safe edge < 16
+  title small: hud:gear 14 from the safe edge < 16
+  title small: hud:sync 15.1 from the safe edge < 16
+  title small: gap mPlay/mCafe 4.1 < 8
+  title small: gap mCafe/mShop 4.1 < 8
+  title small: gap mShop/mOnline 4.1 < 8
+  title small: gap mOnline/box4 0.5 < 8
+  play small: text < 11px: "Levels, stars and new sh" 9, "Cook anything. No timer." 9, "On this device. No inter" 9, "Online play with a frien" 10.2
+  play small: hud:back 10 from the safe edge < 16
+  food-street small: coins at 168,69,251,99, others 420,13,520,42
+  food-street small: text < 11px: "45" 8.2, "Earn 9 more" 8.7, "Unlock after" 8.7, "Beat level 5" 9.7, "45/60" 10.2, "33/60" 10.2 (+10)
+  food-street small: box0 90x36 < 44
+  food-street small: gap box1/box3 4.1 < 8
+  food-street small: box2 90x36 < 44
+  food-street small: gap box3/box5 4.1 < 8
+  food-street small: box4 90x36 < 44
+  food-street small: gap box5/box7 4.1 < 8
+  food-street small: box6 90x36 < 44
+  food-street small: gap box7/box8 4.1 < 8
+  food-street small: gap box8/box9 4.1 < 8
+  free-kitchen small: box0 117x41 < 44
+  free-kitchen small: gap box1/box2 4.1 < 8
+  free-kitchen small: gap box2/box3 4.1 < 8
+  free-kitchen small: gap box3/box4 4.1 < 8
+  free-kitchen small: gap box4/box5 4.1 < 8
+  free-kitchen small: gap box5/box6 4.1 < 8
+  map small: coins at 141,15,228,45, others 420,13,520,42
+  map small: back at 14,10,61,57, others 14,10,70,66
+  map small: top-right at 448,10,495,57 507,10,554,57, others 429,10,486,66 498,10,554,66
+  map small: text < 11px: "+25%" 7.7, "Easy" 8.2, "Normal" 8.2, "Hard" 8.2, "Relaxed" 10.2
+  map small: hud:street 10 from the safe edge < 16
+  map small: hud:book 10 from the safe edge < 16
+  map small: hud:shop 10 from the safe edge < 16
+  map small: box0 68x41 < 44
+  map small: gap box0/box1 3.1 < 8
+  map small: box1 41x41 < 44
+  map small: gap box1/box2 1 < 8
+  map small: box2 41x41 < 44
+  map small: gap box2/box3 1 < 8
+  map small: box3 41x41 < 44
+  mycafe-decor small: title at y/h 11.8/31.7, others 33.8/29.7
+  mycafe-decor small: text < 11px: "0/7 yours" 7.7, "2/6 yours" 7.7, "7/7 yours" 7.7, "Flags" 7.7, "Planters" 7.7, "Lights" 7.7 (+12)
+  mycafe-decor small: hud:back 10 from the safe edge < 16
+  mycafe-decor small: gap hud:back/myPrev 0.8 < 8
+  mycafe-decor small: gap myPrev/tab_decor 5.6 < 8
+  mycafe-decor small: gap myNext/tab_inventory 5.6 < 8
+  mycafe-decor small: gap myShop/tab_decor 5.1 < 8
+  mycafe-decor small: gap myShop/tab_equipment 5.1 < 8
+  mycafe-decor small: gap myShop/tab_inventory 5.1 < 8
+  mycafe-decor small: gap myCustom/tab_inventory 5.1 < 8
+  mycafe-decor small: gap myCustom/tab_rewards 5.1 < 8
+  mycafe-decor small: gap tab_decor/tab_equipment 7.2 < 8
+  mycafe-decor small: gap tab_equipment/tab_inventory 7.2 < 8
+  mycafe-decor small: gap tab_equipment/dTheme0 7.2 < 8
+  mycafe-decor small: gap tab_inventory/tab_rewards 7.2 < 8
+  mycafe-decor small: gap tab_inventory/dTheme0 7.2 < 8
+  mycafe-decor small: gap tab_inventory/dTheme1 7.2 < 8
+  mycafe-decor small: gap tab_rewards/dTheme1 7.2 < 8
+  mycafe-decor small: gap tab_rewards/dTheme2 7.2 < 8
+  mycafe-decor small: gap dPreview/dReset 1.5 < 8
+  mycafe-decor small: gap dPreview/dApply 1.5 < 8
+  mycafe-decor small: gap dPreview/dTheme0 6.7 < 8
+  mycafe-decor small: gap dPreview/dSlot0 7.2 < 8
+  mycafe-decor small: gap dPreview/dSlot5 7.2 < 8
+  mycafe-decor small: gap dReset/dApply 4.1 < 8
+  mycafe-decor small: gap dApply/dSlot0 6.1 < 8
+  mycafe-decor small: gap dApply/dSlot5 2.6 < 8
+  mycafe-decor small: gap dTheme0/dTheme1 2.6 < 8
+  mycafe-decor small: gap dTheme0/dSlot0 2.6 < 8
+  mycafe-decor small: gap dTheme0/dSlot1 2.6 < 8
+  mycafe-decor small: gap dTheme1/dTheme2 2.6 < 8
+  mycafe-decor small: gap dTheme1/dSlot1 2.6 < 8
+  mycafe-decor small: gap dTheme1/dSlot2 2.6 < 8
+  mycafe-decor small: gap dTheme1/dSlot3 2.6 < 8
+  mycafe-decor small: gap dTheme2/dSlot3 2.6 < 8
+  mycafe-decor small: gap dTheme2/dSlot4 2.6 < 8
+  mycafe-decor small: gap dSlot0/dSlot1 2 < 8
+  mycafe-decor small: gap dSlot0/dSlot5 3.1 < 8
+  mycafe-decor small: gap dSlot0/dSlot6 3.1 < 8
+  mycafe-decor small: gap dSlot1/dSlot2 2 < 8
+  mycafe-decor small: gap dSlot1/dSlot5 3.1 < 8
+  mycafe-decor small: gap dSlot1/dSlot6 3.1 < 8
+  mycafe-decor small: gap dSlot1/dSlot7 3.1 < 8
+  mycafe-decor small: gap dSlot2/dSlot3 2 < 8
+  mycafe-decor small: gap dSlot2/dSlot6 3.1 < 8
+  mycafe-decor small: gap dSlot2/dSlot7 3.1 < 8
+  mycafe-decor small: gap dSlot2/dSlot8 3.1 < 8
+  mycafe-decor small: gap dSlot3/dSlot4 2 < 8
+  mycafe-decor small: gap dSlot3/dSlot7 3.1 < 8
+  mycafe-decor small: gap dSlot3/dSlot8 3.1 < 8
+  mycafe-decor small: gap dSlot3/dMore 3.1 < 8
+  mycafe-decor small: gap dSlot4/dSlot8 3.1 < 8
+  mycafe-decor small: gap dSlot4/dMore 3.1 < 8
+  mycafe-decor small: gap dSlot5/dSlot6 2 < 8
+  mycafe-decor small: gap dSlot6/dSlot7 2 < 8
+  mycafe-decor small: gap dSlot7/dSlot8 2 < 8
+  mycafe-decor small: gap dSlot8/dMore 2 < 8
+  mycafe-equipment small: title at y/h 11.8/31.7, others 33.8/29.7
+  mycafe-equipment small: text < 11px: "Level 2 of 3" 8.7, "Equipped" 8.7, "Level 1 of 2" 8.7, "Café 1 of 4" 9.2, "Turbo oven" 9.7, "Bigger oven" 9.7 (+1)
+  mycafe-equipment small: hud:back 10 from the safe edge < 16
+  mycafe-equipment small: gap hud:back/myPrev 0.8 < 8
+  mycafe-equipment small: gap myPrev/tab_decor 5.6 < 8
+  mycafe-equipment small: gap myNext/tab_inventory 5.6 < 8
+  mycafe-equipment small: gap myShop/tab_decor 5.1 < 8
+  mycafe-equipment small: gap myShop/tab_equipment 5.1 < 8
+  mycafe-equipment small: gap myShop/tab_inventory 5.1 < 8
+  mycafe-equipment small: gap myCustom/tab_inventory 5.1 < 8
+  mycafe-equipment small: gap myCustom/tab_rewards 5.1 < 8
+  mycafe-equipment small: gap tab_decor/tab_equipment 7.2 < 8
+  mycafe-equipment small: gap tab_equipment/tab_inventory 7.2 < 8
+  mycafe-equipment small: gap tab_inventory/tab_rewards 7.2 < 8
+  mycafe-equipment small: gap e0/e1 7.2 < 8
+  mycafe-equipment small: gap e1/e2 7.2 < 8
+  mycafe-inventory small: title at y/h 11.8/31.7, others 33.8/29.7
+  mycafe-inventory small: text < 11px: "Lemon Grove" 5.6, "Cherry Picnic" 5.7, "Earned here" 6.1, "Wallpaper" 7.3, "Neon sign" 7.7, "Curtains" 8.7 (+13)
+  mycafe-inventory small: hud:back 10 from the safe edge < 16
+  mycafe-inventory small: gap hud:back/myPrev 0.8 < 8
+  mycafe-inventory small: gap myPrev/tab_decor 5.6 < 8
+  mycafe-inventory small: gap myNext/tab_inventory 5.6 < 8
+  mycafe-inventory small: gap myShop/tab_decor 5.1 < 8
+  mycafe-inventory small: gap myShop/tab_equipment 5.1 < 8
+  mycafe-inventory small: gap myShop/tab_inventory 5.1 < 8
+  mycafe-inventory small: gap myCustom/tab_inventory 5.1 < 8
+  mycafe-inventory small: gap myCustom/tab_rewards 5.1 < 8
+  mycafe-inventory small: gap tab_decor/tab_equipment 7.2 < 8
+  mycafe-inventory small: gap tab_decor/iFnew 4.6 < 8
+  mycafe-inventory small: gap tab_decor/iFon 4.6 < 8
+  mycafe-inventory small: gap tab_equipment/tab_inventory 7.2 < 8
+  mycafe-inventory small: gap tab_equipment/iFon 4.6 < 8
+  mycafe-inventory small: gap tab_equipment/iFall 4.6 < 8
+  mycafe-inventory small: gap tab_inventory/tab_rewards 7.2 < 8
+  mycafe-inventory small: gap iFnew/iFon 3.1 < 8
+  mycafe-inventory small: gap iFnew/iItem0 4.1 < 8
+  mycafe-inventory small: gap iFon/iFall 3.1 < 8
+  mycafe-inventory small: gap iFon/iItem0 4.1 < 8
+  mycafe-inventory small: gap iFon/iItem1 4.1 < 8
+  mycafe-inventory small: gap iFall/iItem1 4.1 < 8
+  mycafe-inventory small: gap iFall/iItem2 4.1 < 8
+  mycafe-inventory small: gap iPrev/iNext 7.2 < 8
+  mycafe-inventory small: gap iItem0/iItem1 4.1 < 8
+  mycafe-inventory small: gap iItem0/iItem4 3.1 < 8
+  mycafe-inventory small: gap iItem0/iItem5 4.1 < 8
+  mycafe-inventory small: gap iItem1/iItem2 4.1 < 8
+  mycafe-inventory small: gap iItem1/iItem4 4.1 < 8
+  mycafe-inventory small: gap iItem1/iItem5 3.1 < 8
+  mycafe-inventory small: gap iItem1/iItem6 4.1 < 8
+  mycafe-inventory small: gap iItem2/iItem3 4.1 < 8
+  mycafe-inventory small: gap iItem2/iItem5 4.1 < 8
+  mycafe-inventory small: gap iItem2/iItem6 3.1 < 8
+  mycafe-inventory small: gap iItem2/iItem7 4.1 < 8
+  mycafe-inventory small: gap iItem3/iItem6 4.1 < 8
+  mycafe-inventory small: gap iItem3/iItem7 3.1 < 8
+  mycafe-inventory small: gap iItem4/iItem5 4.1 < 8
+  mycafe-inventory small: gap iItem5/iItem6 4.1 < 8
+  mycafe-inventory small: gap iItem6/iItem7 4.1 < 8
+  mycafe-rewards small: title at y/h 11.8/31.7, others 33.8/29.7
+  mycafe-rewards small: text < 11px: "A timed shift where no g" 7.5, "Café 2 of 4" 9.2, "Earned!" 9.2, "4 of 6 recipes served" 9.2, "3 clean rushes here" 9.7, "Serve every recipe here" 9.7
+  mycafe-rewards small: hud:back 10 from the safe edge < 16
+  mycafe-rewards small: gap hud:back/myPrev 0.8 < 8
+  mycafe-rewards small: gap myPrev/tab_decor 5.6 < 8
+  mycafe-rewards small: gap myNext/tab_inventory 5.6 < 8
+  mycafe-rewards small: gap myShop/tab_decor 5.1 < 8
+  mycafe-rewards small: gap myShop/tab_equipment 5.1 < 8
+  mycafe-rewards small: gap myShop/tab_inventory 5.1 < 8
+  mycafe-rewards small: gap myCustom/tab_inventory 5.1 < 8
+  mycafe-rewards small: gap myCustom/tab_rewards 5.1 < 8
+  mycafe-rewards small: gap tab_decor/tab_equipment 7.2 < 8
+  mycafe-rewards small: gap tab_equipment/tab_inventory 7.2 < 8
+  mycafe-rewards small: gap tab_inventory/tab_rewards 7.2 < 8
+  shop-kitchen small: coins at 90,15,170,45, others 420,13,520,42
+  shop-kitchen small: text < 11px: "+1" 7.1, "Owned" 7.4, "Bakes faster" 8.4, "3 at once" 8.4, "Fewer whisks" 8.4, "More per bowl" 8.4 (+26)
+  shop-kitchen small: hud:back 10 from the safe edge < 16
+  shop-kitchen small: box0 75x41 < 44
+  shop-kitchen small: gap box0/box1 0 < 8
+  shop-kitchen small: gap box0/box5 3.6 < 8
+  shop-kitchen small: gap box0/box6 3.6 < 8
+  shop-kitchen small: box1 75x41 < 44
+  shop-kitchen small: gap box1/box2 0 < 8
+  shop-kitchen small: gap box1/box6 3.6 < 8
+  shop-kitchen small: gap box1/box7 3.6 < 8
+  shop-kitchen small: box2 75x41 < 44
+  shop-kitchen small: gap box2/box3 0 < 8
+  shop-kitchen small: gap box2/box6 5.1 < 8
+  shop-kitchen small: gap box2/box7 3.6 < 8
+  shop-kitchen small: gap box2/box8 3.6 < 8
+  shop-kitchen small: box3 75x41 < 44
+  shop-kitchen small: gap box3/box7 3.6 < 8
+  shop-kitchen small: gap box3/box8 3.6 < 8
+  shop-kitchen small: box4 73x30 < 44
+  shop-kitchen small: gap box4/box5 5.1 < 8
+  shop-kitchen small: gap box4/box9 7.9 < 8
+  shop-kitchen small: gap box4/box10 7.9 < 8
+  shop-kitchen small: box5 73x30 < 44
+  shop-kitchen small: gap box5/box6 5.1 < 8
+  shop-kitchen small: gap box5/box10 7.9 < 8
+  shop-kitchen small: box6 73x30 < 44
+  shop-kitchen small: gap box6/box7 5.1 < 8
+  shop-kitchen small: gap box6/box10 7.9 < 8
+  shop-kitchen small: gap box6/box11 7.9 < 8
+  shop-kitchen small: box7 73x30 < 44
+  shop-kitchen small: gap box7/box8 5.1 < 8
+  shop-kitchen small: gap box7/box11 7.9 < 8
+  shop-kitchen small: box8 73x30 < 44
+  shop-kitchen small: gap box8/box11 7.9 < 8
+  shop-kitchen small: gap box8/box12 7.9 < 8
+  shop-kitchen small: gap box9/box10 7.4 < 8
+  shop-kitchen small: gap box10/box11 7.4 < 8
+  shop-kitchen small: gap box11/box12 7.4 < 8
+  shop-kitchen small: gap box13/box14 7.4 < 8
+  shop-kitchen small: gap box14/box15 7.4 < 8
+  shop-kitchen small: gap box15/box16 7.4 < 8
+  shop-kitchen small: gap box17/box18 7.4 < 8
+  shop-guests small: coins at 90,15,170,45, others 420,13,520,42
+  shop-guests small: text < 11px: "×2" 7.3, "Double pay, sometimes" 7.9, "Owned" 8.2, "Pinned guest waits 2×" 8.3, "Calmer guests" 9.2, "Bigger tips" 9.2 (+2)
+  shop-guests small: hud:back 10 from the safe edge < 16
+  shop-guests small: box0 75x41 < 44
+  shop-guests small: gap box0/box1 0 < 8
+  shop-guests small: gap box0/box5 3.6 < 8
+  shop-guests small: gap box0/box6 3.6 < 8
+  shop-guests small: box1 75x41 < 44
+  shop-guests small: gap box1/box2 0 < 8
+  shop-guests small: gap box1/box6 3.6 < 8
+  shop-guests small: gap box1/box7 3.6 < 8
+  shop-guests small: box2 75x41 < 44
+  shop-guests small: gap box2/box3 0 < 8
+  shop-guests small: gap box2/box6 5.1 < 8
+  shop-guests small: gap box2/box7 3.6 < 8
+  shop-guests small: gap box2/box8 3.6 < 8
+  shop-guests small: box3 75x41 < 44
+  shop-guests small: gap box3/box7 3.6 < 8
+  shop-guests small: gap box3/box8 3.6 < 8
+  shop-guests small: box4 73x30 < 44
+  shop-guests small: gap box4/box5 5.1 < 8
+  shop-guests small: box5 73x30 < 44
+  shop-guests small: gap box5/box6 5.1 < 8
+  shop-guests small: box6 73x30 < 44
+  shop-guests small: gap box6/box7 5.1 < 8
+  shop-guests small: box7 73x30 < 44
+  shop-guests small: gap box7/box8 5.1 < 8
+  shop-guests small: box8 73x30 < 44
+  shop-decor small: coins at 90,15,170,45, others 420,13,520,42
+  shop-decor small: text < 11px: "Happier guests" 9.2, "Tufted seats" 9.2, "Hand-set tiles" 9.2, "Equipped" 10.8 (+1)
+  shop-decor small: hud:back 10 from the safe edge < 16
+  shop-decor small: box0 167x34 < 44
+  shop-decor small: gap box0/box1 3.6 < 8
+  shop-decor small: box1 181x34 < 44
+  shop-decor small: box2 75x41 < 44
+  shop-decor small: gap box2/box3 0 < 8
+  shop-decor small: gap box2/box7 3.6 < 8
+  shop-decor small: gap box2/box8 3.6 < 8
+  shop-decor small: box3 75x41 < 44
+  shop-decor small: gap box3/box4 0 < 8
+  shop-decor small: gap box3/box8 3.6 < 8
+  shop-decor small: gap box3/box9 3.6 < 8
+  shop-decor small: box4 75x41 < 44
+  shop-decor small: gap box4/box5 0 < 8
+  shop-decor small: gap box4/box8 5.1 < 8
+  shop-decor small: gap box4/box9 3.6 < 8
+  shop-decor small: gap box4/box10 3.6 < 8
+  shop-decor small: box5 75x41 < 44
+  shop-decor small: gap box5/box9 3.6 < 8
+  shop-decor small: gap box5/box10 3.6 < 8
+  shop-decor small: box6 73x30 < 44
+  shop-decor small: gap box6/box7 5.1 < 8
+  shop-decor small: box7 73x30 < 44
+  shop-decor small: gap box7/box8 5.1 < 8
+  shop-decor small: box8 73x30 < 44
+  shop-decor small: gap box8/box9 5.1 < 8
+  shop-decor small: box9 73x30 < 44
+  shop-decor small: gap box9/box10 5.1 < 8
+  shop-decor small: box10 73x30 < 44
+  shop-makeovers small: coins at 90,15,170,45, others 420,13,520,42
+  shop-makeovers small: text < 11px: "Now" 10.8, "Next" 10.8
+  shop-makeovers small: hud:back 10 from the safe edge < 16
+  shop-makeovers small: box0 75x41 < 44
+  shop-makeovers small: gap box0/box1 0 < 8
+  shop-makeovers small: gap box0/box5 3.6 < 8
+  shop-makeovers small: gap box0/box6 3.6 < 8
+  shop-makeovers small: box1 75x41 < 44
+  shop-makeovers small: gap box1/box2 0 < 8
+  shop-makeovers small: gap box1/box6 3.6 < 8
+  shop-makeovers small: gap box1/box7 3.6 < 8
+  shop-makeovers small: box2 75x41 < 44
+  shop-makeovers small: gap box2/box3 0 < 8
+  shop-makeovers small: gap box2/box6 5.1 < 8
+  shop-makeovers small: gap box2/box7 3.6 < 8
+  shop-makeovers small: gap box2/box8 3.6 < 8
+  shop-makeovers small: box3 75x41 < 44
+  shop-makeovers small: gap box3/box7 3.6 < 8
+  shop-makeovers small: gap box3/box8 3.6 < 8
+  shop-makeovers small: box4 73x30 < 44
+  shop-makeovers small: gap box4/box5 5.1 < 8
+  shop-makeovers small: box5 73x30 < 44
+  shop-makeovers small: gap box5/box6 5.1 < 8
+  shop-makeovers small: box6 73x30 < 44
+  shop-makeovers small: gap box6/box7 5.1 < 8
+  shop-makeovers small: box7 73x30 < 44
+  shop-makeovers small: gap box7/box8 5.1 < 8
+  shop-makeovers small: box8 73x30 < 44
+  shop-makeovers small: box9 154x41 < 44
+  decor-collections small: title at y/h 11.8/31.7, others 33.8/29.7
+  decor-collections small: text < 11px: "Wallpaper" 8.4, "Flags" 8.7, "Yours" 8.7, "Planters" 8.7, "Lights" 8.7, "Curtains" 8.7 (+16)
+  decor-collections small: hud:back 10 from the safe edge < 16
+  decor-collections small: gap hud:back/box1 -4.4 < 8
+  decor-collections small: box1 84x32 < 44
+  decor-collections small: gap box1/box2 4.1 < 8
+  decor-collections small: box2 84x32 < 44
+  decor-collections small: gap box2/box3 4.1 < 8
+  decor-collections small: box3 84x32 < 44
+  decor-collections small: gap box3/box4 4.1 < 8
+  decor-collections small: box4 84x32 < 44
+  decor-collections small: gap box4/box5 4.1 < 8
+  decor-collections small: box5 84x32 < 44
+  decor-collections small: box16 39x33 < 44
+  decor-collections small: box17 39x33 < 44
+  decor-collections small: box18 85x37 < 44
+  decor-collections small: gap box18/box19 2 < 8
+  decor-collections small: box19 85x37 < 44
+  decor-collections small: box21 178x35 < 44
+  decor-setbook small: title at y/h 11.8/31.7, others 33.8/29.7
+  decor-setbook small: text < 11px: "5/10" 8.7, "0/10" 8.7, "4/10" 8.7, "3/10" 8.7 (+6)
+  decor-setbook small: hud:back 10 from the safe edge < 16
+  decor-setbook small: gap hud:back/box0 -16.1 < 8
+  decor-setbook small: gap box0/box1 6.1 < 8
+  decor-setbook small: gap box0/box4 5.6 < 8
+  decor-setbook small: gap box0/box5 6.1 < 8
+  decor-setbook small: gap box1/box2 6.1 < 8
+  decor-setbook small: gap box1/box4 6.1 < 8
+  decor-setbook small: gap box1/box5 5.6 < 8
+  decor-setbook small: gap box1/box6 6.1 < 8
+  decor-setbook small: gap box2/box3 6.1 < 8
+  decor-setbook small: gap box2/box5 6.1 < 8
+  decor-setbook small: gap box2/box6 5.6 < 8
+  decor-setbook small: gap box2/box7 6.1 < 8
+  decor-setbook small: gap box3/box6 6.1 < 8
+  decor-setbook small: gap box3/box7 5.6 < 8
+  decor-setbook small: gap box4/box5 6.1 < 8
+  decor-setbook small: gap box4/box8 5.6 < 8
+  decor-setbook small: gap box4/box9 6.1 < 8
+  decor-setbook small: gap box5/box6 6.1 < 8
+  decor-setbook small: gap box5/box8 6.1 < 8
+  decor-setbook small: gap box5/box9 5.6 < 8
+  decor-setbook small: gap box5/box10 6.1 < 8
+  decor-setbook small: gap box6/box7 6.1 < 8
+  decor-setbook small: gap box6/box9 6.1 < 8
+  decor-setbook small: gap box6/box10 5.6 < 8
+  decor-setbook small: gap box6/box11 6.1 < 8
+  decor-setbook small: gap box7/box10 6.1 < 8
+  decor-setbook small: gap box7/box11 5.6 < 8
+  decor-setbook small: gap box8/box9 6.1 < 8
+  decor-setbook small: gap box8/box12 6.1 < 8
+  decor-setbook small: gap box9/box10 6.1 < 8
+  decor-setbook small: gap box9/box12 6.1 < 8
+  decor-setbook small: gap box9/box13 6.1 < 8
+  decor-setbook small: gap box10/box11 6.1 < 8
+  decor-setbook small: gap box10/box13 6.1 < 8
+  decor-setbook small: gap box10/box14 6.1 < 8
+  decor-setbook small: gap box11/box14 6.1 < 8
+  decor-setbook small: box12 128x36 < 44
+  decor-setbook small: gap box12/box13 6.1 < 8
+  decor-setbook small: box13 128x36 < 44
+  decor-setbook small: gap box13/box14 6.1 < 8
+  decor-setbook small: box14 128x36 < 44
+  studio small: title at y/h 12.3/30.7, others 33.8/29.7
+  studio small: text < 11px: "Auto" 8.2, "Your guests see this loo" 10.2, "Walls" 10.2, "Curtains & lamps" 10.2, "Counter" 10.2 (+1)
+  studio small: hud:back 10 from the safe edge < 16
+  studio small: gap hud:back/box2 -4.9 < 8
+  studio small: box0 164x36 < 44
+  studio small: box1 164x36 < 44
+  studio small: box2 437x34 < 44
+  leaderboard small: title at y/h 13.8/32.3, others 33.8/29.7
+  leaderboard small: text < 11px: "YOUR CHEF" 9.7, "Nickname" 10.8
+  leaderboard small: hud:back 10 from the safe edge < 16
+  leaderboard small: gap hud:back/box3 -8.5 < 8
+  leaderboard small: box0 123x33 < 44
+  leaderboard small: box1 146x35 < 44
+  leaderboard small: box3 142x32 < 44
+  leaderboard small: box4 142x32 < 44
+  leaderboard small: box5 142x32 < 44
+  sync small: title at y/h 20.5/29.7, others 33.8/29.7
+  sync small: text < 11px: "Backups are locked with " 8.2, "Sound, controls and left" 8.3, "This café is saved on th" 9.7, "It won't follow you to a" 9.7, "a grown-up backs it up." 9.7
+  sync small: hud:back 10 from the safe edge < 16
+  sync small: box0 201x41 < 44
+  sync small: gap box0/box1 3.1 < 8
+  sync small: box1 201x41 < 44
+  sync small: gap box1/box2 3.1 < 8
+  sync small: box2 201x41 < 44
+  sticker-book small: hud:back 10 from the safe edge < 16
+  2-players small: text < 11px: "Needs an iPad-size scree" 9, "Up to 10 chefs, last one" 9, "Cook together, win toget" 9, "VS" 9.5
+  2-players small: hud:back 10 from the safe edge < 16
+  2-players small: box3 176x39 < 44
+  online-lobby small: title at y/h 26.6/29.7, others 33.8/29.7
+  online-lobby small: text < 11px: "Cupcake" 4.3, "Pizza" 4.3, "Taco" 4.3, "Burger" 4.3, "The code maker hosts a b" 8.7, "Your friend types it in" 9.7 (+2)
+  online-lobby small: hud:back 10 from the safe edge < 16
+  chef-picker small: text < 11px: "Playing" 9.2
+  chef-picker small: hud:back 10 from the safe edge < 16
+  chef-picker small: box0 123x35 < 44
+  chef-picker small: box1 193x43 < 44
+  settings small: text < 11px: "For grown-ups" 9.7
+  settings small: gap tmusic/tsfx 7.2 < 8
+  settings small: gap tsfx/tleft 7.2 < 8
+  online-off small: text < 11px: "2 Players on this device" 9.7, "Ask a grown-up to open F" 10.1
+  after-purchase small: text < 11px: "+1" 7.1, "Owned" 7.4, "Bakes faster" 8.4, "3 at once" 8.4, "Fewer whisks" 8.4, "More per bowl" 8.4 (+27)
+  after-purchase small: gap bView/bKeep 7.2 < 8
+  level-card small: text < 11px: "+25% coins" 9.2
+  pause small: text < 11px: "Map" 9.2, "Again" 9.2, "Keep going" 9.2
+  results small: text < 11px: "Map" 9.2, "Get it" 9.2, "Again" 9.2, "Next shift" 9.2, "Pocket Café neon sign ea" 10.2
+  results small: gap box0/box1 3.6 < 8
+  results small: gap box0/box2 7.2 < 8
+  results small: box1 137x37 < 44
+  results small: gap box1/box2 6.1 < 8
+  results small: gap box1/box3 3.6 < 8
+  results small: gap box1/box5 7.2 < 8
+  results small: box2 137x37 < 44
+  results small: gap box2/box5 3.6 < 8
+  results small: gap box2/box6 3.6 < 8
+  pop-up small: text < 11px: "45" 8.2, "Earn 9 more" 8.7, "Unlock after" 8.7, "Beat level 5" 9.7, "45/60" 10.2, "33/60" 10.2 (+10)
+  pop-up small: box0 90x36 < 44
+  pop-up small: gap box1/box3 4.1 < 8
+  pop-up small: box2 90x36 < 44
+  pop-up small: gap box3/box5 4.1 < 8
+  pop-up small: box4 90x36 < 44
+  pop-up small: gap box5/box7 4.1 < 8
+  pop-up small: box6 90x36 < 44
+  pop-up small: gap box7/box8 4.1 < 8
+  pop-up small: gap box8/box9 4.1 < 8
+  parent-gate small: gap 1/2 6 < 8
+  parent-gate small: gap 1/4 6 < 8
+  parent-gate small: gap 1/5 6 < 8
+  parent-gate small: gap 2/3 6 < 8
+  parent-gate small: gap 2/4 6 < 8
+  parent-gate small: gap 2/5 6 < 8
+  parent-gate small: gap 2/6 6 < 8
+  parent-gate small: gap 3/5 6 < 8
+  parent-gate small: gap 3/6 6 < 8
+  parent-gate small: gap 4/5 6 < 8
+  parent-gate small: gap 4/7 6 < 8
+  parent-gate small: gap 4/8 6 < 8
+  parent-gate small: gap 5/6 6 < 8
+  parent-gate small: gap 5/7 6 < 8
+  parent-gate small: gap 5/8 6 < 8
+  parent-gate small: gap 5/9 6 < 8
+  parent-gate small: gap 6/8 6 < 8
+  parent-gate small: gap 6/9 6 < 8
+  parent-gate small: gap 7/8 6 < 8
+  parent-gate small: gap 7/0 6 < 8
+  parent-gate small: gap 8/9 6 < 8
+  parent-gate small: gap 8/0 6 < 8
+  parent-gate small: gap 8/⌫ 6 < 8
+  parent-gate small: gap 9/0 6 < 8
+  parent-gate small: gap 9/⌫ 6 < 8
+  parent-gate small: gap 0/⌫ 6 < 8
+  family-settings small: optKids 58x34 < 44
+  family-settings small: optBoard 58x34 < 44
+  family-settings small: optTie 58x34 < 44
+  family-settings small: optOnline 58x34 < 44
+  family-settings small: musVol 234x32 < 44
+  family-settings small: sfxVol 234x32 < 44
+  family-settings small: characterVol 234x32 < 44
+  family-settings small: optReduce 58x34 < 44
+  family-settings small: optLeft 58x34 < 44
+known exceptions (STYLE-GUIDE 4.1, measured, not failed):
+  map iphone: map-ribbon* 156x34 < 44
+  map small: gap box0/map-ribbon* 5.1 < 8
+  map small: gap box1/map-ribbon* 5.1 < 8
+  map small: gap box2/map-ribbon* 5.1 < 8
+  map small: map-ribbon* 122x27 < 44
+  decor-collections small: gap piece-tile*/piece-tile* 1.5 < 8
+  decor-collections small: gap piece-tile*/piece-tile* 2 < 8
+  decor-collections small: gap piece-tile*/box16 2.8 < 8
+  decor-collections small: gap piece-tile*/box17 2.8 < 8
+  decor-collections small: gap piece-tile*/box18 7.2 < 8
+  decor-collections small: gap piece-tile*/box19 7.2 < 8
+  decor-collections small: gap piece-tile*/box20 2 < 8
+page errors []

@@ -1,0 +1,115 @@
+screen            | size   | header (CSS px)              | min text | min tap | min gap | panel off / margins | result    
+------------------|--------|------------------------------|----------|---------|---------|---------------------|-----------
+title             | iphone |                              | 14.2     | 56.3    | 10      | -                   | ok        
+kids-title        | iphone | (kept as it was, not judged) | 19.6     | 56.3    | -3.3    | -                   | info      
+play              | iphone | title y21 h31                | 14.4     | 72      | 11.8    | -                   | ok        
+food-street       | iphone | title y21 h31 coins x158 y21 | 14.4     | 57.6    | 10.5    | -                   | ok        
+free-kitchen      | iphone | title y21 h31                | 17       | 57.6    | 10.5    | -                   | ok        
+map               | iphone | no title pill coins x158 y21 | 14.4     | 57.6    | 10.5    | -                   | ok (known)
+mycafe-decor      | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | 0 / 89,89           | ok        
+mycafe-equipment  | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | 0 / 99,99           | ok        
+mycafe-inventory  | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | 0 / 99,99           | ok        
+mycafe-rewards    | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | 0 / 99,99           | ok        
+shop-kitchen      | iphone | no title pill coins x158 y21 | 14.4     | 57.6    | 10.5    | -                   | ok        
+shop-guests       | iphone | no title pill coins x158 y21 | 14.4     | 57.6    | 10.5    | -                   | ok        
+shop-decor        | iphone | no title pill coins x158 y21 | 14.4     | 56.3    | 10.5    | -                   | ok        
+shop-makeovers    | iphone | no title pill coins x158 y21 | 14.4     | 57.6    | 10.5    | +0 / 185,185        | ok        
+decor-collections | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | 0 / 101,101         | ok        
+decor-setbook     | iphone | title y21 h31 coins x158 y21 | 14.4     | 56.3    | 10.5    | -                   | ok        
+studio            | iphone | title y21 h31                | 14.4     | 56.3    | 10.5    | 0 / 114,114         | ok        
+leaderboard       | iphone | title y21 h31                | 14.4     | 56.3    | 10.5    | 0 / 117,117         | ok        
+sync              | iphone | title y21 h31                | 14.4     | 57.6    | 10.5    | +0.3 / 126,125      | ok        
+sticker-book      | iphone | title y21 h31                | 15.7     | 72      | -       | -                   | ok        
+2-players         | iphone | title y21 h31                | 14.4     | 56.3    | 11.5    | +0 / 99,99          | ok        
+online-lobby      | iphone | title y21 h31                | 14.4     | 72      | 39.3    | +0 / 165,165        | ok        
+chef-picker       | iphone | title y21 h31                | 14.4     | 56.3    | 13.1    | -                   | ok        
+settings          | iphone |                              | 14.4     | 57.6    | 10.5    | -                   | ok        
+online-off        | iphone |                              | 14.4     | 57.6    | 10.5    | -                   | ok        
+after-purchase    | iphone |                              | 14.4     | 57.6    | 10.5    | -                   | ok        
+level-card        | iphone |                              | 14.4     | 72      | -       | -                   | ok        
+pause             | iphone |                              | 14.4     | 68.1    | 10.5    | -                   | ok        
+results           | iphone |                              | 14.4     | 57.6    | 10.5    | -                   | ok        
+pop-up            | iphone |                              | 14.4     | 57.6    | 10.5    | -                   | ok        
+parent-gate       | iphone |                              | 19       | 44      | 8       | +0 / 107,107        | ok        
+family-settings   | iphone |                              | 15       | 44      | 20      | +0 / 97,97          | ok        
+title             | ipad   |                              | 18.9     | 78.7    | 10      | -                   | ok        
+kids-title        | ipad   | (kept as it was, not judged) | 35.4     | 78.7    | -5.9    | -                   | info      
+play              | ipad   | title y81 h57                | 26       | 96      | 21.2    | -                   | ok        
+food-street       | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 12      | -                   | ok        
+free-kitchen      | ipad   | title y81 h57                | 30.7     | 96      | 18.9    | -                   | ok        
+map               | ipad   | no title pill coins x131 y81 | 26       | 96      | 12      | -                   | ok        
+mycafe-decor      | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | 0 / 17,17           | ok        
+mycafe-equipment  | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | 0 / 35,35           | ok        
+mycafe-inventory  | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | 0 / 35,35           | ok        
+mycafe-rewards    | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | 0 / 35,35           | ok        
+shop-kitchen      | ipad   | no title pill coins x131 y81 | 26       | 96      | 18.9    | -                   | ok        
+shop-guests       | ipad   | no title pill coins x131 y81 | 26       | 96      | 18.9    | -                   | ok        
+shop-decor        | ipad   | no title pill coins x131 y81 | 26       | 96      | 18.9    | -                   | ok        
+shop-makeovers    | ipad   | no title pill coins x131 y81 | 26       | 96      | 18.9    | 0 / 189,189         | ok        
+decor-collections | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | 0 / 39,39           | ok        
+decor-setbook     | ipad   | title y81 h57 coins x131 y81 | 26       | 96      | 18.9    | -                   | ok        
+studio            | ipad   | title y81 h57                | 26       | 96      | 18.9    | 0 / 61,61           | ok        
+leaderboard       | ipad   | title y81 h57                | 26       | 96      | 18.9    | 0 / 67,67           | ok        
+sync              | ipad   | title y81 h57                | 26       | 96      | 18.9    | +0.6 / 83,81        | ok        
+sticker-book      | ipad   | title y81 h57                | 28.3     | 96      | -       | -                   | ok        
+2-players         | ipad   | title y81 h57                | 26       | 96      | 20.8    | +0 / 34,34          | ok        
+online-lobby      | ipad   | title y81 h57                | 26       | 96      | 70.8    | 0 / 153,153         | ok        
+chef-picker       | ipad   | title y81 h57                | 26       | 96      | 23.6    | -                   | ok        
+settings          | ipad   |                              | 26       | 103.8   | 18.9    | -                   | ok        
+online-off        | ipad   |                              | 26       | 103.8   | 18.9    | -                   | ok        
+after-purchase    | ipad   |                              | 26       | 103.8   | 18.9    | -                   | ok        
+level-card        | ipad   |                              | 26       | 129.8   | -       | -                   | ok        
+pause             | ipad   |                              | 26       | 122.7   | 18.9    | -                   | ok        
+results           | ipad   |                              | 26       | 103.8   | 18.9    | -                   | ok        
+pop-up            | ipad   |                              | 26       | 96      | 12      | -                   | ok        
+parent-gate       | ipad   |                              | 19       | 44      | 10      | +0 / 430,430        | ok        
+family-settings   | ipad   |                              | 16       | 44      | 26      | +0 / 280,280        | ok        
+title             | small  |                              | 11.1     | 44      | 8.2     | -                   | ok        
+kids-title        | small  | (kept as it was, not judged) | 15.4     | 44      | -2.6    | -                   | info      
+play              | small  | title y16 h25                | 11.3     | 56.3    | 9.2     | -                   | ok        
+food-street       | small  | title y16 h25 coins x81 y16  | 11.3     | 45.1    | 8.2     | -                   | ok        
+free-kitchen      | small  | title y16 h25                | 13.3     | 45.1    | 8.2     | -                   | ok        
+map               | small  | no title pill coins x81 y16  | 11.3     | 45.1    | 8.2     | -                   | ok (known)
+mycafe-decor      | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | +0 / 35,35          | ok        
+mycafe-equipment  | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | +0 / 43,43          | ok        
+mycafe-inventory  | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | +0 / 43,43          | ok        
+mycafe-rewards    | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | +0 / 43,43          | ok        
+shop-kitchen      | small  | no title pill coins x81 y16  | 11.3     | 45.1    | 8.2     | -                   | ok        
+shop-guests       | small  | no title pill coins x81 y16  | 11.3     | 45.1    | 8.2     | -                   | ok        
+shop-decor        | small  | no title pill coins x81 y16  | 11.3     | 44      | 8.2     | -                   | ok        
+shop-makeovers    | small  | no title pill coins x81 y16  | 11.3     | 45.1    | 8.2     | +0 / 110,110        | ok        
+decor-collections | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | +0 / 45,45          | ok (known)
+decor-setbook     | small  | title y16 h25 coins x81 y16  | 11.3     | 44      | 8.2     | -                   | ok        
+studio            | small  | title y16 h25                | 11.3     | 44      | 8.2     | +0 / 55,55          | ok        
+leaderboard       | small  | title y16 h25                | 11.3     | 44      | 8.2     | +0 / 57,57          | ok        
+sync              | small  | title y16 h25                | 11.3     | 45.1    | 8.2     | +0.3 / 64,63        | ok        
+sticker-book      | small  | title y16 h25                | 12.3     | 56.3    | -       | -                   | ok        
+2-players         | small  | title y16 h25                | 11.3     | 44      | 9       | +0 / 43,43          | ok        
+online-lobby      | small  | title y16 h25                | 11.3     | 56.3    | 22.2    | +0 / 95,95          | ok        
+chef-picker       | small  | title y16 h25                | 11.3     | 44      | 10.2    | -                   | ok        
+settings          | small  |                              | 11.3     | 45.1    | 8.2     | -                   | ok        
+online-off        | small  |                              | 11.3     | 45.1    | 8.2     | -                   | ok        
+after-purchase    | small  |                              | 11.3     | 45.1    | 8.2     | -                   | ok        
+level-card        | small  |                              | 11.3     | 56.3    | -       | -                   | ok        
+pause             | small  |                              | 11.3     | 53.2    | 8.2     | -                   | ok        
+results           | small  |                              | 11.3     | 45.1    | 8.2     | -                   | ok        
+pop-up            | small  |                              | 11.3     | 45.1    | 8.2     | -                   | ok        
+parent-gate       | small  |                              | 19       | 44      | 8       | 0 / 23,23           | ok        
+family-settings   | small  |                              | 15       | 44      | 20      | 0 / 23,23           | ok        
+
+96 screen checks, 0 with problems, 0 problems
+known exceptions (STYLE-GUIDE 4.1, measured, not failed):
+  map iphone: map-ribbon* 156x34 < 44
+  map small: gap box0/map-ribbon* 4.1 < 8
+  map small: gap box1/map-ribbon* 4.1 < 8
+  map small: gap box2/map-ribbon* 4.1 < 8
+  map small: map-ribbon* 122x27 < 44
+  decor-collections small: gap piece-tile*/piece-tile* 1.5 < 8
+  decor-collections small: gap piece-tile*/piece-tile* 2 < 8
+  decor-collections small: gap piece-tile*/box16 -6.1 < 8
+  decor-collections small: gap piece-tile*/box16 7.9 < 8
+  decor-collections small: gap piece-tile*/box17 -6.1 < 8
+  decor-collections small: gap piece-tile*/box18 3.6 < 8
+  decor-collections small: gap piece-tile*/box19 3.6 < 8
+  decor-collections small: gap piece-tile*/box20 2 < 8
+page errors []
