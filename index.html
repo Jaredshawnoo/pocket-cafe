@@ -470,7 +470,7 @@ const starK = () => (relaxed() ? RELAXED_STAR : D().star);
 // Coins paid for each star point: a shift's coins are its star points (P.score) times this, rounded.
 const payK = () => coinK() / starK();
 // Replay pay: a level already 3-starred on this setting pays this share of its shift (and its bonus) again.
-// Easy, Normal and Hard only: Relaxed, Kids mode, Free Kitchen and the 2-player modes keep their own rules.
+// On Relaxed, a level already finished there pays it too. Kids mode, Free Kitchen and the 2-player modes keep full pay.
 const REPLAY_PAY = 0.5;
 const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[playMode()] || DIFFS.normal); // battles are always Normal, so it's fair
 // The end-of-level coin bonus for the chef's setting (none in Relaxed, practice, Team Cook or battles).
@@ -6785,20 +6785,27 @@ function scheduleFinish(delay) {
 const starPoints = () => P.score || P.coins;
 // A star goal as the coins the chef sees: once its star lights, the shift's coins are at least this.
 const goalCoins = g => Math.round(g * payK());
-// Replay pay applies to a level this chef has already 3-starred on this same setting (save.ms), on Easy, Normal or Hard.
-// Levels not yet 3-starred there, and the first 3-star clear, pay in full. Never in Kids mode, Free Kitchen or battles.
-const replayPay = () => BOARD_MODES.includes(save.mode) && !isKids() && !P.free && !P.online && !relaxed()
-  && !(typeof BATTLE !== 'undefined' && BATTLE.on) && (+save.ms?.[save.mode]?.[P.shop || 'bakery']?.[P.lvl] || 0) >= 3;
+// Replay pay applies to a level this chef has already 3-starred on this same setting (save.ms), on Easy, Normal or Hard,
+// and on Relaxed to a level already finished on Relaxed with a guest served (its shift record, save.records, has coins;
+// Relaxed has no timers, so a finished shift is its 3 stars). Read before this shift's record and stars are written.
+// Levels not yet 3-starred there, and the first 3-star clear, pay in full. Never in Kids mode, Free Kitchen, Team Cook,
+// practice, challenges or battles.
+const replayPay = () => {
+  if (isKids() || P.free || P.online || P.practice || P.coop || P.team || P.chal || (typeof BATTLE !== 'undefined' && BATTLE.on)) return false;
+  const shop = P.shop || 'bakery';
+  if (save.mode === 'relaxed') return playMode() === 'relaxed' && !FREE() && (+save.records?.[shop + '/relaxed/' + P.lvl]?.coins || 0) > 0;
+  return BOARD_MODES.includes(save.mode) && !relaxed() && (+save.ms?.[save.mode]?.[shop]?.[P.lvl] || 0) >= 3;
+};
 function finishLevel() {
   if (P.practice) { P.result = {t:0,practice:true}; return; }
   if (P.beat) return finishBeat();
+  const replay = replayPay(); // read before this shift's record and stars are written
   recordShift();
   if (P.team) return finishTeam();
   if (P.chal) return finishChallenge();
   const rush = !relaxed();
   let stars = 3; if (rush) { const pts = starPoints(); stars = P.goals.filter(g => pts >= g).length; }
   if (!rush && P.served === 0) stars = 0;
-  const replay = replayPay(); // read before this shift's stars are written
   const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0, prevHere = modeStarsAt(P.shop || 'bakery', P.lvl, prev); lv[P.lvl] = Math.max(prev, stars);
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
   // Best stars on each difficulty, for the Easy, Normal and Hard leaderboards (Relaxed has no timers, so no board).

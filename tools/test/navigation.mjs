@@ -103,7 +103,7 @@ try {
     save.coins = 0; save.up = {}; save.decorGoal = null; save.mode = 'relaxed'; startAny('bakery', 1); at('play'); P.intro = false; P.served = 6; P.coins = 40; P.lost = 0; finishLevel(); P.result.t = 2;
     out.goal = goalText(P.result.goal); screen().draw();
     out.btns = resultButtons().map(b => b.id).join(',');
-    save.coins = 0; startAny('bakery', 1); at('play'); P.intro = false; P.served = 6; P.coins = 80; P.lost = 0; finishLevel(); P.result.t = 2;
+    save.coins = 0; startAny('bakery', 1); at('play'); P.intro = false; P.served = 6; P.coins = 160; P.lost = 0; finishLevel(); P.result.t = 2; // a Relaxed replay: pays half (80)
     out.ready = goalText(P.result.goal); out.btns2 = resultButtons().map(b => b.id).join(','); screen().draw();
     const g = P.result.goal; tapT(resultButtons(), 'get'); out.get = screenName + ':' + shopTab + ':' + mkShop + ':' + (shopFocus && shopFocus.id === g.u.id);
     // a new shop that can open: Try it goes to Food Street with that shop in view

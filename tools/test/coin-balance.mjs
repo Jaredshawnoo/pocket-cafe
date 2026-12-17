@@ -1,7 +1,8 @@
 // node tools/test/coin-balance.mjs index.html [before.html]
 // The coin balance of Dec 17 2026 (docs/review/coin-balance):
 // 1. Replay pay: a level already 3-starred on the same setting pays half its shift and bonus; first clears,
-//    levels not yet 3-starred there, other settings and Relaxed pay in full; the results card says "Replay pay".
+//    levels not yet 3-starred there and other settings pay in full; Relaxed pays half on a level already finished on
+//    Relaxed; the results card says "Replay pay".
 // 2. Stars unchanged for the same play: every shop on Easy, Normal and Hard, one seeded shift played by the hint ring
 //    (a quick and a slow player) with today's coin values and again with pay set back to the star values (the old economy): the same stars,
 //    served, lost, star points, and the old run's coins equal the new run's star points. With before.html (a build
@@ -55,7 +56,8 @@ const run = (f, a) => pg.evaluate(f, a);
     out.hardFirst = __play('pizza', 2, 'hard', 11); // 3 stars on Normal only: Hard pays in full
     save.ms.easy = save.ms.easy || {}; (save.ms.easy.taco ||= {})[3] = 2; levelsOf('taco')[3] = 2;
     out.twoStar = __play('taco', 3, 'easy', 12); // 2 stars before: full pay
-    out.relaxed1 = __play('pasta', 1, 'relaxed', 13); out.relaxed2 = __play('pasta', 1, 'relaxed', 13); // Relaxed never
+    out.relaxed1 = __play('pasta', 1, 'relaxed', 13); out.relaxed2 = __play('pasta', 1, 'relaxed', 13); // Relaxed: first full, replay half
+    out.relaxedOther = __play('pasta', 2, 'relaxed', 13); // another level: full
     PROF.list[PROF.cur].kids = true; startAny('bakery', 0); save.mode = 'normal'; (save.ms.normal.bakery ||= {})[0] = 3; out.kids = replayPay(); P = null;
     PROF.list[PROF.cur].kids = false;
     // the results card of a replay, for the picture and the line
@@ -69,7 +71,10 @@ const run = (f, a) => pg.evaluate(f, a);
     'a replay of a 3-starred level pays half, bonus too: ' + JSON.stringify(p));
   ok(!r.hardFirst.replay && r.hardFirst.banked === r.hardFirst.coins + r.hardFirst.bonus, 'another setting pays in full (Hard after a Normal 3-star)');
   ok(!r.twoStar.replay && r.twoStar.banked === r.twoStar.coins + r.twoStar.bonus, 'a level with 2 stars on this setting pays in full');
-  ok(!r.relaxed1.replay && !r.relaxed2.replay && r.relaxed2.banked === r.relaxed2.coins, 'Relaxed has no Replay pay');
+  ok(!r.relaxed1.replay && r.relaxed1.banked === r.relaxed1.coins + r.relaxed1.bonus, 'a first Relaxed finish pays in full: ' + JSON.stringify(r.relaxed1));
+  ok(r.relaxed2.replay && r.relaxed2.rCoins === Math.round(r.relaxed2.coins * 0.5) && r.relaxed2.banked === r.relaxed2.rCoins + r.relaxed2.bonus,
+    'a Relaxed replay pays half: ' + JSON.stringify(r.relaxed2));
+  ok(!r.relaxedOther.replay && r.relaxedOther.banked === r.relaxedOther.coins + r.relaxedOther.bonus, 'another Relaxed level pays in full');
   ok(r.kids === false, 'Kids mode has no Replay pay');
   ok(r.card.replay && r.cardText, 'the results card carries the Replay pay line');
 }
