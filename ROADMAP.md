@@ -3,16 +3,6 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## A save that can't be opened is kept (not released yet)
-
-- Jared (Dec 17) said his game reset. While looking for causes: if a stored save ever failed to open (broken JSON, or a shape `normalizeSave` can't read), `loadSave` started a fresh save, and its first write replaced the old one with no copy. Now the unreadable save is kept as a recovery copy first ("A save that could not be opened" in Save & Sync, Recovery copies). Checked with a broken save and with `null`.
-
-## New chefs start on Normal (not released yet)
-
-- Jared (Dec 17): "Start new chefs on Normal instead of Relaxed." A first install, a new chef and an erased chef start on Normal (`freshSave` in `b_core.js`). Existing chefs keep the difficulty they're on. Relaxed (no timers) is one tap away on every level map.
-- Kid-safe: when a grown-up switches Kids mode on for a chef, that chef goes to Relaxed, so a little kid never meets timers by surprise. Switching Kids mode off leaves the difficulty as it is.
-- `navigation.mjs`'s next-goal check now sets Relaxed itself: Normal pays more per shift, so a fresh chef could already afford the next item.
-
 ## Save & Sync: family key (not released yet)
 
 - Jared picked the family key (Dec 17): no email and no accounts. This is stage 2 of Save & Sync: a real cloud on our own relay.
@@ -25,6 +15,20 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - The released game now shows the full Save & Sync screen. It sends nothing until a grown-up backs up or continues. The pretend cloud stays for tests (`localStorage['pocketcafe.synctest'] = '1'`).
 - Fixed a flaky check in `savesync.mjs` (about 1 run in 4 here, the whole save gone after a reload): the test's Playwright init script touched localStorage at the very start of the reloaded file:// page, which sometimes swapped in a fresh, empty storage area. The game wasn't at fault. The init script now only runs on the first load.
 - Test: `savesync.mjs` (pretend cloud and a local relay), `backup-server.mjs`.
+
+## v0.72 release
+
+Published overnight on Jared's go-ahead ("what happens tonight is all on you"). New chefs start on Normal (Kids mode switches a chef to Relaxed), and a save that can't be opened is kept as a recovery copy before a fresh one is used. No What's new card. `CACHE` is `pocket-cafe-v0.72`.
+
+## A save that can't be opened is kept (v0.72)
+
+- Jared (Dec 17) said his game reset. While looking for causes: if a stored save ever failed to open (broken JSON, or a shape `normalizeSave` can't read), `loadSave` started a fresh save, and its first write replaced the old one with no copy. Now the unreadable save is kept as a recovery copy first ("A save that could not be opened" in Save & Sync, Recovery copies). Checked with a broken save and with `null`.
+
+## New chefs start on Normal (v0.72)
+
+- Jared (Dec 17): "Start new chefs on Normal instead of Relaxed." A first install, a new chef and an erased chef start on Normal (`freshSave` in `b_core.js`). Existing chefs keep the difficulty they're on. Relaxed (no timers) is one tap away on every level map.
+- Kid-safe: when a grown-up switches Kids mode on for a chef, that chef goes to Relaxed, so a little kid never meets timers by surprise. Switching Kids mode off leaves the difficulty as it is.
+- `navigation.mjs`'s next-goal check now sets Relaxed itself: Normal pays more per shift, so a fresh chef could already afford the next item.
 
 ## v0.71 release
 
