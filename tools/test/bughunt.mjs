@@ -13,13 +13,13 @@
 // 11. A friend's Beat-a-score run gives no stickers or sticker coins (only the Friendly rival sticker for winning).
 // 12. Knockout's round and final cards have no Pause or Hint buttons over them.
 // 13. The online guest's end card shows the host's served count the host decided on.
+// 14. Leaving an online match goes back to the Online screen it was opened from (the title if online is off), not 2 Players.
 // 15. If the host's end message is lost, the online guest ends by itself about 8 s after the clock, from its own numbers,
 //     and says the result may differ; a late end message from the host still decides.
 // 16. A friend's Beat-a-score run shows the friend's score on the goal bar, not the 3-star goals.
 // 17. The Chefs screen shows every chef in their own outfit pieces (read from that chef's save), not only the playing chef.
 // 18. Storage full: a new recovery copy makes room by dropping the same chef's oldest copies first, not another chef's.
 // 19. A chef list that can't be read is rebuilt from the chef saves on the device, so chefs 2 to 4 aren't left behind.
-// 14. Leaving an online match goes back to the Online screen it was opened from (the title if online is off), not 2 Players.
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
