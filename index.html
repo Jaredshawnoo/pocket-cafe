@@ -1178,14 +1178,58 @@ function button(x, y, w, h, color, k = 1) {
   ctx.restore();
 }
 // The round corner buttons (radius r, centred at 0, 0): coloured ones, and the light ones (Settings, Leaderboard, Photo albums).
-function roundBtn(r, col) { shadowOn(7, 3, 0.2); circ(0, 3, r, shade(col, -0.22), 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, shade(col, 0.16), shade(col, -0.03)), 2, shade(col, -0.2)); }
-function roundLight(r) { shadowOn(7, 3, 0.16); circ(0, 0, r, vgrad(-r, r, '#ffffff', '#fff1e2'), 2, '#e2bfa6'); shadowOff(); }
+/* Shadow cache (smooth.mjs): a piece with a soft shadow (shadowBlur) is drawn once into a canvas lined up with the screen's
+   pixels (the same scale and the same part-pixel offset as the screen) and copied after that, so a steady frame paints no
+   soft shadow and looks the same. The key holds the transform, so a new size, density (DPR) or screen size makes a new
+   copy. While a piece is new or keeps changing place or size (it slides, pulses or bounces), its last copy is stretched into
+   place instead, and a new exact copy waits until it has stayed put for three frames, so an animation makes no canvases.
+   A second piece with the same look in one frame, not seen last frame, gets its own copy at once, so still pictures stay
+   exact. (x0, y0, w, h): the piece and its shadow, in the current units. Exact copies live in spriteCache, within its
+   memory budget. */
+const shadowLast = new Map(), shadowAny = new Map(), shadowFrame = { now: 0, prev: 0 };
+function shadowCached(key, x0, y0, w, h, draw) {
+  const m = ctx.getTransform();
+  if (m.b || m.c || m.a <= 0 || m.d <= 0 || GOLD_SHEEN) return draw();
+  const ax = m.a * x0 + m.e, ay = m.d * y0 + m.f, ix = Math.floor(ax), iy = Math.floor(ay), fx = ax - ix, fy = ay - iy;
+  const exact = `sh|${key}|${m.a.toFixed(4)}|${m.d.toFixed(4)}|${fx.toFixed(2)}|${fy.toFixed(2)}`;
+  if (shadowFrame.now !== last) { shadowFrame.prev = shadowFrame.now; shadowFrame.now = last; }
+  let c = spriteCache.get(exact);
+  const seen = shadowAny.get(key), again = !!seen && seen.t === last; // again: a second piece with this look in this frame
+  if (seen && !again) { seen.p = seen.t; seen.t = last; }
+  const lastFrame = !!seen && seen.p === shadowFrame.prev; // a piece with this look was drawn last frame too
+  if (c) keepRecent(spriteCache, exact, c);
+  else {
+    const prev = shadowLast.get(exact), any = seen, run = !prev ? 1 : prev.t === last ? prev.n : prev.t === shadowFrame.prev ? prev.n + 1 : 1;
+    if (shadowLast.size > 400) shadowLast.clear();
+    shadowLast.set(exact, { t: last, n: run });
+    if (any && run < 3 && (lastFrame || !again)) { // moving, sliding, bouncing or just appearing: stretch the last copy into place
+      ctx.drawImage(any.c, x0 - any.x0 - any.ox / any.a, y0 - any.y0 - any.oy / any.d, any.c.width / any.a, any.c.height / any.d); return; }
+    const font = ctx.font, align = ctx.textAlign, base = ctx.textBaseline, ox = m.e - ix, oy = m.f - iy;
+    c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * m.a + fx) + 1); c.height = Math.max(1, Math.ceil(h * m.d + fy) + 1);
+    const g = c.getContext('2d'); g.setTransform(m.a, 0, 0, m.d, m.e - ix, m.f - iy); g.font = font; g.textAlign = align; g.textBaseline = base; withCtx(g, draw);
+    spriteCache.set(exact, c); trimSprites();
+    if (shadowAny.size > 300) shadowAny.clear();
+    shadowAny.set(key, { c, k: exact, a: m.a, d: m.d, ox, oy, x0, y0, t: last, p: seen && seen.p });
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, ix, iy); ctx.restore();
+}
+function roundBtn(r, col) { const p = r * 0.5 + 8; shadowCached(`rb|${r}|${col}`, -r - p, -r - p, 2 * r + 2 * p, 2 * r + 2 * p + 3, () => roundBtn0(r, col)); }
+function roundLight(r) { const p = r * 0.5 + 8; shadowCached(`rl|${r}`, -r - p, -r - p, 2 * r + 2 * p, 2 * r + 2 * p + 3, () => roundLight0(r)); }
+function offPill(x, y, w, h, r) { const p = 14; shadowCached(`op|${x}|${y}|${w}|${h}|${r}`, x - p, y - p, w + 2 * p, h + 2 * p + 2, () => offPill0(x, y, w, h, r)); }
+function roundBtn0(r, col) { shadowOn(7, 3, 0.2); circ(0, 3, r, shade(col, -0.22), 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, shade(col, 0.16), shade(col, -0.03)), 2, shade(col, -0.2)); }
+function roundLight0(r) { shadowOn(7, 3, 0.16); circ(0, 0, r, vgrad(-r, r, '#ffffff', '#fff1e2'), 2, '#e2bfa6'); shadowOff(); }
 // A plain white pill drawn in place (an unpicked difficulty), and the grey plate on a locked card.
-function offPill(x, y, w, h, r) { shadowOn(6, 2, 0.14); rr(x, y, w, h, r); fs('#ffffff', 1.5, '#e6cbb9'); shadowOff(); }
+function offPill0(x, y, w, h, r) { shadowOn(6, 2, 0.14); rr(x, y, w, h, r); fs('#ffffff', 1.5, '#e6cbb9'); shadowOff(); }
 function lockPlate(x, y, w, h, r) { rr(x, y, w, h, r); fs('#f2e8e0', 1.5, '#e2d2c6'); }
 // A white button label (white text that used to have a thick outline in the button's dark shade oc): a soft shadow in oc.
 function btnLabel(s, x, y, size, color, oc) {
-  ctx.save(); ctx.shadowColor = hexA(oc, 0.6); ctx.shadowBlur = size * 0.12 * RS; ctx.shadowOffsetY = size * 0.07 * RS; ctx.fillStyle = color; ctx.fillText(s, x, y); ctx.restore();
+  const tw = ctx.measureText(s).width, a = ctx.textAlign, p = size * 0.5, lx = a === 'center' ? x - tw / 2 : a === 'right' || a === 'end' ? x - tw : x;
+  // only the soft shadow is cached (text drawn on a spare canvas is smoothed differently); the letters are drawn on the screen
+  shadowCached(`lb|${s}|${ctx.font}|${oc}|${a}|${ctx.textBaseline}`, lx - p, y - size * 0.9 - p * 0.4, tw + 2 * p, size * 1.8 + p * 1.2, () => {
+    const k = ctx.getTransform().a, off = 4096; // the letters far off to the left, their shadow thrown back into place
+    ctx.save(); ctx.shadowColor = hexA(oc, 0.6); ctx.shadowBlur = size * 0.12 * RS; ctx.shadowOffsetY = size * 0.07 * RS; ctx.shadowOffsetX = off; ctx.fillStyle = '#000'; ctx.fillText(s, x - off / k, y); ctx.restore();
+  });
+  ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
 const hexA = (c, a) => { if (c[0] !== '#') return c; const n = c.length === 4 ? c.slice(1).split('').map(v => v + v).join('') : c.slice(1, 7); return `rgba(${parseInt(n.slice(0, 2), 16)},${parseInt(n.slice(2, 4), 16)},${parseInt(n.slice(4, 6), 16)},${a})`; };
 // An INK outline under a coloured stroke (the icons' white lines). In an icon of a/b/c the outline is ICON_LW wide each side, tinted.
