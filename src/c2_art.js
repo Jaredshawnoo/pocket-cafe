@@ -240,7 +240,7 @@ function drawDecor() {
   const flag=pieceAt(0), pot=pieceAt(1), lights=pieceAt(2);
   if(pot) for(const x of [426,574]) pieceArt(pot,1,x,205);
   else if (u.plants) for (const px of [418, 582]) { rr(px - 15, 186, 30, 22, 6); fs('#e98a5f', 3, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 12 + k * 6, 176 - (k % 2) * 9, 11, (k - 2) * 0.45); fs('#6fc25c', 2.5, '#2f7a2a'); } }
-  if (flag || u.bunting) for (const side of [0, 1]) {
+  if (flag && luxeLayer('flags', flag)) { /* drawn by zm_luxe.js */ } else if (flag || u.bunting) for (const side of [0, 1]) {
     const x0 = side ? 650 : VX0 - 10, x1 = side ? VX1 + 10 : 350, n = Math.max(4, Math.round((x1 - x0) / 46));
     ctx.beginPath(); ctx.moveTo(x0, 62); ctx.quadraticCurveTo((x0 + x1) / 2, 94, x1, 62); ctx.lineWidth = 3; ctx.strokeStyle = '#8a5a4a'; ctx.stroke();
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, fx = lerp(x0, x1, t), fy = 62 + 32 * 2 * t * (1 - t), sw = S().reduceMotion ? 0 : Math.sin(T * 2 + i) * 2;

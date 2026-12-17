@@ -3,6 +3,43 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.71 release
+
+Jared (Dec 17): "Publish My Café and the gold decor together." My Café decorating (live preview, themed sets, mix / Apply / Reset, Inventory, Rewards with the neon sign and plate set) and the top decor sets (Solid Gold, Northern Lights and Candy Castle drawn as hero pieces, set-complete cards, higher prices for those three sets only). Sharp screen stays on. The family-key backup is still held back until the relay is updated. No What's new card. `CACHE` is `pocket-cafe-v0.71`.
+
+## Solid Gold looks real, and the coolest sets cost more (v0.71)
+
+- Jared (Dec 17): "The gold style for the decor needs to be better and way more expensive. I want the best cool styles to be super expensive."
+- **Solid Gold looks like polished metal.** Every gold piece gets a soft metal sheen (bright streaks and a warm shadow band laid over each fill, in `fs()` while a gold piece draws), a richer gold inside the pieces, deep bronze outlines and a polished trophy badge. The wall paint stays the soft pale gold so food still stands out. Gentle twinkles come and go over the gold pieces in the kitchen and in every café preview; they're drawn just above the café's background, under every station, guest, order bubble and button. With Reduce motion the twinkles stay off (each piece keeps its painted sparkles).
+- **Shop wording:** the set book's Solid Gold card is shiny gold with a light that slides across it, and has a gold **Legendary** tag. Candy Castle and Northern Lights get a purple **Premium** tag. The set page says "Legendary set" or "Premium set", the gold set's panel gets a gold frame, and the buy card shows the tag.
+- **Prices, plain to coolest.** Prices only change for the top three sets; everything else is the same:
+
+  | Style | Old price | New price | Late-game 3★ shifts, Normal / Easy |
+  |---|---|---|---|
+  | Shop Decor tab (6 pieces each shop) | 80–210 | same | under 1 |
+  | Café makeovers (3 steps each shop) | 260–1,820 | same | 1–3 |
+  | Shop studio paint | free | free | — |
+  | Sets 1–24 (Cherry Picnic … Royal Garden) | 2,250–22,425 a set | same | 4–35 / 7–64 |
+  | Sets 25–29 (Sunflower Farm … Pumpkin Patch) | 24,675–33,640 | same | 38–52 / 71–96 |
+  | **Premium:** Candy Castle | 35,880 | **53,810** | 55 → **83** / 103 → **154** |
+  | **Premium:** Northern Lights | 40,365 | **67,275** | 62 → **104** / 115 → **192** |
+  | **Legendary:** Solid Gold | 44,850 | **134,550** | 69 → **207** / 128 → **384** |
+  | Everything in every set | 477,645 | 612,175 | |
+
+  Price tiers (`collections` in `v_boutique.js`): Candy Castle 16 → 24, Northern Lights 18 → 30, Solid Gold 20 → 60. One Solid Gold piece now costs 4,680 (Flags) to 23,400 (View).
+- **Coins, measured with a bot** (`tools/test/coin-income.mjs`: a fresh chef plays shifts by tapping the hint ring; nothing is sent anywhere). A 3★ shift pays: Normal at a quick 0.5 s pace about 100 at level 1, 250 at level 5, 380 at level 10, 550 at level 15 and 700 at level 20 (2 minutes a shift); Easy at a slower 1 s pace about 60–100, 130–200, 200–250, 250–340 and 280–520; Hard up to 900–1,300 late on. A chef who can open Solid Gold has 720 stars, so they're replaying late levels: I used 650 a shift on Normal and 350 on Easy. Solid Gold is about 207 shifts on Normal, around 10 hours or 20 half-hour sessions, and about 38 sessions on Easy. That's a long-term goal, reachable by a kid who keeps playing. Pinned goals still show how close the next piece is after every shift.
+- **Nothing taken away:** pieces already bought stay owned, saves aren't touched, and nothing is refunded or charged again. A price only applies when a piece is bought. The 720-star and "finish every other set" gates are unchanged. Coins still come only from playing.
+- No What's new card (Jared asked for none).
+- **Round 2: worth grinding for** (Jared, after the screenshots: "make them actually look really good in the game. Make them actually worth grinding for"; prices kept). The first gold look was yellow paint with small trophy stickers everywhere. Now the three top sets draw every one of their pieces themselves (`src/zm_luxe.js`), with fewer, bigger hero pieces, contrast and real metal shading:
+  - **Solid Gold:** emerald velvet walls with a quiet damask, gilded crown moulding and picture rail, white marble wainscot with gold panels, crystal-and-gold chandeliers with candles, a gold-framed window with a marble sill, cream silk drapes with gold tiebacks under a scalloped gold pelmet with a gem crest, a twilight palace in the window, a sunburst clock, gold rope swags with rosettes and tassels, gold urns with topiary, tufted emerald booths, a gold rail with emerald studs, and a marble counter with gold inlay. No trophies on the walls, bunting or floor (the trophy stays as the set's badge in the shop).
+  - **Northern Lights:** a starry night wall with a slow aurora across it and in the window, frosted drapes with icicles, star garlands, glowing orb lamps, snowy pines, midnight velvet booths and a frosted worktop.
+  - **Candy Castle:** candy-stripe walls under a glossy frosting drip, hard-candy castle booths with lavender turrets, gumdrop lamps, a candy-cane rope with wrapped sweets, lollipop planters, a donut clock, cherry-topped frosting curtains and a frosted candy counter.
+  - Glints are rarer and brighter: one spot in the room at a time, about every 2.5 seconds. With Reduce motion the aurora stands still and there are no glints.
+  - **Earning it:** buying the last piece of a Premium or Legendary set opens a set-complete card ("Solid Gold café!", the café shown off with the whole set, Put it all up / View in My Café). The My Café café card gets the set's tag (and a gold rim for Solid Gold) when 8 or more of its 10 spots show one top set.
+  - Everything is background: drawn under stations, guests, bubbles and buttons. `my-cafe.mjs` now also fills three kitchens with each top set whole, on 6 screens, both hands (54 kitchens a screen): tap areas unchanged, bubbles and corner buttons pixel-identical. Memory stays within budget; the live layers (aurora, glints) are drawn every frame and never redraw a cached layer.
+- Review screenshots: `docs/review/gold-decor/` (before- is round 1, after- is now; iPhone 14 Pro Max at 3x and iPad 1180x820): bakery kitchen and My Café for all three sets, pizza and a Food Street kitchen for Solid Gold, the set-complete cards, and the gold shop pages.
+- Tests: `gold-decor.mjs` (new: tiers, tags, prices, owners keep pieces, new buys at the new price, every top-set piece has its own art with real gold shading and nothing leaks onto other art, the aurora moves and stands still with Reduce motion, glints are rare and off with Reduce motion, the set-complete card opens for top sets only). `gold-shots.mjs <html> <outdir> [prefix]` saves the review pictures.
+
 ## v0.70 release
 
 Sharp screen is on for everyone. Jared (Dec 17): "It's sharp now, turn it on for everyone." With the switch on, his iPhone 14 Pro Max showed the game sharp. The game now always draws on a fresh canvas (`swapCanvas` in `b_core.js`), unless a grown-up turns it off in Family Settings (stored as `pocketcafe.freshcv` = '0'). My Café, gold decor and the family-key backup are still held back. No What's new card. `CACHE` is `pocket-cafe-v0.70`.
@@ -26,6 +63,24 @@ Stars that looked lost show again, on the setting they were won on, and the lead
 - Fix: a one-time save fix (`placeOldStars` in `zj_stars.js`, flag `stars1`, recovery copy first) puts old stars back on the setting they were won on, in `save.ms`, so the map and the Easy, Normal and Hard leaderboards agree. `save.records` keeps each level's best coins per setting (since v0.42): those coins against the level's star goals on that setting give its stars there. A Hard win with no record gets the level's best stars on Hard (generous). Only a level with stars and no record at all (played before v0.42) can't be placed: its stars go in `save.oldStars` and show on every setting, but the boards don't count them. Stars won in Relaxed stay Relaxed stars, as before. Per-setting stars only go up; coins, best stars and Hard wins are unchanged. Second chefs, save codes and synced copies are fixed as they load.
 - The reported save: Hard shows 3 stars on every level again (Pocket Café, Pizza, Pasta 20 each, Burger 16, Taco 6, plus Sushi Cove 3), 151 stars back on the Hard map, and the Hard board count goes from 104 to 246.
 - Test: `tools/test/lost-stars.mjs` loads saves made by playing real v0.48, v0.54, v0.56 and v0.65 builds, and a synthetic save shaped like the reported one (`tools/test/fixtures/lost-stars-*.json`).
+
+## My Café: each café's own look (v0.71)
+
+- Jared asked (Phase 3): live previews, themed sets, mix / Apply / Reset, Inventory filters, decor that never hurts visibility, and two mastery rewards earned only by playing. Code in `src/zl_mycafe.js`, built on the `MYCAFE_TABS` tabs from v0.64.
+- **Live preview:** everything picked in My Café shows in the café picture straight away, with a pink "Preview" tag. Nothing is kept until **Apply**. Tap the picture to see it big. Leaving My Café (or going to Customize, Get decor, the Shop or the sticker book) with a look not applied asks "Keep your new look?" with Apply or Leave it.
+- **Themed sets:** three for each of the 13 cafés: Cozy, Party and one of the café's own (Sweet shop, Trattoria, Fiesta, Garden, Diner, Seaside, Sweet treats, Sunny, Tropical, Lantern, Sprinkles, Bamboo, Harvest). They're made only from the decor collections and paint colours that already exist, no new pieces. One tap puts up the set's colours and every piece of it the chef owns; each card says how many are yours ("4/7 yours"). Pieces not owned yet are bought as before, through Get decor.
+- **Mix, Apply, Reset:** under the sets is every decor spot (Flags, Planters, Lights ... Clock). Tapping a spot swaps in the next piece you own for it, from any set, then back to empty. **Reset** goes back to the café's plain look. Pieces always stay owned, so nothing is ever lost.
+- **Inventory:** New / Equipped / All filters over everything that can go up in this café (decor pieces and this café's rewards), with a "New" badge and count. Tapping one puts it in (or takes it out of) the Decor preview. Old saves: everything owned before this update counts as seen, so only new things say New.
+- **Rewards tab** (new, fourth tab) shows both mastery rewards for the café and how close they are:
+  - **Neon sign:** 3 clean rushes in that café. A clean rush is a timed shift of your own (not Relaxed, practice, Free Kitchen, Chef Challenge, Team Cook, clashes, online, Knockout or Beat-a-friend codes) that ends with at least one guest served and nobody walking off. It's a glowing sign of the café's own dish, standing on the right-hand wall shelf in place of the framed picture. In the bakery that frame shows the newest album photo; while the sign is up the photo isn't on the wall (it stays in the album).
+  - **Plate set:** serve every recipe on the café's menu (each main dish, the drink, the side and the dessert; 6 to 8 per café). The plates get a trim in the café's colour, with the same shape and the working plate's orange ring on top.
+  - Both are put up as soon as they're earned (the shift's card says "Pizza Place neon sign earned!"), and can be taken down or put back in My Café. In Kids mode progress is kept but nothing is put up by itself.
+  - Old saves: the game had no record of clean rushes, so they start at zero. Recipes start with what the save can prove for one café: the bakery's frosting flavours and cookie, and a side that only one café sells (nachos) if its first-serve sticker is there.
+  - They show only in the chef's own kitchen: never in Kitchen Clash, online games, Knockout or a friend's room. Nothing new is sent over the relay.
+- **Visibility:** the sign measures the clear wall in every layout (the nearest guest's widest order bubble, the Holding shelf's tap area and the corner button) and shrinks to fit, so on a small phone or with the Holding shelf it's smaller. `tools/test/my-cafe.mjs` checks all 13 kitchens on 6 screens, both hands, with every decor spot filled: tap areas don't move, the sign is clear of every tap area, guest, bubble and corner button, and bubbles and corner buttons look pixel-for-pixel the same with and without decor. Default kitchens are unchanged (kitchen-style renders identical to before).
+- Decision for Jared: the neon sign takes the right shelf's picture frame, so in the bakery it hides the album photo while it's up. The alternative is a smaller sign elsewhere; the wall has no other spot that stays clear on a 568x320 phone.
+- Review screenshots: `docs/review/my-cafe/` (iPhone 14 Pro Max at 3x, iPad 1180x820).
+- Test: `my-cafe.mjs`. `navigation.mjs` now finds Get decor on the Decor tab's second page.
 
 ## v0.66 release
 

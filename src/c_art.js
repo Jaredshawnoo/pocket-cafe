@@ -32,7 +32,9 @@ function blit(c, x, y, w, h, k = 1) { ctx.drawImage(c, x - (w * k) / 2, y - (h *
 function shadowOn(blur = 10, oy = 5, a = 0.25) { ctx.shadowColor = `rgba(80,35,25,${a})`; ctx.shadowBlur = blur * RS; ctx.shadowOffsetY = oy * RS; ctx.shadowOffsetX = 0; }
 function shadowOff() { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; }
 function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-function fs(fill, lw = 4, stroke = INK) { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.stroke(); } }
+// While a Solid Gold piece is drawn (v_boutique.js), every solid fill gets a metal sheen on top: bright streaks and a warm shadow band.
+let GOLD_SHEEN = null;
+function fs(fill, lw = 4, stroke = INK) { if (fill) { ctx.fillStyle = fill; ctx.fill(); if (GOLD_SHEEN && !(typeof fill === 'string' && (fill.length === 9 || fill.startsWith('rgba')))) { ctx.fillStyle = GOLD_SHEEN; ctx.fill(); } } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.stroke(); } }
 function circ(x, y, r, fill, lw = 4, stroke = INK) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.1, r), 0, TAU); fs(fill, lw, stroke); }
 function ell(x, y, rx, ry, fill, lw = 4, stroke = INK) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, TAU); fs(fill, lw, stroke); }
 function starPath(x, y, r, n = 5, inner = 0.5, rot = -Math.PI / 2) { ctx.beginPath(); for (let i = 0; i < n * 2; i++) { const rad = i % 2 ? r * inner : r, a = rot + (i * Math.PI) / n; ctx.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); } ctx.closePath(); }
@@ -454,6 +456,8 @@ function drawPantryShelf(x, shop, left, stall, hold = false) {
   shadowOff(); line(-72, 3, 72, 3, 2, '#fff1c9');
   // A framed house special, with a different recipe on each wall.
   const sign = left ? 30 : -30;
+  // A café's neon sign (zl_mycafe.js) stands in for the right-hand frame while it's up.
+  if (!left && stall == null && typeof myExtraShop === 'function' && myExtraShop(1)) { /* the sign is drawn by zl_mycafe.js */ } else {
   rr(sign - 37, -62, 74, 62, 8); fs('#d5945b', 3, edge);
   rr(sign - 32, -57, 64, 52, 5); fs('#fff5da', 2, edge);
   const own=stall==null&&(shop?left:true)&&typeof wallPhoto==='function'?wallPhoto(shop?P.shop:'bakery'):null;
@@ -476,6 +480,7 @@ function drawPantryShelf(x, shop, left, stall, hold = false) {
     shop.draw({ k: 'g', cooked: true, choice, tops: shop.tops.slice(left ? 0 : 2, left ? 2 : 4).map(t => t.id) },
       sign,base,size);
   } else drawCupcake({ state: 'baked', frost: 'straw', cherry: true, spr: true }, sign, -22, 0.32);
+  }
   if (hold) { ctx.restore(); return; }
   ctx.translate(-sign * 1.4, 0);
   if (id === 'burger') {
@@ -571,7 +576,7 @@ function drawWallBg(stall) {
   // The Free Kitchen follows the real clock instead, so an evening cook sees the moon.
   const hr = new Date().getHours(), clockTod = hr >= 6 && hr < 11 ? 0 : hr >= 11 && hr < 16 ? 1 : hr >= 16 && hr < 19 ? 2 : 3;
   const tod = stall!=null?1:typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : typeof P !== 'undefined' && P && P.free && screenName === 'play' ? clockTod : 1;
-  const shot = stall==null && typeof wallPhotoKey==='function' ? wallPhotoKey(gp ? P.shop : 'bakery') : '';
+  const shot = stall==null ? (typeof wallPhotoKey==='function' ? wallPhotoKey(gp ? P.shop : 'bakery') : '') + (typeof myWallKey==='function' ? myWallKey() : '') : ''; // the album photo and the neon sign (zl_mycafe.js)
   bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : '') + (gp ? P.g.id : '') + 't' + tod + shot + (stall == null && !previewRoom && holdOn() ? 'h' : ''), () => {
     cafeWall(stall!=null?['pizza','burger','taco','pasta'][stall%4]:gp ? P.g.pattern || P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
     if(wall) boutiqueWall(wall);
@@ -599,6 +604,8 @@ function drawWallBg(stall) {
     ctx.restore();
     rr(392, 60, 216, 150, 18); fs(null, 10, '#ffffff'); rr(392, 60, 216, 150, 18); fs(null, 3.5, '#c98b6a'); line(500, 64, 500, 206, 8, '#ffffff'); line(396, 135, 604, 135, 8, '#ffffff');
     rr(380, 205, 240, 16, 7); fs(vgrad(205, 221, '#ffffff', '#f0d8c8'), 3, '#c98b6a');
+    luxeLayer('frame', pieceAt(9));
+    if (!luxeLayer('drapes', curtain)) {
     for (const sx of [368, 632]) { ctx.beginPath(); ctx.moveTo(sx - 18, 50); ctx.lineTo(sx + 18, 50); ctx.quadraticCurveTo(sx + 8, 140, sx + 16, 220); ctx.lineTo(sx - 16, 220); ctx.quadraticCurveTo(sx - 8, 140, sx - 18, 50); ctx.closePath(); fs(vgrad(50, 220, shade(trim,0.28), trim), 3, shade(trim,-0.33));
       for(const dx of [-7,5]) line(sx+dx,60,sx+dx,214,3,'rgba(255,255,255,.26)');
       if(curtain) {
@@ -610,6 +617,7 @@ function drawWallBg(stall) {
     if(curtain) for(let j=-4;j<=4;j++) {
       ell(500+j*34,55,18,11,j%2?curtain.a:curtain.b,2,curtain.edge);
     }
+    }
     if(pieceAt(10)) pieceArt(pieceAt(10),10,303,151);
     // Keep the bakery's working shelf clear for the microwave and cocoa.
     for (const sx of gp||stall!=null ? [120, 880] : [880]) {
@@ -619,6 +627,7 @@ function drawWallBg(stall) {
     rr(VX0 - 10, 255, VX1 - VX0 + 20, 80, 0); fs(paint ? vgrad(255,335,paint,shade(paint,-0.18)) : mint ? vgrad(255, 335, '#9fdcc8', '#7fc8b0') : gp ? vgrad(255, 335, gp.wains[0], gp.wains[1]) : vgrad(255, 335, cl.wains[0], cl.wains[1]), 0);
     for (let x = Math.floor(VX0 / 80) * 80; x < VX1; x += 80) { rr(x + 10, 268, 60, 58, 8); fs(null, 3, mint ? 'rgba(40,110,90,.3)' : 'rgba(160,80,60,.35)'); }
     line(VX0, 255, VX1, 255, 5, '#fff2ea');
+    luxeLayer('wainscot', wall); // the top decor sets bring their own (zm_luxe.js)
     if (xm) { // garland along the top of the wall panels
       const n = Math.ceil((VX1 - VX0) / 90) + 1;
       for (let i = 0; i < n; i++) { const x0 = VX0 + i * 90 - 20; ctx.beginPath(); ctx.moveTo(x0, 258); ctx.quadraticCurveTo(x0 + 45, 286, x0 + 90, 258); ctx.lineWidth = 11; ctx.strokeStyle = '#2f8a4a'; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = '#5fbf6a'; ctx.stroke(); circ(x0 + 45, 278, 7, glow(x0 + 45, 278, 7, i % 2 ? '#ffd23d' : '#ff3a4a'), 2, 'rgba(0,0,0,.3)'); }

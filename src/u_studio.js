@@ -43,7 +43,7 @@ function roomPreview(id,room,x,y,width) {
     P={shop:id,g:SHOPS[id],room,lvl:7,t:0};
     ctx.translate(x,y);ctx.scale(width/1000,width/1000);
     rr(0,0,1000,426,34);ctx.clip();
-    drawWallBg();drawDecor();drawLamps();furnishings(false);drawFrontBg();furnishings(true);
+    drawWallBg();luxeLive('sky');drawDecor();drawLamps();furnishings(false);luxeLive('wall');drawFrontBg();furnishings(true);luxeLive('front');
     rr(0,0,1000,426,34);fs(null,10,'#985c42');
   } finally { P=prev;previewRoom=false;ctx.restore(); }
 }
