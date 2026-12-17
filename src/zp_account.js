@@ -137,13 +137,13 @@ function acctCard(mode, msg = '') {
   acIn('acGo').classList.toggle('warn', mode === 'delete'); acIn('acGo').classList.toggle('primary', mode !== 'delete');
   acEl.querySelectorAll('[data-m]').forEach(e => e.classList.toggle('hidden', !e.dataset.m.split(' ').includes(mode)));
   acIn('acMail').classList.toggle('hidden', mode !== 'forgot' || !(ACC.caps && ACC.caps.mail));
-  acIn('acClose').classList.toggle('hidden', ['change', 'delete', 'unlock'].includes(mode)); // their own button says Cancel
   acIn('acPassL').textContent = ['signin'].includes(mode) ? 'Password' : 'New password';
   acIn('acPass').autocomplete = mode === 'signin' ? 'current-password' : 'new-password';
   acIn('acOldL').textContent = mode === 'change' ? 'Password now' : 'Password';
   for (const id of ['acPass', 'acPass2', 'acOld', 'acRec', 'acCode']) acIn(id).value = '';
   if (ACC.meta && !acIn('acEmail').value) acIn('acEmail').value = ACC.meta.email;
-  acMsg.textContent = msg; acEl.classList.remove('hidden');
+  acIn('acKeep').classList.add('hidden'); acIn('acMore').setAttribute('aria-expanded', 'false'); acIn('acMore').textContent = 'What we keep';
+  acMsg.textContent = msg; acEl.classList.remove('hidden'); acIn('acBody').scrollTop = 0; acMoreBelow();
   if (mode === 'forgot') acCaps(); // only asks the relay when it matters
   const first = acEl.querySelector('.acF:not(.hidden) input'); if (first && !first.value) first.focus();
 }
@@ -244,6 +244,13 @@ acIn('acAlt').addEventListener('click', () => {
   else acClose();
 });
 acIn('acForgot').addEventListener('click', () => acctCard('forgot'));
+// "More below": shown while the middle of the card has more under it, so nothing is hidden by surprise
+function acMoreBelow() { const b = acIn('acBody'); acIn('acMoreBelow').classList.toggle('hidden', b.scrollHeight - b.clientHeight - b.scrollTop < 8); }
+acIn('acBody').addEventListener('scroll', acMoreBelow); window.addEventListener('resize', acMoreBelow);
+// the privacy note: one line, and the whole list behind "What we keep"
+acIn('acMore').addEventListener('click', () => { const open = acIn('acKeep').classList.toggle('hidden') === false; acIn('acMore').setAttribute('aria-expanded', String(open)); acIn('acMore').textContent = open ? 'Show less' : 'What we keep'; acMoreBelow(); });
+// a message (an error, "Just a moment…") is always scrolled into view, next to the buttons
+new MutationObserver(() => { if (acMsg.textContent) acMsg.scrollIntoView({ block: 'nearest' }); }).observe(acMsg, { childList: true, characterData: true, subtree: true });
 acIn('acMail').addEventListener('click', () => acctCard('mail'));
 acIn('acClose').addEventListener('click', acClose);
 acEl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); acGo(); } });
@@ -281,7 +288,9 @@ setTimeout(() => { const m = ACC.meta; if (m && acctOn()) acctSend({ op: 'me', t
    other tests still start on the title. */
 const WELCOMED = 'pocketcafe.welcomed';
 function welcomeDone() { try { localStorage.setItem(WELCOMED, '1'); } catch (e) {} if (screenName === 'welcome') go('title'); }
-const WEL = { play: [500, 392, 440], adult: [500, 512, 600] };
+// Two buttons the same size (600 x 76, taps 88 tall). The guest note sits SP.s under its own button; the grown-ups'
+// button starts SP.m under the note (STYLE-GUIDE 4.1).
+const WEL_W = 600, WEL_Y = 372, WEL_NOTE = WEL_Y + 44 + SP.s + TY.min / 2, WEL = { play: [500, WEL_Y, WEL_W], adult: [500, WEL_NOTE + TY.min / 2 + SP.m + 44, WEL_W] };
 screens.welcome = {
   enter() { Snd.setMood('menu'); },
   update(dt) { bS('wel0').update(dt); bS('wel1').update(dt); },
@@ -291,9 +300,9 @@ screens.welcome = {
     const pr = PROF.list[PROF.cur];
     dressedChef(pr, 500, 214, 52);
     [['Play as a guest', '#32996e', WEL.play, 'wel0'], ['Grown-ups: sign in or make an account', '#8a62b8', WEL.adult, 'wel1']].forEach(([label, col, [x, y, w], id], i) => {
-      const k = bS(id).v; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); cafeButton(0, 0, w, label, col, i ? 64 : 76); ctx.restore();
+      const k = bS(id).v; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); cafeButton(0, 0, w, label, col, 76); ctx.restore();
     });
-    fittedLabel('Your café saves on this device. No account needed.', 500, 452, 640, TY.min, '#8a5a4a', 600);
+    fittedLabel('Your café saves on this device. No account needed.', 500, WEL_NOTE, WEL_W, TY.min, '#8a5a4a', 600);
     drawParts();
   },
   down({ s }) {

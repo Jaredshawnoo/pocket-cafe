@@ -73,18 +73,36 @@
     #fkCard .btn { margin-top:4px; min-height:48px; } #fkMsg { font-size:15px; margin:2px 0; min-height:0; } .fkLinks .link { margin:0; }
   }
   .fine { font-size:18px; opacity:.85; }
+  /* the account card: title, a scrolling middle (with a shadow when there's more), and the buttons always in view */
+  #acCard { display:flex; flex-direction:column; max-height:94vh; overflow:hidden; padding:16px 24px 8px; }
+  #acBody { flex:1 1 auto; min-height:0; overflow:auto; margin:0 -8px; padding:0 8px;
+    background:linear-gradient(#fff8ec 30%, rgba(255,248,236,0)) top/100% 24px no-repeat local, linear-gradient(rgba(255,248,236,0), #fff1dc 70%) bottom/100% 24px no-repeat local,
+      radial-gradient(farthest-side at 50% 0, rgba(90,50,30,.28), transparent) top/100% 10px no-repeat scroll, radial-gradient(farthest-side at 50% 100%, rgba(90,50,30,.28), transparent) bottom/100% 10px no-repeat scroll; }
+  #acCard { position:relative; } #acCard h2 { padding:0 48px; }
+  #acClose { position:absolute; top:8px; right:12px; width:48px; min-height:48px; height:48px; margin:0; padding:0; font-size:22px; line-height:1; }
+  #acLinks { justify-content:flex-start; } #acLinks .link { margin:0; } #acLinks:not(:has(.link:not(.hidden))) { display:none; }
+  #acFoot { flex:none; position:relative; border-top:2px solid #dfad8c; margin:8px -24px 0; padding:0 24px 8px; }
+  #acMoreBelow { position:absolute; left:50%; top:-16px; transform:translate(-50%,-100%); padding:4px 14px; border-radius:14px; background:#923853; color:#fff; font-size:15px; font-weight:700; box-shadow:0 2px 6px #46242150; pointer-events:none; }
+  #acMoreBelow.hidden { display:none; }
+  #acFoot .btn { margin-top:8px; }
   .acF { display:block; margin:8px 0; font-size:17px; font-weight:600; }
   .acF input, #unInput { display:block; width:100%; box-sizing:border-box; font:inherit; font-size:20px; font-weight:500; min-height:48px; margin-top:4px; padding:8px 12px; border:3px solid #945339; border-radius:14px; background:#fffaf2; color:#4a2e28; -webkit-user-select:text; user-select:text; }
-  #acPrivacy { margin:10px 0; padding:8px 12px 8px 30px; border:2px dashed #deb798; border-radius:14px; background:#fffaf2; font-size:16px; line-height:1.35; }
-  #acPrivacy li { margin:3px 0; }
+  #acPrivacy { margin:8px 0; padding:4px 12px; border:2px dashed #deb798; border-radius:14px; background:#fffaf2; }
+  #acPrivacy .fine { margin:4px 0; font-size:16px; line-height:1.35; }
+  #acPrivacy .link { display:inline; margin:0; min-height:44px; padding:0 4px; font-weight:700; }
+  #acKeep { margin:4px 0; padding-left:20px; font-size:16px; line-height:1.35; } #acKeep li { margin:3px 0; }
   #acMsg, #unMsg { min-height:1.3em; color:#923853; font-weight:600; }
   #nameLine { font-weight:600; }
   #acCard .fkLinks { margin-top:8px; }
-  .acF.hidden, #acPrivacy.hidden, #nameBox.hidden, #nameBtns.hidden, .card .btn.hidden { display:none; }
+  .acF.hidden, #acPrivacy.hidden, #acKeep.hidden, #nameBox.hidden, #nameBtns.hidden, .card .btn.hidden { display:none; }
   @media (max-height:500px) {
-    #acCard, #unCard { padding:10px 20px; max-height:96vh; } #acCard h2, #unCard h2 { font-size:23px; margin:0 0 2px; }
-    #acWhy, #unWhy { font-size:15px; margin:2px 0; line-height:1.3; } .acF { margin:4px 0; font-size:15px; } .acF input, #unInput { min-height:44px; padding:6px 10px; font-size:18px; }
-    #acCard .btn, #unCard .btn { margin-top:6px; min-height:48px; } #acPrivacy { font-size:15px; padding:4px 10px 4px 26px; }
+    #acCard { padding:8px 20px 4px; max-height:98vh; } #unCard { padding:10px 20px; max-height:96vh; } #acCard h2, #unCard h2 { font-size:22px; margin:0; }
+    #acWhy, #unWhy { font-size:15px; margin:2px 0; line-height:1.3; }
+    .acF { display:flex; align-items:center; gap:12px; margin:8px 0; font-size:15px; } .acF span { flex:0 0 128px; } .acF input { margin:0; }
+    .acF input, #unInput { min-height:44px; padding:4px 10px; font-size:18px; }
+    #unCard .btn { margin-top:6px; min-height:48px; } #acFoot .btn { margin-top:6px; min-height:46px; } #acFoot .fkLinks .link { margin:0; }
+    #acFoot .btns { flex-wrap:nowrap; } #acFoot { margin-top:6px; padding-bottom:6px; } #acClose { top:4px; right:8px; width:44px; min-height:44px; height:44px; }
+    #acPrivacy .fine, #acKeep { font-size:15px; } #acMsg { margin:2px 0; }
   }
   .card {
     border-color:#8d503b; background:linear-gradient(#fffdf8,#fff1dc);
@@ -230,23 +248,32 @@
 <div id="acct" class="ov hidden" role="dialog" aria-labelledby="acTitle">
   <form class="card" id="acCard" style="width:540px" autocomplete="on" onsubmit="return false">
     <h2 id="acTitle" style="text-align:center">Grown-up account</h2>
-    <p class="fine" id="acWhy"></p>
-    <label class="acF" data-m="signin signup forgot mail mailcode"><span>Email</span><input id="acEmail" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" maxlength="254"></label>
-    <label class="acF" data-m="change delete unlock"><span id="acOldL">Password</span><input id="acOld" type="password" autocomplete="current-password" maxlength="128"></label>
-    <label class="acF" data-m="forgot unlock"><span>Recovery key (16 numbers)</span><input id="acRec" type="text" inputmode="numeric" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="4821 0937 5560 2174"></label>
-    <label class="acF" data-m="confirm mailcode"><span>6-digit code from the email</span><input id="acCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
-    <label class="acF" data-m="signin signup forgot mailcode change"><span id="acPassL">Password</span><input id="acPass" type="password" autocomplete="current-password" maxlength="128"></label>
-    <label class="acF" data-m="signup forgot mailcode change"><span>Password again</span><input id="acPass2" type="password" autocomplete="new-password" maxlength="128"></label>
-    <ul id="acPrivacy" data-m="signup">
-      <li>We keep a scrambled form of your email (to find your account and send a reset code) and of your password.</li>
-      <li>Your cafés are locked on this device with your password, so we can't read them.</li>
-      <li>We never ask your child for anything. A chef's username shows on the leaderboard only after you approve it.</li>
-      <li>No ads, tracking or analytics. Nothing is sold or shared. We don't keep IP addresses or logs.</li>
-      <li>Delete it any time: Save &amp; Sync, Account, Delete account. Accounts unused for 12 months are deleted.</li>
-    </ul>
-    <p class="fine" id="acMsg" aria-live="polite"></p>
-    <div class="btns"><button class="btn" id="acAlt" type="button"></button><button class="btn primary" id="acGo" type="submit"></button></div>
-    <div class="fkLinks"><button class="link" id="acForgot" type="button" data-m="signin">Forgot password?</button><button class="link" id="acMail" type="button" data-m="forgot">Email me a code instead</button><button class="link" id="acClose" type="button">Cancel</button></div>
+    <button class="btn" id="acClose" type="button" aria-label="Close">✕</button>
+    <div id="acBody">
+      <p class="fine" id="acWhy"></p>
+      <label class="acF" data-m="signin signup forgot mail mailcode"><span>Email</span><input id="acEmail" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" maxlength="254"></label>
+      <label class="acF" data-m="change delete unlock"><span id="acOldL">Password</span><input id="acOld" type="password" autocomplete="current-password" maxlength="128"></label>
+      <label class="acF" data-m="forgot unlock"><span>Recovery key</span><input id="acRec" type="text" inputmode="numeric" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="4821 0937 5560 2174"></label>
+      <label class="acF" data-m="confirm mailcode"><span>Code from the email</span><input id="acCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+      <label class="acF" data-m="signin signup forgot mailcode change"><span id="acPassL">Password</span><input id="acPass" type="password" autocomplete="current-password" maxlength="128"></label>
+      <label class="acF" data-m="signup forgot mailcode change"><span>Password again</span><input id="acPass2" type="password" autocomplete="new-password" maxlength="128"></label>
+      <div class="fkLinks" id="acLinks"><button class="link" id="acForgot" type="button" data-m="signin">Forgot password?</button><button class="link" id="acMail" type="button" data-m="forgot">Email me a code instead</button></div>
+      <div id="acPrivacy" data-m="signup">
+        <p class="fine">We keep a scrambled email and password, and your cafés locked. Nothing from your child. No ads or tracking. <button class="link" id="acMore" type="button" aria-expanded="false">What we keep</button></p>
+        <ul id="acKeep" class="hidden">
+          <li>A scrambled form of your email, to find your account and send a reset code.</li>
+          <li>A scrambled form of your password. We never see the password itself.</li>
+          <li>Your cafés, locked on this device with your password.</li>
+          <li>A chef's username, only after you approve it.</li>
+          <li>No IP addresses or logs. Delete it any time in Save &amp; Sync, Account. Unused for 12 months: deleted.</li>
+        </ul>
+      </div>
+      <p class="fine" id="acMsg" aria-live="polite"></p>
+    </div>
+    <footer id="acFoot">
+      <div id="acMoreBelow" class="hidden" aria-hidden="true">More below ▾</div>
+      <div class="btns"><button class="btn" id="acAlt" type="button"></button><button class="btn primary" id="acGo" type="submit"></button></div>
+    </footer>
   </form>
 </div>
 
@@ -16788,13 +16815,13 @@ function acctCard(mode, msg = '') {
   acIn('acGo').classList.toggle('warn', mode === 'delete'); acIn('acGo').classList.toggle('primary', mode !== 'delete');
   acEl.querySelectorAll('[data-m]').forEach(e => e.classList.toggle('hidden', !e.dataset.m.split(' ').includes(mode)));
   acIn('acMail').classList.toggle('hidden', mode !== 'forgot' || !(ACC.caps && ACC.caps.mail));
-  acIn('acClose').classList.toggle('hidden', ['change', 'delete', 'unlock'].includes(mode)); // their own button says Cancel
   acIn('acPassL').textContent = ['signin'].includes(mode) ? 'Password' : 'New password';
   acIn('acPass').autocomplete = mode === 'signin' ? 'current-password' : 'new-password';
   acIn('acOldL').textContent = mode === 'change' ? 'Password now' : 'Password';
   for (const id of ['acPass', 'acPass2', 'acOld', 'acRec', 'acCode']) acIn(id).value = '';
   if (ACC.meta && !acIn('acEmail').value) acIn('acEmail').value = ACC.meta.email;
-  acMsg.textContent = msg; acEl.classList.remove('hidden');
+  acIn('acKeep').classList.add('hidden'); acIn('acMore').setAttribute('aria-expanded', 'false'); acIn('acMore').textContent = 'What we keep';
+  acMsg.textContent = msg; acEl.classList.remove('hidden'); acIn('acBody').scrollTop = 0; acMoreBelow();
   if (mode === 'forgot') acCaps(); // only asks the relay when it matters
   const first = acEl.querySelector('.acF:not(.hidden) input'); if (first && !first.value) first.focus();
 }
@@ -16895,6 +16922,13 @@ acIn('acAlt').addEventListener('click', () => {
   else acClose();
 });
 acIn('acForgot').addEventListener('click', () => acctCard('forgot'));
+// "More below": shown while the middle of the card has more under it, so nothing is hidden by surprise
+function acMoreBelow() { const b = acIn('acBody'); acIn('acMoreBelow').classList.toggle('hidden', b.scrollHeight - b.clientHeight - b.scrollTop < 8); }
+acIn('acBody').addEventListener('scroll', acMoreBelow); window.addEventListener('resize', acMoreBelow);
+// the privacy note: one line, and the whole list behind "What we keep"
+acIn('acMore').addEventListener('click', () => { const open = acIn('acKeep').classList.toggle('hidden') === false; acIn('acMore').setAttribute('aria-expanded', String(open)); acIn('acMore').textContent = open ? 'Show less' : 'What we keep'; acMoreBelow(); });
+// a message (an error, "Just a moment…") is always scrolled into view, next to the buttons
+new MutationObserver(() => { if (acMsg.textContent) acMsg.scrollIntoView({ block: 'nearest' }); }).observe(acMsg, { childList: true, characterData: true, subtree: true });
 acIn('acMail').addEventListener('click', () => acctCard('mail'));
 acIn('acClose').addEventListener('click', acClose);
 acEl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); acGo(); } });
@@ -16932,7 +16966,9 @@ setTimeout(() => { const m = ACC.meta; if (m && acctOn()) acctSend({ op: 'me', t
    other tests still start on the title. */
 const WELCOMED = 'pocketcafe.welcomed';
 function welcomeDone() { try { localStorage.setItem(WELCOMED, '1'); } catch (e) {} if (screenName === 'welcome') go('title'); }
-const WEL = { play: [500, 392, 440], adult: [500, 512, 600] };
+// Two buttons the same size (600 x 76, taps 88 tall). The guest note sits SP.s under its own button; the grown-ups'
+// button starts SP.m under the note (STYLE-GUIDE 4.1).
+const WEL_W = 600, WEL_Y = 372, WEL_NOTE = WEL_Y + 44 + SP.s + TY.min / 2, WEL = { play: [500, WEL_Y, WEL_W], adult: [500, WEL_NOTE + TY.min / 2 + SP.m + 44, WEL_W] };
 screens.welcome = {
   enter() { Snd.setMood('menu'); },
   update(dt) { bS('wel0').update(dt); bS('wel1').update(dt); },
@@ -16942,9 +16978,9 @@ screens.welcome = {
     const pr = PROF.list[PROF.cur];
     dressedChef(pr, 500, 214, 52);
     [['Play as a guest', '#32996e', WEL.play, 'wel0'], ['Grown-ups: sign in or make an account', '#8a62b8', WEL.adult, 'wel1']].forEach(([label, col, [x, y, w], id], i) => {
-      const k = bS(id).v; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); cafeButton(0, 0, w, label, col, i ? 64 : 76); ctx.restore();
+      const k = bS(id).v; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); cafeButton(0, 0, w, label, col, 76); ctx.restore();
     });
-    fittedLabel('Your café saves on this device. No account needed.', 500, 452, 640, TY.min, '#8a5a4a', 600);
+    fittedLabel('Your café saves on this device. No account needed.', 500, WEL_NOTE, WEL_W, TY.min, '#8a5a4a', 600);
     drawParts();
   },
   down({ s }) {

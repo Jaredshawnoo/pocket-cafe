@@ -77,7 +77,7 @@ const LIST = [
   ['sync-summary', `ACC.meta = { email: 'parent@example.com', token: 't' }; at('sync'); SY.page = 'account'; syncAsk('Signed in', '2 cafés added from your account. Every chef here syncs to your account.', 'Great', null, null)`, 'overlay'],
   ['account-signin', `at('sync'); acctCard('signin')`, 'dom'],
   ['account-signup', `at('sync'); acctCard('signup')`, 'dom'],
-  ['recovery-key', `at('sync'); SY.meta.acct = { id: 'x', key: 'apple tiger cloud kite moon 913', lid: '0'.repeat(64), ek: '' }; keyCard('recovery')`, 'dom'],
+  ['recovery-key', `at('sync'); SY.meta.acct = { id: 'x', key: makeFamilyKey(), lid: '0'.repeat(64), ek: '' }; keyCard('recovery')`, 'dom'],
   ['username', `ranks.from = 'title'; at('board'); unameCard()`, 'dom'],
   ['parent-gate', `at('title'); openGate()`, 'dom'],
   ['family-settings', `at('title'); gateEl.classList.add('hidden'); openParent()`, 'dom'],
@@ -160,7 +160,12 @@ const DOM = `() => {
   if (!ov) return null;
   const texts = [], targets = [];
   ov.querySelectorAll('*').forEach(e => { if (!vis(e)) return; const own = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); if (own) texts.push({ s: e.textContent.trim().slice(0, 30), size: parseFloat(getComputedStyle(e).fontSize) });
-    if (e.matches('button, a, input, .btn, .link, label.row')) { const r = e.getBoundingClientRect(); targets.push({ id: e.id || e.textContent.trim().slice(0, 14), r: [r.left, r.top, r.right, r.bottom] }); } });
+    if (e.matches('button, a, input, .btn, .link, label.row')) {
+      // only the part a finger can reach: clipped by any scrolling box it sits in; a target scrolled out of view isn't measured
+      const r = e.getBoundingClientRect(); let v = [r.left, r.top, r.right, r.bottom];
+      for (let p = e.parentElement; p && p !== ov; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if (o === 'auto' || o === 'scroll' || o === 'hidden') { const c = p.getBoundingClientRect(); v = [Math.max(v[0], c.left), Math.max(v[1], c.top), Math.min(v[2], c.right), Math.min(v[3], c.bottom)]; } }
+      if (v[2] - v[0] >= 1 && v[3] - v[1] >= Math.min(1, r.height) && (v[3] - v[1] >= r.height - 0.5 || v[3] - v[1] >= 44)) targets.push({ id: e.id || e.textContent.trim().slice(0, 14), r: v });
+    } });
   const card = ov.querySelector('.card:not(.hidden)') || ov.firstElementChild, cr = card.getBoundingClientRect();
   return { safe: { ...safe }, W, H, SC, texts, targets, title: null, coins: null, hud: [], panels: [[cr.left, cr.top, cr.right, cr.bottom]], dom: 1 };
 }`;

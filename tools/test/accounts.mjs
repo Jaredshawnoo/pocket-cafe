@@ -65,7 +65,7 @@ try {
   { const N = await device({ welcome: true });
     assert.equal(await N.evaluate(() => screenName), 'welcome', 'a brand-new install opens on the welcome');
     assert.deepEqual(await N.evaluate(() => hudButtons()), [], 'no corner buttons: nothing to wander off to');
-    await tap(N, 500, 392); await N.waitForTimeout(900);
+    await tap(N, ...(await N.evaluate(() => WEL.play.slice(0, 2)))); await N.waitForTimeout(900);
     assert.equal(await N.evaluate(() => screenName), 'title', 'Play as a guest goes straight to the title');
     assert.equal(await N.evaluate(() => localStorage.getItem('pocketcafe.welcomed')), '1');
     await N.reload(); await N.waitForFunction("typeof screens!=='undefined' && screens.welcome", null, { polling: 50 }); await N.waitForTimeout(300);
@@ -73,10 +73,10 @@ try {
     assert.equal(N.sent.length, 0, 'a guest sends nothing');
     // the grown-up button asks the gate first
     const G = await device({ welcome: true });
-    await tap(G, 500, 512); await G.waitForSelector('#gate:not(.hidden)');
+    await tap(G, ...(await G.evaluate(() => WEL.adult.slice(0, 2)))); await G.waitForSelector('#gate:not(.hidden)');
     assert.ok(await G.locator('#acct').evaluate(e => e.classList.contains('hidden')), 'no account card before the gate');
     await G.click('#gclose'); assert.equal(await G.evaluate(() => screenName), 'welcome', 'a missed gate stays on the welcome, still a guest');
-    await passGate(await (async () => { await tap(G, 500, 512); return G; })());
+    await tap(G, ...(await G.evaluate(() => WEL.adult.slice(0, 2)))); await passGate(G);
     await G.waitForSelector('#acct:not(.hidden)');
     assert.equal(await G.locator('#acTitle').textContent(), 'Grown-up account');
     await G.click('#acClose'); await G.waitForTimeout(900);
