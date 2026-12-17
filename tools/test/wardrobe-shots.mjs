@@ -44,12 +44,11 @@ const LIST = [
   ['chef-screen', `chefPick = false; at('chefs')`],
   ['chef-screen-kids', `PROF.list[PROF.cur].kids = true; chefPick = false; at('chefs')`],
   ...['hats', 'face', 'hold', 'card'].map((t, i) => ['wardrobe-' + t, `at('wardrobe'); WD.tab = ${i}; ${i === 0 ? "wardTap(WARD_BY.bunnyband, 'wardrobe', 0, 0)" : ''}`]),
-  ['chef-refund-note', `save.wardNote = { coins: 10500, items: ['Chef coat', 'Gold fabric', 'Scarf', 'Sweater'] }; chefPick = false; at('chefs')`],
   ['shop-chef', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; wardTap(WARD_BY.witch, 'shop', 0, 0)`],
   ['shop-chef-locked', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; WD.page = 1; wardTap(WARD_BY.crown, 'shop', 0, 0)`],
   ['shop-chef-face', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 1; wardTap(WARD_BY.monocle, 'shop', 0, 0)`],
   ['kitchen-team-cook', `ONLINE.host = true; ONLINE.other = { kind: 'bear', col: '#c98a5a' }; ONLINE.ws = { readyState: 0, send() {}, close() {} }; startOnlineBattle('bakery', true); step(120); P.intro = false`],
-  ['title', `delete save.wardNote; at('title')`],
+  ['title', `at('title')`],
   ['leaderboard', `ranks.from = 'title'; at('board')`], // no name button: the name is changed on the chef screen
   ['lookbook', LOOKBOOK + `; at('__look')`],
 ];

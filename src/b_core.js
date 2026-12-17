@@ -63,7 +63,7 @@ function defaultSave() {
 }
 // A brand-new or reset chef has nothing to convert: mark every one-time save fix as done.
 // A new chef starts on Normal (Jared, Dec 17); Relaxed is one tap away, and Kids mode switches to it.
-const freshSave = () => ({ ...defaultSave(), mode: 'normal', menu2: 1, up2: 1, up3: 1, up4: 1, up5: 1, stars1: 1, ward2: 1 });
+const freshSave = () => ({ ...defaultSave(), mode: 'normal', menu2: 1, up2: 1, up3: 1, up4: 1, up5: 1, stars1: 1 });
 // A Kids mode chef always plays on Relaxed (no timers), whatever save it gets: a fresh one, a reset, a code or a copy.
 const kidsSafe = (s, pr = PROF.list[PROF.cur]) => { if (pr && pr.kids && s && typeof s === 'object') s.mode = 'relaxed'; return s; };
 const UNREADABLE_MSG = "This café couldn't be opened, so it starts fresh. A copy was kept in Save & Sync.";
@@ -86,7 +86,7 @@ function loadSave() {
 // save fix, a café brought back from Save & Sync, a sync choice, a restore). Never leaves the device.
 // SAVE_FLAGS lists the one-time fixes (z_district.js, za_album.js, e_screens.js). Add the flag of any new fix here,
 // so an old save gets copied before that fix changes it.
-const BACKUP_KEY = 'pocketcafe.backups', BACKUP_V = 1, BACKUP_MAX = 12, SAVE_FLAGS = ['menu2', 'up2', 'up3', 'up4', 'up5', 'stars1', 'ward2']; // ward2: the chef items taken out, refunded (zs_wardrobe.js)
+const BACKUP_KEY = 'pocketcafe.backups', BACKUP_V = 1, BACKUP_MAX = 12, SAVE_FLAGS = ['menu2', 'up2', 'up3', 'up4', 'up5', 'stars1'];
 function readBackups() {
   try { const b = JSON.parse(localStorage.getItem(BACKUP_KEY)); if (b && b.v === BACKUP_V && Array.isArray(b.list)) return b.list; } catch (e) {}
   return [];

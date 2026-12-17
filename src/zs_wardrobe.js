@@ -33,7 +33,8 @@ const WARD = [
   ['blushCoral', 'blush', 'Coral blush', 200, null, '#ff5a5a'], ['blushLilac', 'blush', 'Lilac blush', 250, null, '#b46ae6'],
   // pins below the chin (on the Hold & pins tab)
   ['noneck', 'neck', 'No pin', 0], ['bowtie', 'neck', 'Bow tie', 200], ['medal', 'neck', 'Gold medal', 1200, { lv: 15 }], ['platmedal', 'neck', 'Platinum medal', 0, { pre: 'platinum' }],
-  // more for the head (Dec 17, Jared picked head pieces over full-body outfits: the characters become fixed pictures)
+  // more for the head (Dec 17: the characters are fixed pictures, so the chef wears head and face pieces, things to hold
+  // and pins, never outfits; the outfit, fabric, fur and neck-wrap items of the unreleased first draft are gone)
   ['cap', 'hat', 'Cap', 300], ['headband', 'hat', 'Chef headband', 350], ['visor', 'hat', 'Visor', 400], ['earmuffs', 'hat', 'Earmuffs', 450],
   ['bunnyband', 'hat', 'Bunny ears', 650], ['starcrown', 'hat', 'Star crown', 1100], ['monocle', 'face', 'Monocle', 700],
   // a clip in the hair, worn with any hat
@@ -52,12 +53,6 @@ const WARD_KEY = { hat: 'wh', clip: 'wl', face: 'wf', blush: 'wb', neck: 'wn', h
 const WARD_TABS = [
   { id: 'hat', name: 'Hats', slots: ['hat', 'clip'], col: '#ff8fb3' }, { id: 'face', name: 'Face', slots: ['face', 'blush'], col: '#ffb03a' },
   { id: 'held', name: 'Hold & pins', slots: ['held', 'neck'], col: '#ef9a2a' }, { id: 'card', name: 'Card', slots: ['card'], col: '#4fb86a' }];
-// Taken out Dec 17 (the characters become fixed pictures, so nothing can be worn on the body): the outfits, fabric and fur
-// colours and the neck wraps. A chef who bought one gets its price back once (wardRefund); one that was worn falls back to nothing.
-const WARD_GONE = { heartapron: ['Heart apron', 300], gingham: ['Picnic apron', 450], starapron: ['Star apron', 600], sweater: ['Sweater', 750],
-  overalls: ['Overalls', 900], coat: ['Chef coat', 1200], fabRed: ['Red fabric', 150], fabSun: ['Sunny fabric', 150], fabTeal: ['Teal fabric', 200],
-  fabCocoa: ['Cocoa fabric', 200], fabNavy: ['Navy fabric', 250], fabGold: ['Gold fabric', 2000], furMint: ['Mint fur', 300], furPeach: ['Peach fur', 300],
-  furSilver: ['Starry fur', 1500], scarf: ['Scarf', 300], bandana: ['Bandana', 350], pearls: ['Necklace', 600] };
 const OLD_HAT = ['toque', 'beanie', 'bow', 'flower', 'nohat'];
 const kindOf = k => KINDS.find(q => q.kind === k) || KINDS[0];
 const goodHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -81,26 +76,6 @@ function lookFields(L) {
 // whether the look is wearing an item, and putting one on
 const wearsIt = (L, it) => L[it.slot] === it.id;
 function putOn(L, it) { L[it.slot] = it.id; }
-// The refund (once): every taken-out item in the save goes, its price comes back, and a note waits for the chef screen.
-// It runs on every save as it loads (normalizeSave), so a café from another device or an old save code is settled the same
-// way; with nothing taken out in the save it does nothing, so it can never pay twice. ward2 marks a save as checked.
-function wardRefund(s) {
-  if (!s || typeof s !== 'object') return s;
-  const list = Array.isArray(s.ward) ? s.ward : [], gone = [...new Set(list.filter(id => typeof id === 'string' && WARD_GONE[id]))];
-  if (gone.length) {
-    const coins = gone.reduce((n, id) => n + WARD_GONE[id][1], 0), was = s.wardNote && typeof s.wardNote === 'object' ? s.wardNote : { coins: 0, items: [] };
-    s.ward = list.filter(id => !WARD_GONE[id]);
-    s.coins = (Number.isSafeInteger(s.coins) && s.coins > 0 ? s.coins : 0) + coins;
-    s.wardNote = { coins: (boardNumber(was.coins) ? was.coins : 0) + coins, items: [...(Array.isArray(was.items) ? was.items : []), ...gone.map(id => WARD_GONE[id][0])].slice(0, 24) };
-  }
-  s.ward2 = 1;
-  return s;
-}
-// Every save is settled as it loads (a chef switch, a café from Save & Sync or an account, a save code); the chef already
-// loaded before this file ran is settled here (its recovery copy was taken first: ward2 is in SAVE_FLAGS).
-{ const ns = normalizeSave; normalizeSave = function (s) { return wardRefund(ns(s)); };
-  const had = save.ward2, before = JSON.stringify(save.ward || null); wardRefund(save); if (!had || before !== JSON.stringify(save.ward || null)) persist(); }
-
 /* ---- owning and unlocking ---- */
 const wardList = (s = save) => (Array.isArray(s.ward) ? s.ward.filter(id => typeof id === 'string' && WARD_BY[id]) : []);
 const wardSet = it => PRESTIGE && collections.find(c => c.icon === it.gate.pre);
@@ -482,7 +457,6 @@ function chefPanel() {
   const ch = screens.chefs, d0 = ch.draw, dn0 = ch.down, h0 = ch.hint;
   ch.draw = function () {
     if (chefPick) return d0.call(this);
-    if (save.wardNote) { drawMapBg(false); wardNoteCard(); drawParts(); return; } // the note alone, on the menu background
     chefDraw();
   };
   const chefDraw = function () {
@@ -510,7 +484,6 @@ function chefPanel() {
   ch.down = function (p) {
     if (chefPick || chefPending) return dn0.call(this, p);
     const s = p.s;
-    if (save.wardNote) { const b = wardNoteBtn(); if (inBox(s, b.x, b.y, b.w, 88)) { delete save.wardNote; persist(); sfx.pop(1.1); } return true; } // the note takes every tap
     if (!isKids() && inBox(s, hdrRight() - 120, HDR.y, 240, 88)) { openBoard('chefs'); return true; }
     const d = cpDress(); if (inBox(s, d.x, d.y, d.w, 88)) { sfx.pop(1.1); go('wardrobe'); return true; }
     const n = cpName(); if (!isKids() && inBox(s, n.x, n.y, n.w, 88)) { sfx.pop(); unameCard(); return true; }
@@ -524,21 +497,6 @@ function chefPanel() {
     return false;
   };
   ch.hint = function () { if (chefPick) return h0.call(this); const d = cpDress(); showHint({ type: 'tap', x: d.x, y: d.y }); };
-}
-// The one-time note after the refund: "Outfits changed! You got 10,500 coins back for ...". OK clears it (it lives in the
-// save, so a synced device shows it only if it wasn't read yet).
-const WN_W = 640, WN_H = 344;
-const wardNoteBtn = () => ({ x: 500, y: cardBtnY(WN_H), w: 220 });
-function wardNoteCard() {
-  const n = save.wardNote, items = Array.isArray(n.items) ? n.items : [], coins = boardNumber(n.coins) ? n.coins : 0;
-  drawCard(WN_W, WN_H);
-  const top = 320 - WN_H / 2;
-  fittedLabel('Outfits changed!', 500, top + SP.xl + 20, WN_W - 64, TY.title, '#ff5a7a', 700, '#8a3a2e');
-  { const t = coins.toLocaleString('en-US') + ' coins back'; ctx.font = `700 ${TY.label}px ${FONT}`; const tw = Math.min(400, ctx.measureText(t).width), x0 = 500 - (36 + SP.s + tw) / 2;
-    coinIcon(x0 + 18, top + 112, 18); fittedLabel(t, x0 + 36 + SP.s + tw / 2, top + 112, tw, TY.label, '#9a6a0a', 700); }
-  const names = items.length > 3 ? items.slice(0, 3).join(', ') + ' and ' + (items.length - 3) + ' more' : items.length > 1 ? items.slice(0, -1).join(', ') + ' and ' + items.at(-1) : items[0] || '';
-  wrapLabel('You got ' + coins.toLocaleString('en-US') + ' coins back for ' + names + '. Chefs now dress up with hats, faces, things to hold and pins.', 500, top + 172, WN_W - 80, TY.min, '#8a5a4a', 700, 3, 26);
-  const b = wardNoteBtn(); cafeButton(b.x, b.y, b.w, 'OK', '#4fcf7a', 72);
 }
 // The name card is HTML: while it's open over the chef screen, the panel shows the saved name as soon as it's kept.
 // Kitchens and the title show the dressed chef (the HUD's face, Team Cook's and the clashes' bars: see e_screens.js,

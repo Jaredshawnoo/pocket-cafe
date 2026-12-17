@@ -8,8 +8,7 @@
 //   5. Kids mode: the prestige pieces hidden, level locks on Kids mode's own scale, dressing up works, no name on the chef screen
 //   6. Save & Sync: bought items and the look travel to a second device on the family key (the pretend cloud), and a new
 //      look alone queues a backup
-//   8. the refund of the items taken out (outfits, fabrics, fur colours, neck wraps): once, with a recovery copy and a note,
-//      not again on a reload or after a sync to another device
+//   8. a real v0.86 save loads cleanly: the wardrobe empty but for the starters, nothing written, no recovery copy
 //   7. Change name from the chef screen: the name card, "Waffle7 waits for a grown-up" on the panel, "Grown-up: say yes"
 //      opens the gate and Family Settings at the name; the leaderboard has no name button
 // Never touches the live relay or leaderboard (the pretend cloud only).
@@ -61,7 +60,7 @@ try {
       starters: Object.keys(WARD_KEY).every(s => WARD.some(i => i.slot === s && !i.price && !i.gate)),
       prices: WARD.filter(i => i.price).map(i => i.price), pre: WARD.filter(i => i.gate?.pre).map(i => [i.id, i.price, i.gate.pre]),
       gated: WARD.filter(i => i.gate && !i.gate.pre).length, tabs: WARD_TABS.map(t => t.name), covered: Object.keys(WARD_KEY).every(s => WARD_TABS.some(t => t.slots.includes(s))),
-      gone: Object.keys(WARD_GONE).length, goneCoins: Object.values(WARD_GONE).reduce((n, g) => n + g[1], 0), back: Object.keys(WARD_GONE).filter(id => WARD_BY[id]),
+      back: ['apron', 'coat', 'sweater', 'overalls', 'fab0', 'fabGold', 'fur0', 'furSilver', 'scarf', 'bandana', 'pearls'].filter(id => WARD_BY[id]),
       slots2: [...new Set(WARD.map(i => i.slot))].sort() }));
     eq(r.ids, r.n, 'every item id is unique');
     ok(r.starters, 'every slot has a free starter');
@@ -70,7 +69,7 @@ try {
     ok(r.gated >= 5, 'a few specials open by Chef Level or a sticker');
     eq(r.tabs, ['Hats', 'Face', 'Hold & pins', 'Card'], 'four tabs: Hats, Face, Hold & pins, Card');
     eq(r.slots2, ['blush', 'card', 'clip', 'face', 'hat', 'held', 'neck'], 'nothing worn on the body: no outfits, fabrics or fur');
-    eq([r.gone, r.goneCoins, r.back], [18, 10500, []], '18 paid items taken out (10,500 coins), none still sold');
+    eq(r.back, [], 'no outfits, fabrics, fur colours or neck wraps for sale');
     ok(r.covered, 'every slot is on a tab');
     await P.context().close(); }
 
@@ -208,52 +207,23 @@ try {
   ok(await A.evaluate(() => document.getElementById('uname').classList.contains('hidden')), 'no name button on the leaderboard');
   await A.context().close();
 
-  /* 8. The refund (Dec 17: outfits, fabrics, fur colours and neck wraps taken out): an old save with all 18 paid items bought
-     and the outfit, fabric, fur and scarf worn loads with every price back exactly once, a recovery copy first, everything else kept,
-     what was worn falling back to nothing, and the one-time note. Not again on a reload, nor after a sync to another device. */
-  const ALL = await (async () => { const P = await device(); const r = await P.evaluate(() => Object.keys(WARD_GONE)); await P.context().close(); return r; })();
-  const OLD_SAVE = { coins: 120, open: { bakery: true, pizza: true }, levels: { 0: 3, 1: 2 }, stickers: { first: 1 }, stats: { served: 40 }, ward: [...ALL, 'partyhat', 'coat'],
+  /* 8. A real v0.86 save (no chef items, the profile's hat, apron and pattern numbers) loads cleanly: the wardrobe empty but
+     for the free starters, coins and progress untouched, no recovery copy taken, nothing written. Ids from the unreleased
+     first draft (outfits, fabrics, fur) are simply ignored. */
+  const V086 = { coins: 1234, mode: 'normal', open: { bakery: true, pizza: true }, levels: { 0: 3, 1: 2 }, stickers: { first: 1 }, stats: { served: 40 },
     menu2: 1, up2: 1, up3: 1, up4: 1, up5: 1, stars1: 1 };
-  const WORN = { cur: 0, list: [{ id: 0, kind: 'fox', col: '#dde4f0', hat: 0, wh: 'partyhat', wo: 'coat', wc: 'fabGold', wn: 'scarf', wf: 'glasses' }] };
-  const C = await device({ prof: WORN, seed: OLD_SAVE });
-  { const r = await C.evaluate(() => ({ coins: save.coins, ward: save.ward, note: save.wardNote, stored: JSON.parse(localStorage.getItem(SAVE_KEY)), L: lookOf(PROF.list[PROF.cur]),
-      copy: readBackups().filter(b => b.why === 'update').map(b => JSON.parse(b.raw)).find(b => Array.isArray(b.ward) && b.ward.includes('coat')) }));
-    eq(r.coins, 120 + 10500, 'every paid item taken out is paid back at full price (10,500 coins)');
-    eq(r.ward, ['partyhat'], 'the taken-out items go, a kept one stays');
-    eq([r.stored.coins, r.stored.ward, r.stored.ward2], [10620, ['partyhat'], 1], 'and it is saved');
-    eq([r.note.coins, r.note.items.length, r.note.items.includes('Chef coat')], [10500, 18, true], 'a note waits, naming every item once');
-    eq([r.stored.levels, r.stored.open.pizza, r.stored.stickers, r.stored.stats.served], [{ 0: 3, 1: 2 }, true, { first: 1 }, 40], 'everything else is kept');
-    eq([r.L.hat, r.L.neck, r.L.face], ['partyhat', 'noneck', 'glasses'], 'what was worn and taken out falls back to nothing; the rest stays on');
-    ok(!!r.copy && r.copy.coins === 120, 'a recovery copy of the save was kept first'); }
-  // the old save as a code or a cloud café: settled the same way, and settling twice changes nothing
-  eq(await C.evaluate(o => { const a = normalizeSave(JSON.parse(JSON.stringify(o))), b = normalizeSave(JSON.parse(JSON.stringify(a))); return [a.coins, b.coins, b.ward, b.wardNote.coins]; }, OLD_SAVE), [10620, 10620, ['partyhat'], 10500], 'settling twice pays once');
-  await C.reload(); await C.waitForFunction("typeof WARD==='object'"); await C.evaluate(() => { wnShow = false; });
-  eq(await C.evaluate(() => [save.coins, !!save.wardNote]), [10620, true], 'a reload pays nothing more; the note still waits');
-  // the note on the chef screen, once
-  await go(C, 'chefs');
-  { const said = await C.evaluate(() => { const T0 = []; const t0 = txt; txt = function (s) { T0.push(String(s)); return t0.apply(this, arguments); }; try { screens.chefs.draw(); } finally { txt = t0; } return T0.join(' '); });
-    ok(/Outfits changed!/.test(said) && /10,500 coins back/.test(said) && /You got 10,500 coins back for/.test(said), '"Outfits changed! You got 10,500 coins back for ..." on the chef screen'); }
-  await tap(C, await C.evaluate(() => cpDress())); await C.waitForTimeout(400);
-  eq(await C.evaluate(() => screenName), 'chefs', 'the note takes taps until OK');
-  await tap(C, await C.evaluate(() => wardNoteBtn())); await C.waitForTimeout(200);
-  eq(await C.evaluate(() => [save.wardNote, JSON.parse(localStorage.getItem(SAVE_KEY)).wardNote, save.coins]), [undefined, undefined, 10620], 'OK clears it for good');
-  await C.reload(); await C.waitForFunction("typeof WARD==='object'");
-  eq(await C.evaluate(() => [save.coins, !!save.wardNote]), [10620, false], 'not again after a reload');
-  // a sync to another device: the café arrives refunded, and nothing is paid again there
-  const key2 = await C.evaluate(() => makeFamilyKey());
-  await C.evaluate(k => syncUseKey(k), key2);
-  eq(await C.evaluate(async () => { const r = await syncBackUp(); await syncQ; return r; }), 'synced', 'the refunded café is backed up');
-  const D = await device();
-  { const j = await C.evaluate(() => SY.cloud.export()); await D.evaluate(j => SY.cloud.import(j), j); }
-  await D.evaluate(k => syncUseKey(k), key2);
-  const slot2 = await D.evaluate(async () => (await syncLoadList())[0].slot);
-  eq(await D.evaluate(async s => syncContinue(s), slot2), 'added', 'it arrives on the other device');
-  eq(await D.evaluate(() => [save.coins, save.ward, !!save.wardNote]), [10620, ['partyhat'], false], 'with the same coins: no second refund, no second note');
-  await D.reload(); await D.waitForFunction("typeof WARD==='object'");
-  eq(await D.evaluate(() => [save.coins, save.ward]), [10620, ['partyhat']], 'and none after a reload there');
-  await D.context().close(); await C.context().close();
+  const C = await device({ prof: { cur: 0, list: [{ id: 0, kind: 'fox', col: '#ff9a4a', hat: 1, apron: 2, pattern: 1 }] }, seed: V086 });
+  { const r = await C.evaluate(() => ({ coins: save.coins, ward: wardList(), owned: WARD.filter(wardOwns).every(it => !it.price && !it.gate), L: lookOf(PROF.list[PROF.cur]),
+      copies: readBackups().length, stored: JSON.parse(localStorage.getItem(SAVE_KEY)), levels: save.levels }));
+    eq([r.coins, r.ward, r.owned, r.levels], [1234, [], true, { 0: 3, 1: 2 }], 'a v0.86 save loads with its coins and progress, and only the free starters');
+    eq([r.L.kind, r.L.hat, r.L.clip, r.L.face, r.L.neck, r.L.held, r.L.card], ['fox', 'beanie', 'noclip', 'noface', 'noneck', 'nohold', 'cardPlain'], 'wearing its old hat');
+    eq([r.copies, r.stored.coins, 'ward' in r.stored], [0, 1234, false], 'no recovery copy, nothing written'); }
+  await go(C, 'wardrobe');
+  eq(await C.evaluate(() => { WD.tab = 0; return wardItems('wardrobe').map(i => i.id); }), ['toque', 'beanie', 'bow', 'flower', 'nohat', 'noclip', 'toShop'], 'its wardrobe shows the starters');
+  eq(await C.evaluate(() => { save.ward = ['coat', 'fabGold', 'partyhat']; return [wardList(), wardOwns(WARD_BY.partyhat), save.coins]; }), [['partyhat'], true, 1234], 'unknown ids are ignored, coins untouched');
+  await C.context().close();
 } catch (e) { console.error(e); process.exitCode = 1; }
 await browser.close();
 console.log(errors.length ? 'page errors ' + JSON.stringify(errors) : 'page errors []');
 if (errors.length) process.exitCode = 1;
-if (!process.exitCode) console.log(`wardrobe: ${checks} checks passed (table, old save, wardrobe and Wear it, Shop buying and locks, prestige earned, Kids mode, Save & Sync, Change name from the chef screen, the refund once)`);
+if (!process.exitCode) console.log(`wardrobe: ${checks} checks passed (table, old save, wardrobe and Wear it, Shop buying and locks, prestige earned, Kids mode, Save & Sync, Change name from the chef screen, a v0.86 save)`);

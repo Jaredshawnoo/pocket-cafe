@@ -81,8 +81,7 @@ const LIST = [
   ['shop-chef-short', `shopTab = 4; at('shop'); save.coins = 40; wardDraw('shop'); WD.tab = 0; wardTap(WARD_BY.starcrown, 'shop', 0, 0)`, 'menu'],
   ['shop-chef-kids', `PROF.list[PROF.cur].kids = true; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; WD.page = 1`, 'menu'],
   ['shop-chef-card', `shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 3`, 'menu'],
-  ['chef-refund-note', `save.wardNote = { coins: 10500, items: ['Chef coat', 'Gold fabric', 'Scarf', 'Sweater'] }; chefPick = false; at('chefs')`, 'overlay'],
-  ['chef-reset', `delete save.wardNote; delete PROF.list[PROF.cur].uname; save.ward = []; save.coins = 3480; chefPick = false; at('chefs')`, 'menu'],
+  ['chef-reset', `delete PROF.list[PROF.cur].uname; save.ward = []; save.coins = 3480; chefPick = false; at('chefs')`, 'menu'],
   ['goals-today', `save.goals = {}; goalsState(); save.goals.d[0].got = save.goals.d[0].n; save.goals.d[1].got = 1; save.goals.d[2].got = save.goals.d[2].n; save.goals.d[2].paid = 1; goalsTab = 'day'; at('goals')`, 'menu'],
   ['goals-week', `save.goals = {}; goalsWeek(); save.goals.w.forEach(q => { q.got = q.n; q.paid = 1; }); goalsTab = 'week'; at('goals')`, 'menu'],
   ['goals-week-open', `save.goals = {}; goalsWeek(); save.goals.w[0].got = save.goals.w[0].n; goalsTab = 'week'; at('goals')`, 'menu'],
@@ -343,7 +342,7 @@ for (const [size, w, h, pad] of CL_SIZES) {
 }
 // The chef screen, the wardrobe and the Shop's Chef tab (zs_wardrobe.js) on the same 8 screens, both hands, with Kids mode:
 // judged below with every other menu (header, text, taps, panels).
-const CHEF_SCREENS = ['chef-screen-waiting', 'chef-screen-kids', 'wardrobe-hats', 'wardrobe-hold', 'chef-refund-note', 'wardrobe-kids', 'shop-chef', 'shop-chef-short', 'shop-chef-card', 'shop-chef-kids', 'chef-reset'];
+const CHEF_SCREENS = ['chef-screen-waiting', 'chef-screen-kids', 'wardrobe-hats', 'wardrobe-hold', 'wardrobe-kids', 'shop-chef', 'shop-chef-short', 'shop-chef-card', 'shop-chef-kids', 'chef-reset'];
 const EXTRA = [];
 for (const [size, w, h, pad] of CL_SIZES) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 1 });
