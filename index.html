@@ -526,9 +526,6 @@ const TY = { min: 22, body: 24, label: 28, head: 32, title: 40 };
 // The first row under it starts at HDR.row2 (HDR.bot + SP.m).
 const HDR = { y: 56, h: 48, top: 32, bot: 80, row2: 96, coinW: 160, titleMax: 384 };
 const HUD_M = 16; // corner buttons sit 16 CSS px inside the safe area on every menu (the in-game HUD keeps 14/10)
-// The look of every button (button(), pill(), the round corner buttons and white button labels in c_art.js / r_ui.js).
-// 'now' is the glossy look; 'a' Soft, 'b' Candy and 'c' Sticker are the review directions. ?btn=a|b|c is for testing only.
-let BTN_STYLE = (() => { try { const m = /[?&]btn=([abc])(&|$)/.exec(location.search); return m ? m[1] : 'now'; } catch (e) { return 'now'; } })();
 let W = 0, H = 0, DPR = 1, SC = 1, OX = 0, OY = 0, VX0 = 0, VX1 = SW, VY0 = 0, VY1 = SH, RS = 1;
 let safe = { t: 0, r: 0, b: 0, l: 0 };
 const safeProbe = document.createElement('div');
@@ -657,8 +654,7 @@ function showHint(h) { hint = { ...h, t: 0, dur: h.dur || 2.6 }; }
       cached sprites (with soft shadows) so the game stays at 60 fps.
    ===================================================================== */
 const INK = '#4a2a22';
-// The game font. ?font=nunito|baloo|quicksand swaps it for testing only (the candidates are embedded in a_head.html).
-const FONT_NAME = (() => { try { const m = /[?&]font=(nunito|baloo|quicksand)(&|$)/.exec(location.search); return m ? { nunito: "'Nunito'", baloo: "'Baloo 2'", quicksand: "'Quicksand'" }[m[1]] : 'Fredoka'; } catch (e) { return 'Fredoka'; } })();
+const FONT_NAME = 'Fredoka';
 const FONT = FONT_NAME + ', ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif';
 const spriteCache = new Map(), bgCache = new Map();
 function withCtx(g, fn) { const prev = ctx; ctx = g; try { fn(); } finally { ctx = prev; } }
@@ -689,16 +685,16 @@ function shadowOff() { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.
 function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 // While a Solid Gold piece is drawn (v_boutique.js), every solid fill gets a metal sheen on top: bright streaks and a warm shadow band.
 let GOLD_SHEEN = null;
-/* ICONS (BTN_STYLE a/b/c): while ICON_ON, an icon's strokes are one weight (ICON_LW) and tinted from their fill (or the button
-   behind them, ICON_TINT) instead of near-black INK, glow() fills turn flat or softly tinted and gloss() is one small
-   highlight at most. iconic() in zp_icons.js turns it on around every UI icon; food, dish and kitchen art never use it. */
+/* ICONS (STYLE-GUIDE 3): while ICON_ON, an icon's strokes are one weight (ICON_LW) and tinted from their fill (or the button
+   behind it, ICON_TINT) instead of near-black INK, glow() fills turn into a soft top-to-bottom tint and gloss() is one small
+   highlight. iconic() in zp_icons.js turns it on around every UI icon; food, dish and kitchen art never use it. */
 let ICON_ON = 0, ICON_TINT = null;
 const ICON_LW = 2.25;
 const iconDark = c => c === INK || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) && hexRGB(c).reduce((a, v, i) => a + v * [0.299, 0.587, 0.114][i], 0) < 70);
 function iconInk(fill) {
   const ok = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) && hexRGB(c).reduce((a, v) => a + v, 0) < 690;
   const base = ok(fill) ? fill : fill && ok(fill.__c) ? fill.__c : ok(ICON_TINT) ? ICON_TINT : '#c98b6a';
-  return shade(base, BTN_STYLE === 'b' ? -0.32 : -0.45);
+  return shade(base, -0.45);
 }
 function fs(fill, lw = 4, stroke = INK) { if (ICON_ON && lw) { lw = Math.min(lw, ICON_LW); if (iconDark(stroke)) stroke = iconInk(fill); } if (fill) { ctx.fillStyle = fill; ctx.fill(); if (GOLD_SHEEN && !(typeof fill === 'string' && (fill.length === 9 || fill.startsWith('rgba')))) { ctx.fillStyle = GOLD_SHEEN; ctx.fill(); } } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.stroke(); } }
 function circ(x, y, r, fill, lw = 4, stroke = INK) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.1, r), 0, TAU); fs(fill, lw, stroke); }
@@ -709,14 +705,14 @@ function leafPath(x, y, s, rot = 0) { const c = Math.cos(rot), si = Math.sin(rot
 function line(x1, y1, x2, y2, w = 4, c = INK) { if (ICON_ON && iconDark(c)) { w = Math.min(w, ICON_LW); c = iconInk(null); } ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.lineCap = 'round'; ctx.stroke(); }
 // Soft 3D fill: a radial gradient lit from the top left.
 function glow(cx, cy, r, c) {
-  if (ICON_ON) { const g = BTN_STYLE === 'c' ? vgrad(cy - r, cy + r, c, c) : vgrad(cy - r, cy + r, shade(c, BTN_STYLE === 'b' ? 0.36 : 0.16), shade(c, BTN_STYLE === 'b' ? 0 : -0.04)); g.__c = c; return g; }
+  if (ICON_ON) { const g = vgrad(cy - r, cy + r, shade(c, 0.16), shade(c, -0.04)); g.__c = c; return g; }
   const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.45, r * 0.08, cx, cy, r * 1.15); g.addColorStop(0, shade(c, 0.4)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.14)); return g; }
 function vgrad(y0, y1, a, b) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
-function gloss(x, y, rx, ry, a = 0.55) { if (ICON_ON) { if (BTN_STYLE === 'c') return; a *= 0.6; } ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
+function gloss(x, y, rx, ry, a = 0.55) { if (ICON_ON) a *= 0.6; ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
 function txt(s, x, y, size, color = '#ffffff', align = 'center', weight = 700, outline = false, oc = INK) {
   ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
-  // a white label with a coloured outline is a button label: it follows the button style (BTN_STYLE)
-  if (outline && oc !== INK && LBL_STYLE() && /^#fff(fff)?$/i.test(color)) return btnLabel(s, x, y, size, color, oc);
+  // a white label with a coloured outline is a button label (STYLE-GUIDE 3): bold white with a soft shadow, no thick outline
+  if (outline && oc !== INK && BTN_LBL && /^#fff(fff)?$/i.test(color)) return btnLabel(s, x, y, size, color, oc);
   if (outline) { ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.22; ctx.strokeStyle = oc; ctx.strokeText(s, x, y + size * 0.06); ctx.strokeText(s, x, y); }
   ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
@@ -1078,75 +1074,34 @@ function coinIcon(x, y, r = 16) { circ(x, y, r, glow(x, y, r, '#ffcf3d'), 3, '#a
 function starIcon(x, y, r, on) { starPath(x, y, r, 5, 0.5); fs(on ? glow(x, y, r, '#ffd23d') : '#efe4dc', Math.max(2.5, r * 0.14), on ? '#a8740a' : '#cdbdb2'); if (on) gloss(x - r * 0.25, y - r * 0.3, r * 0.22, r * 0.12, 0.7); }
 function lockIcon(x, y, k = 1) { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.beginPath(); ctx.arc(0, -10, 11, Math.PI, 0); ctx.lineWidth = 6; ctx.strokeStyle = '#8a7a74'; ctx.stroke(); rr(-16, -10, 32, 26, 7); fs('#c9b9b2', 3.5, '#6a5a54'); circ(0, 2, 4, '#6a5a54', 0); ctx.restore(); }
 function heartIcon(x, y, s, full) { heartPath(x, y, s); fs(full ? glow(x, y, s, '#ff5a7a') : 'rgba(255,255,255,.7)', 2.5, full ? '#9a1a3a' : '#d8b8c0'); }
-/* ---------- buttons: one look for every kind, set by BTN_STYLE (b_core.js) ----------
-   'now' glossy: dark rim, 7-unit base, gloss strip, heavy shadow, labels with a thick outline.
-   'a' Soft: a gentle top-to-bottom tint, a thin rim one shade darker, a slim 4-unit press base, a small soft shadow.
-   'b' Candy: a lighter top face over a darker bottom lip, no dark outline, one soft highlight.
-   'c' Sticker: a flat fill with a white sticker border and a soft shadow, no gloss.
-   Every face keeps the tap area and centre it had; the coloured face sits a few units above the centre (as before),
-   so labels drawn at y - 4 stay centred on it. BTN_DOWN (set while a button is squashed) presses the face down. */
-let BTN_DOWN = false, BTN_LBL = true; // BTN_LBL: false while a kitchen scene draws, so its own outlined text is left as it is
-const LBL_STYLE = () => BTN_LBL && BTN_STYLE !== 'now';
-// A rounded face w x h centred at (cx, cy) in the current style. r: corner radius.
+/* ---------- buttons (STYLE-GUIDE 3): one soft look for every kind ----------
+   A flat colour with a gentle top-to-bottom tint, a thin rim one shade darker, a slim 4-unit press base and a small soft
+   shadow; no gloss. Labels are bold white with a soft shadow (btnLabel). Every face keeps the tap area and centre it had;
+   the coloured face sits 2 units above the centre, so labels drawn at y - 4 sit on it. BTN_DOWN (set while a button is
+   squashed) presses the face down onto its base. */
+let BTN_DOWN = false, BTN_LBL = true; // BTN_LBL: false while a kitchen scene draws, so its own outlined text and icons keep their look
+// A rounded face w x h centred at (cx, cy). r: corner radius.
 function btnFace(cx, cy, w, h, r, color, down = false) {
-  const X = cx - w / 2, Y = cy - h / 2;
-  if (BTN_STYLE === 'a') {
-    const b = down ? 1.5 : 4;
-    shadowOn(down ? 4 : 8, down ? 1.5 : 3, 0.2); rr(X, Y + 4 - b, w, h - 4 + b, r); fs(shade(color, -0.22), 0); shadowOff();
-    rr(X, Y + 4 - b, w, h - 4, r); fs(vgrad(Y, Y + h - 4, shade(color, 0.16), shade(color, -0.03)), 2, shade(color, -0.2));
-  } else if (BTN_STYLE === 'b') {
-    const lip = down ? 3 : 8, top = Y + 8 - lip;
-    shadowOn(down ? 5 : 10, down ? 2 : 5, 0.22); rr(X, top, w, h - 8 + lip, r); fs(shade(color, -0.26), 0); shadowOff();
-    rr(X, top, w, h - 8, r); fs(vgrad(top, top + h - 8, shade(color, 0.34), shade(color, 0.02)), 0);
-    const hw = w - Math.min(h, w) * 0.5, hh = (h - 8) * 0.34; rr(cx - hw / 2, top + Math.max(3, (h - 8) * 0.08), hw, hh, hh / 2);
-    fs(vgrad(top, top + (h - 8) * 0.45, 'rgba(255,255,255,.7)', 'rgba(255,255,255,0)'), 0);
-  } else if (BTN_STYLE === 'c') {
-    const d = down ? 1.5 : 0, B = 3, top = Y + 1 + d;
-    shadowOn(down ? 4 : 9, down ? 1.5 : 4, 0.24); rr(X - B, top - B, w + 2 * B, h - 8 + 2 * B, r + B); fs('#ffffff', 1, 'rgba(74,42,34,.10)'); shadowOff();
-    rr(X, top, w, h - 8, r); fs(color, 0);
-  } else {
-    shadowOn(0, 7, 0.35); rr(X, Y, w, h, r); fs(shade(color, -0.3), 0); shadowOff();
-    rr(X, Y, w, h - 7, r); fs(vgrad(Y, Y + h, shade(color, 0.25), color), 4, shade(color, -0.45));
-    rr(X + 10, Y + 6, w - 20, h * 0.28, h * 0.14); fs('rgba(255,255,255,.35)', 0);
-  }
+  const X = cx - w / 2, Y = cy - h / 2, b = down ? 1.5 : 4;
+  shadowOn(down ? 4 : 8, down ? 1.5 : 3, 0.2); rr(X, Y + 4 - b, w, h - 4 + b, r); fs(shade(color, -0.22), 0); shadowOff();
+  rr(X, Y + 4 - b, w, h - 4, r); fs(vgrad(Y, Y + h - 4, shade(color, 0.16), shade(color, -0.03)), 2, shade(color, -0.2));
 }
-// the button: a rounded face in the current style, from a sprite cached per size, colour, style and press
+// the button: a rounded face from a sprite cached per size, colour and press
 function button(x, y, w, h, color, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  const down = BTN_DOWN && BTN_STYLE !== 'now', key = `btn|${w}|${h}|${color}|${BTN_STYLE}${down ? '|d' : ''}`;
+  const down = BTN_DOWN, key = `btn2|${w}|${h}|${color}${down ? '|d' : ''}`;
   blit(sprite(key, w + 30, h + 30, (cx, cy) => btnFace(cx, cy, w, h, h / 2.4, color, down)), 0, 0, w + 30, h + 30);
   ctx.restore();
 }
-// The round corner buttons (radius r, centred at 0, 0): coloured ones, and the light ones (Settings, Leaderboard).
-function roundBtn(r, col) {
-  if (BTN_STYLE === 'a') { shadowOn(7, 3, 0.2); circ(0, 3, r, shade(col, -0.22), 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, shade(col, 0.16), shade(col, -0.03)), 2, shade(col, -0.2)); }
-  else if (BTN_STYLE === 'b') { shadowOn(9, 5, 0.22); circ(0, 5, r, shade(col, -0.26), 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, shade(col, 0.34), shade(col, 0.02)), 0); ell(0, -r * 0.52, r * 0.56, r * 0.26, 'rgba(255,255,255,.42)', 0); }
-  else if (BTN_STYLE === 'c') { shadowOn(9, 4, 0.24); circ(0, 0, r + 3, '#ffffff', 1, 'rgba(74,42,34,.10)'); shadowOff(); circ(0, 0, r, col, 0); }
-  else { circ(0, 4, r, shade(col, -0.35), 0); circ(0, 0, r, glow(0, 0, r, col), 4.5, shade(col, -0.5)); gloss(-14, -22, 18, 8, 0.45); }
-}
-function roundLight(r) {
-  if (BTN_STYLE === 'a') { shadowOn(7, 3, 0.16); circ(0, 0, r, vgrad(-r, r, '#ffffff', '#fff1e2'), 2, '#e2bfa6'); shadowOff(); }
-  else if (BTN_STYLE === 'b') { shadowOn(9, 5, 0.2); circ(0, 5, r, '#ecd2bf', 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, '#ffffff', '#fff0e0'), 0); }
-  else if (BTN_STYLE === 'c') { shadowOn(9, 4, 0.22); circ(0, 0, r, '#fff8ee', 1, 'rgba(74,42,34,.12)'); shadowOff(); }
-  else circ(0, 0, r, glow(0, 0, r, '#fff5e7'), 4, '#ac6f51');
-}
+// The round corner buttons (radius r, centred at 0, 0): coloured ones, and the light ones (Settings, Leaderboard, Photo albums).
+function roundBtn(r, col) { shadowOn(7, 3, 0.2); circ(0, 3, r, shade(col, -0.22), 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, shade(col, 0.16), shade(col, -0.03)), 2, shade(col, -0.2)); }
+function roundLight(r) { shadowOn(7, 3, 0.16); circ(0, 0, r, vgrad(-r, r, '#ffffff', '#fff1e2'), 2, '#e2bfa6'); shadowOff(); }
 // A plain white pill drawn in place (an unpicked difficulty), and the grey plate on a locked card.
-function offPill(x, y, w, h, r) {
-  if (BTN_STYLE === 'now') { shadowOn(6, 3, 0.18); rr(x, y, w, h, r); fs('#ffffff', 3, '#e0c0b0'); shadowOff(); }
-  else if (BTN_STYLE === 'b') { shadowOn(6, 3, 0.16); rr(x, y + 4, w, h - 4, r); fs('#ecd8ca', 0); shadowOff(); rr(x, y, w, h - 4, r); fs('#ffffff', 0); }
-  else { shadowOn(6, 2, 0.14); rr(x, y, w, h, r); fs('#ffffff', BTN_STYLE === 'c' ? 0 : 1.5, '#e6cbb9'); shadowOff(); }
-}
-function lockPlate(x, y, w, h, r) {
-  if (BTN_STYLE === 'now') { rr(x, y, w, h, r); fs('#f2e8e0', 3, '#d8c4b8'); }
-  else if (BTN_STYLE === 'c') { rr(x, y, w, h, r); fs('#f2e8e0', 0); }
-  else { rr(x, y, w, h, r); fs('#f2e8e0', 1.5, '#e2d2c6'); }
-}
-// A white button label (white text with an outline in the button's dark shade), in the current style.
+function offPill(x, y, w, h, r) { shadowOn(6, 2, 0.14); rr(x, y, w, h, r); fs('#ffffff', 1.5, '#e6cbb9'); shadowOff(); }
+function lockPlate(x, y, w, h, r) { rr(x, y, w, h, r); fs('#f2e8e0', 1.5, '#e2d2c6'); }
+// A white button label (white text that used to have a thick outline in the button's dark shade oc): a soft shadow in oc.
 function btnLabel(s, x, y, size, color, oc) {
-  if (BTN_STYLE === 'a') { ctx.save(); ctx.shadowColor = hexA(oc, 0.6); ctx.shadowBlur = size * 0.12 * RS; ctx.shadowOffsetY = size * 0.07 * RS; ctx.fillStyle = color; ctx.fillText(s, x, y); ctx.restore(); return; }
-  if (BTN_STYLE === 'b') { ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.13; ctx.strokeStyle = shade(oc, 0.12); ctx.strokeText(s, x, y); }
-  else { ctx.fillStyle = hexA(oc, 0.7); ctx.fillText(s, x, y + size * 0.07); }
-  ctx.fillStyle = color; ctx.fillText(s, x, y);
+  ctx.save(); ctx.shadowColor = hexA(oc, 0.6); ctx.shadowBlur = size * 0.12 * RS; ctx.shadowOffsetY = size * 0.07 * RS; ctx.fillStyle = color; ctx.fillText(s, x, y); ctx.restore();
 }
 const hexA = (c, a) => { if (c[0] !== '#') return c; const n = c.length === 4 ? c.slice(1).split('').map(v => v + v).join('') : c.slice(1, 7); return `rgba(${parseInt(n.slice(0, 2), 16)},${parseInt(n.slice(2, 4), 16)},${parseInt(n.slice(4, 6), 16)},${a})`; };
 // An INK outline under a coloured stroke (the icons' white lines). In an icon of a/b/c the outline is ICON_LW wide each side, tinted.
@@ -5132,16 +5087,11 @@ function townSizes(im){
 /* =====================================================================
    UI POLISH (v0.31): shared pieces for menus, so every screen matches
    ===================================================================== */
-// a soft sticker pill: cream gradient, warm outline, a stitched line inside and a little shadow
-// (BTN_STYLE: 'a' a soft fill with a hairline edge, 'b' a white candy face over a cream lip, 'c' a white sticker with a soft shadow)
+// (STYLE-GUIDE 3) a soft fill with a hairline edge and a small soft shadow, like the buttons
 function pill(x, y, w, h, fill = '#ffffff', edge = '#c98b6a') {
-  blit(sprite('pill|' + w + '|' + h + '|' + fill + '|' + edge + '|' + BTN_STYLE, w + 30, h + 34, (cx, cy) => {
+  blit(sprite('pill2|' + w + '|' + h + '|' + fill + '|' + edge, w + 30, h + 34, (cx, cy) => {
     const X = cx - w / 2, Y = cy - h / 2 - 2, r = h / 2;
-    if (BTN_STYLE === 'a') { shadowOn(7, 3, 0.15); rr(X, Y, w, h, r); fs(vgrad(Y, Y + h, shade(fill, 0.6), shade(fill, -0.025)), 1.5, mixHex(edge, '#ffffff', 0.4)); shadowOff(); return; }
-    if (BTN_STYLE === 'b') { shadowOn(8, 4, 0.16); rr(X, Y + 5, w, h - 5, r); fs(mixHex(edge, fill, 0.62), 0); shadowOff(); rr(X, Y, w, h - 5, r); fs(vgrad(Y, Y + h, shade(fill, 0.7), shade(fill, -0.02)), 0); return; }
-    if (BTN_STYLE === 'c') { shadowOn(9, 4, 0.2); rr(X, Y, w, h, r); fs(fill, 1, 'rgba(74,42,34,.10)'); shadowOff(); return; }
-    shadowOn(8, 5, 0.22); rr(X, Y, w, h, r); fs(vgrad(Y, Y + h, shade(fill, 0.5), shade(fill, -0.03)), 4, edge); shadowOff();
-    ctx.setLineDash([6, 6]); rr(X + 7, Y + 6, w - 14, h - 12, r - 6); fs(null, 2, 'rgba(201,139,106,.38)'); ctx.setLineDash([]);
+    shadowOn(7, 3, 0.15); rr(X, Y, w, h, r); fs(vgrad(Y, Y + h, shade(fill, 0.6), shade(fill, -0.025)), 1.5, mixHex(edge, '#ffffff', 0.4)); shadowOff();
   }), x + w / 2, y + h / 2 + 2, w + 30, h + 34);
 }
 // the coins pill at the top of the menus (x0 is its left edge, same box as before)
@@ -5309,8 +5259,8 @@ function finishChallenge() {
 function trophyIcon(x, y, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   rr(-12, 18, 24, 8, 3); fs('#c98a2a', 2.5, '#7a4a0a'); rr(-5, 8, 10, 12, 2); fs('#ffcf3d', 2.5, '#9a6a0a');
-  ctx.beginPath(); ctx.arc(-17, -8, 8, Math.PI * 0.5, Math.PI * 1.5); ctx.lineWidth = 4; ctx.strokeStyle = '#9a6a0a'; ctx.stroke();
-  ctx.beginPath(); ctx.arc(17, -8, 8, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-17, -8, 8, Math.PI * 0.5, Math.PI * 1.5); fs(null, 4, '#9a6a0a'); // the handles share the icon stroke (fs)
+  ctx.beginPath(); ctx.arc(17, -8, 8, -Math.PI * 0.5, Math.PI * 0.5); fs(null, 4, '#9a6a0a');
   ctx.beginPath(); ctx.moveTo(-16, -18); ctx.lineTo(16, -18); ctx.quadraticCurveTo(16, 8, 0, 10); ctx.quadraticCurveTo(-16, 8, -16, -18); ctx.closePath(); fs(glow(-4, -10, 20, '#ffd23d'), 2.5, '#9a6a0a');
   starPath(0, -6, 6); fs('#fff6c8', 0); gloss(-8, -12, 3, 5, 0.6);
   ctx.restore();
@@ -5560,11 +5510,11 @@ function drawLevelNode(curShop, i, p, open, st, isNext, ex, quick = false) {
   const available = open && !isNext && !st;
   const k = NODE_K * bS('n' + i).v * (isNext && !S().reduceMotion ? 1 + Math.sin(T * 4) * 0.05 : 1);
   ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
-  blit(sprite('node|' + (open ? (isNext ? 2 : available ? 3 : 1) : 0) + (ex ? 'x' : ''), 130, 130, (cx, cy) => {
+  blit(sprite('node2|' + (open ? (isNext ? 2 : available ? 3 : 1) : 0) + (ex ? 'x' : ''), 130, 130, (cx, cy) => soft(() => {
     shadowOn(10, 6, 0.28); circ(cx, cy, 48, open ? glow(cx, cy, 48, available ? '#8ecff2' : isNext ? '#ffd23d' : ex ? '#b48be8' : '#ff8fb3') : ex ? '#e4dcf0' : '#e8dcd4', 5, open ? (available ? '#37668f' : isNext ? '#9a6a0a' : ex ? '#4a2a8a' : '#9a2a4a') : ex ? '#a898c0' : '#b8a8a0'); shadowOff();
     circ(cx, cy, 38, null, 3, 'rgba(255,255,255,.55)'); gloss(cx - 16, cy - 22, 14, 7, 0.5);
     if (ex) { ctx.save(); ctx.translate(cx, cy - 50); starPath(0, 0, 13, 5, 0.5); fs(open ? '#c3a2f2' : '#d8cce8', 3, open ? '#4a2a8a' : '#a898c0'); ctx.restore(); }
-  }), 0, 0, 130, 130);
+  })), 0, 0, 130, 130);
   if (open) txt(String(i + 1), 0, 2, 40, '#ffffff', 'center', 700, true, available ? '#37668f' : isNext ? '#9a6a0a' : ex ? '#4a2a8a' : '#9a2a4a'); else lockIcon(0, 2, 1);
   if (quick) {
     if (st) { circ(0, 63, 15, '#41bc7c', 3, '#226f49'); line(-7,63,-2,68,5,'white'); line(-2,68,8,57,5,'white'); }
@@ -5790,14 +5740,14 @@ function lockWhy(id) {
   return `Locked: open ${name} on Food Street for ${shopCost(id)} coins.`;
 }
 function drawMkPills() {
-  if (townUps) { const w = 300; ctx.save(); ctx.translate(500, SHOP_PILLY); rr(-w / 2, -21, w, 42, 21); fs('#fff1a8', 4, '#ffb020'); fittedLabel(SHOP_NAME(townUps), 0, 0, w - 40, TY.min, INK); ctx.restore(); return; }
+  if (townUps) { const w = 300; ctx.save(); ctx.translate(500, SHOP_PILLY); rr(-w / 2, -21, w, 42, 21); fs('#fff1a8', 2, '#f0b040'); fittedLabel(SHOP_NAME(townUps), 0, 0, w - 40, TY.min, INK); ctx.restore(); return; }
   const all = shopChoices(), at = all.indexOf(mkShop);
   if (at >= 0 && pillRow().indexOf(mkShop) < 0) pillPage = Math.floor(at / 5);
   const pw = pillW();
   pillRow().forEach((id, i) => {
     const more = id === 'more', open = more || isOpen(id), on = id === mkShop, k = bS('pill' + id).v;
     ctx.save(); ctx.translate(mkPillX(i), SHOP_PILLY); ctx.scale(k, k);
-    if (on) { rr(-pw / 2, -21, pw, 42, 21); fs('#fff1a8', 4, '#ffb020'); } else { rr(-pw / 2, -21, pw, 42, 21); fs(more ? '#f3e8ff' : open ? '#ffffff' : 'rgba(255,255,255,.55)', 3, more ? '#b48be8' : open ? '#e0c0b0' : '#e8d8d0'); }
+    soft(() => { if (on) { rr(-pw / 2, -21, pw, 42, 21); fs('#fff1a8', 2, '#f0b040'); } else { rr(-pw / 2, -21, pw, 42, 21); fs(more ? '#f3e8ff' : open ? '#ffffff' : 'rgba(255,255,255,.55)', 1.5, more ? '#c8a8f0' : open ? '#e6cbb9' : '#eee0d8'); } });
     if (on) selectionMark(-pw / 2 + 21, 0);
     if (more) fittedLabel('More  \u203a', 0, 0, pw - 30, 22, '#6a4aa8');
     else fittedLabel(MK_PILL[id] || SHOP_NAME(id), on ? 12 : open ? 0 : 10, 0, pw - 42, 22, open ? INK : '#876e60');
@@ -6175,7 +6125,7 @@ screens.book = {
     if (recordsPage()) { if (stkPage === stkPages() - 1) drawTownRecords(); else drawRecords(); }
     STICKERS.forEach((st, i) => { if (recordsPage() || !onPage(i)) return; const p = stkPos(i), on = !!save.stickers[st.id], k = bS('s' + st.id).v; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(on ? ((i * 37) % 11 - 5) * 0.025 : 0); ctx.scale(k, k); blit(stickerSprite(st, on), 0, 0, 120, 120, 0.8); ctx.restore(); });
     if (stkPages() > 1) { [[-1, 52], [1, 948]].forEach(([d, x]) => { const can = stkPage + d >= 0 && stkPage + d < stkPages(), k = bS('pg' + d).v; ctx.save(); ctx.translate(x, 372); ctx.scale(k, k);
-        circ(0, 0, 34, can ? glow(0, 0, 34, '#c3a2f2') : '#e8dcd4', 4, can ? '#6a4aa8' : '#c8b8b0'); ctx.beginPath(); ctx.moveTo(-8 * d, -13); ctx.lineTo(10 * d, 0); ctx.lineTo(-8 * d, 13); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); });
+        roundBtn(34, can ? '#c3a2f2' : '#e8dcd4'); ctx.beginPath(); ctx.moveTo(-8 * d, -13); ctx.lineTo(10 * d, 0); ctx.lineTo(-8 * d, 13); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); });
       for (let i = 0; i < stkPages(); i++) circ(500 + (i - (stkPages() - 1) / 2) * 18, HDR.bot + 14, 6, i === stkPage ? '#8a5ae0' : '#e0d0f0', 2, '#6a4aa8'); }
     if (stkTip) {
       const st = stkTip.st, on = !!save.stickers[st.id], label = on ? st.name : st.how;
@@ -6715,7 +6665,7 @@ function drawResult() {
 }
 // The icon and a short label inside a square card button (pause and results cards), label outlined like the menu buttons.
 function cardIcon(id, x, y, col, label) {
-  if (id === 'next' || id === 'play') playIcon(x + 4, y - 13, 34); else if (id === 'retry') retryIcon(x, y - 13, 38); else if (id === 'shop') shopIcon(x, y - 13, col, 0.72); else if (id === 'home') homeIcon(x, y - 13, col, 0.78); else mapIcon(x, y - 13, 38);
+  glyph(id === 'next' ? 'play' : id, x, y - 13, CARD_GLYPH, col);
   fittedLabel(label, x, y + 25, 112, TY.min, '#ffffff', 700, shade(col, -0.5));
 }
 // (STYLE-GUIDE 4.1) the pause and results cards' square buttons: 120 wide, tap areas 128 wide and SP.m apart
@@ -6857,21 +6807,16 @@ function drawHud(dt) {
     const bounce = S().reduceMotion ? 1 : clamp(sp.v, 0.9, 1.1);
     ctx.scale((2 - bounce) * b.w / 100, bounce * b.w / 100);
     if (b.draw) { b.draw(); ctx.restore(); continue; }
-    if (b.id === 'board') { roundLight(45); trophyIcon(0,-3,1.24); ctx.restore(); continue; }
-    if (b.id === 'gear') { roundLight(45); ICON_ON = LBL_STYLE() ? 1 : 0; ICON_TINT = '#c98b6a'; starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ICON_ON = 0; ICON_TINT = null; ctx.restore(); ctx.globalAlpha = 1; continue; }
+    // (STYLE-GUIDE 3) each corner button: a soft round face and its glyph at one visual size (HUD_GLYPH), optically centred
+    if (b.id === 'board' || b.id === 'gear') { roundLight(45); glyph(b.id === 'board' ? 'trophy' : 'gear', 0, 0, HUD_GLYPH, '#c98b6a'); ctx.restore(); continue; }
     const col = { retryPractice: '#ffc23d', street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
-    roundBtn(46, col); ICON_ON = LBL_STYLE() ? 1 : 0; ICON_TINT = col;
-    if (b.id === 'book') { bookIcon(0, 0); if (save.newSticker) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 14, '#ff5a5a', 4, '#ffffff'); } }
-    else if (b.id === 'street') { ctx.save(); rr(-26, -10, 52, 36, 6); fs('#ffffff', 3.5); rr(-8, 4, 16, 22, 4); fs(shade(col, -0.25), 3); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-30 + i * 15, -22); ctx.lineTo(-15 + i * 15, -22); ctx.lineTo(-15 + i * 15, -10); ctx.arc(-22.5 + i * 15, -10, 7.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? '#ffffff' : '#ffd23d', 3); } ctx.restore(); }
-    else if (b.id === 'home') homeIcon(0, 0, col);
-    else if (b.id === 'chefs') { const pr = PROF.list[PROF.cur], on = ICON_ON; ICON_ON = 0; drawCritter({ kind: pr.kind, col: pr.col, acc: 'none', mood: 'happy', blink: 0 }, 0, 4, 28); ICON_ON = on; { circ(32, 32, 15, '#ffffff', 3.5, '#9a6a0a'); line(25, 32, 39, 32, 3.5, '#9a6a0a'); line(32, 25, 32, 39, 3.5, '#9a6a0a'); } }
-    else if (b.id === 'shop') { shopIcon(0, 0, col);
-      if (screenName==='plaza' ? districtAffordable(plaza.shop) : anyAffordable()) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 16, '#ff5a5a', 4, '#ffffff'); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); } }
-    else if (b.id === 'back') { ctx.beginPath(); ctx.moveTo(14, -24); ctx.lineTo(-16, 0); ctx.lineTo(14, 24); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; inkStroke(11, 6, '#fff'); }
-    else if (b.id === 'retryPractice') retryIcon(0, 0, 45);
-    else if (b.id === 'pause') { rr(-17, -20, 12, 40, 5); fs('#ffffff', 4); rr(5, -20, 12, 40, 5); fs('#ffffff', 4); }
-    else if (b.id === 'help') { circ(0, -6, 18, '#fff6c8', 4); rr(-9, 10, 18, 12, 4); fs('#ffffff', 4); line(-6, -6, 6, -6, 3, '#e0a020'); }
-    ICON_ON = 0; ICON_TINT = null;
+    roundBtn(46, col);
+    const badge = r => { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, r, '#ff5a5a', 3, '#ffffff'); return bb; };
+    if (b.id === 'chefs') { const pr = PROF.list[PROF.cur]; drawCritter({ kind: pr.kind, col: pr.col, acc: 'none', mood: 'happy', blink: 0 }, 0, 4, 28);
+      circ(32, 32, 15, '#ffffff', 2.25, '#9a6a0a'); line(25, 32, 39, 32, 3.5, '#9a6a0a'); line(32, 25, 32, 39, 3.5, '#9a6a0a'); }
+    else glyph(b.id === 'retryPractice' ? 'retry' : b.id, 0, 0, HUD_GLYPH, col);
+    if (b.id === 'book' && save.newSticker) badge(14);
+    if (b.id === 'shop' && (screenName==='plaza' ? districtAffordable(plaza.shop) : anyAffordable())) { const bb = badge(16); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); }
     ctx.restore();
   }
 }
@@ -7096,7 +7041,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 resize();
-if (document.fonts && document.fonts.load) Promise.all((FONT_NAME === 'Fredoka' ? [700] : [500, 600, 700]).map(w => document.fonts.load(`${w} 40px ${FONT_NAME}`))).then(() => { spriteCache.clear(); bgCache.clear(); }).catch(() => {});
+if (document.fonts && document.fonts.load) Promise.all([500, 600, 700].map(w => document.fonts.load(`${w} 40px ${FONT_NAME}`))).then(() => { spriteCache.clear(); bgCache.clear(); }).catch(() => {});
 if (screen().enter) screen().enter();
 requestAnimationFrame(frame);
 
@@ -15423,9 +15368,9 @@ function wifiIcon(x, y, k = 1, col = '#ffffff') {
     titleButtons().forEach((b, i) => {
       const k = bS(b.id).v * (i === 0 && !S().reduceMotion ? 1 + Math.sin(T * 3) * 0.03 : 1), oc = shade(b.col, -0.5);
       ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k); BTN_DOWN = bS(b.id).v < 0.97; button(0, 0, b.w, b.h, b.col); BTN_DOWN = false;
-      const ix = -b.w / 2 + 44; ICON_TINT = b.col;
-      if (b.id === 'mPlay') playIcon(ix, -4, 34); else if (b.id === 'mCafe') homeIcon(ix, -2, b.col, 0.78); else if (b.id === 'mShop') shopIcon(ix, -4, b.col, 0.78);
-      else { wifiIcon(ix, -10, 0.82); if (!onlineOK()) { ctx.save(); ctx.translate(ix + 20, 16); lockIcon(0, 0, 0.55); ctx.restore(); } }
+      const ix = -b.w / 2 + 44;
+      glyph({ mPlay: 'play', mCafe: 'home', mShop: 'shop', mOnline: 'wifi' }[b.id], ix, -4, TITLE_GLYPH, b.col);
+      if (b.id === 'mOnline' && !onlineOK()) { ctx.save(); ctx.translate(ix + 20, 16); lockIcon(0, 0, 0.55); ctx.restore(); }
       fittedLabel(b.label, 30, -4, b.w - 108, 36, '#ffffff', 700, oc);
       ctx.restore();
     });
@@ -15487,9 +15432,11 @@ function drawNavCard() {
       } else {
         button(0, 0, t.w, t.h, t.on ? '#4fcf7a' : '#cdbfb8');
         const ix = -t.w / 2 + 40;
+        soft(() => {
         if (t.id === 'tmusic') { circ(ix - 6, 12, 10, '#ffffff', 3, INK); line(ix + 3, 12, ix + 3, -18, 4, INK); line(ix + 3, -18, ix + 16, -12, 4, INK); }
         else if (t.id === 'tsfx') { rr(ix - 16, -8, 12, 18, 3); fs('#ffffff', 3); ctx.beginPath(); ctx.moveTo(ix - 4, -8); ctx.lineTo(ix + 8, -18); ctx.lineTo(ix + 8, 20); ctx.lineTo(ix - 4, 10); ctx.closePath(); fs('#ffffff', 3); if (t.on) { ctx.beginPath(); ctx.arc(ix + 10, 1, 14, -0.8, 0.8); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke(); } }
         else { ctx.save(); ctx.translate(ix, -26); ctx.scale(-0.5, 0.5); drawGlove(0, 0, 0); ctx.restore(); }
+        }, t.on ? '#4fcf7a' : '#cdbfb8');
         fittedLabel(t.label, 22, -14, t.w - 80, 24, '#ffffff', 700, t.on ? '#1f7a3e' : '#6a5a54');
         fittedLabel(t.on ? 'On' : 'Off', 22, 18, t.w - 80, 22, '#ffffff', 700, t.on ? '#1f7a3e' : '#6a5a54');
       }
@@ -17702,11 +17649,14 @@ const modeTipTap = () => { if (!modeTip || modeTip.t < 0.3) return false; modeTi
 
 /* =====================================================================
    MENU LAYOUT SYSTEM: the corner buttons (STYLE-GUIDE.md 4.1)
-   Every screen still lists its own corner buttons; on menus they are moved so they sit HUD_M (16) CSS px
-   inside the safe area, the same on every screen. The in-game HUD (kitchens, Café Town shifts, Kitchen Clash,
-   the snack stand) keeps its own 14/10 spacing, and so does the Kids title, which stays as it was.
+   Every screen still lists its own corner buttons; they are moved so they sit HUD_M (16) CSS px inside the safe
+   area, the same on every screen. The in-game HUD (Pause/Home and Hint in the kitchens, Café Town shifts, the snack
+   stand) sits HUD_M from the side too (it used to be 14), but keeps 10 from the top: a kitchen's decor (My Café's
+   neon sign) is placed clear of the corner buttons, so a lower button would move kitchen art. The Kids title keeps
+   its own 14/10 spacing, as it was.
    ===================================================================== */
-const menuHud = () => !(screenName === 'play' || screenName === 'battle' || screenName === 'snack' || (screenName === 'plaza' && plaza.page === 'cook') || (screenName === 'title' && isKids()));
+const gameHud = () => screenName === 'play' || screenName === 'battle' || screenName === 'snack' || (screenName === 'plaza' && plaza.page === 'cook');
+const menuHud = () => !(screenName === 'title' && isKids());
 { const hb = hudButtons;
   hudButtons = function () {
     const list = hb();
@@ -17714,7 +17664,8 @@ const menuHud = () => !(screenName === 'play' || screenName === 'battle' || scre
     const L0 = safe.l + 14, R0 = W - safe.r - 14;
     return list.map(b => {
       const q = { ...b };
-      if (Math.abs(b.y - (safe.t + 10)) < 0.5) q.y = safe.t + HUD_M;
+      if (gameHud()) { /* the top stays 10 (see above) */ }
+      else if (Math.abs(b.y - (safe.t + 10)) < 0.5) q.y = safe.t + HUD_M;
       else if (b.y > safe.t + 10 && b.y < safe.t + 10 + b.h) q.y = b.y + HUD_M - 10; // the smaller title buttons, centred on the row
       if (b.x + b.w / 2 < W / 2) { if (b.x >= L0 - 0.5) q.x = b.x + HUD_M - 14; }
       else if (b.x + b.w <= R0 + 0.5) q.x = b.x - (HUD_M - 14);
@@ -17724,14 +17675,13 @@ const menuHud = () => !(screenName === 'play' || screenName === 'battle' || scre
 }
 
 /* =====================================================================
-   ICONS follow the button style (BTN_STYLE, STYLE-GUIDE 3): every UI icon draws with ICON_ON set, so its strokes
+   ICONS (STYLE-GUIDE 3): every UI icon draws with ICON_ON set, so its strokes
    are one weight and tinted instead of near-black, and its fills are flat or softly tinted (see fs/glow in c_art.js).
-   Food, dish and kitchen pictures are not icons and are never wrapped. Inside a kitchen scene (BTN_LBL false) and in
-   the 'now' style nothing changes. tintArg: the argument that carries the button colour behind the icon, if any.
+   Food, dish and kitchen pictures are not icons and are never wrapped. Inside a kitchen scene (BTN_LBL false) nothing changes. tintArg: the argument that carries the button colour behind the icon, if any.
    ===================================================================== */
 function iconic(fn, tintArg = -1) {
   return function (...a) {
-    if (!LBL_STYLE()) return fn.apply(this, a);
+    if (!BTN_LBL) return fn.apply(this, a);
     const on = ICON_ON, tint = ICON_TINT; ICON_ON = on + 1;
     if (tintArg >= 0 && typeof a[tintArg] === 'string') ICON_TINT = a[tintArg];
     try { return fn.apply(this, a); } finally { ICON_ON = on; ICON_TINT = tint; }
@@ -17742,6 +17692,55 @@ playIcon = iconic(playIcon); retryIcon = iconic(retryIcon); mapIcon = iconic(map
 homeIcon = iconic(homeIcon, 2); shopIcon = iconic(shopIcon, 2); cardIcon = iconic(cardIcon, 3); trophyIcon = iconic(trophyIcon);
 wifiIcon = iconic(wifiIcon); shieldIcon = iconic(shieldIcon); albumIcon = iconic(albumIcon); hangerIcon = iconic(hangerIcon);
 showPlayIcon = iconic(showPlayIcon); cloudIcon = iconic(cloudIcon, 3); deviceIcon = iconic(deviceIcon); boostIcon = iconic(boostIcon);
+diffTag = iconic(diffTag); diffBadge = iconic(diffBadge); diffBonusPill = iconic(diffBonusPill); navCloud = iconic(navCloud);
+
+// soft(fn, tint): draws fn as an icon (one stroke weight, tinted outlines, soft fills); used for chips, map circles and
+// the Settings toggles' little pictures.
+function soft(fn, tint = null) {
+  if (!BTN_LBL) return fn();
+  const on = ICON_ON, t = ICON_TINT; ICON_ON = on + 1; if (tint) ICON_TINT = tint;
+  try { return fn(); } finally { ICON_ON = on; ICON_TINT = t; }
+}
+
+/* ---------- glyphs: the pictures on buttons, at one visual size ----------
+   glyph(id, x, y, box, col) draws a glyph so its ink fits box units (its longer side, times GLYPH_K for shapes that look
+   bigger or smaller than their box), centred on (x, y) by its ink, plus GLYPH_NUDGE (a fraction of box) where the eye
+   wants it: a play triangle sits a little right of its box. Each glyph's ink box is measured once, offscreen.
+   HUD_GLYPH: the corner buttons (100-unit button, so the 48-unit box of STYLE-GUIDE 3 plus 2 for the rim);
+   CARD_GLYPH: the pause and results cards' square buttons; TITLE_GLYPH: the title's four big buttons. */
+const HUD_GLYPH = 50, CARD_GLYPH = 40, TITLE_GLYPH = 40;
+const GLYPHS = {
+  back: () => { ctx.beginPath(); ctx.moveTo(14, -24); ctx.lineTo(-16, 0); ctx.lineTo(14, 24); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; inkStroke(11, 6, '#fff'); },
+  home: c => homeIcon(0, 0, c), shop: c => shopIcon(0, 0, c), book: () => bookIcon(0, 0), map: () => mapIcon(0, 0, 44),
+  play: () => playIcon(0, 0, 40), retry: () => retryIcon(0, 0, 45), trophy: () => trophyIcon(0, 0, 1), wifi: () => wifiIcon(0, 0, 1),
+  street: c => { rr(-26, -10, 52, 36, 6); fs('#ffffff', 3.5); rr(-8, 4, 16, 22, 4); fs(shade(c, -0.25), 3);
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-30 + i * 15, -22); ctx.lineTo(-15 + i * 15, -22); ctx.lineTo(-15 + i * 15, -10); ctx.arc(-22.5 + i * 15, -10, 7.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? '#ffffff' : '#ffd23d', 3); } },
+  pause: () => { rr(-17, -20, 12, 40, 5); fs('#ffffff', 4); rr(5, -20, 12, 40, 5); fs('#ffffff', 4); },
+  help: () => { circ(0, -6, 18, '#fff6c8', 4); rr(-9, 10, 18, 12, 4); fs('#ffffff', 4); line(-6, -6, 6, -6, 3, '#e0a020'); },
+  gear: () => { starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); },
+};
+const GLYPH_K = { pause: 0.86, back: 0.86, help: 1, play: 0.9, gear: 0.94, wifi: 0.94 }, GLYPH_NUDGE = { play: [0.06, 0] };
+const glyphInk = {};
+function glyphBounds(id, col) {
+  const k = 4, S0 = 120, c = document.createElement('canvas'); c.width = c.height = S0 * k;
+  const g = c.getContext('2d'); g.scale(k, k); g.translate(S0 / 2, S0 / 2);
+  withCtx(g, () => soft(() => GLYPHS[id](col), col));
+  const d = g.getImageData(0, 0, c.width, c.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return { x0: -20, y0: -20, x1: 20, y1: 20 };
+  return { x0: x0 / k - S0 / 2, y0: y0 / k - S0 / 2, x1: (x1 + 1) / k - S0 / 2, y1: (y1 + 1) / k - S0 / 2 };
+}
+function glyph(id, x, y, box, col) {
+  if (!BTN_LBL) return; // never inside a kitchen scene
+  const b = glyphInk[id] || (glyphInk[id] = glyphBounds(id, col)), s = box * (GLYPH_K[id] || 1) / Math.max(b.x1 - b.x0, b.y1 - b.y0), n = GLYPH_NUDGE[id] || [0, 0];
+  ctx.save(); ctx.translate(x + n[0] * box, y + n[1] * box); ctx.scale(s, s); ctx.translate(-(b.x0 + b.x1) / 2, -(b.y0 + b.y1) / 2);
+  soft(() => GLYPHS[id](col), col); ctx.restore();
+}
+
+// Kitchen scenes keep their own look (bakery reference): the snack stand and a Café Town shift draw with BTN_LBL off,
+// like screens.play (whose cards on top, and Kitchen Clash's bar and cards, still follow the button style).
+{ const d = screens.snack.draw; screens.snack.draw = function () { BTN_LBL = false; try { d.call(this); } finally { BTN_LBL = true; } }; }
+{ const d = drawTownCook; drawTownCook = function () { const p = shiftTown, k = !(p.ended || p.paused); if (k) BTN_LBL = false; try { return d.apply(this, arguments); } finally { BTN_LBL = true; } }; }
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>

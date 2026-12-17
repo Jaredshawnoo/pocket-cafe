@@ -4,8 +4,7 @@
       cached sprites (with soft shadows) so the game stays at 60 fps.
    ===================================================================== */
 const INK = '#4a2a22';
-// The game font. ?font=nunito|baloo|quicksand swaps it for testing only (the candidates are embedded in a_head.html).
-const FONT_NAME = (() => { try { const m = /[?&]font=(nunito|baloo|quicksand)(&|$)/.exec(location.search); return m ? { nunito: "'Nunito'", baloo: "'Baloo 2'", quicksand: "'Quicksand'" }[m[1]] : 'Fredoka'; } catch (e) { return 'Fredoka'; } })();
+const FONT_NAME = 'Fredoka';
 const FONT = FONT_NAME + ', ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif';
 const spriteCache = new Map(), bgCache = new Map();
 function withCtx(g, fn) { const prev = ctx; ctx = g; try { fn(); } finally { ctx = prev; } }
@@ -36,16 +35,16 @@ function shadowOff() { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.
 function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 // While a Solid Gold piece is drawn (v_boutique.js), every solid fill gets a metal sheen on top: bright streaks and a warm shadow band.
 let GOLD_SHEEN = null;
-/* ICONS (BTN_STYLE a/b/c): while ICON_ON, an icon's strokes are one weight (ICON_LW) and tinted from their fill (or the button
-   behind them, ICON_TINT) instead of near-black INK, glow() fills turn flat or softly tinted and gloss() is one small
-   highlight at most. iconic() in zp_icons.js turns it on around every UI icon; food, dish and kitchen art never use it. */
+/* ICONS (STYLE-GUIDE 3): while ICON_ON, an icon's strokes are one weight (ICON_LW) and tinted from their fill (or the button
+   behind it, ICON_TINT) instead of near-black INK, glow() fills turn into a soft top-to-bottom tint and gloss() is one small
+   highlight. iconic() in zp_icons.js turns it on around every UI icon; food, dish and kitchen art never use it. */
 let ICON_ON = 0, ICON_TINT = null;
 const ICON_LW = 2.25;
 const iconDark = c => c === INK || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) && hexRGB(c).reduce((a, v, i) => a + v * [0.299, 0.587, 0.114][i], 0) < 70);
 function iconInk(fill) {
   const ok = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) && hexRGB(c).reduce((a, v) => a + v, 0) < 690;
   const base = ok(fill) ? fill : fill && ok(fill.__c) ? fill.__c : ok(ICON_TINT) ? ICON_TINT : '#c98b6a';
-  return shade(base, BTN_STYLE === 'b' ? -0.32 : -0.45);
+  return shade(base, -0.45);
 }
 function fs(fill, lw = 4, stroke = INK) { if (ICON_ON && lw) { lw = Math.min(lw, ICON_LW); if (iconDark(stroke)) stroke = iconInk(fill); } if (fill) { ctx.fillStyle = fill; ctx.fill(); if (GOLD_SHEEN && !(typeof fill === 'string' && (fill.length === 9 || fill.startsWith('rgba')))) { ctx.fillStyle = GOLD_SHEEN; ctx.fill(); } } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.stroke(); } }
 function circ(x, y, r, fill, lw = 4, stroke = INK) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.1, r), 0, TAU); fs(fill, lw, stroke); }
@@ -56,14 +55,14 @@ function leafPath(x, y, s, rot = 0) { const c = Math.cos(rot), si = Math.sin(rot
 function line(x1, y1, x2, y2, w = 4, c = INK) { if (ICON_ON && iconDark(c)) { w = Math.min(w, ICON_LW); c = iconInk(null); } ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.lineCap = 'round'; ctx.stroke(); }
 // Soft 3D fill: a radial gradient lit from the top left.
 function glow(cx, cy, r, c) {
-  if (ICON_ON) { const g = BTN_STYLE === 'c' ? vgrad(cy - r, cy + r, c, c) : vgrad(cy - r, cy + r, shade(c, BTN_STYLE === 'b' ? 0.36 : 0.16), shade(c, BTN_STYLE === 'b' ? 0 : -0.04)); g.__c = c; return g; }
+  if (ICON_ON) { const g = vgrad(cy - r, cy + r, shade(c, 0.16), shade(c, -0.04)); g.__c = c; return g; }
   const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.45, r * 0.08, cx, cy, r * 1.15); g.addColorStop(0, shade(c, 0.4)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.14)); return g; }
 function vgrad(y0, y1, a, b) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
-function gloss(x, y, rx, ry, a = 0.55) { if (ICON_ON) { if (BTN_STYLE === 'c') return; a *= 0.6; } ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
+function gloss(x, y, rx, ry, a = 0.55) { if (ICON_ON) a *= 0.6; ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
 function txt(s, x, y, size, color = '#ffffff', align = 'center', weight = 700, outline = false, oc = INK) {
   ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
-  // a white label with a coloured outline is a button label: it follows the button style (BTN_STYLE)
-  if (outline && oc !== INK && LBL_STYLE() && /^#fff(fff)?$/i.test(color)) return btnLabel(s, x, y, size, color, oc);
+  // a white label with a coloured outline is a button label (STYLE-GUIDE 3): bold white with a soft shadow, no thick outline
+  if (outline && oc !== INK && BTN_LBL && /^#fff(fff)?$/i.test(color)) return btnLabel(s, x, y, size, color, oc);
   if (outline) { ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.22; ctx.strokeStyle = oc; ctx.strokeText(s, x, y + size * 0.06); ctx.strokeText(s, x, y); }
   ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
@@ -425,75 +424,34 @@ function coinIcon(x, y, r = 16) { circ(x, y, r, glow(x, y, r, '#ffcf3d'), 3, '#a
 function starIcon(x, y, r, on) { starPath(x, y, r, 5, 0.5); fs(on ? glow(x, y, r, '#ffd23d') : '#efe4dc', Math.max(2.5, r * 0.14), on ? '#a8740a' : '#cdbdb2'); if (on) gloss(x - r * 0.25, y - r * 0.3, r * 0.22, r * 0.12, 0.7); }
 function lockIcon(x, y, k = 1) { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.beginPath(); ctx.arc(0, -10, 11, Math.PI, 0); ctx.lineWidth = 6; ctx.strokeStyle = '#8a7a74'; ctx.stroke(); rr(-16, -10, 32, 26, 7); fs('#c9b9b2', 3.5, '#6a5a54'); circ(0, 2, 4, '#6a5a54', 0); ctx.restore(); }
 function heartIcon(x, y, s, full) { heartPath(x, y, s); fs(full ? glow(x, y, s, '#ff5a7a') : 'rgba(255,255,255,.7)', 2.5, full ? '#9a1a3a' : '#d8b8c0'); }
-/* ---------- buttons: one look for every kind, set by BTN_STYLE (b_core.js) ----------
-   'now' glossy: dark rim, 7-unit base, gloss strip, heavy shadow, labels with a thick outline.
-   'a' Soft: a gentle top-to-bottom tint, a thin rim one shade darker, a slim 4-unit press base, a small soft shadow.
-   'b' Candy: a lighter top face over a darker bottom lip, no dark outline, one soft highlight.
-   'c' Sticker: a flat fill with a white sticker border and a soft shadow, no gloss.
-   Every face keeps the tap area and centre it had; the coloured face sits a few units above the centre (as before),
-   so labels drawn at y - 4 stay centred on it. BTN_DOWN (set while a button is squashed) presses the face down. */
-let BTN_DOWN = false, BTN_LBL = true; // BTN_LBL: false while a kitchen scene draws, so its own outlined text is left as it is
-const LBL_STYLE = () => BTN_LBL && BTN_STYLE !== 'now';
-// A rounded face w x h centred at (cx, cy) in the current style. r: corner radius.
+/* ---------- buttons (STYLE-GUIDE 3): one soft look for every kind ----------
+   A flat colour with a gentle top-to-bottom tint, a thin rim one shade darker, a slim 4-unit press base and a small soft
+   shadow; no gloss. Labels are bold white with a soft shadow (btnLabel). Every face keeps the tap area and centre it had;
+   the coloured face sits 2 units above the centre, so labels drawn at y - 4 sit on it. BTN_DOWN (set while a button is
+   squashed) presses the face down onto its base. */
+let BTN_DOWN = false, BTN_LBL = true; // BTN_LBL: false while a kitchen scene draws, so its own outlined text and icons keep their look
+// A rounded face w x h centred at (cx, cy). r: corner radius.
 function btnFace(cx, cy, w, h, r, color, down = false) {
-  const X = cx - w / 2, Y = cy - h / 2;
-  if (BTN_STYLE === 'a') {
-    const b = down ? 1.5 : 4;
-    shadowOn(down ? 4 : 8, down ? 1.5 : 3, 0.2); rr(X, Y + 4 - b, w, h - 4 + b, r); fs(shade(color, -0.22), 0); shadowOff();
-    rr(X, Y + 4 - b, w, h - 4, r); fs(vgrad(Y, Y + h - 4, shade(color, 0.16), shade(color, -0.03)), 2, shade(color, -0.2));
-  } else if (BTN_STYLE === 'b') {
-    const lip = down ? 3 : 8, top = Y + 8 - lip;
-    shadowOn(down ? 5 : 10, down ? 2 : 5, 0.22); rr(X, top, w, h - 8 + lip, r); fs(shade(color, -0.26), 0); shadowOff();
-    rr(X, top, w, h - 8, r); fs(vgrad(top, top + h - 8, shade(color, 0.34), shade(color, 0.02)), 0);
-    const hw = w - Math.min(h, w) * 0.5, hh = (h - 8) * 0.34; rr(cx - hw / 2, top + Math.max(3, (h - 8) * 0.08), hw, hh, hh / 2);
-    fs(vgrad(top, top + (h - 8) * 0.45, 'rgba(255,255,255,.7)', 'rgba(255,255,255,0)'), 0);
-  } else if (BTN_STYLE === 'c') {
-    const d = down ? 1.5 : 0, B = 3, top = Y + 1 + d;
-    shadowOn(down ? 4 : 9, down ? 1.5 : 4, 0.24); rr(X - B, top - B, w + 2 * B, h - 8 + 2 * B, r + B); fs('#ffffff', 1, 'rgba(74,42,34,.10)'); shadowOff();
-    rr(X, top, w, h - 8, r); fs(color, 0);
-  } else {
-    shadowOn(0, 7, 0.35); rr(X, Y, w, h, r); fs(shade(color, -0.3), 0); shadowOff();
-    rr(X, Y, w, h - 7, r); fs(vgrad(Y, Y + h, shade(color, 0.25), color), 4, shade(color, -0.45));
-    rr(X + 10, Y + 6, w - 20, h * 0.28, h * 0.14); fs('rgba(255,255,255,.35)', 0);
-  }
+  const X = cx - w / 2, Y = cy - h / 2, b = down ? 1.5 : 4;
+  shadowOn(down ? 4 : 8, down ? 1.5 : 3, 0.2); rr(X, Y + 4 - b, w, h - 4 + b, r); fs(shade(color, -0.22), 0); shadowOff();
+  rr(X, Y + 4 - b, w, h - 4, r); fs(vgrad(Y, Y + h - 4, shade(color, 0.16), shade(color, -0.03)), 2, shade(color, -0.2));
 }
-// the button: a rounded face in the current style, from a sprite cached per size, colour, style and press
+// the button: a rounded face from a sprite cached per size, colour and press
 function button(x, y, w, h, color, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  const down = BTN_DOWN && BTN_STYLE !== 'now', key = `btn|${w}|${h}|${color}|${BTN_STYLE}${down ? '|d' : ''}`;
+  const down = BTN_DOWN, key = `btn2|${w}|${h}|${color}${down ? '|d' : ''}`;
   blit(sprite(key, w + 30, h + 30, (cx, cy) => btnFace(cx, cy, w, h, h / 2.4, color, down)), 0, 0, w + 30, h + 30);
   ctx.restore();
 }
-// The round corner buttons (radius r, centred at 0, 0): coloured ones, and the light ones (Settings, Leaderboard).
-function roundBtn(r, col) {
-  if (BTN_STYLE === 'a') { shadowOn(7, 3, 0.2); circ(0, 3, r, shade(col, -0.22), 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, shade(col, 0.16), shade(col, -0.03)), 2, shade(col, -0.2)); }
-  else if (BTN_STYLE === 'b') { shadowOn(9, 5, 0.22); circ(0, 5, r, shade(col, -0.26), 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, shade(col, 0.34), shade(col, 0.02)), 0); ell(0, -r * 0.52, r * 0.56, r * 0.26, 'rgba(255,255,255,.42)', 0); }
-  else if (BTN_STYLE === 'c') { shadowOn(9, 4, 0.24); circ(0, 0, r + 3, '#ffffff', 1, 'rgba(74,42,34,.10)'); shadowOff(); circ(0, 0, r, col, 0); }
-  else { circ(0, 4, r, shade(col, -0.35), 0); circ(0, 0, r, glow(0, 0, r, col), 4.5, shade(col, -0.5)); gloss(-14, -22, 18, 8, 0.45); }
-}
-function roundLight(r) {
-  if (BTN_STYLE === 'a') { shadowOn(7, 3, 0.16); circ(0, 0, r, vgrad(-r, r, '#ffffff', '#fff1e2'), 2, '#e2bfa6'); shadowOff(); }
-  else if (BTN_STYLE === 'b') { shadowOn(9, 5, 0.2); circ(0, 5, r, '#ecd2bf', 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, '#ffffff', '#fff0e0'), 0); }
-  else if (BTN_STYLE === 'c') { shadowOn(9, 4, 0.22); circ(0, 0, r, '#fff8ee', 1, 'rgba(74,42,34,.12)'); shadowOff(); }
-  else circ(0, 0, r, glow(0, 0, r, '#fff5e7'), 4, '#ac6f51');
-}
+// The round corner buttons (radius r, centred at 0, 0): coloured ones, and the light ones (Settings, Leaderboard, Photo albums).
+function roundBtn(r, col) { shadowOn(7, 3, 0.2); circ(0, 3, r, shade(col, -0.22), 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, shade(col, 0.16), shade(col, -0.03)), 2, shade(col, -0.2)); }
+function roundLight(r) { shadowOn(7, 3, 0.16); circ(0, 0, r, vgrad(-r, r, '#ffffff', '#fff1e2'), 2, '#e2bfa6'); shadowOff(); }
 // A plain white pill drawn in place (an unpicked difficulty), and the grey plate on a locked card.
-function offPill(x, y, w, h, r) {
-  if (BTN_STYLE === 'now') { shadowOn(6, 3, 0.18); rr(x, y, w, h, r); fs('#ffffff', 3, '#e0c0b0'); shadowOff(); }
-  else if (BTN_STYLE === 'b') { shadowOn(6, 3, 0.16); rr(x, y + 4, w, h - 4, r); fs('#ecd8ca', 0); shadowOff(); rr(x, y, w, h - 4, r); fs('#ffffff', 0); }
-  else { shadowOn(6, 2, 0.14); rr(x, y, w, h, r); fs('#ffffff', BTN_STYLE === 'c' ? 0 : 1.5, '#e6cbb9'); shadowOff(); }
-}
-function lockPlate(x, y, w, h, r) {
-  if (BTN_STYLE === 'now') { rr(x, y, w, h, r); fs('#f2e8e0', 3, '#d8c4b8'); }
-  else if (BTN_STYLE === 'c') { rr(x, y, w, h, r); fs('#f2e8e0', 0); }
-  else { rr(x, y, w, h, r); fs('#f2e8e0', 1.5, '#e2d2c6'); }
-}
-// A white button label (white text with an outline in the button's dark shade), in the current style.
+function offPill(x, y, w, h, r) { shadowOn(6, 2, 0.14); rr(x, y, w, h, r); fs('#ffffff', 1.5, '#e6cbb9'); shadowOff(); }
+function lockPlate(x, y, w, h, r) { rr(x, y, w, h, r); fs('#f2e8e0', 1.5, '#e2d2c6'); }
+// A white button label (white text that used to have a thick outline in the button's dark shade oc): a soft shadow in oc.
 function btnLabel(s, x, y, size, color, oc) {
-  if (BTN_STYLE === 'a') { ctx.save(); ctx.shadowColor = hexA(oc, 0.6); ctx.shadowBlur = size * 0.12 * RS; ctx.shadowOffsetY = size * 0.07 * RS; ctx.fillStyle = color; ctx.fillText(s, x, y); ctx.restore(); return; }
-  if (BTN_STYLE === 'b') { ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.13; ctx.strokeStyle = shade(oc, 0.12); ctx.strokeText(s, x, y); }
-  else { ctx.fillStyle = hexA(oc, 0.7); ctx.fillText(s, x, y + size * 0.07); }
-  ctx.fillStyle = color; ctx.fillText(s, x, y);
+  ctx.save(); ctx.shadowColor = hexA(oc, 0.6); ctx.shadowBlur = size * 0.12 * RS; ctx.shadowOffsetY = size * 0.07 * RS; ctx.fillStyle = color; ctx.fillText(s, x, y); ctx.restore();
 }
 const hexA = (c, a) => { if (c[0] !== '#') return c; const n = c.length === 4 ? c.slice(1).split('').map(v => v + v).join('') : c.slice(1, 7); return `rgba(${parseInt(n.slice(0, 2), 16)},${parseInt(n.slice(2, 4), 16)},${parseInt(n.slice(4, 6), 16)},${a})`; };
 // An INK outline under a coloured stroke (the icons' white lines). In an icon of a/b/c the outline is ICON_LW wide each side, tinted.

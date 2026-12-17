@@ -83,16 +83,17 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 - Apple Kids Category, Google Play Families, COPPA and Canadian privacy rules all apply. If unsure about a rule, check the official source; don't guess.
 
 ## 3. Look and feel
-- **Style:** soft, round, "kawaii sticker" cartoon. Thick dark outlines, radial-glow fills, a white gloss highlight on the top-left of round things, and soft drop shadows.
+- **Style:** soft, round, "kawaii sticker" cartoon. Thick dark outlines, radial-glow fills, a white gloss highlight on the top-left of round things, and soft drop shadows. That is the art (food, critters, kitchens). Buttons and icons are cleaner: see Buttons and Icons below.
 - **Ink (outlines and text):** `INK = #4a2a22` (warm dark brown). Never pure black.
 - **Outline widths:**
   - 3–3.5px on station sprites
   - 2–2.5px on small food
-  - 4–6px on cards and buttons
+  - 4–6px on cards and panels
+  - Buttons and icons have their own, thinner rules (below).
 - **Fills:** `glow(x, y, r, colour)` for anything round or 3D-ish, and `vgrad()` for flat panels. The highlight is `gloss(x, y, rx, ry, a)`.
 - **Font:** Fredoka 500/600/700 (`FONT`), always through `txt(s, x, y, size, colour, align, weight, outline, outlineColour)`.
   - Titles: 40–46px, weight 700, with an outline.
-  - Buttons: 24–46px, white text with a darker outline of the button colour.
+  - Buttons: 24–46px, bold white text with a soft shadow in the button's dark shade, no thick outline (see Buttons).
   - Body and info: 18–28px, `INK` or `#8a5a4a`.
 - **Palette:**
   - Base: cream `#fff8f0` cards, peach `#ffe3d3` map background, pink `#ff5a7a`/`#ff8fb3` headings, green `#4fcf7a` Go buttons, gold `#ffd23d` stars, coin gold `#ffcf3d`.
@@ -103,6 +104,20 @@ Open each output folder's `review.html` and select the changed shop. Compare the
   - Easy: green `#7fcf6a` with 1 chili.
   - Normal: orange `#ffb03a` with 2 chilis.
   - Hard: red `#ff5a4a` with 3 chilis.
+- **Buttons (the "Soft" look, v0.80):** every button draws through one helper, so no screen has its own button look.
+  - `button(x, y, w, h, colour)` in `c_art.js`: a flat face with a gentle top-to-bottom tint (+16% to -3%), a 2-unit rim one shade darker (-20%), a slim 4-unit press base (-22%) and a small soft shadow. No gloss strip, no dark outline. The face sits 2 units above the centre, so labels go at `y - 4`. Use it for every coloured button: title buttons, menu buttons (`cafeButton`), card tiles, selected tabs and chips, the picked difficulty, page arrows, grey "can't" buttons and Kids mode's big buttons.
+  - Pressed: a squashed button (`cafeButton`, the title's big buttons) sets `BTN_DOWN`, and the face drops onto its base (1.5 units left).
+  - Round corner buttons: `roundBtn(r, colour)` (Back, Home, Street, Pause, Hint, sticker book, Shop) and `roundLight(r)` (Settings, Leaderboard, Photo albums). The same tint, rim and shadow.
+  - `pill()`: white tabs, title and coin pills and the goal bar. A soft fill with a 1.5-unit hairline edge and a soft shadow, no stitched line.
+  - `offPill()` for an unpicked choice beside a picked `button()`, `lockPlate()` for the grey plate on a locked card.
+  - Colours keep their meaning: green go (`#4fcf7a`), yellow buy (`#ffc23d`), pink (`#ff8fb3`), purple (`#c3a2f2`/`#9a6ad8`), mint tabs (`#7fd6c2`), grey when you can't (`#e0d4cc`, `#cdbfb8`), and the difficulty colours.
+  - Labels: draw them as before, white with an outline colour (`txt(..., true, dark)` or `fittedLabel(..., dark)`). `txt()` turns every white label with a coloured outline into `btnLabel()`: bold white with a soft shadow in that dark shade. Other outlined text (titles such as "Paused") keeps its outline.
+  - Kitchen scenes keep their look (bakery reference): `screens.play`, the snack stand and a Café Town shift draw with `BTN_LBL` off. Only the HUD (corner buttons, goal bar) and the cards on top follow the button style.
+- **Icons:** one family for every UI icon (not food, dishes or kitchen art).
+  - Draw an icon inside `iconic()` (`zp_icons.js`; coinIcon, starIcon, lockIcon, heartIcon, playIcon, retryIcon, mapIcon, bookIcon, homeIcon, shopIcon, trophyIcon, wifiIcon, cloudIcon, deviceIcon, shieldIcon, albumIcon, hangerIcon, boostIcon, the +25% tags and more are wrapped) or `soft(fn, tint)`. While it draws, every stroke is at most `ICON_LW` (2.25 units at a 48-unit icon) and near-black outlines become a tint of the fill, or of the button behind it (`ICON_TINT`), or soft brown. `glow()` fills become a gentle tint, and `gloss()` is one small highlight.
+  - White line glyphs with an outline (Back arrow, Home roof, bag handle, Retry, Wi-Fi) use `inkStroke(outer, inner, colour)`, so their outline is the same 2.25 each side.
+  - Pictures on buttons go through `glyph(id, x, y, box, colour)`. It measures the glyph's ink once and fits it to one visual size, centred by its ink, with `GLYPH_K`/`GLYPH_NUDGE` for shapes the eye reads as bigger or off-centre (the play triangle sits a little right). Sizes: `HUD_GLYPH` 50 on the 100-unit corner buttons (a 48-unit box plus the rim), `CARD_GLYPH` 40 on the pause and results tiles, `TITLE_GLYPH` 40 on the title's four buttons. A new button picture is a new entry in `GLYPHS`.
+  - Badges (the red dot and "!") stay outside the glyph box, top right.
 - **Menu pieces (`r_ui.js`):** use `pill()` for heading and info pills, `coinPill()` for the coins, `ribbon()` for banners, `menuBg()` for menu backgrounds and `stitch()` for the dashed line inside cards. HUD button size comes from `hudB()`.
 - **Motion:** everything springs (`Spring`, `stS(id).kick(n)`, `bS(id).kick(n)`). Taps squash, then bounce. Respect `S().reduceMotion`: no bobbing, wobble or steam when it's on.
 - **Sound:** short, soft, cheerful (`sfx.*`). Music volume is low by default.
@@ -184,7 +199,7 @@ One set of numbers for every screen outside the kitchens (Jared, Dec 17 2026: "l
 - **Internal ≤ external, proximity** (NN/g, Gestalt proximity). Padding inside a panel or card (8–16) is never bigger than the gap between groups (16). Rows of one group sit `SP.m` apart.
 
 **The header** (Unity mobile UI: "be consistent"). Every menu, the same way (`HDR = { y: 56, h: 48, top: 32, bot: 80, row2: 96 }`):
-- Back/Home top left, `HUD_M` = 16 CSS px inside the safe area (`zo_layout.js`). Top-right round buttons end 16 inside the right edge, 12 apart.
+- Back/Home top left, `HUD_M` = 16 CSS px inside the safe area (`zo_layout.js`). Top-right round buttons end 16 inside the right edge, 12 apart. In a kitchen (Pause/Home and Hint) they sit 16 from the side and 10 from the top: My Café's neon sign is placed clear of them, so a lower button would move kitchen art.
 - `menuTitle(label, col, icon, extra)`: the title pill centred at x 500, top `HDR.top`, height `HDR.h`, width fitted to the label (256 to `HDR.titleMax` 384), text `TY.head`.
 - `menuCoins()`: the coin pill, 160 x 48, `SP.m` right of the Back button (`hdrCoinX()`), on every screen that shows coins.
 - A screen's own top-right button (Recipe book, Break tie, Leaderboard) ends at `hdrRight()`, in the header row.
@@ -230,7 +245,8 @@ One set of numbers for every screen outside the kitchens (Jared, Dec 17 2026: "l
 | `v_boutique.js` | Coin catalogue, collection artwork, placements, completion clocks and savings goals |
 | `zk_nav.js` | Finding your way: the title's four places, Save & Sync, Settings card, Play (`screens.playhub`), My Café (`screens.mycafe`, tabs in `MYCAFE_TABS`), the card after buying, the next goal on the results card |
 | `zl_mycafe.js` | My Café phase 3: live preview drafts (`myDeco`, `draftOf`, `applyLook`), themed sets (`MY_THEMES`), Inventory filters and seen pieces (`save.seen`), the Rewards tab, and the mastery rewards (`save.mycafe[shop]`: clean rushes, recipes served, earned and shown bits), the neon sign (`myNeonBox`, `neonBoard`) and plate set (`plateTrim`) |
-| `zo_layout.js` | the menu layout system's corner buttons: on menus they sit `HUD_M` (16) CSS px inside the safe area; the in-game HUD and the Kids title keep 14/10 |
+| `zo_layout.js` | the menu layout system's corner buttons: they sit `HUD_M` (16) CSS px inside the safe area; the in-game HUD sits 16 from the side and 10 from the top; the Kids title keeps 14/10 |
+| `zp_icons.js` | icons (STYLE-GUIDE 3): `iconic()` and `soft()` draw UI icons in the one icon style, `glyph()` fits button pictures to one size; the kitchen scenes that keep their look |
 | `zn_modelocks.js` | each difficulty is its own run: the once-per-setting card ("Hard has its own levels!", `save.modeTip`) when a chef switches to a setting where levels lock; the rule itself is `unlocked()` in `e_screens.js` |
 | `zk_sync.js` | Save & Sync (not released yet): `screens.sync`, `syncStatus()`, the sync layer (`syncPush`, `syncCheck`, `syncResolve`) and the pretend cloud `fakeCloud()`. Recovery copies (`keepBackup`, `SAVE_FLAGS`) live in `b_core.js`: add the flag of any new one-time save fix to `SAVE_FLAGS`. |
 

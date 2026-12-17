@@ -312,9 +312,6 @@ const TY = { min: 22, body: 24, label: 28, head: 32, title: 40 };
 // The first row under it starts at HDR.row2 (HDR.bot + SP.m).
 const HDR = { y: 56, h: 48, top: 32, bot: 80, row2: 96, coinW: 160, titleMax: 384 };
 const HUD_M = 16; // corner buttons sit 16 CSS px inside the safe area on every menu (the in-game HUD keeps 14/10)
-// The look of every button (button(), pill(), the round corner buttons and white button labels in c_art.js / r_ui.js).
-// 'now' is the glossy look; 'a' Soft, 'b' Candy and 'c' Sticker are the review directions. ?btn=a|b|c is for testing only.
-let BTN_STYLE = (() => { try { const m = /[?&]btn=([abc])(&|$)/.exec(location.search); return m ? m[1] : 'now'; } catch (e) { return 'now'; } })();
 let W = 0, H = 0, DPR = 1, SC = 1, OX = 0, OY = 0, VX0 = 0, VX1 = SW, VY0 = 0, VY1 = SH, RS = 1;
 let safe = { t: 0, r: 0, b: 0, l: 0 };
 const safeProbe = document.createElement('div');
