@@ -82,6 +82,13 @@ function drawBeatTarget() {
   ctx.font = `700 20px ${FONT}`; const label = `Beat ${P.beat.target}`, tw = ctx.measureText(label).width, x0 = x - (30 + tw) / 2;
   coinIcon(x0 + 12, y, 12); txt(label, x0 + 30, y + 1, 20, INK, 'left', 700);
 }
+// In a friend's run the goal bar fills towards their score, with a trophy where it is beaten (stars don't apply).
+function beatGoalBar(bx, bw) {
+  const target = P.beat.target, max = Math.max(10, target) * 1.12, f = clamp(P.coins / max, 0, 1), won = P.coins > target, tx = bx + bw * (target / max);
+  rr(bx, 28, bw, 18, 9); fs('#f3e3d8', 3, '#c9a896');
+  if (f > 0) { rr(bx, 28, Math.max(18, bw * f), 18, 9); fs(vgrad(28, 46, '#ffc08a', '#e0794c'), 0); }
+  ctx.save(); if (!won) ctx.globalAlpha = 0.55; trophyIcon(tx, 34, 0.5); ctx.restore();
+}
 {
   const draw = screens.play.draw;
   screens.play.draw = function () { draw.apply(this, arguments); if (P?.beat && !P.result && !P.paused) drawBeatTarget(); };

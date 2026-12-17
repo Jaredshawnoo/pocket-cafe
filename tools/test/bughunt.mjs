@@ -15,6 +15,7 @@
 // 13. The online guest's end card shows the host's served count the host decided on.
 // 15. If the host's end message is lost, the online guest ends by itself about 8 s after the clock, from its own numbers,
 //     and says the result may differ; a late end message from the host still decides.
+// 16. A friend's Beat-a-score run shows the friend's score on the goal bar, not the 3-star goals.
 // 14. Leaving an online match goes back to the Online screen it was opened from (the title if online is off), not 2 Players.
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
@@ -132,6 +133,15 @@ try {
     return shots ? 'photos drawn over the code' : 'ok';
   });
   assert.equal(r, 'ok');
+  // 16. Beat-a-score run: the goal bar shows the friend's target (a trophy), not the three stars
+  r = await p.evaluate(() => {
+    const count = () => { let stars = 0, cups = 0; const s0 = starIcon, t0 = trophyIcon; starIcon = function () { stars++; return s0.apply(this, arguments); }; trophyIcon = function () { cups++; return t0.apply(this, arguments); };
+      try { drawPlayHud(); } finally { starIcon = s0; trophyIcon = t0; } return [stars, cups]; };
+    trans = null; screenName = 'play'; save.mode = 'normal'; BEAT = { shop: 'pizza', lvl: 3, mode: 'normal', target: 160 }; startAny('pizza', 3); P.coins = 60;
+    const beat = count(); BEAT = null; startAny('pizza', 3); const own = count();
+    return { beat, own };
+  });
+  assert.deepEqual(r.beat, [0, 1], "a friend's run shows their target, not the 3-star goals"); assert.deepEqual(r.own, [3, 0], 'an ordinary level keeps its stars');
   await p.close();
 
   // 9-13: two players, on an iPad-size screen
@@ -204,5 +214,5 @@ try {
   assert.deepEqual(r, ['online', 'title'], 'leaving an online match goes back to Online (or the title), not 2 Players');
   await p.close();
   assert.deepEqual(errors, []);
-  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count, online Done goes back to Online, guest ends without the host\'s end message');
+  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count, online Done goes back to Online, guest ends without the host\'s end message, Beat goal bar');
 } finally { await browser.close(); }

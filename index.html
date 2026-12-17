@@ -6302,7 +6302,8 @@ function drawPlayHud() {
   const ck = stS('coins').v; ctx.save(); ctx.translate(352, 37); ctx.scale(ck, ck); coinIcon(0, 0, 18); ctx.restore();
   fittedLabel(String(P.coins), 401, 38, 50, 28);
   const bx = 432, bw = 228;
-  if (relaxed()) {
+  if (P.beat) beatGoalBar(bx, bw); // a friend's run: the bar fills to their score, not to the 3 stars
+  else if (relaxed()) {
     const fr = Math.min(8, (bw - 18) / Math.max(1, P.sp.n - 1) / 2.3);
     for (let i = 0; i < P.sp.n; i++) { const x = bx + 9 + (i * (bw - 18)) / Math.max(1, P.sp.n - 1); miniFace(x, 37, fr, i < P.served ? 2 : -1); }
   } else {
@@ -14028,6 +14029,13 @@ function drawBeatTarget() {
   rr(x - 78, y - 22, 156, 44, 22); fs('#fff8ee', 3, '#e0794c');
   ctx.font = `700 20px ${FONT}`; const label = `Beat ${P.beat.target}`, tw = ctx.measureText(label).width, x0 = x - (30 + tw) / 2;
   coinIcon(x0 + 12, y, 12); txt(label, x0 + 30, y + 1, 20, INK, 'left', 700);
+}
+// In a friend's run the goal bar fills towards their score, with a trophy where it is beaten (stars don't apply).
+function beatGoalBar(bx, bw) {
+  const target = P.beat.target, max = Math.max(10, target) * 1.12, f = clamp(P.coins / max, 0, 1), won = P.coins > target, tx = bx + bw * (target / max);
+  rr(bx, 28, bw, 18, 9); fs('#f3e3d8', 3, '#c9a896');
+  if (f > 0) { rr(bx, 28, Math.max(18, bw * f), 18, 9); fs(vgrad(28, 46, '#ffc08a', '#e0794c'), 0); }
+  ctx.save(); if (!won) ctx.globalAlpha = 0.55; trophyIcon(tx, 34, 0.5); ctx.restore();
 }
 {
   const draw = screens.play.draw;
