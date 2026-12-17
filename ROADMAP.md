@@ -16,6 +16,13 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Fixed a flaky check in `savesync.mjs` (about 1 run in 4 here, the whole save gone after a reload): the test's Playwright init script touched localStorage at the very start of the reloaded file:// page, which sometimes swapped in a fresh, empty storage area. The game wasn't at fault. The init script now only runs on the first load.
 - Test: `savesync.mjs` (pretend cloud and a local relay), `backup-server.mjs`.
 
+## Restore never overwrites without a recovery copy (not released yet)
+
+- Restore from code, bringing back a recovery copy, and every Save & Sync step that writes over a café now check the
+  recovery copy was really kept first. If the device's storage refuses it, nothing is replaced and the grown-up sees
+  "Couldn't keep a recovery copy, so nothing was changed." Found by an outside scan of v0.71 (a 437-coin chef was
+  replaced by a 90-coin code while the copy failed). `savesync.mjs` now fills storage on purpose to check it.
+
 ## v0.72 release
 
 Published overnight on Jared's go-ahead ("what happens tonight is all on you"). New chefs start on Normal (Kids mode switches a chef to Relaxed), and a save that can't be opened is kept as a recovery copy before a fresh one is used. No What's new card. `CACHE` is `pocket-cafe-v0.72`.
