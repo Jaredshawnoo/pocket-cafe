@@ -46,7 +46,9 @@ const LIST = [
   ['food-street', `townFree = false; at('town')`, 'menu'],
   ['free-kitchen', `townFree = true; at('town')`, 'menu'],
   ['map', `curShop = 'pizza'; at('map')`, 'menu'],
-  ['mycafe-decor', `myCafe.shop = 'pizza'; myCafe.tab = 'decor'; at('mycafe')`, 'menu'],
+  ['mycafe-decor', `myCafe.shop = 'pizza'; myCafe.tab = 'decor'; myDeco.sec = 'sets'; at('mycafe')`, 'menu'],
+  ['mycafe-colours', `myCafe.shop = 'pizza'; myCafe.tab = 'decor'; myDeco.sec = 'colours'; at('mycafe')`, 'menu'],
+  ['mycafe-pieces', `myCafe.shop = 'pizza'; myCafe.tab = 'decor'; myDeco.sec = 'pieces'; at('mycafe')`, 'menu'],
   ['mycafe-equipment', `myCafe.shop = 'bakery'; myCafe.tab = 'equipment'; myCafe.page = 0; at('mycafe')`, 'menu'],
   ['mycafe-inventory', `myCafe.shop = 'pizza'; myCafe.tab = 'inventory'; at('mycafe')`, 'menu'],
   ['mycafe-rewards', `myCafe.shop = 'pizza'; myCafe.tab = 'rewards'; at('mycafe')`, 'menu'],
@@ -223,6 +225,10 @@ const CL_SIZES = [
   ['iphone-se', 667, 375, null], ['promax-cutout-left', 932, 430, '0px 0px 21px 59px'], ['promax-cutout-right', 932, 430, '0px 59px 21px 0px'],
   ['ipad', 1024, 768, '24px 0px 20px 0px'], ['ipad-pro', 1366, 1024, '24px 0px 20px 0px'], ['android-small', 640, 360, null],
   ['android-tall', 915, 412, '0px 0px 0px 32px'], ['small', 568, 320, null]];
+// My Café's tabs and Decor's sections go through the full measure (MEASURE) on these screens, both hands, as extra sizes
+// in the analysis below ('<screen>/R' and '<screen>/L', with the 8 px gap rule on every one of them). Kids mode has no
+// My Café (its title has Snack Time, Free Kitchen and Team Cook): checked that it can't be reached.
+const MY_LIST = LIST.filter(([n]) => n.startsWith('mycafe-')), MX_SIZES = [];
 for (const [size, w, h, pad] of CL_SIZES) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 1 });
   page.on('pageerror', e => errors.push(`${size}: ${e.message}`));
@@ -231,6 +237,20 @@ for (const [size, w, h, pad] of CL_SIZES) {
   await page.waitForFunction(() => typeof myDeco === 'object' && Object.keys(ART).every(n => artOK(n)), null, { polling: 50 });
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(p => { if (p) { safeProbe.style.padding = p; resize(); } wnShow = false; }, pad);
+  await page.evaluate(HELPERS + SEED);
+  for (const left of [false, true]) {
+    const key = `${size}/${left ? 'L' : 'R'}`; MX_SIZES.push([key]);
+    for (const [name, js, kind] of MY_LIST) {
+      try {
+        const m = await page.evaluate(`(() => { ${HELPERS}
+          PROF.list[PROF.cur].kids = false; P = null; S().leftHand = ${left}; resize(); gateEl.classList.add('hidden');
+          ${js}; return (${MEASURE})(${JSON.stringify(kind)}); })()`);
+        if (m) (res[name] ||= {})[key] = { ...m, kind }; else errors.push(`${key} ${name}: nothing shown`);
+      } catch (e) { errors.push(`${key} ${name}: ${e.message.split('\n')[0]}`); }
+    }
+  }
+  { const k = await page.evaluate(() => { PROF.list[PROF.cur].kids = true; const ids = titleButtons().map(b => b.id); PROF.list[PROF.cur].kids = false; return ids; });
+    if (k.includes('mCafe') || k.includes('cafe')) problems.push(`${size} Kids: My Café is reachable from the Kids title`); }
   for (const left of [false, true]) for (const kids of [false, true]) for (const st of [105, 185, 780]) {
     const lv = await page.evaluate(`(() => { ${HELPERS}
       S().leftHand = ${left}; PROF.list[PROF.cur].kids = ${kids}; resize();
@@ -294,7 +314,7 @@ await browser.close();
 await rm(file, { force: true });
 
 const r1 = v => Math.round(v * 10) / 10, rr = a => a.map(Math.round).join(',');
-for (const [size] of SIZES) {
+for (const [size] of [...SIZES, ...MX_SIZES]) {
   // the header standard: one place for each piece, taken from the screens that show it
   const menus = Object.entries(res).filter(([, s]) => s[size] && s[size].kind === 'menu').map(([n, s]) => [n, s[size]]);
   const mode = arr => { const c = {}; arr.forEach(v => c[v] = (c[v] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0]; };
@@ -365,7 +385,7 @@ for (const [size] of SIZES) {
       taps.forEach((b, j) => { if (j <= i) return;
         const dx = Math.max(a.r[0] - b.r[2], b.r[0] - a.r[2]), dy = Math.max(a.r[1] - b.r[3], b.r[1] - a.r[3]), g = Math.max(dx, dy);
         if (g < minGap && !a.id.endsWith('*') && !b.id.endsWith('*')) { minGap = g; gapPair = a.id + '/' + b.id; }
-        if (size === 'small' && g < MIN_GAP - 0.01) P.push(`gap ${a.id}/${b.id} ${r1(g)} < ${MIN_GAP}`); });
+        if ((size === 'small' || size.includes('/')) && g < MIN_GAP - 0.01) P.push(`gap ${a.id}/${b.id} ${r1(g)} < ${MIN_GAP}`); });
     });
     // panels: their union is centred in the safe area and 16 inside it
     let pan = '-';

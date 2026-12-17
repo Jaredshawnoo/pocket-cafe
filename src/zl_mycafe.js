@@ -354,9 +354,7 @@ function drawMyMsg(x, y, w) {
 // Layout (STYLE-GUIDE 4.1, 8-point grid), inside the panel (MY_PL to MY_PR) with SP.m padding:
 //   left: the picture (404 wide), a line under it, then Reset and Apply on the bottom row;
 //   right: three rows of 160 x 86 tiles, SP.m apart, 8 from the panel's top and bottom.
-//   Option A: the top row picks a section (Sets, Colours, Pieces); the two rows under it show that section.
-//   Option B: Colours is its own tab (MY_OPT 'B'); the Decor tab shows the sets on the top row and the pieces under them.
-let MY_OPT = 'A';
+//   the top row picks a section (Sets, Colours, Pieces, Jared's pick of two options); the two rows under it show it.
 const MY_CL = MY_PL + SP.m, MY_CR = MY_PR - SP.m, MY_TW = 160, MY_RW = 3 * MY_TW + 2 * SP.m, MY_RL = MY_CR - MY_RW, MY_LW = MY_RL - SP.l - MY_CL;
 const MY_COLS = [0, 1, 2].map(i => MY_RL + MY_TW / 2 + i * (MY_TW + SP.m)), MY_ROWS3 = [0, 1, 2].map(i => MY_IN + 43 + i * (86 + SP.m)), MY_ROWS = MY_ROWS3.slice(1);
 const MY_PV_H = Math.round(MY_LW * 0.426), MY_PER = 5;
@@ -367,16 +365,19 @@ const PAINT_ROWS = [['Walls', wallPaint], ['Curtains', fabrics], ['Counter', top
 // the studio. They stay owned.
 const PAINT_COVER = [[5], [3, 4], [8]];
 const paintCovered = (L, row) => PAINT_COVER[row].some(i => L.fit[i]);
-function cyclePaint(shop, row) {
+// The dots on a colour tile, in the tile's own units: six, 24 apart, on the second line.
+const PAINT_DX = 24, paintDotX = i => (i - 2.5) * PAINT_DX;
+// Tap a colour tile: a tap on (or near) one of its dots picks that colour; anywhere else tries the next one.
+function cyclePaint(shop, row, pick) {
   const L = draftOf(shop), was = paintCovered(L, row);
-  L.paint[row] = was ? (L.paint[row] || 1) : (L.paint[row] + 1) % wallPaint.length;
+  L.paint[row] = pick != null ? pick : was ? (L.paint[row] || 1) : (L.paint[row] + 1) % wallPaint.length;
   const off = PAINT_COVER[row].filter(i => L.fit[i]); off.forEach(i => L.fit[i] = 0);
   sfx.pop(1.2); bS('dPaint' + row).kick(4);
   myMsg(PAINT_ROWS[row][0] + ': ' + PAINT_NAMES[L.paint[row]].toLowerCase() + (off.length ? '. ' + off.map(i => pieces[i].toLowerCase()).join(' and ') + ' taken down' : ''));
 }
 function resetPaint(shop) { const L = draftOf(shop); L.paint = [0, 0, 0]; sfx.pop(0.9); myMsg('Original colours. Apply to keep them'); }
 const MY_SECS = [['sets', 'Sets'], ['colours', 'Colours'], ['pieces', 'Pieces']];
-const mySection = () => MY_OPT === 'B' ? 'pieces' : (MY_SECS.some(q => q[0] === myDeco.sec) ? myDeco.sec : 'sets');
+const mySection = () => MY_SECS.some(q => q[0] === myDeco.sec) ? myDeco.sec : 'sets';
 // The party garland's spot shows once it's won, or while the New Year party is on (zh_newyear.js).
 const decorList = () => [...pieces.map((_, s) => ({ slot: s })), { bit: MY_NEON, id: 'dNeon' }, { bit: MY_PLATES, id: 'dPlates' }, ...(partyOwned() || nyOn() ? [{ bit: MY_PARTY, id: 'dParty' }] : []), { id: 'dSets' }];
 const MY_PAGES = Math.ceil((pieces.length + 4) / MY_PER);
@@ -392,7 +393,9 @@ function decorCells(shop) {
     fn: c.slot != null ? () => cycleSlot(shop, c.slot) : c.bit ? () => toggleExtra(shop, c.bit) : c.id === 'dSets' ? getDecor(shop) : () => { myDeco.page = (myDeco.page + 1) % MY_PAGES; sfx.pop(); } })).filter(Boolean);
 }
 const themeCells = (shop, y) => [0, 1, 2].map(i => ({ id: 'dTheme' + i, press: 'dTheme' + i, x: MY_COLS[i], y, w: MY_TW, h: 86, fn: () => useTheme(shop, i) }));
-const paintCells = (shop, y) => [0, 1, 2].map(i => ({ id: 'dPaint' + i, press: 'dPaint' + i, paint: i, x: MY_COLS[i], y, w: MY_TW, h: 86, fn: () => cyclePaint(shop, i) }));
+const paintCells = (shop, y) => [0, 1, 2].map(i => ({ id: 'dPaint' + i, press: 'dPaint' + i, paint: i, x: MY_COLS[i], y, w: MY_TW, h: 86,
+  fn: s => { const dx = s ? s.x - MY_COLS[i] : 1e9, dy = s ? s.y - (y + 16) : 1e9; // on the dot row: the nearest dot
+    cyclePaint(shop, i, Math.abs(dy) <= 18 && Math.abs(dx) <= 3 * PAINT_DX ? clamp(Math.round(dx / PAINT_DX + 2.5), 0, 5) : null); } }));
 // the left column: the picture, Reset and Apply (the same on the Decor tab and, in option B, the Colours tab)
 const lookTargets = shop => [
   { id: 'dPreview', x: MY_CL + MY_LW / 2, y: MY_IN + MY_PV_H / 2, w: MY_LW, h: MY_PV_H, fn: () => { myDeco.zoom = true; sfx.pop(1.1); } },
@@ -400,7 +403,6 @@ const lookTargets = shop => [
   { id: 'dApply', press: 'dApply', x: MY_CR - MY_RW - SP.l - (MY_LW - SP.m) / 4, y: MY_ROWS3[2], w: (MY_LW - SP.m) / 2, h: 86, label: 'Apply', col: '#4fcf7a', fn: () => { if (myDirty(shop)) applyLook(shop); else { sfx.no(); buzz(8); myMsg('This look is already on'); } } }];
 function decorTargets(shop) {
   const out = lookTargets(shop);
-  if (MY_OPT === 'B') return [...out, ...themeCells(shop, MY_ROWS3[0]), ...decorCells(shop)];
   out.push(...MY_SECS.map(([id, label], i) => ({ id: 'dSec' + id, press: 'dSec' + id, sec: id, label, x: MY_COLS[i], y: MY_ROWS3[0], w: MY_TW, h: 86, fn: () => { myDeco.sec = id; myDeco.page = 0; sfx.pop(1.1); } })));
   const sec = mySection();
   if (sec === 'sets') out.push(...themeCells(shop, MY_ROWS3[1]), { id: 'dGet', press: 'dGet', x: MY_RL + MY_RW / 2, y: MY_ROWS3[2], w: MY_RW, h: 86, label: 'Get more decor', col: '#9855ad', fn: getDecor(shop) });
@@ -445,7 +447,7 @@ function drawDecorTile(t, shop, L) {
     // the name on top; under it the six colours as dots (the one on show ringed), or which piece covers this colour
     fittedLabel(PAINT_ROWS[row][0], 0, -14, t.w - 2 * SP.m, TY.min);
     if (cov) fittedLabel(PAINT_COVER[row].filter(i => L.fit[i]).map(i => pieces[i]).join(' & ') + ' up', 0, 16, t.w - 2 * SP.m, TY.min, '#9a7a6a', 700);
-    else PAINT_ROWS[row][1].forEach((col, i) => { const x = (i - 2.5) * 22, on = i === v; circ(x, 16, on ? 10 : 8, col || '#ffffff', on ? 3 : 1.5, on ? '#216854' : '#af8066'); if (!i) line(x - 4, 20, x + 4, 12, 1.5, '#d8b8a8'); });
+    else PAINT_ROWS[row][1].forEach((col, i) => { const x = paintDotX(i), on = i === v; circ(x, 16, on ? 11 : 9, col || '#ffffff', on ? 3 : 1.5, on ? '#216854' : '#af8066'); if (!i) line(x - 5, 21, x + 5, 11, 1.5, '#d8b8a8'); });
     ctx.restore(); return;
   }
   slotTile(t, shop, L);
@@ -458,21 +460,7 @@ Object.assign(decorTab, {
     drawLookColumn(shop, L, T0);
     T0.forEach(t => drawDecorTile(t, shop, L));
     // Colours: a note on the bottom row (no button: "Original" is the first colour in each tile's turn)
-    if (MY_OPT !== 'B' && mySection() === 'colours') wrapLabel('Tap a colour to try the next one. The picture shows it, and Apply keeps it.', MY_RL + MY_RW / 2, MY_ROWS3[2], MY_RW - 2 * SP.m, TY.min, '#8a5a4a', 600, 2, 26);
-    drawMyMsg(MY_CL + MY_LW / 2, MY_IN + MY_PV_H / 2, MY_LW - SP.m);
-  } });
-// Option B: Colours as its own tab, after Decor: the same picture, Reset and Apply, and one 512 x 86 row per colour.
-MYCAFE_TABS.splice(1, 0, { id: 'colours', label: 'Colours', col: '#7fb8f0', off: () => MY_OPT !== 'B',
-  targets: shop => [...lookTargets(shop), ...[0, 1, 2].map(i => ({ id: 'dPaint' + i, press: 'dPaint' + i, paint: i, wide: true, x: MY_RL + MY_RW / 2, y: MY_ROWS3[i], w: MY_RW, h: 86, fn: () => cyclePaint(shop, i) }))],
-  draw(shop, T0) {
-    const L = draftOf(shop); drawLookColumn(shop, L, T0);
-    for (const t of T0) if (t.wide) {
-      const row = t.paint, cov = paintCovered(L, row), v = L.paint[row], k = bS(t.press).v;
-      ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 4, t.h - 4, false);
-      fittedLabel(PAINT_ROWS[row][0], -t.w / 2 + SP.m + 80, -14, 160, TY.min, INK, 700); fittedLabel(cov ? 'Covered' : PAINT_NAMES[v], -t.w / 2 + SP.m + 80, 16, 160, TY.min, cov ? '#9a7a6a' : '#257449', 700);
-      PAINT_ROWS[row][1].forEach((col, i) => { const x = -t.w / 2 + SP.m + 160 + SP.m + 24 + i * 52, on = !cov && i === v; circ(x, 0, on ? 22 : 18, col || '#ffffff', on ? 4 : 2, on ? '#216854' : '#af8066'); if (!i) line(x - 10, 10, x + 10, -10, 2, '#d8b8a8'); });
-      ctx.restore();
-    }
+    if (mySection() === 'colours') wrapLabel('Tap a dot to pick a colour, or the tile for the next one. Apply keeps it.', MY_RL + MY_RW / 2, MY_ROWS3[2], MY_RW - 2 * SP.m, TY.min, '#8a5a4a', 600, 2, 26);
     drawMyMsg(MY_CL + MY_LW / 2, MY_IN + MY_PV_H / 2, MY_LW - SP.m);
   } });
 
@@ -508,8 +496,10 @@ Object.assign(inventoryTab, {
       const k = bS(t.press || t.id).v;
       if (/^iF/.test(t.id)) { const on = myDeco.inv === t.id.slice(2); ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k);
         if (on) button(0, 0, t.w - 6, t.h - 10, '#7fd6c2'); else pill(-(t.w - 6) / 2, -(t.h - 18) / 2, t.w - 6, t.h - 18, '#ffffff', '#e0c0b0');
-        fittedLabel(t.label, 0, -3, t.w - 30, 24, on ? '#ffffff' : '#885344', 700, on ? '#2c6f62' : null);
-        const n = t.id === 'iFnew' ? all.filter(i => i.isNew).length : 0; if (n) { circ(t.w / 2 - 14, -t.h / 2 + 14, 15, '#ff5a7a', 2.5, '#ffffff'); fittedLabel(String(n), t.w / 2 - 14, -t.h / 2 + 15, 24, TY.min, '#ffffff'); }
+        // New's count sits inside the pill, after the word (nothing pokes out over the pill's edge)
+        const n = t.id === 'iFnew' ? all.filter(i => i.isNew).length : 0, bx = n ? 30 : 0;
+        fittedLabel(t.label, -bx / 2 - (n ? 6 : 0), -3, t.w - 30 - (n ? 40 : 0), 24, on ? '#ffffff' : '#885344', 700, on ? '#2c6f62' : null);
+        if (n) { circ(bx, -3, 15, '#ff5a7a', 2, '#ffffff'); fittedLabel(String(n), bx, -2, 24, TY.min, '#ffffff'); }
         ctx.restore(); return; }
       if (t.it) {
         const it = t.it; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 6, t.h - 6, it.on);

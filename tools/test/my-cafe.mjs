@@ -36,7 +36,10 @@ const HELPERS = `
   var step = (n = 30) => { for (let i = 0; i < n; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); } };
   var at = id => { trans = null; screenName = id; screen().enter?.(); step(2); };
   // The Decor tab's spots come five to a page (STYLE-GUIDE 4.1): a spot on another page is reached with More, as a player would.
-  var tapT = id => { let t = screen().targets().find(q => q.id === id);
+  // The Decor tab's top row picks a section (Sets, Colours, Pieces): a target in another section is reached by its section first.
+  var secOf = id => /^(dTheme|dGet)/.test(id) ? 'sets' : /^dPaint/.test(id) ? 'colours' : /^(dSlot|dNeon|dPlates|dParty|dSets|dMore)/.test(id) ? 'pieces' : null;
+  var tapT = id => { if (screenName === 'mycafe' && myCafe.tab === 'decor' && !screen().targets().some(q => q.id === id) && secOf(id)) { const sb = screen().targets().find(q => q.id === 'dSec' + secOf(id)); if (sb) { screen().down({ s: { x: sb.x, y: sb.y } }); step(2); } }
+    let t = screen().targets().find(q => q.id === id);
     for (let n = 0; !t && n < 4 && myCafe.tab === 'decor' && screen().targets().some(q => q.id === 'dMore'); n++) { const m = screen().targets().find(q => q.id === 'dMore'); screen().down({ s: { x: m.x, y: m.y } }); step(2); t = screen().targets().find(q => q.id === id); }
     if (!t) throw Error('no target ' + id + ' in ' + screen().targets().map(q => q.id)); screen().down({ s: { x: t.x, y: t.y } }); step(20); };
   var hud = id => { const b = hudButtons().find(q => q.id === id); if (!b) throw Error('no hud ' + id); b.tap(); step(20); };
@@ -59,9 +62,9 @@ try {
     persist(); const stock0 = JSON.stringify(save.stock);
     at('mycafe'); myCafe.shop = 'pizza'; myCafe.tab = 'decor'; step(2);
     const before = JSON.stringify(stored().fitted || {}) + JSON.stringify(stored().rooms || {});
-    draw(); const pic0 = pixels(OX + 66 * SC, OY + 338 * SC, 430 * SC, 183 * SC).join();
+    draw(); const pic0 = pixels(OX + MY_CL * SC, OY + MY_IN * SC, MY_LW * SC, MY_PV_H * SC).join();
     // 1/2. a theme shows at once in the picture, with only the pieces this chef owns, and nothing is saved yet
-    tapT('dTheme2'); draw(); const pic1 = pixels(OX + 66 * SC, OY + 338 * SC, 430 * SC, 183 * SC).join();
+    tapT('dTheme2'); draw(); const pic1 = pixels(OX + MY_CL * SC, OY + MY_IN * SC, MY_LW * SC, MY_PV_H * SC).join();
     const L = draftOf('pizza');
     out.preview = pic0 !== pic1; out.notSaved = JSON.stringify(stored().fitted || {}) + JSON.stringify(stored().rooms || {}) === before;
     out.themeFit = L.fit[3] === trat.fit[3].id && L.fit[5] === trat.fit[5].id && L.fit[0] === trat.fit[0].id && !L.fit[8] && !L.fit[9];
@@ -83,7 +86,24 @@ try {
     // leaving with a look not applied asks first: Leave it changes nothing, Apply keeps it
     tapT('dTheme1'); hud('back'); out.ask = !!myDeco.ask && screenName === 'mycafe' && hudButtons().length === 0;
     tapT('aLeave'); out.left = screenName === 'title' && stored().fitted.pizza.every(v => !v);
-    at('mycafe'); myCafe.shop = 'pizza'; tapT('dTheme1'); tapT('myCustom'); out.ask2 = !!myDeco.ask; tapT('aApply'); out.askApply = screenName === 'studio' && stored().rooms.pizza.join() === themeOf('pizza', 1).paint.join();
+    at('mycafe'); myCafe.shop = 'pizza'; tapT('dTheme1'); tapT('dGet'); out.ask2 = !!myDeco.ask; tapT('aApply'); out.askApply = screenName === 'boutique' && stored().rooms.pizza.join() === themeOf('pizza', 1).paint.join();
+    // Colours (the Shop studio's walls, curtains & lamps and counter, now in Decor): same draft, picture, Apply and Reset.
+    // A tap on a dot picks that colour; anywhere else on the tile tries the next one. A colour takes down the piece that
+    // covers it (the piece stays owned). The Shop's Colours button opens this section.
+    at('mycafe'); myCafe.shop = 'pizza'; myCafe.tab = 'decor'; { const D = draftOf('pizza'); D.fit = pieces.map(() => 0); D.paint = [0, 0, 0]; applyLook('pizza', true); }
+    tapT('dSeccolours'); out.secColours = mySection() === 'colours' && ['dPaint0', 'dPaint1', 'dPaint2'].every(id => screen().targets().some(q => q.id === id && q.w >= 160 && q.h >= 86));
+    { const t = screen().targets().find(q => q.id === 'dPaint0'); draw(); const p0 = pixels(OX + MY_CL * SC, OY + MY_IN * SC, MY_LW * SC, MY_PV_H * SC).join();
+      screen().down({ s: { x: t.x + paintDotX(3), y: t.y + 16 } }); step(4); draw(); out.pickDot = draftOf('pizza').paint[0] === 3 && pixels(OX + MY_CL * SC, OY + MY_IN * SC, MY_LW * SC, MY_PV_H * SC).join() !== p0 && !stored().rooms?.pizza?.[0];
+      screen().down({ s: { x: t.x, y: t.y - 24 } }); step(4); out.nextColour = draftOf('pizza').paint[0] === 4; }
+    { const c = own('Lemon Grove', [5]); const D = draftOf('pizza'); D.fit[5] = c.id; const t = screen().targets().find(q => q.id === 'dPaint0');
+      screen().down({ s: { x: t.x, y: t.y - 24 } }); step(4); out.coverOff = !draftOf('pizza').fit[5] && hasPiece(c, 5) && /wallpaper/i.test(myDeco.msg); }
+    tapT('dApply'); out.colourApplied = stored().rooms.pizza[0] === draftOf('pizza').paint[0] && shopRoom('pizza')[0] === stored().rooms.pizza[0];
+    tapT('dReset'); tapT('dApply'); out.colourReset = (stored().rooms.pizza || []).every(v => !v);
+    // the Shop's Colours button opens My Café, Decor, Colours for that café, and Back goes back to the Shop
+    at('shop'); mkShop = 'pizza'; shopTab = 1; screen().down({ s: { x: 500 - SP.s - 177, y: 563 } }); step(30); out.shopColours = screenName === 'mycafe' && myCafe.shop === 'pizza' && mySection() === 'colours';
+    hud('back'); out.shopColoursBack = screenName === 'shop';
+    // an old save keeps its colours: rooms from the studio show in the draft and the picture
+    save.rooms = { ...save.rooms, taco: [2, 4, 5] }; save.open.taco = true; myDeco.drafts = {}; out.oldColours = draftOf('taco').paint.join() === '2,4,5' && savedLook('taco').paint.join() === '2,4,5';
     // the picture zooms in, and taps anywhere close it
     at('mycafe'); myCafe.shop = 'pizza'; myCafe.tab = 'decor'; tapT('dPreview'); out.zoom = myDeco.zoom && screen().targets().length === 1; draw(); tapT('zoomClose'); out.zoomOff = !myDeco.zoom;
     // 4. inventory: New / Equipped / All
@@ -107,7 +127,8 @@ try {
   eq('preview', true); eq('notSaved', true); eq('themeFit', true); eq('themePaint', true); eq('themeOn', true);
   eq('mixed', true); eq('mix2', true); eq('dirty', true); eq('applied', true); eq('inKitchen', true); eq('noLamps', true);
   eq('resetDraft', true); eq('resetSaved', true); eq('kept', true);
-  eq('ask', true); eq('left', true); eq('ask2', true); eq('askApply', true); eq('zoom', true); eq('zoomOff', true);
+  eq('ask', true); eq('left', true); eq('ask2', true); eq('askApply', true);
+  for (const k of ['secColours', 'pickDot', 'nextColour', 'coverOff', 'colourApplied', 'colourReset', 'shopColours', 'shopColoursBack', 'oldColours']) eq(k, true); eq('zoom', true); eq('zoomOff', true);
   eq('all', 8); eq('newList', 'Snow Day Booths'); eq('onList', 'Daisy Meadow Flags,Rainbow Bakery Lights');
   eq('useItem', true); eq('newAfter', 0); eq('boughtNew', 'Cherry Picnic View');
   await page.close();
@@ -245,8 +266,9 @@ try {
         for (const left of [false, true]) { S().leftHand = left; const L = left ? ' left' : '';
           for (const shop of ['bakery', 'pizza']) {
             at('mycafe'); myCafe.shop = shop;
-            for (const t of MYCAFE_TABS) { myCafe.tab = t.id; myDeco.page = 0; screen().draw(); out.push(A(shop + ' ' + t.id + L)); }
-            for (let pg = 1; pg < MY_PAGES; pg++) { myCafe.tab = 'decor'; myDeco.page = pg; screen().draw(); out.push(A(shop + ' decor, page ' + (pg + 1) + L)); } myDeco.page = 0;
+            for (const t of MYCAFE_TABS) { myCafe.tab = t.id; myDeco.page = 0; myDeco.sec = 'sets'; screen().draw(); out.push(A(shop + ' ' + t.id + L)); }
+            for (const sec of ['colours', 'pieces']) { myCafe.tab = 'decor'; myDeco.sec = sec; screen().draw(); out.push(A(shop + ' decor, ' + sec + L)); }
+            for (let pg = 1; pg < MY_PAGES; pg++) { myCafe.tab = 'decor'; myDeco.sec = 'pieces'; myDeco.page = pg; screen().draw(); out.push(A(shop + ' decor, page ' + (pg + 1) + L)); } myDeco.page = 0;
             myCafe.tab = 'inventory'; myDeco.inv = 'all'; screen().draw(); out.push(A(shop + ' inventory, all' + L));
             myCafe.tab = 'decor'; tapT('dTheme0'); hud('back'); screen().draw(); out.push(A(shop + ' keep your look?' + L)); myDeco.ask = null; myDeco.drafts = {};
             tapT('dPreview'); screen().draw(); out.push(A(shop + ' zoom' + L)); myDeco.zoom = false;

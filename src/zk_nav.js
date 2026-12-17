@@ -6,7 +6,8 @@
    one next goal. Every new menu lists its taps as boxes in stage units (targets()), which
    tools/test/navigation.mjs checks for size, overlap and reach on phones and iPads.
    ===================================================================== */
-const navTap = (list, s) => { for (const t of list) if (inBox(s, t.x, t.y, t.w, t.h)) { if (t.press) bS(t.press).kick(-5); t.fn(); return true; } return false; };
+// (fn gets the tap's stage point, for a target that cares where in it the tap landed: My Café's colour tiles)
+const navTap = (list, s) => { for (const t of list) if (inBox(s, t.x, t.y, t.w, t.h)) { if (t.press) bS(t.press).kick(-5); t.fn(s); return true; } return false; };
 // A plain menu button from a target: the glossy pill with its label.
 const navBtn = t => cafeButton(t.x, t.y, t.w, t.label, t.col, t.h);
 
@@ -145,7 +146,8 @@ let navBought = null; // the "It's yours!" card after buying something
     if (screenName === 'title' && navCard) return [];
     if (navBought && (screenName === 'shop' || screenName === 'boutique')) return [];
     const list = hud(), B = hudB(), m = 14, back = tap => ({ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap });
-    if (screenName === 'playhub' || screenName === 'mycafe') return [back(() => go('title'))];
+    if (screenName === 'playhub') return [back(() => go('title'))];
+    if (screenName === 'mycafe') return [back(() => { const r = myCafe.from; myCafe.from = null; go(r && screens[r] ? r : 'title'); })]; // back to the Shop when opened from it
     if (screenName === 'title' && list.length) {
       const gear = list.find(b => b.id === 'gear'), ch = list.find(b => b.id === 'chefs');
       if (gear) gear.tap = () => { navCard = 'settings'; sfx.pop(1.1); };
@@ -219,7 +221,7 @@ const myCafe = { shop: 'bakery', tab: 'decor', page: 0 };
 // Rows (STYLE-GUIDE 4.1): the café picker under the header, the tabs, then the panel, SP.m apart.
 const MY_ROW = HDR.row2 + 46, MY_TABY = MY_ROW + 46 + SP.m + 44, MY_TOP = MY_TABY + 44 + SP.s, MY_BOT = 606;
 const MY_IN = MY_TOP + SP.s; // the first tap row inside the panel
-const MY_PL = 14, MY_PR = 986; // the panel's left and right edges (the café row and tabs line up with them)
+const MY_PL = 18, MY_PR = 982; // the panel's left and right edges (the café row and tabs line up with them); 18 keeps it 16 px inside the screen on a 4:3 iPad, where the stage fills the width
 const MY_EQ_N = 6; // Equipment tiles a page
 const myCafeShops = () => streetIds().filter(id => id === 'bakery' || isOpen(id));
 const myEquip = shop => UPS.filter(u => u.shop === shop && u.tab !== 1 && u.tab !== 2 && upNow(u) > 0);
@@ -238,8 +240,7 @@ const MYCAFE_TABS = [
   { id: 'decor', label: 'Decor', col: '#ff8fb3',
     targets: shop => [
       { id: 'dPreview', x: 281, y: 432, w: 430, h: 184, fn: () => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); } },
-      { id: 'dSets', x: 742, y: 428, w: 380, h: 88, label: 'Pick decor', col: '#9855ad', fn: () => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); } },
-      { id: 'dPaint', x: 742, y: 534, w: 380, h: 88, label: 'Paint colours', col: '#268778', fn: () => { mkShop = shop; navReturn = 'mycafe'; go('studio'); } }],
+      { id: 'dSets', x: 742, y: 428, w: 380, h: 88, label: 'Pick decor', col: '#9855ad', fn: () => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); } }], // (zl_mycafe.js replaces this tab)
     draw(shop, T0) {
       roomPreview(shop, shopRoom(shop), 66, 340, 430);
       const used = fittedPieces(shop).filter(Boolean).length, ups = DECOR_UPS.filter(k => upLv(k, shop)).length;

@@ -3,6 +3,14 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## My Café tidy: one place for the look, and one header line (not released yet)
+
+- Jared (Dec 17, iPhone screenshot of My Café): "Also fix the spacing here too and maybe the decor selection could be better as it has two options for changing the theme." He picked option A of two (`docs/review/mycafe-tidy/`).
+- **One place:** Customize (the Shop studio) is gone from My Café. Decor's top row picks Sets, Colours or Pieces. Colours are the studio's walls, curtains & lamps and counter, with the same picture, Reset and Apply; tap a dot to pick a colour, or the tile to try the next. Same data as before (`save.rooms`), so old saves keep their colours and guests see the same look. The Shop's Decor tab button is now "Colours" and opens this section; Back returns to the Shop.
+- **Spacing:** the café card alone, centred (arrows with more than one café); tabs, café row and panel share left and right edges; the Decor tab on the 8-point grid; badges inside their tiles (sets, the Inventory's New count). The panel is 16 px inside the screen on a 4:3 iPad too.
+- **Header line, every menu:** the corner buttons, title and coin pill share one centre line (`hdrFit`). Phones draw the buttons smaller, with the same tap areas.
+- Tests: `my-cafe.mjs` (colours: direct pick, next, covering pieces, Apply/Reset, the Shop's button, old colours), `navigation.mjs`, `town-ups.mjs`, and `layout-lint.mjs` (every My Café tab and Decor section on 8 screens, both hands; Kids mode has no My Café).
+
 ## Name changes reach the board (not released yet)
 
 - Jared (Dec 17): "when you change the name it doesn't change on the leaderboards." The relay and the game were right (a changed name shows once a grown-up approves it), but the approval step in Family Settings was easy to miss.

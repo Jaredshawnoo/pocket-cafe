@@ -7,13 +7,16 @@ const screen = () => screens[screenName];
 let backTo = 'map';
 // townUps: the Food Street kitchen the upgrade screen is showing (null for the first five shops)
 let townUps = null, townNext = null;
+let shopPop = false; // the Shop opened My Café's Colours (its Colours button): coming back keeps the town kitchen
 function go(name, cx, cy) {
   if ((name === 'book' || name === 'shop') && (screenName === 'town' || screenName === 'map')) backTo = screenName;
   const next = townNext; townNext = null;
   if (trans || name === screenName) return;
-  // the upgrade screen keeps its town kitchen only while you pop into the studio or decor and back
-  if (name === 'shop' && screenName !== 'studio' && screenName !== 'boutique') townUps = next;
-  else if (screenName === 'shop' && name !== 'studio' && name !== 'boutique') townUps = null;
+  // the upgrade screen keeps its town kitchen only while you pop into the studio or decor (or My Café's Colours, from its
+  // Colours button: shopPop) and back
+  const pop = shopPop && (name === 'mycafe' || screenName === 'mycafe'); if (name === 'shop' && screenName === 'mycafe') shopPop = false;
+  if (name === 'shop' && screenName !== 'studio' && screenName !== 'boutique' && !pop) townUps = next;
+  else if (screenName === 'shop' && name !== 'studio' && name !== 'boutique' && !pop) townUps = null;
   cancelGestures();
   trans = { t: 0, to: name, cx: cx != null ? cx : W / 2, cy: cy != null ? cy : H / 2, switched: false }; sfx.whoosh();
 }
@@ -386,7 +389,7 @@ screens.shop = {
     drawMkPills();
     const shut = !townUps && !isOpen(mkShop);
     if (shopTab === 1 && !shut) {
-      cafeButton(500 - SP.s - 177,563,344,'Shop studio','#268778',57);
+      cafeButton(500 - SP.s - 177,563,344,'Colours','#268778',57); // opens My Café's Decor, Colours: one place for the look
       cafeButton(500 + SP.s + 163,563,316,'Decor collections','#9855ad',57);
     }
     if (shopTab === 2) { this.drawCafeTab(); if (shut) drawLockNote(mkShop, MAKEOVER_BUY_Y); drawParts(); return; }
@@ -468,7 +471,7 @@ screens.shop = {
   down(p) {
     const shut = !townUps && !isOpen(mkShop);
     if (shopTab===1 && !shut && inBox(p.s,500 + SP.s + 163,563,326,86)) {navReturn='shop';go('boutique');return true;}
-    if (shopTab===1 && !shut && inBox(p.s,500 - SP.s - 177,563,354,86)) {navReturn='shop';go('studio');return true;}
+    if (shopTab===1 && !shut && inBox(p.s,500 - SP.s - 177,563,354,86)) {if (!myCafeShops().includes(mkShop)) {navReturn='shop';go('studio');return true;} myCafe.shop = mkShop; myCafe.tab = 'decor'; myDeco.sec = 'colours'; myDeco.page = 0; myCafe.from = 'shop'; shopPop = true; go('mycafe');return true;} // a café not open yet (not in My Café) still gets the studio
     for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), HDR.y, SHOP_TAB_W, 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
     // A locked shop can be picked too: its cards show Locked and the note says how to open it.
     { const pi = mkPillAt(p.s); if (pi) { shopPage = 0; if (pi === 'more') { pillPage++; mkShop = pillRow()[0]; bS('pillmore').kick(-5); sfx.pop(); } else { mkShop = pi; bS('pill' + pi).kick(isOpen(pi) ? -5 : -4); if (isOpen(pi)) sfx.pop(); else sfx.no(); } return true; } }
