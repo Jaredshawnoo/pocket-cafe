@@ -309,8 +309,8 @@ screens.board={
       go('rival');return true;
     }
     if (inBox(s,202,535,240,86)) { sfx.pop(); unameCard(); }
-    else if (inBox(s,656,509,285,86) && ranks.state==='off') openGate();
-    else if (inBox(s,656,509,285,86) && ranks.state==='offline') refreshBoard();
+    else if (ranks.state==='off' && inBox(s,656,509,285,86)) openGate(); // (state first: the box is only there then)
+    else if (ranks.state==='offline' && inBox(s,656,509,285,86)) refreshBoard();
     else if (d?.page && inBox(s,460,BOARD_PAGEY,139,88)) refreshBoard(d.page-1);
     else if (d && (d.page+1)*4<d.total && inBox(s,851,BOARD_PAGEY,139,88)) refreshBoard(d.page+1);
     else if (ranks.tab<2 && !ranks.legacy && ranks.state!=='off' && MODE_NAMES.some((_,i)=>{

@@ -258,8 +258,9 @@ screens.goals = {
     for (const [id, label] of GOAL_TABS) {
       const x = goalTabX(id), on = goalsTab === id, k = bS('gt' + id).v;
       ctx.save(); ctx.translate(x, HDR.y); ctx.scale(k, k);
-      if (on) { button(0, 0, GOAL_TAB_W, 64, GOAL_COL); fittedLabel(label, 0, -4, GOAL_TAB_W - 40, TY.label, '#ffffff', 700, shade(GOAL_COL, -0.5)); }
-      else { offPill(-GOAL_TAB_W / 2, -30, GOAL_TAB_W, 60, 30); fittedLabel(label, 0, 0, GOAL_TAB_W - 40, TY.label, '#8a5a4a', 700); }
+      // both tabs HDR.h + 8 tall (they were 64 and 60, and 8 from the panel under them)
+      if (on) { button(0, 0, GOAL_TAB_W, HDR.h + 8, GOAL_COL); fittedLabel(label, 0, -4, GOAL_TAB_W - 40, TY.label, '#ffffff', 700, shade(GOAL_COL, -0.5)); }
+      else { offPill(-GOAL_TAB_W / 2, -(HDR.h + 8) / 2, GOAL_TAB_W, HDR.h + 8, (HDR.h + 8) / 2); fittedLabel(label, 0, -2, GOAL_TAB_W - 40, TY.label, '#8a5a4a', 700); }
       if (ready[id]) { circ(GOAL_TAB_W / 2 - 14, -24, 12, '#ff5a5a', 3, '#ffffff'); }
       ctx.restore();
     }
