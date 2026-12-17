@@ -29,7 +29,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 
 ## v0.75 release
 
-- Overnight bug hunt: Kids chefs stay on Relaxed, broken saves and copies handled gently, erase keeps a copy, and fixes in Dish of the day, Beat a score, Kitchen Clash, Online Clash and Knockout.
+- Overnight bug hunt: a finished decor set says "Bonus clock unlocked" (it said "Gold clock" for every set). Kids chefs stay on Relaxed, broken saves and copies handled gently, erase keeps a copy, and fixes in Dish of the day, Beat a score, Kitchen Clash, Online Clash and Knockout.
 
 ## Overnight bug hunt (v0.75)
 
