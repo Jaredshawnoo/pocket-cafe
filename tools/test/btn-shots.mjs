@@ -1,12 +1,13 @@
-// node tools/test/btn-shots.mjs <html> <outdir> [styles=now,a,b,c] [sizes=iphone]
+// node tools/test/btn-shots.mjs <html> <outdir> [variants=now,a,b,c] [sizes=iphone] [screens=all]
 // Button-style review pictures (docs/review/clean-buttons): the same screens in each BTN_STYLE (set with ?btn=),
-// named <style>-<screen>-<size>.png, plus <style>-sheet.png, a close-up of every button kind in its normal, pressed and
-// disabled states. iPhone is 932x430 with its notch and home-bar safe areas; tools/test/menu-png.py makes them small.
+// named <variant>-<screen>-<size>.png, plus <variant>-sheet.png, a close-up of every button kind in its normal, pressed and
+// disabled states, and <variant>-icons.png, every UI icon at 48 and 96 units. A variant is a style, optionally with a
+// font: c+nunito loads ?btn=c&font=nunito and is named c-nunito. iPhone is 932x430 with its notch and home-bar safe areas; tools/test/menu-png.py makes them small.
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve, join } from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
-const [src = 'index.html', out = 'btn-review', st = 'now,a,b,c', sz = 'iphone', dprArg] = process.argv.slice(2);
+const [src = 'index.html', out = 'btn-review', st = 'now,a,b,c', sz = 'iphone', only = 'all'] = process.argv.slice(2);
 const base = pathToFileURL(resolve(src)).href;
 await mkdir(out, { recursive: true });
 const ALL = { iphone: [932, 430, '0px 59px 21px 59px', 2], ipad: [1180, 820, '24px 0px 20px 0px', 2], small: [568, 320, null, 2] };
@@ -69,15 +70,44 @@ const SHEET = `(() => {
   RS = rs; spriteCache.clear();
   return c.toDataURL('image/png');
 })()`;
+// Every UI icon on the menus' cream, at 48 units (the corner buttons' icon size) and at 96. The round corner buttons
+// are drawn by the game's own drawHud() with a made-up list of buttons.
+const ICONS = `(() => {
+  const W0 = 1240, H0 = 760, c = document.createElement('canvas'), k = 2; c.width = W0 * k; c.height = H0 * k;
+  const g = c.getContext('2d'), rs = RS; RS = k; spriteCache.clear();
+  const hb = hudButtons, ON = PROF.list[PROF.cur].kids; PROF.list[PROF.cur].kids = false;
+  withCtx(g, () => {
+    g.scale(k, k); g.fillStyle = '#fff3e8'; g.fillRect(0, 0, W0, H0);
+    txt('Icons: ' + ({ now: 'today', a: 'A Soft', b: 'B Candy', c: 'C Sticker' })[BTN_STYLE], 40, 40, 32, '#ff5a7a', 'left', 700, true, '#8a3a2e');
+    const I = [['coin', () => coinIcon(0, 0, 20)], ['star', () => starIcon(0, 0, 22, true)], ['star off', () => starIcon(0, 0, 22, false)], ['lock', () => lockIcon(0, 4, 1.1)],
+      ['heart', () => heartIcon(0, 2, 20, true)], ['trophy', () => trophyIcon(0, 0, 0.95)], ['map', () => mapIcon(0, 0, 44)], ['book', () => { ctx.scale(0.85, 0.85); bookIcon(0, 0); }],
+      ['home', () => homeIcon(0, 2, '#ff8a6a', 0.78)], ['shop', () => shopIcon(0, -2, '#ffc23d', 0.78)], ['play', () => playIcon(4, 0, 36)], ['retry', () => retryIcon(0, 2, 40)],
+      ['wifi', () => wifiIcon(0, -6, 0.9, '#8fc3ff')], ['cloud', () => cloudIcon(0, 0, 24, '#8fc3ff', 'check')], ['house', () => deviceIcon(0, 0, 26)], ['shield', () => shieldIcon(0, 0, 1)],
+      ['album', () => albumIcon(0, 0, 1)], ['hanger', () => hangerIcon(0, 0, 1)]];
+    [[48, 120, 1], [96, 360, 2]].forEach(([box, y0, s]) => {
+      txt(box + ' units', 40, y0 - 50, 22, '#8a5a4a', 'left', 700);
+      I.forEach(([n, f], i) => { const per = s === 1 ? 18 : 9, x = 70 + (i % per) * (s === 1 ? 64 : 128), y = y0 + Math.floor(i / per) * 128;
+        if (s === 2 && i >= 9) return; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = 'rgba(201,139,106,.25)'; ctx.lineWidth = 1 / s; ctx.strokeRect(-24, -24, 48, 48); f(); ctx.restore();
+        if (s === 1) txt(n, x, y + 42, 13, '#8a5a4a', 'center', 600); });
+    });
+    txt('corner buttons (drawn by drawHud)', 40, 570, 22, '#8a5a4a', 'left', 700);
+    const ids = ['back', 'home', 'street', 'book', 'shop', 'pause', 'help', 'chefs', 'retryPractice', 'gear', 'board'];
+    hudButtons = () => ids.map((id, i) => ({ id, x: 40 + i * 106, y: 610, w: 92, h: 92 }));
+    try { drawHud(0); } finally { hudButtons = hb; }
+  });
+  PROF.list[PROF.cur].kids = ON; RS = rs; spriteCache.clear();
+  return c.toDataURL('image/png');
+})()`;
 const browser = await chromium.launch();
 const errors = [];
 for (const size of sz.split(',')) {
-  const [w, h, pad, dpr0] = ALL[size], dpr = Number(dprArg) || dpr0;
-  for (const style of st.split(',')) {
+  const [w, h, pad, dpr] = ALL[size];
+  for (const variant of st.split(',')) {
+    const [style, font] = variant.split('+'), tag = variant.replace('+', '-'), q = [style !== 'now' && 'btn=' + style, font && 'font=' + font].filter(Boolean).join('&');
     const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: dpr });
-    page.on('pageerror', e => errors.push(`${style} ${size}: ${e.message}`));
+    page.on('pageerror', e => errors.push(`${tag} ${size}: ${e.message}`));
     await page.addInitScript(() => { window.requestAnimationFrame = () => 0; Object.defineProperty(screen, 'orientation', { get: () => ({ type: 'landscape-primary', addEventListener() {} }) }); });
-    await page.goto(base + (style === 'now' ? '' : '?btn=' + style));
+    await page.goto(base + (q ? '?' + q : ''));
     await page.waitForFunction(() => typeof myDeco === 'object' && Object.keys(ART).every(n => artOK(n)), null, { polling: 50 });
     await page.evaluate(() => document.fonts.ready);
     await page.addStyleTag({ content: '#saveStatus { display: none !important; }' });
@@ -86,12 +116,15 @@ for (const size of sz.split(',')) {
     if (got !== style) errors.push(`${style}: BTN_STYLE is ${got}`);
     await page.evaluate(HELPERS + SEED);
     for (const [name, js] of LIST) {
+      if (only !== 'all' && !only.split(',').includes(name)) continue;
       await page.evaluate(HELPERS + js + '; draw();');
-      await page.screenshot({ path: join(out, `${style}-${name}-${size}.png`) });
+      await page.screenshot({ path: join(out, `${tag}-${name}-${size}.png`) });
     }
-    if (size === sz.split(',')[0] && await page.evaluate(() => typeof roundBtn === 'function')) {
-      const data = await page.evaluate(SHEET);
-      await writeFile(join(out, `${style}-sheet.png`), Buffer.from(data.split(',')[1], 'base64'));
+    if (size === sz.split(',')[0] && only === 'all' && await page.evaluate(() => typeof roundBtn === 'function')) {
+      for (const [kind, js] of [['sheet', SHEET], ['icons', ICONS]]) {
+        const data = await page.evaluate(js);
+        await writeFile(join(out, `${tag}-${kind}.png`), Buffer.from(data.split(',')[1], 'base64'));
+      }
     }
     await page.close();
   }

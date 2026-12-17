@@ -657,7 +657,9 @@ function showHint(h) { hint = { ...h, t: 0, dur: h.dur || 2.6 }; }
       cached sprites (with soft shadows) so the game stays at 60 fps.
    ===================================================================== */
 const INK = '#4a2a22';
-const FONT = 'Fredoka, ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif';
+// The game font. ?font=nunito|baloo|quicksand swaps it for testing only (the candidates are embedded in a_head.html).
+const FONT_NAME = (() => { try { const m = /[?&]font=(nunito|baloo|quicksand)(&|$)/.exec(location.search); return m ? { nunito: "'Nunito'", baloo: "'Baloo 2'", quicksand: "'Quicksand'" }[m[1]] : 'Fredoka'; } catch (e) { return 'Fredoka'; } })();
+const FONT = FONT_NAME + ', ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif';
 const spriteCache = new Map(), bgCache = new Map();
 function withCtx(g, fn) { const prev = ctx; ctx = g; try { fn(); } finally { ctx = prev; } }
 // A cached drawing w x h stage units; draw(cx, cy) paints it centred.
@@ -687,17 +689,30 @@ function shadowOff() { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.
 function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 // While a Solid Gold piece is drawn (v_boutique.js), every solid fill gets a metal sheen on top: bright streaks and a warm shadow band.
 let GOLD_SHEEN = null;
-function fs(fill, lw = 4, stroke = INK) { if (fill) { ctx.fillStyle = fill; ctx.fill(); if (GOLD_SHEEN && !(typeof fill === 'string' && (fill.length === 9 || fill.startsWith('rgba')))) { ctx.fillStyle = GOLD_SHEEN; ctx.fill(); } } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.stroke(); } }
+/* ICONS (BTN_STYLE a/b/c): while ICON_ON, an icon's strokes are one weight (ICON_LW) and tinted from their fill (or the button
+   behind them, ICON_TINT) instead of near-black INK, glow() fills turn flat or softly tinted and gloss() is one small
+   highlight at most. iconic() in zp_icons.js turns it on around every UI icon; food, dish and kitchen art never use it. */
+let ICON_ON = 0, ICON_TINT = null;
+const ICON_LW = 2.25;
+const iconDark = c => c === INK || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) && hexRGB(c).reduce((a, v, i) => a + v * [0.299, 0.587, 0.114][i], 0) < 70);
+function iconInk(fill) {
+  const ok = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) && hexRGB(c).reduce((a, v) => a + v, 0) < 690;
+  const base = ok(fill) ? fill : fill && ok(fill.__c) ? fill.__c : ok(ICON_TINT) ? ICON_TINT : '#c98b6a';
+  return shade(base, BTN_STYLE === 'b' ? -0.32 : -0.45);
+}
+function fs(fill, lw = 4, stroke = INK) { if (ICON_ON && lw) { lw = Math.min(lw, ICON_LW); if (iconDark(stroke)) stroke = iconInk(fill); } if (fill) { ctx.fillStyle = fill; ctx.fill(); if (GOLD_SHEEN && !(typeof fill === 'string' && (fill.length === 9 || fill.startsWith('rgba')))) { ctx.fillStyle = GOLD_SHEEN; ctx.fill(); } } if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.stroke(); } }
 function circ(x, y, r, fill, lw = 4, stroke = INK) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.1, r), 0, TAU); fs(fill, lw, stroke); }
 function ell(x, y, rx, ry, fill, lw = 4, stroke = INK) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, TAU); fs(fill, lw, stroke); }
 function starPath(x, y, r, n = 5, inner = 0.5, rot = -Math.PI / 2) { ctx.beginPath(); for (let i = 0; i < n * 2; i++) { const rad = i % 2 ? r * inner : r, a = rot + (i * Math.PI) / n; ctx.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); } ctx.closePath(); }
 function heartPath(x, y, s) { ctx.beginPath(); ctx.moveTo(x, y + s * 0.45); ctx.bezierCurveTo(x - s * 1.2, y - s * 0.3, x - s * 0.5, y - s * 1.1, x, y - s * 0.4); ctx.bezierCurveTo(x + s * 0.5, y - s * 1.1, x + s * 1.2, y - s * 0.3, x, y + s * 0.45); ctx.closePath(); }
 function leafPath(x, y, s, rot = 0) { const c = Math.cos(rot), si = Math.sin(rot); const P = (px, py) => [x + px * c - py * si, y + px * si + py * c]; ctx.beginPath(); let a = P(0, -s); ctx.moveTo(a[0], a[1]); let b = P(s * 0.8, 0), e = P(0, s); ctx.quadraticCurveTo(b[0], b[1], e[0], e[1]); b = P(-s * 0.8, 0); a = P(0, -s); ctx.quadraticCurveTo(b[0], b[1], a[0], a[1]); ctx.closePath(); }
-function line(x1, y1, x2, y2, w = 4, c = INK) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.lineCap = 'round'; ctx.stroke(); }
+function line(x1, y1, x2, y2, w = 4, c = INK) { if (ICON_ON && iconDark(c)) { w = Math.min(w, ICON_LW); c = iconInk(null); } ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.lineCap = 'round'; ctx.stroke(); }
 // Soft 3D fill: a radial gradient lit from the top left.
-function glow(cx, cy, r, c) { const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.45, r * 0.08, cx, cy, r * 1.15); g.addColorStop(0, shade(c, 0.4)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.14)); return g; }
+function glow(cx, cy, r, c) {
+  if (ICON_ON) { const g = BTN_STYLE === 'c' ? vgrad(cy - r, cy + r, c, c) : vgrad(cy - r, cy + r, shade(c, BTN_STYLE === 'b' ? 0.36 : 0.16), shade(c, BTN_STYLE === 'b' ? 0 : -0.04)); g.__c = c; return g; }
+  const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.45, r * 0.08, cx, cy, r * 1.15); g.addColorStop(0, shade(c, 0.4)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.14)); return g; }
 function vgrad(y0, y1, a, b) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
-function gloss(x, y, rx, ry, a = 0.55) { ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
+function gloss(x, y, rx, ry, a = 0.55) { if (ICON_ON) { if (BTN_STYLE === 'c') return; a *= 0.6; } ctx.save(); ctx.globalAlpha *= a; ell(x, y, rx, ry, '#ffffff', 0); ctx.restore(); }
 function txt(s, x, y, size, color = '#ffffff', align = 'center', weight = 700, outline = false, oc = INK) {
   ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
   // a white label with a coloured outline is a button label: it follows the button style (BTN_STYLE)
@@ -1134,8 +1149,13 @@ function btnLabel(s, x, y, size, color, oc) {
   ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
 const hexA = (c, a) => { if (c[0] !== '#') return c; const n = c.length === 4 ? c.slice(1).split('').map(v => v + v).join('') : c.slice(1, 7); return `rgba(${parseInt(n.slice(0, 2), 16)},${parseInt(n.slice(2, 4), 16)},${parseInt(n.slice(4, 6), 16)},${a})`; };
+// An INK outline under a coloured stroke (the icons' white lines). In an icon of a/b/c the outline is ICON_LW wide each side, tinted.
+function inkStroke(wo, wi, col = '#ffffff') {
+  ctx.lineWidth = ICON_ON ? wi + 2 * ICON_LW : wo; ctx.strokeStyle = ICON_ON ? iconInk(null) : INK; ctx.stroke();
+  ctx.lineWidth = wi; ctx.strokeStyle = col; ctx.stroke();
+}
 function playIcon(x, y, s, c = '#ffffff') { ctx.beginPath(); ctx.moveTo(x - s * 0.4, y - s * 0.55); ctx.lineTo(x + s * 0.6, y); ctx.lineTo(x - s * 0.4, y + s * 0.55); ctx.closePath(); fs(c, 4); }
-function retryIcon(x, y, s) { ctx.beginPath(); ctx.arc(x, y, s * 0.5, -0.4, Math.PI * 1.5); ctx.lineWidth = s * 0.3; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineWidth = s * 0.16; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + s * 0.2, y - s * 0.72); ctx.lineTo(x + s * 0.55, y - s * 0.45); ctx.lineTo(x + s * 0.15, y - s * 0.22); ctx.closePath(); fs('#ffffff', 3); }
+function retryIcon(x, y, s) { ctx.beginPath(); ctx.arc(x, y, s * 0.5, -0.4, Math.PI * 1.5); ctx.lineCap = 'round'; inkStroke(s * 0.3, s * 0.16, '#fff'); ctx.beginPath(); ctx.moveTo(x + s * 0.2, y - s * 0.72); ctx.lineTo(x + s * 0.55, y - s * 0.45); ctx.lineTo(x + s * 0.15, y - s * 0.22); ctx.closePath(); fs('#ffffff', 3); }
 function mapIcon(x, y, s) {
   // a folded paper map with a red pin
   const k = s / 44; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineJoin = 'round';
@@ -6816,7 +6836,7 @@ function homeIcon(x, y, col, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   rr(11, -27, 9, 16, 3); fs('#ffffff', 3.5);
   const roof = () => { ctx.beginPath(); ctx.moveTo(-29, -1); ctx.lineTo(0, -27); ctx.lineTo(29, -1); };
-  roof(); ctx.lineWidth = 13; ctx.strokeStyle = INK; ctx.stroke(); roof(); ctx.lineWidth = 6.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  roof(); inkStroke(13, 6.5);
   rr(-19, -6, 38, 32, 6); fs('#ffffff', 3.5);
   rr(-7, 7, 14, 19, 5); fs(shade(col, -0.25), 3, INK); circ(3, 17, 1.8, '#ffffff', 0);
   ctx.restore();
@@ -6824,7 +6844,7 @@ function homeIcon(x, y, col, k = 1) {
 // shop: a shopping bag with a coin on the front
 function shopIcon(x, y, col, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  ctx.beginPath(); ctx.arc(0, -12, 11, Math.PI, 0); ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -12, 11, Math.PI, 0); ctx.lineCap = 'round'; inkStroke(9, 4.5);
   ctx.beginPath(); ctx.moveTo(-21, -12); ctx.lineTo(21, -12); ctx.lineTo(25, 26); ctx.quadraticCurveTo(25, 30, 21, 30); ctx.lineTo(-21, 30); ctx.quadraticCurveTo(-25, 30, -25, 26); ctx.closePath(); fs('#ffffff', 3.5);
   rr(-21, -12, 42, 7, 3); fs(shade(col, 0.25), 0);
   coinIcon(0, 11, 11);
@@ -6838,19 +6858,20 @@ function drawHud(dt) {
     ctx.scale((2 - bounce) * b.w / 100, bounce * b.w / 100);
     if (b.draw) { b.draw(); ctx.restore(); continue; }
     if (b.id === 'board') { roundLight(45); trophyIcon(0,-3,1.24); ctx.restore(); continue; }
-    if (b.id === 'gear') { roundLight(45); starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ctx.restore(); ctx.globalAlpha = 1; continue; }
+    if (b.id === 'gear') { roundLight(45); ICON_ON = LBL_STYLE() ? 1 : 0; ICON_TINT = '#c98b6a'; starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ICON_ON = 0; ICON_TINT = null; ctx.restore(); ctx.globalAlpha = 1; continue; }
     const col = { retryPractice: '#ffc23d', street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
-    roundBtn(46, col);
+    roundBtn(46, col); ICON_ON = LBL_STYLE() ? 1 : 0; ICON_TINT = col;
     if (b.id === 'book') { bookIcon(0, 0); if (save.newSticker) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 14, '#ff5a5a', 4, '#ffffff'); } }
     else if (b.id === 'street') { ctx.save(); rr(-26, -10, 52, 36, 6); fs('#ffffff', 3.5); rr(-8, 4, 16, 22, 4); fs(shade(col, -0.25), 3); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-30 + i * 15, -22); ctx.lineTo(-15 + i * 15, -22); ctx.lineTo(-15 + i * 15, -10); ctx.arc(-22.5 + i * 15, -10, 7.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? '#ffffff' : '#ffd23d', 3); } ctx.restore(); }
     else if (b.id === 'home') homeIcon(0, 0, col);
-    else if (b.id === 'chefs') { const pr = PROF.list[PROF.cur]; drawCritter({ kind: pr.kind, col: pr.col, acc: 'none', mood: 'happy', blink: 0 }, 0, 4, 28); { circ(32, 32, 15, '#ffffff', 3.5, '#9a6a0a'); line(25, 32, 39, 32, 3.5, '#9a6a0a'); line(32, 25, 32, 39, 3.5, '#9a6a0a'); } }
+    else if (b.id === 'chefs') { const pr = PROF.list[PROF.cur], on = ICON_ON; ICON_ON = 0; drawCritter({ kind: pr.kind, col: pr.col, acc: 'none', mood: 'happy', blink: 0 }, 0, 4, 28); ICON_ON = on; { circ(32, 32, 15, '#ffffff', 3.5, '#9a6a0a'); line(25, 32, 39, 32, 3.5, '#9a6a0a'); line(32, 25, 32, 39, 3.5, '#9a6a0a'); } }
     else if (b.id === 'shop') { shopIcon(0, 0, col);
       if (screenName==='plaza' ? districtAffordable(plaza.shop) : anyAffordable()) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 16, '#ff5a5a', 4, '#ffffff'); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); } }
-    else if (b.id === 'back') { ctx.beginPath(); ctx.moveTo(14, -24); ctx.lineTo(-16, 0); ctx.lineTo(14, 24); ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+    else if (b.id === 'back') { ctx.beginPath(); ctx.moveTo(14, -24); ctx.lineTo(-16, 0); ctx.lineTo(14, 24); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; inkStroke(11, 6, '#fff'); }
     else if (b.id === 'retryPractice') retryIcon(0, 0, 45);
     else if (b.id === 'pause') { rr(-17, -20, 12, 40, 5); fs('#ffffff', 4); rr(5, -20, 12, 40, 5); fs('#ffffff', 4); }
     else if (b.id === 'help') { circ(0, -6, 18, '#fff6c8', 4); rr(-9, 10, 18, 12, 4); fs('#ffffff', 4); line(-6, -6, 6, -6, 3, '#e0a020'); }
+    ICON_ON = 0; ICON_TINT = null;
     ctx.restore();
   }
 }
@@ -7075,7 +7096,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 resize();
-if (document.fonts && document.fonts.load) document.fonts.load(`700 40px Fredoka`).then(() => { spriteCache.clear(); bgCache.clear(); }).catch(() => {});
+if (document.fonts && document.fonts.load) Promise.all((FONT_NAME === 'Fredoka' ? [700] : [500, 600, 700]).map(w => document.fonts.load(`${w} 40px ${FONT_NAME}`))).then(() => { spriteCache.clear(); bgCache.clear(); }).catch(() => {});
 if (screen().enter) screen().enter();
 requestAnimationFrame(frame);
 
@@ -15393,7 +15414,7 @@ function navMain(id) {
   titleButtons = function () { return isKids() ? tb() : NAV_MAIN.map((b, i) => ({ ...b, x: 500 + (i - 1.5) * (230 + SP.m), w: 222, h: 100 })); }; } // tap areas 230 wide, SP.m apart
 function wifiIcon(x, y, k = 1, col = '#ffffff') {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineCap = 'round';
-  for (let r = 1; r <= 3; r++) { ctx.beginPath(); ctx.arc(0, 14, r * 11, -Math.PI * 0.78, -Math.PI * 0.22); ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = col; ctx.stroke(); }
+  for (let r = 1; r <= 3; r++) { ctx.beginPath(); ctx.arc(0, 14, r * 11, -Math.PI * 0.78, -Math.PI * 0.22); inkStroke(10, 5, col); }
   circ(0, 14, 6, col, 3, INK); ctx.restore();
 }
 { const dt = drawTitleButtons;
@@ -15402,7 +15423,7 @@ function wifiIcon(x, y, k = 1, col = '#ffffff') {
     titleButtons().forEach((b, i) => {
       const k = bS(b.id).v * (i === 0 && !S().reduceMotion ? 1 + Math.sin(T * 3) * 0.03 : 1), oc = shade(b.col, -0.5);
       ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k); BTN_DOWN = bS(b.id).v < 0.97; button(0, 0, b.w, b.h, b.col); BTN_DOWN = false;
-      const ix = -b.w / 2 + 44;
+      const ix = -b.w / 2 + 44; ICON_TINT = b.col;
       if (b.id === 'mPlay') playIcon(ix, -4, 34); else if (b.id === 'mCafe') homeIcon(ix, -2, b.col, 0.78); else if (b.id === 'mShop') shopIcon(ix, -4, b.col, 0.78);
       else { wifiIcon(ix, -10, 0.82); if (!onlineOK()) { ctx.save(); ctx.translate(ix + 20, 16); lockIcon(0, 0, 0.55); ctx.restore(); } }
       fittedLabel(b.label, 30, -4, b.w - 108, 36, '#ffffff', 700, oc);
@@ -17701,6 +17722,26 @@ const menuHud = () => !(screenName === 'play' || screenName === 'battle' || scre
     });
   };
 }
+
+/* =====================================================================
+   ICONS follow the button style (BTN_STYLE, STYLE-GUIDE 3): every UI icon draws with ICON_ON set, so its strokes
+   are one weight and tinted instead of near-black, and its fills are flat or softly tinted (see fs/glow in c_art.js).
+   Food, dish and kitchen pictures are not icons and are never wrapped. Inside a kitchen scene (BTN_LBL false) and in
+   the 'now' style nothing changes. tintArg: the argument that carries the button colour behind the icon, if any.
+   ===================================================================== */
+function iconic(fn, tintArg = -1) {
+  return function (...a) {
+    if (!LBL_STYLE()) return fn.apply(this, a);
+    const on = ICON_ON, tint = ICON_TINT; ICON_ON = on + 1;
+    if (tintArg >= 0 && typeof a[tintArg] === 'string') ICON_TINT = a[tintArg];
+    try { return fn.apply(this, a); } finally { ICON_ON = on; ICON_TINT = tint; }
+  };
+}
+coinIcon = iconic(coinIcon); starIcon = iconic(starIcon); lockIcon = iconic(lockIcon); heartIcon = iconic(heartIcon);
+playIcon = iconic(playIcon); retryIcon = iconic(retryIcon); mapIcon = iconic(mapIcon); bookIcon = iconic(bookIcon);
+homeIcon = iconic(homeIcon, 2); shopIcon = iconic(shopIcon, 2); cardIcon = iconic(cardIcon, 3); trophyIcon = iconic(trophyIcon);
+wifiIcon = iconic(wifiIcon); shieldIcon = iconic(shieldIcon); albumIcon = iconic(albumIcon); hangerIcon = iconic(hangerIcon);
+showPlayIcon = iconic(showPlayIcon); cloudIcon = iconic(cloudIcon, 3); deviceIcon = iconic(deviceIcon); boostIcon = iconic(boostIcon);
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>

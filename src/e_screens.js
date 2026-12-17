@@ -1388,7 +1388,7 @@ function homeIcon(x, y, col, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   rr(11, -27, 9, 16, 3); fs('#ffffff', 3.5);
   const roof = () => { ctx.beginPath(); ctx.moveTo(-29, -1); ctx.lineTo(0, -27); ctx.lineTo(29, -1); };
-  roof(); ctx.lineWidth = 13; ctx.strokeStyle = INK; ctx.stroke(); roof(); ctx.lineWidth = 6.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  roof(); inkStroke(13, 6.5);
   rr(-19, -6, 38, 32, 6); fs('#ffffff', 3.5);
   rr(-7, 7, 14, 19, 5); fs(shade(col, -0.25), 3, INK); circ(3, 17, 1.8, '#ffffff', 0);
   ctx.restore();
@@ -1396,7 +1396,7 @@ function homeIcon(x, y, col, k = 1) {
 // shop: a shopping bag with a coin on the front
 function shopIcon(x, y, col, k = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  ctx.beginPath(); ctx.arc(0, -12, 11, Math.PI, 0); ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -12, 11, Math.PI, 0); ctx.lineCap = 'round'; inkStroke(9, 4.5);
   ctx.beginPath(); ctx.moveTo(-21, -12); ctx.lineTo(21, -12); ctx.lineTo(25, 26); ctx.quadraticCurveTo(25, 30, 21, 30); ctx.lineTo(-21, 30); ctx.quadraticCurveTo(-25, 30, -25, 26); ctx.closePath(); fs('#ffffff', 3.5);
   rr(-21, -12, 42, 7, 3); fs(shade(col, 0.25), 0);
   coinIcon(0, 11, 11);
@@ -1410,19 +1410,20 @@ function drawHud(dt) {
     ctx.scale((2 - bounce) * b.w / 100, bounce * b.w / 100);
     if (b.draw) { b.draw(); ctx.restore(); continue; }
     if (b.id === 'board') { roundLight(45); trophyIcon(0,-3,1.24); ctx.restore(); continue; }
-    if (b.id === 'gear') { roundLight(45); starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ctx.restore(); ctx.globalAlpha = 1; continue; }
+    if (b.id === 'gear') { roundLight(45); ICON_ON = LBL_STYLE() ? 1 : 0; ICON_TINT = '#c98b6a'; starPath(0, 0, 31, 8, 0.74, 0); fs('#bf9079', 3, INK); circ(0, 0, 11, '#fff8ee', 3, INK); ICON_ON = 0; ICON_TINT = null; ctx.restore(); ctx.globalAlpha = 1; continue; }
     const col = { retryPractice: '#ffc23d', street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
-    roundBtn(46, col);
+    roundBtn(46, col); ICON_ON = LBL_STYLE() ? 1 : 0; ICON_TINT = col;
     if (b.id === 'book') { bookIcon(0, 0); if (save.newSticker) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 14, '#ff5a5a', 4, '#ffffff'); } }
     else if (b.id === 'street') { ctx.save(); rr(-26, -10, 52, 36, 6); fs('#ffffff', 3.5); rr(-8, 4, 16, 22, 4); fs(shade(col, -0.25), 3); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-30 + i * 15, -22); ctx.lineTo(-15 + i * 15, -22); ctx.lineTo(-15 + i * 15, -10); ctx.arc(-22.5 + i * 15, -10, 7.5, 0, Math.PI); ctx.closePath(); fs(i % 2 ? '#ffffff' : '#ffd23d', 3); } ctx.restore(); }
     else if (b.id === 'home') homeIcon(0, 0, col);
-    else if (b.id === 'chefs') { const pr = PROF.list[PROF.cur]; drawCritter({ kind: pr.kind, col: pr.col, acc: 'none', mood: 'happy', blink: 0 }, 0, 4, 28); { circ(32, 32, 15, '#ffffff', 3.5, '#9a6a0a'); line(25, 32, 39, 32, 3.5, '#9a6a0a'); line(32, 25, 32, 39, 3.5, '#9a6a0a'); } }
+    else if (b.id === 'chefs') { const pr = PROF.list[PROF.cur], on = ICON_ON; ICON_ON = 0; drawCritter({ kind: pr.kind, col: pr.col, acc: 'none', mood: 'happy', blink: 0 }, 0, 4, 28); ICON_ON = on; { circ(32, 32, 15, '#ffffff', 3.5, '#9a6a0a'); line(25, 32, 39, 32, 3.5, '#9a6a0a'); line(32, 25, 32, 39, 3.5, '#9a6a0a'); } }
     else if (b.id === 'shop') { shopIcon(0, 0, col);
       if (screenName==='plaza' ? districtAffordable(plaza.shop) : anyAffordable()) { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, 16, '#ff5a5a', 4, '#ffffff'); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); } }
-    else if (b.id === 'back') { ctx.beginPath(); ctx.moveTo(14, -24); ctx.lineTo(-16, 0); ctx.lineTo(14, 24); ctx.lineWidth = 11; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+    else if (b.id === 'back') { ctx.beginPath(); ctx.moveTo(14, -24); ctx.lineTo(-16, 0); ctx.lineTo(14, 24); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; inkStroke(11, 6, '#fff'); }
     else if (b.id === 'retryPractice') retryIcon(0, 0, 45);
     else if (b.id === 'pause') { rr(-17, -20, 12, 40, 5); fs('#ffffff', 4); rr(5, -20, 12, 40, 5); fs('#ffffff', 4); }
     else if (b.id === 'help') { circ(0, -6, 18, '#fff6c8', 4); rr(-9, 10, 18, 12, 4); fs('#ffffff', 4); line(-6, -6, 6, -6, 3, '#e0a020'); }
+    ICON_ON = 0; ICON_TINT = null;
     ctx.restore();
   }
 }
@@ -1647,7 +1648,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 resize();
-if (document.fonts && document.fonts.load) document.fonts.load(`700 40px Fredoka`).then(() => { spriteCache.clear(); bgCache.clear(); }).catch(() => {});
+if (document.fonts && document.fonts.load) Promise.all((FONT_NAME === 'Fredoka' ? [700] : [500, 600, 700]).map(w => document.fonts.load(`${w} 40px ${FONT_NAME}`))).then(() => { spriteCache.clear(); bgCache.clear(); }).catch(() => {});
 if (screen().enter) screen().enter();
 requestAnimationFrame(frame);
 

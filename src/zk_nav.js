@@ -29,7 +29,7 @@ function navMain(id) {
   titleButtons = function () { return isKids() ? tb() : NAV_MAIN.map((b, i) => ({ ...b, x: 500 + (i - 1.5) * (230 + SP.m), w: 222, h: 100 })); }; } // tap areas 230 wide, SP.m apart
 function wifiIcon(x, y, k = 1, col = '#ffffff') {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineCap = 'round';
-  for (let r = 1; r <= 3; r++) { ctx.beginPath(); ctx.arc(0, 14, r * 11, -Math.PI * 0.78, -Math.PI * 0.22); ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = col; ctx.stroke(); }
+  for (let r = 1; r <= 3; r++) { ctx.beginPath(); ctx.arc(0, 14, r * 11, -Math.PI * 0.78, -Math.PI * 0.22); inkStroke(10, 5, col); }
   circ(0, 14, 6, col, 3, INK); ctx.restore();
 }
 { const dt = drawTitleButtons;
@@ -38,7 +38,7 @@ function wifiIcon(x, y, k = 1, col = '#ffffff') {
     titleButtons().forEach((b, i) => {
       const k = bS(b.id).v * (i === 0 && !S().reduceMotion ? 1 + Math.sin(T * 3) * 0.03 : 1), oc = shade(b.col, -0.5);
       ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k); BTN_DOWN = bS(b.id).v < 0.97; button(0, 0, b.w, b.h, b.col); BTN_DOWN = false;
-      const ix = -b.w / 2 + 44;
+      const ix = -b.w / 2 + 44; ICON_TINT = b.col;
       if (b.id === 'mPlay') playIcon(ix, -4, 34); else if (b.id === 'mCafe') homeIcon(ix, -2, b.col, 0.78); else if (b.id === 'mShop') shopIcon(ix, -4, b.col, 0.78);
       else { wifiIcon(ix, -10, 0.82); if (!onlineOK()) { ctx.save(); ctx.translate(ix + 20, 16); lockIcon(0, 0, 0.55); ctx.restore(); } }
       fittedLabel(b.label, 30, -4, b.w - 108, 36, '#ffffff', 700, oc);
