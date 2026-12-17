@@ -224,8 +224,11 @@ const boardTabs=['Campaign stars','Chef Challenge','Battle wins'];
 const boardColors=['#cb732d','#9160b8','#248e83'];
 // Easy, Normal and Hard chips: 140 wide, SP.m apart, centred over the right panel
 const chipX = i => 656+(i-1)*(140+SP.m), BOARD_CHIPY = 244;
-const boardTabX = i => rowLeft(3*278+2*SP.m,HDR.row2)+139+i*(278+SP.m), BOARD_ROW = HDR.row2+44;
-const breakTieX = () => hdrRight()-115, BOARD_PAGEY = 566;
+// the three tabs span the two panels' outer edges (57 to 943), narrowing where they'd reach the Back button (rowFit)
+const boardTabs3 = () => rowFit(3, 886, SP.m, HDR.row2), boardTabX = i => boardTabs3().x(i), BOARD_ROW = HDR.row2+44;
+// the panels end at 592; the page row (Prev, Page n of m, Next: 48 tall on a 4-unit base) sits SP.s under the last row
+// and 12 inside the panel's bottom edge
+const breakTieX = () => hdrRight()-115, BOARD_PANEL_H = 398, BOARD_PAGEY = 552;
 // Easy, Normal and Hard, with the same chilis as the difficulty buttons.
 function modeChips(color) {
   MODE_NAMES.forEach((name,i)=>{
@@ -266,11 +269,11 @@ screens.board={
     drawMapBg(false);
     const {tab,data:d,state}=ranks, color=boardColors[tab], pr=boardChef();
     menuTitle('World leaderboard','#b84e48',(x,y)=>trophyIcon(x+4,y,0.62));
-    boardTabs.forEach((name,i)=>cafeButton(boardTabX(i),BOARD_ROW,278,name,i===tab?color:'#876553',57));
+    boardTabs.forEach((name,i)=>cafeButton(boardTabX(i),BOARD_ROW,boardTabs3().c,name,i===tab?color:'#876553',57));
     if(d?.mine.tied && pr.ties && onlineOK())
       cafeButton(breakTieX(),HDR.y,224,'Break tie','#238773',HDR.h+8);
-    boardPanel(57,194,290,390);
-    boardPanel(369,194,574,390);
+    boardPanel(57,194,290,BOARD_PANEL_H);
+    boardPanel(369,194,574,BOARD_PANEL_H);
     const u=unameOf(pr);
     fittedLabel('YOUR CHEF',202,229,225,TY.min,'#996447');
     circ(202,307,55,'#ffdf9f',4,'#edaf58');
@@ -293,10 +296,10 @@ screens.board={
       if ((d.page+1)*4<d.total) cafeButton(851,BOARD_PAGEY,131,'Next',color,48);
       fittedLabel(d.total>4?'Page '+(d.page+1)+' of '+Math.ceil(d.total/4):d.total+' ranked',656,BOARD_PAGEY,218,TY.min);
     } else {
-      trophyIcon(656,292,1.85);
-      const off=state==='off', busy=state==='loading';
-      fittedLabel(busy?'Finding chefs...':off?'Sharing is off':'Could not connect',656,379,498,32,color);
-      fittedLabel(busy?'Your game stays saved here.':off?'Ask a grown-up to turn on global scores.':'Your scores are safe on this device.',656,427,503,23);
+      const off=state==='off', busy=state==='loading', dy=busy?52:0; // with no button, the message is centred in the panel
+      trophyIcon(656,292+dy,1.85);
+      fittedLabel(busy?'Finding chefs...':off?'Sharing is off':'Could not connect',656,379+dy,498,32,color);
+      fittedLabel(busy?'Your game stays saved here.':off?'Ask a grown-up to turn on global scores.':'Your scores are safe on this device.',656,427+dy,503,23);
       if (!busy) cafeButton(656,509,285,off?'Parent area':'Try again','#328c6a',62);
     }
   },
@@ -306,8 +309,8 @@ screens.board={
       go('rival');return true;
     }
     if (inBox(s,202,535,240,86)) { sfx.pop(); unameCard(); }
-    else if (inBox(s,656,509,285,86) && ranks.state==='off') openGate();
-    else if (inBox(s,656,509,285,86) && ranks.state==='offline') refreshBoard();
+    else if (ranks.state==='off' && inBox(s,656,509,285,86)) openGate(); // (state first: the box is only there then)
+    else if (ranks.state==='offline' && inBox(s,656,509,285,86)) refreshBoard();
     else if (d?.page && inBox(s,460,BOARD_PAGEY,139,88)) refreshBoard(d.page-1);
     else if (d && (d.page+1)*4<d.total && inBox(s,851,BOARD_PAGEY,139,88)) refreshBoard(d.page+1);
     else if (ranks.tab<2 && !ranks.legacy && ranks.state!=='off' && MODE_NAMES.some((_,i)=>{
@@ -316,7 +319,7 @@ screens.board={
       return true;
     })) {}
     else boardTabs.forEach((_,i)=>{
-      if (inBox(s,boardTabX(i),BOARD_ROW,278,88) && (i!==ranks.tab || ranks.state!=='loading')) {
+      if (inBox(s,boardTabX(i),BOARD_ROW,boardTabs3().c,88) && (i!==ranks.tab || ranks.state!=='loading')) {
         ranks.tab=i; ranks.page=0; sfx.pop(); refreshBoard();
       }
     });

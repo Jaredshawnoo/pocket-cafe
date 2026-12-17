@@ -63,6 +63,7 @@ const LIST = [
   ['decor-setbook-3', `mkShop = 'bakery'; at('boutique'); decorStore.book = true; decorStore.page = 2`, 'menu'],
   ['studio', `mkShop = 'bakery'; at('studio')`, 'menu'],
   ['leaderboard', `ranks.from = 'title'; at('board')`, 'menu'],
+  ['leaderboard-ready', `ranks.from = 'title'; at('board'); ranks.state = 'ready'; ranks.data = { page: 0, total: 9, mine: { id: 1234, alias: 5, score: 42, place: 2, breaks: 0, name: null }, rows: [{ id: 77, alias: 1, score: 60, place: 1, breaks: 2, name: 'Pancake42' }, { id: 1234, alias: 5, score: 42, place: 2, breaks: 0, name: null }, { id: 905, alias: 9, score: 40, place: 3, breaks: 0, name: 'Muffin7' }, { id: 31, alias: 2, score: 12, place: 4, breaks: 1, name: null }] }`, 'menu'],
   ['sync', `at('sync')`, 'menu'],
   ['sticker-book', `backTo = 'title'; at('book')`, 'menu'],
   ['2-players', `duoPick = null; at('duo')`, 'menu'],
@@ -85,6 +86,7 @@ const LIST = [
   ['pop-up', `townFree = false; at('town'); popups.length = 0; popup(500, 320, 'Time for a little break?', '#ffffff', 40); step(3)`, 'overlay'],
   ['welcome', `at('welcome')`, 'menu'],
   ['sync-signed-in', `ACC.meta = { email: 'parent@example.com', token: 't' }; SY.meta.acct = { id: 'x', key: '7701 2925 0265 6990', lid: '0'.repeat(64), ek: '' }; at('sync')`, 'menu'],
+  ['sync-key', `SY.meta.acct = { id: 'x', key: '7701 2925 0265 6990', lid: '0'.repeat(64), ek: '' }; at('sync'); SY.page = 'key'`, 'menu'],
   ['sync-account', `ACC.meta = { email: 'parent@example.com', token: 't' }; at('sync'); SY.page = 'account'`, 'menu'],
   // (over the Account page: the main page's chef card behind the dim isn't part of the card)
   ['sync-summary', `ACC.meta = { email: 'parent@example.com', token: 't' }; at('sync'); SY.page = 'account'; syncAsk('Signed in', '2 cafés added from your account. Every chef here syncs to your account.', 'Great', null, null)`, 'overlay'],
@@ -99,12 +101,18 @@ const LIST = [
   ['kids-title-new-year', `clockNow = () => new Date(2027, 0, 2, 11); seasonMemo.t = -1; PROF.list[PROF.cur].kids = true; at('title')`, 'info'],
   ['new-year-party', `popups.length = 0; clockNow = () => new Date(2027, 0, 2, 11); seasonMemo.t = -1; save.newyear = { y: 2027, n: 1, seen: 1 }; at('newyear')`, 'menu'],
   ['mycafe-decor-party', `popups.length = 0; clockNow = () => new Date(2027, 0, 2, 11); seasonMemo.t = -1; save.party = 1; myCafe.shop = 'pizza'; myCafe.tab = 'decor'; at('mycafe'); myDeco.page = decorPageOf(null, MY_PARTY); step(2)`, 'menu'],
+  // (layout audit, Dec 17) the screens that still drew their own old title pill
+  ['albums', `at('albums')`, 'menu'],
+  ['album', `albumShop = 'bakery'; at('album')`, 'menu'],
+  ['friends', `friendReturn = -1; at('friends')`, 'menu'],
+  ['advent', `clockNow = () => new Date(2026, 11, 17, 12); seasonMemo.t = -1; at('advent')`, 'menu'],
+  ['knockout', `duoPick = null; at('knockout')`, 'menu'],
   ['parent-gate', `at('title'); openGate()`, 'dom'],
   ['family-settings', `at('title'); gateEl.classList.add('hidden'); openParent()`, 'dom'],
 ];
 // Runs in the page: draws the screen once with the canvas instrumented, then collects every measure.
 const MEASURE = `(kind) => {
-  const R = window.__LL = { texts: [], pills: [], coins: [], rects: [], geo: [], n: 0 };
+  const R = window.__LL = { texts: [], pills: [], coins: [], rects: [], geo: [], btns: [], n: 0 };
   const css = (m, x, y) => ({ x: (m.a * x + m.c * y + m.e) / DPR, y: (m.b * x + m.d * y + m.f) / DPR });
   if (!window.__LLon) {
     window.__LLon = true;
@@ -143,6 +151,11 @@ const MEASURE = `(kind) => {
       }
       return blitO.apply(this, arguments);
     };
+    // drawn buttons (button() is centred, offPill() is top-left), in CSS px, for the row and column rules
+    const btnO = window.button, offO = window.offPill;
+    const btnRec = (x, y, w, h, kind) => { const L = window.__LL; if (!L || !L.on || ctx.canvas !== cv || ctx.globalAlpha < 0.4) return; const m = ctx.getTransform(); if (Math.abs(m.b) > 1e-6) return; const a = css(m, x, y), b = css(m, x + w, y + h); L.btns.push({ r: [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)], kind }); };
+    window.button = function (x, y, w, h) { btnRec(x - w / 2, y - h / 2, w, h, 'btn'); return btnO.apply(this, arguments); };
+    window.offPill = function (x, y, w, h) { btnRec(x, y, w, h, 'off'); return offO.apply(this, arguments); };
     window.pill = function (x, y, w, h) { const L = window.__LL; if (L && L.on && ctx.canvas === cv) { const m = ctx.getTransform(), a = css(m, x, y), b = css(m, x + w, y + h); L.pills.push({ x, y, w, h, c: [a.x, a.y, b.x, b.y] }); } return pillO.apply(this, arguments); };
     window.coinPill = function (x0, y = 66, w = 170, h = 58) { const L = window.__LL; if (L && L.on && ctx.canvas === cv) { const m = ctx.getTransform(), a = css(m, x0, y), b = css(m, x0 + w, y + h); L.coins.push([a.x, a.y, b.x, b.y]); } return coinO.apply(this, arguments); };
     window.rr = function (x, y, w, h, r) { const L = window.__LL; if (L && L.on) { const m = ctx.getTransform(); lastRR = Math.abs(m.b) < 1e-6 ? { g: ctx, r: devRect(m, x, y, w, h), sw: w, sh: h } : null; }
@@ -173,7 +186,7 @@ const MEASURE = `(kind) => {
   const known = (x, y, w, h) => screenName === 'map' && Math.abs(x - 500) < 1 && Math.abs(y - sectionY) < 1 ? 'map-ribbon*'
     : screenName === 'boutique' && !decorStore.book && w === 87 && h === 108 ? 'piece-tile*' : null;
   ib.forEach(([x, y, w, h], i) => { if (!(w > 0 && h > 0) || x < -200 || x > 1200 || y < -200 || y > 900) return; const r = toCss({ x, y: y + (screenName === 'boutique' && !decorStore.book && y > 200 && typeof DC_DY === 'number' ? DC_DY : 0), w, h }), k = r.map(Math.round).join(); if (!seen.has(k)) { seen.add(k); out.targets.push({ id: known(x, y, w, h) || 'box' + i, r }); } });
-  out.panels = R.rects; out.geo = R.geo.filter(g => g.r[2] > 0 && g.r[0] < W && g.r[3] > 0 && g.r[1] < H);
+  out.btns = R.btns; out.panels = R.rects; out.geo = R.geo.filter(g => g.r[2] > 0 && g.r[0] < W && g.r[3] > 0 && g.r[1] < H);
   return out;
 }`;
 const DOM = `() => {
@@ -389,6 +402,38 @@ for (const [size] of [...SIZES, ...MX_SIZES]) {
         if (g < minGap && !a.id.endsWith('*') && !b.id.endsWith('*')) { minGap = g; gapPair = a.id + '/' + b.id; }
         if ((size === 'small' || size.includes('/')) && g < MIN_GAP - 0.01) P.push(`gap ${a.id}/${b.id} ${r1(g)} < ${MIN_GAP}`); });
     });
+    // (layout audit, Dec 17) rows and columns of drawn buttons (button() and offPill()), in CSS px:
+    //   heights  buttons side by side in a row, or stacked in a column of one width, are drawn the same height
+    //   gaps     three or more in a row (one height) are evenly spaced
+    //   inside   a button that sits mostly on a panel stays inside it (nothing pokes through a panel's border)
+    //   over     a row of three or more right above panels is centred over them (equal overhang or inset each side)
+    // My Café and the studio belong to claude/mycafe-tidy (Dec 17): their row findings are listed, not failed
+    const scopeKnown = /^(mycafe|studio)/.test(name);
+    if (m.btns && m.kind !== 'info' && !m.dom && name !== 'pop-up') {
+      const B = m.btns.filter(b => b.r[2] - b.r[0] > 12 && b.r[3] - b.r[1] > 12 && b.r[2] > 0 && b.r[0] < m.W && b.r[3] > 0 && b.r[1] < m.H)
+        .filter((b, i, a) => a.findIndex(c => c.r.every((v, k) => Math.abs(v - b.r[k]) < 0.5)) === i); // a button redrawn (pressed) counts once
+      const cy = b => (b.r[1] + b.r[3]) / 2, cxx = b => (b.r[0] + b.r[2]) / 2, bw = b => b.r[2] - b.r[0], bh = b => b.r[3] - b.r[1], say2 = new Set();
+      const tell = msg => { msg += scopeKnown ? ' (scope*)' : ''; if (!say2.has(msg)) { say2.add(msg); P.push(msg); } };
+      // rows: same centre line, neighbours less than one button apart
+      const rows = [];
+      for (const b of [...B].sort((a, c) => a.r[0] - c.r[0])) { const row = rows.find(r => Math.abs(cy(r.at(-1)) - cy(b)) < 2 && b.r[0] - r.at(-1).r[2] < Math.max(bw(b), 40) && b.r[0] >= r.at(-1).r[2] - 1); if (row) row.push(b); else rows.push([b]); }
+      for (const r of rows) if (r.length > 1) {
+        const hs = r.map(bh); if (Math.max(...hs) - Math.min(...hs) > 2) tell(`buttons in a row are ${Math.round(Math.min(...hs))} and ${Math.round(Math.max(...hs))} tall`);
+        if (r.length > 2 && Math.max(...hs) - Math.min(...hs) <= 2) { const g = r.slice(1).map((b, i) => b.r[0] - r[i].r[2]); if (Math.max(...g) - Math.min(...g) > 2) tell(`uneven gaps in a row of ${r.length}: ${g.map(Math.round).join(', ')}`); }
+        if (r.length > 2) { const L = r[0].r[0], R2 = r.at(-1).r[2], under = m.panels.filter(p => p[1] >= r[0].r[3] - 1 && p[1] - r[0].r[3] < 48 && p[2] > L && p[0] < R2);
+          if (under.length) { const PL = Math.min(...under.map(p => p[0])), PR = Math.max(...under.map(p => p[2])), off = (L - PL) - (PR - R2); if (Math.abs(off) > 4) tell(`a row of ${r.length} is ${r1(Math.abs(off) / 2)} off centre over its panels (${Math.round(L - PL)} in on the left, ${Math.round(PR - R2)} on the right)`); } }
+      }
+      // columns: one width, one centre x, stacked
+      const cols = [];
+      for (const b of [...B].sort((a, c) => a.r[1] - c.r[1])) { const col = cols.find(c => Math.abs(cxx(c[0]) - cxx(b)) < 2 && Math.abs(bw(c[0]) - bw(b)) < 2 && b.r[1] >= c.at(-1).r[3] - 1); if (col) col.push(b); else cols.push([b]); }
+      for (const c of cols) if (c.length > 1) { const hs = c.map(bh); if (Math.max(...hs) - Math.min(...hs) > 2) tell(`buttons in a column are ${Math.round(Math.min(...hs))} and ${Math.round(Math.max(...hs))} tall`); }
+      // inside: mostly on a panel means wholly on it
+      for (const b of B) for (const p of m.panels) {
+        const ix = Math.max(0, Math.min(b.r[2], p[2]) - Math.max(b.r[0], p[0])), iy = Math.max(0, Math.min(b.r[3], p[3]) - Math.max(b.r[1], p[1]));
+        if (ix * iy > 0.5 * bw(b) * bh(b) && (b.r[0] < p[0] - 1 || b.r[1] < p[1] - 1 || b.r[2] > p[2] + 1 || b.r[3] > p[3] + 1))
+          tell(`a ${Math.round(bw(b))}x${Math.round(bh(b))} button pokes ${r1(Math.max(p[0] - b.r[0], p[1] - b.r[1], b.r[2] - p[2], b.r[3] - p[3]))} px out of its panel`);
+      }
+    }
     // panels: their union is centred in the safe area and 16 inside it
     let pan = '-';
     if (m.panels.length && !['food-street', 'free-kitchen', 'map', 'title', 'kids-title', 'pop-up', 'play'].includes(name)) {

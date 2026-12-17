@@ -83,8 +83,8 @@ function navCardTargets() {
     { id: 'done', x: 500, y: cardBtnY(460), w: 240, h: 88, label: 'Done', col: '#4fcf7a', fn: close }];
   if (navCard === 'sync') return [{ id: 'done', x: 500, y: cardBtnY(460), w: 240, h: 88, label: 'OK', col: '#4fcf7a', fn: close }];
   if (navCard === 'online') return centreRow([
-    { id: 'ask', y: cardBtnY(460), w: 300, h: 88, label: 'Ask a grown-up', col: '#9a6ad8', fn: () => { navCard = null; navAfterGate = 'online'; sfx.pop(1.1); openGate(); } },
-    { id: 'notnow', y: cardBtnY(460), w: 220, h: 88, label: 'Not now', col: '#c3a2f2', fn: close }]);
+    { id: 'ask', y: cardBtnY(460), w: 260, h: 88, label: 'Ask a grown-up', col: '#9a6ad8', fn: () => { navCard = null; navAfterGate = 'online'; sfx.pop(1.1); openGate(); } },
+    { id: 'notnow', y: cardBtnY(460), w: 260, h: 88, label: 'Not now', col: '#c3a2f2', fn: close }]);
   return [];
 }
 const navCardW = () => (navCard === 'settings' && !isKids() ? 680 : 640); // the Settings toggles need a little more room than 640 (Kids mode's card is left as it is)
@@ -117,13 +117,14 @@ function drawNavCard() {
     fittedLabel('A grown-up can make a backup code in Family Settings.', 500, 376, 576, TY.min, '#8a5a4a', 600);
     T0.forEach(navBtn);
   } else if (navCard === 'online') {
-    [-1, 1].forEach(sg => { ctx.save(); ctx.translate(500 + sg * 80, 176); rr(-30, -46, 60, 92, 12); fs('#2f2a3a', 4, '#5a4a5a'); rr(-24, -38, 48, 74, 7); fs(vgrad(-38, 36, '#ffe8dc', '#ffd0bc'), 0); ctx.restore(); });
-    wifiIcon(500, 152, 0.9, '#9fd6ff'); lockIcon(500, 196, 0.8);
-    txt('Online play is off', 500, 250, 38, '#3fa0d8', 'center', 700, true, '#1f4a7a');
-    fittedLabel('A grown-up has to switch it on first.', 500, 294, 560, TY.body);
+    [-1, 1].forEach(sg => { ctx.save(); ctx.translate(500 + sg * 80, 164); rr(-30, -46, 60, 92, 12); fs('#2f2a3a', 4, '#5a4a5a'); rr(-24, -38, 48, 74, 7); fs(vgrad(-38, 36, '#ffe8dc', '#ffd0bc'), 0); ctx.restore(); });
+    // (layout audit) everything 12 higher, so the last note keeps about SP.l from the buttons (it was 3 px on 568x320)
+    wifiIcon(500, 140, 0.9, '#9fd6ff'); lockIcon(500, 184, 0.8);
+    txt('Online play is off', 500, 238, 38, '#3fa0d8', 'center', 700, true, '#1f4a7a');
+    fittedLabel('A grown-up has to switch it on first.', 500, 282, 560, TY.body);
     // the two notes wrap rather than shrink (TY.min)
-    wrapLabel('Ask a grown-up to open Family Settings and turn on Online play.', 500, 340, 560, TY.min, '#8a5a4a', 600, 2, 25);
-    wrapLabel('2 Players on this device works without the internet: it\'s in Play.', 500, 398, 560, TY.min, '#8a5a4a', 600, 2, 25);
+    wrapLabel('Ask a grown-up to open Family Settings and turn on Online play.', 500, 328, 560, TY.min, '#8a5a4a', 600, 2, 25);
+    wrapLabel('2 Players on this device works without the internet: it\'s in Play.', 500, 386, 560, TY.min, '#8a5a4a', 600, 2, 25);
     T0.forEach(navBtn);
   }
 }
@@ -159,7 +160,10 @@ let navBought = null; // the "It's yours!" card after buying something
         // Two lines, each 24 units (about TY.min on a small phone): "Save & Sync" and the status on one line. The label
         // is as wide as the status and sits under the chef's row, so it clears the chef; it never passes the safe edge.
         ctx.font = `600 24px ${FONT}`; const st = syncLabel(), lw = Math.max(164, ctx.measureText(st).width + 2 * SP.m), k = gear.w / 100;
-        const dx = Math.max(0, (safe.l + HUD_M - (sx + gear.w / 2 - lw / 2 * k)) / k), top = 50 * ch.h / gear.w + 6;
+        // (layout audit) and it keeps SP.s clear of the sign's left edge (it ran 15-20 px under it on 568x320 and iPads):
+        // it slides left as far as that takes, but never past HUD_M inside the safe area
+        const cx = sx + gear.w / 2, sign = OX + 228 * SC - SP.s, minDx = (safe.l + HUD_M - (cx - lw / 2 * k)) / k;
+        const dx = Math.max(minDx, Math.min(Math.max(0, minDx), (sign - (cx + lw / 2 * k)) / k)), top = 50 * ch.h / gear.w + 6;
         rr(dx - lw / 2, top, lw, 58, 18); fs('#fff8ee', 3, '#ac6f51');
         fittedLabel('Save & Sync', dx, top + 16, lw - 2 * SP.s, 24); fittedLabel(st, dx, top + 41, lw - 2 * SP.s, 24, '#8a5a4a', 600); } }); }
     }
