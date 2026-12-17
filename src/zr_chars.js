@@ -53,11 +53,16 @@ function picPlace(c, x, y, r, n) {
    (bottom of the shoes). Pictures: chef-<kind>, chefb-<kind> (no toque: c.hatless), <kind>-happy|wait|upset, biscuit. chPicHead(c, x, y, r) gives the same
    points in stage units for a critter drawn by drawCritter(c, x, y, r) (the transform at that call): { x, y } head
    centre, w head width, top, eye, eyes { l, r, w } (the eyes' x and width, or null), chin, hand { x, y }, base (the feet), picture, layout ('counter', 'stand', 'small'),
-   and scale (stage units a picture pixel). picName(c) says which picture a critter shows. */
+   scale (stage units a picture pixel), fit (the per-picture fit points, see tools/charpics.py FIT) and img (where the picture itself lies). picName(c) says which picture a critter shows. */
 const CH_PIC_ANCHOR = CHAR_ANCH;
 function chPicHead(c, x, y, r) {
   const n = picName(c); if (!n) return null; const p = picPlace(c, x, y, r, n), A = p.A, X = v => p.ox + v * p.w * p.s, Y = v => p.oy + v * p.h * p.s;
-  return { x: X(A.hx), y: Y(A.hy), w: A.hw * p.w * p.s, top: Y(A.top), eye: Y(A.eye), chin: Y(A.chin), eyes: A.elx === undefined ? null : { l: X(A.elx), r: X(A.erx), w: A.ew * p.w * p.s }, hand: { x: X(A.handx), y: Y(A.handy) }, base: p.base, picture: n, layout: p.layout, scale: p.s };
+  const P = q => q && { x: X(q[0]), y: Y(q[1]) }, W = p.w * p.s;
+  // the fit points (FIT in tools/charpics.py) in stage units: seat ends, top, ear sides, arc top, clip, cheeks, pin, grip
+  const fit = A.sl && { sl: P(A.sl), sr: P(A.sr), tp: P(A.tp), el: P(A.el), er: P(A.er), ac: P(A.ac), cl: { ...P(A.cl), a: A.cl[2] * Math.PI / 180 },
+    kl: P(A.kl), kr: P(A.kr), pn: P(A.pn), hs: A.hs, gp: { ...P(A.gp), a: A.gp[2] * Math.PI / 180, paw: A.gp[3] * W } };
+  return { x: X(A.hx), y: Y(A.hy), w: A.hw * W, top: Y(A.top), eye: Y(A.eye), chin: Y(A.chin), eyes: A.elx === undefined ? null : { l: X(A.elx), r: X(A.erx), w: A.ew * W }, hand: { x: X(A.handx), y: Y(A.handy) }, base: p.base, picture: n, layout: p.layout, scale: p.s,
+    fit, img: { ox: p.ox, oy: p.oy, w: W, h: p.h * p.s } };
 }
 function drawCritter(c, x, y, r, sq = 1) {
   const n = picName(c), a = n && CH_PIC_ART[n];
