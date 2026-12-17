@@ -1,11 +1,17 @@
 // node tools/test/live-clash.mjs <out-prefix>   (needs network to pocket-cafe-battle.fly.dev; screenshots to <out-prefix>_*.png)
+// LOCAL_RELAY=1 node tools/test/live-clash.mjs <out-prefix>   runs the same match through a local relay (server/), never the live one.
 // Emulated phone (iPhone 13) vs tablet (iPad Pro 11) Online Clash through the live relay.
 // The branch's index.html is served at the GitHub Pages address so the relay accepts the origin.
 import { chromium, devices } from 'playwright';
 import { readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 const out = process.argv[2];
 const html = readFileSync('index.html');
-const browser = await chromium.launch({ proxy: { server: process.env.https_proxy } });
+const local = !!process.env.LOCAL_RELAY, port = process.env.TEST_PORT || 19761;
+const relay = local ? spawn(process.execPath, ['server/server.js'], { env: { ...process.env, BOARD_DB: ':memory:', PORT: port, ALLOWED_ORIGINS: 'https://jaredshawnoo.github.io' }, stdio: 'ignore' }) : null;
+if (relay) await new Promise(r => setTimeout(r, 800));
+// the page poses as the public site, so Chromium's local-network checks would block the local relay
+const browser = await chromium.launch(local ? { args: ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'] } : { proxy: { server: process.env.https_proxy } });
 const errors = [];
 async function player(dev, name) {
   const ctx = await browser.newContext({ ...devices[dev], ignoreHTTPSErrors: true });
@@ -13,6 +19,8 @@ async function player(dev, name) {
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(name + ': ' + e.message));
   p.setDefaultTimeout(20000);
+  if (local) await ctx.route(/pocket-cafe-battle\.fly\.dev/, r => r.abort()); // never the live relay
+  if (local) await ctx.addInitScript(port => { try { localStorage.setItem('pocketcafe.devserver', 'ws://127.0.0.1:' + port); } catch (e) {} }, port);
   await p.goto('https://jaredshawnoo.github.io/pocket-cafe/');
   await p.waitForFunction("typeof onlineHost==='function'");
   await p.evaluate(() => { S().online = true; wnShow = false; screenName = 'online'; trans = null; });
@@ -43,3 +51,4 @@ try {
   console.log('errors', errors);
 } catch (e) { console.log('FAILED at', ms(), e.message.split('\n')[0], errors); await phone.screenshot({ path: out + '_phone_fail.png' }); await tablet.screenshot({ path: out + '_tablet_fail.png' }); }
 await browser.close();
+relay?.kill();

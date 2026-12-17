@@ -509,7 +509,7 @@ function stickerSprite(st, on) {
 }
 let stickerToasts = [];
 function award(id) {
-  if(screenName==='play' && P?.practice) return;
+  if(screenName==='play' && (P?.practice || (P?.beat && id!=='beat_friend'))) return; // a friend's Beat run changes no progress or coins (zf_beat.js)
   if (save.stickers[id]) return;
   const st = STICKERS.find(q => q.id === id); if (!st) return;
   save.stickers[id] = 1; save.newSticker = true; save.coins += 10; persist();

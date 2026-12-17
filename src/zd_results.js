@@ -15,7 +15,7 @@
   drawResult = function () {
     draw.apply(this, arguments);
     const r = P.result, ph = P.dayPhotos;
-    if (!r || P.practice || r.details || r.chal || r.team || !ph || !ph.length) return;
+    if (!r || P.practice || r.details || r.code || r.chal || r.team || !ph || !ph.length) return; // never over the Challenge-a-friend code
     const shop = P.shop || 'bakery', show = ph.slice(-3), t = r.t - 1.0;
     if (t < 0) return;
     const k = easeOutBack(Math.min(1, r.t * 3)), pk = easeOutBack(Math.min(1, t * 3));

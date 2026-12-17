@@ -54,6 +54,9 @@ function defaultSave() {
 // A brand-new or reset chef has nothing to convert: mark every one-time save fix as done.
 // A new chef starts on Normal (Jared, Dec 17); Relaxed is one tap away, and Kids mode switches to it.
 const freshSave = () => ({ ...defaultSave(), mode: 'normal', menu2: 1, up2: 1, up3: 1, up4: 1, up5: 1, stars1: 1 });
+// A Kids mode chef always plays on Relaxed (no timers), whatever save it gets: a fresh one, a reset, a code or a copy.
+const kidsSafe = (s, pr = PROF.list[PROF.cur]) => { if (pr && pr.kids && s && typeof s === 'object') s.mode = 'relaxed'; return s; };
+const UNREADABLE_MSG = "This café couldn't be opened, so it starts fresh. A copy was kept in Save & Sync.";
 function normalizeSave(s) {
   const d = defaultSave();
   return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, burger: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) };
@@ -66,7 +69,7 @@ function loadSave() {
   try { return readChef(SAVE_KEY); } catch (e) {
     // The stored save couldn't be opened. Keep it as a recovery copy before the fresh one can write over it.
     try { keepBackup(SAVE_KEY, localStorage.getItem(SAVE_KEY), 'unreadable', (PROF.list[PROF.cur] || {}).id); } catch (e2) {}
-    saveNotice(false); return freshSave();
+    saveNotice(false, UNREADABLE_MSG); return kidsSafe(freshSave());
   }
 }
 // Recovery copies: a versioned local copy of a chef's save, taken before anything rewrites it (a one-time
@@ -88,6 +91,13 @@ function keepBackup(key, raw, why, chefId) {
   while (list.length) { try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: BACKUP_V, list })); return true; } catch (e) { list.shift(); } }
   return false;
 }
+// Keep a recovery copy before something writes over a save, and check it is really there. True when there is
+// nothing to keep (raw is null) or the copy was kept; false means storage refused it, so the caller must not overwrite.
+function keptCopy(key, raw, why, chefId) {
+  if (raw == null) return true;
+  try { return keepBackup(key, raw, why, chefId) && readBackups().some(b => b.key === key && b.raw === raw); } catch (e) { return false; }
+}
+const NO_COPY_MSG = "Couldn't keep a recovery copy, so nothing was changed. Free up some device storage, or use a chef with no progress yet.";
 const needsFix = raw => { try { const s = JSON.parse(raw); return !!s && typeof s === 'object' && SAVE_FLAGS.some(f => !s[f]); } catch (e) { return false; } };
 // Before this version's one-time fixes run, copy every chef's save that still needs one.
 function backupBeforeFixes() {

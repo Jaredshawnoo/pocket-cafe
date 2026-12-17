@@ -101,7 +101,7 @@ try {
     openParent();
     const reset = () => { el('resetBtn').click(); el('resetBtn').click(); };
     reset();
-    check(save.coins === 350 && loadSave().coins === 150 && el('resetMsg').textContent.includes('Could not'), 'Blocked reset');
+    check(save.coins === 350 && loadSave().coins === 150 && /Could not|Couldn't/.test(el('resetMsg').textContent), 'Blocked reset');
     Storage.prototype.setItem = original;
     check(addChef('bear', '#ffffff') && PROF.cur === 1, 'New chef');
     save.coins = 222;

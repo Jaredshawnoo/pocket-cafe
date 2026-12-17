@@ -268,6 +268,9 @@ function defaultSave() {
 // A brand-new or reset chef has nothing to convert: mark every one-time save fix as done.
 // A new chef starts on Normal (Jared, Dec 17); Relaxed is one tap away, and Kids mode switches to it.
 const freshSave = () => ({ ...defaultSave(), mode: 'normal', menu2: 1, up2: 1, up3: 1, up4: 1, up5: 1, stars1: 1 });
+// A Kids mode chef always plays on Relaxed (no timers), whatever save it gets: a fresh one, a reset, a code or a copy.
+const kidsSafe = (s, pr = PROF.list[PROF.cur]) => { if (pr && pr.kids && s && typeof s === 'object') s.mode = 'relaxed'; return s; };
+const UNREADABLE_MSG = "This café couldn't be opened, so it starts fresh. A copy was kept in Save & Sync.";
 function normalizeSave(s) {
   const d = defaultSave();
   return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, burger: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) };
@@ -280,7 +283,7 @@ function loadSave() {
   try { return readChef(SAVE_KEY); } catch (e) {
     // The stored save couldn't be opened. Keep it as a recovery copy before the fresh one can write over it.
     try { keepBackup(SAVE_KEY, localStorage.getItem(SAVE_KEY), 'unreadable', (PROF.list[PROF.cur] || {}).id); } catch (e2) {}
-    saveNotice(false); return freshSave();
+    saveNotice(false, UNREADABLE_MSG); return kidsSafe(freshSave());
   }
 }
 // Recovery copies: a versioned local copy of a chef's save, taken before anything rewrites it (a one-time
@@ -302,6 +305,13 @@ function keepBackup(key, raw, why, chefId) {
   while (list.length) { try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: BACKUP_V, list })); return true; } catch (e) { list.shift(); } }
   return false;
 }
+// Keep a recovery copy before something writes over a save, and check it is really there. True when there is
+// nothing to keep (raw is null) or the copy was kept; false means storage refused it, so the caller must not overwrite.
+function keptCopy(key, raw, why, chefId) {
+  if (raw == null) return true;
+  try { return keepBackup(key, raw, why, chefId) && readBackups().some(b => b.key === key && b.raw === raw); } catch (e) { return false; }
+}
+const NO_COPY_MSG = "Couldn't keep a recovery copy, so nothing was changed. Free up some device storage, or use a chef with no progress yet.";
 const needsFix = raw => { try { const s = JSON.parse(raw); return !!s && typeof s === 'object' && SAVE_FLAGS.some(f => !s[f]); } catch (e) { return false; } };
 // Before this version's one-time fixes run, copy every chef's save that still needs one.
 function backupBeforeFixes() {
@@ -1823,7 +1833,7 @@ function stickerSprite(st, on) {
 }
 let stickerToasts = [];
 function award(id) {
-  if(screenName==='play' && P?.practice) return;
+  if(screenName==='play' && (P?.practice || (P?.beat && id!=='beat_friend'))) return; // a friend's Beat run changes no progress or coins (zf_beat.js)
   if (save.stickers[id]) return;
   const st = STICKERS.find(q => q.id === id); if (!st) return;
   save.stickers[id] = 1; save.newSticker = true; save.coins += 10; persist();
@@ -5093,7 +5103,7 @@ let chalBoot = false;
 const CHAL_OPEN_AT = 4; // level index that has to be cleared (level 5)
 const chalOpen = id => (levelsOf(id)[CHAL_OPEN_AT] || 0) > 0;
 function startChallenge(shop) {
-  let hi = 0; for (let i = 0; i < (SHOPS[shop]?.district ? districtCount : LEVEL_N); i++) if (unlocked(i, shop)) hi = i;
+  let hi = 0; for (let i = 0; i < (SHOPS[shop]?.district ? districtCount : LEVEL_N); i++) if (unlockedAny(i, shop)) hi = i; // the challenge is shop-wide, so any setting's wins count
   chalBoot = true; try { startAny(shop, hi); } finally { chalBoot = false; }
   P.chal = { shop, best: (save.chal || {})[shop] || 0, chunk: 0, pat0: P.sp.patience, lives: 3 };
   P.sp = { ...P.sp, n: 1e9, newItem: null }; P.goals = [1e9, 1e9, 1e9];
@@ -5341,7 +5351,13 @@ screens.title = {
 const nodePos = i => { const row = (i / 5) | 0, col = i % 5, x = [150, 325, 500, 675, 850][row % 2 ? 4 - col : col]; return { x, y: [222, 330, 438, 546][row] }; };
 const NODE_K = 0.75; // 4 rows of level nodes
 let curShop = save.shop && save.open[save.shop] ? save.shop : 'bakery';
-const unlocked = (i, shop = curShop) => i === 0 || (levelsOf(shop)[i - 1] || 0) > 0;
+// Each timed difficulty is its own run: on Easy, Normal and Hard a level opens once the one before it is won on that
+// same setting (modeStarsAt, so old stars whose setting can't be told still count everywhere). Relaxed and Kids mode
+// keep the old rule, best stars from any setting, so the littlest chefs never lose a level. Nothing in the save changes.
+const modeLocks = () => save.mode !== 'relaxed' && !isKids();
+const unlocked = (i, shop = curShop) => i === 0 || (modeLocks() ? modeStarsAt(shop, i - 1, levelsOf(shop)[i - 1] || 0) : levelsOf(shop)[i - 1] || 0) > 0;
+// Shop-wide things (the Chef Challenge's kitchen) still go by best stars from any setting.
+const unlockedAny = (i, shop = curShop) => i === 0 || (levelsOf(shop)[i - 1] || 0) > 0;
 function levelMapBackground(curShop, count = LEVEL_N, height = 472) {
   // each shop's map takes the colours of that shop's walls
   const mc = curShop === 'bakery' ? ['#ffe3d3', '#ffd9c6'] : [SHOPS[curShop].pal.wall[0], SHOPS[curShop].pal.wall[1]];
@@ -5361,7 +5377,7 @@ function levelRibbon(curShop) {
 // Stars under a level are for the chosen difficulty, which is what the Easy, Normal and Hard leaderboards count.
 // Relaxed shows the best from any difficulty. Hard wins from before v0.55 count one star.
 // Stars from before stars were kept per setting, whose setting can't be told (save.oldStars, zj_stars.js), show on every setting.
-const modeStarsAt = (shop, i, best) => save.mode === 'relaxed' ? best
+const modeStarsAt = (shop, i, best) => !modeLocks() ? best
   : Math.min(best, Math.max(save.ms?.[save.mode]?.[shop]?.[i] || 0, save.mode === 'hard' && save.hard[shop + ':' + i] ? 1 : 0, save.oldStars?.[shop]?.[i] || 0));
 function drawLevelNode(curShop, i, p, open, st, isNext, ex, quick = false) {
   const available = open && !isNext && !st;
@@ -5376,9 +5392,10 @@ function drawLevelNode(curShop, i, p, open, st, isNext, ex, quick = false) {
   if (quick) {
     if (st) { circ(0, 63, 15, '#41bc7c', 3, '#226f49'); line(-7,63,-2,68,5,'white'); line(-2,68,8,57,5,'white'); }
   } else { const shown = modeStarsAt(curShop, i, st);
-    // Stars earned on another difficulty but not this one show faint, so it's clear what's left to win here.
+    // Stars earned on another difficulty but not this one show faint on open levels, so it's clear what's left to win here.
+    // A level locked on this difficulty shows empty stars, as a level not played yet.
     for (let s = 0; s < 3; s++) { const x = -30 + s * 30, y = 65 - (s === 1 ? 2 : 0);
-      if (s >= shown && s < st) { ctx.globalAlpha = 0.35; starIcon(x, y, 12, true); ctx.globalAlpha = 1; } else starIcon(x, y, 12, s < shown); } }
+      if (open && s >= shown && s < st) { ctx.globalAlpha = 0.35; starIcon(x, y, 12, true); ctx.globalAlpha = 1; } else starIcon(x, y, 12, s < shown); } }
   if (!quick && save.hard[curShop + ':' + i]) drawChili(34, -36, 0.8);
   ctx.restore();
 }
@@ -5395,7 +5412,7 @@ screens.map = {
     coinPill(192, headerY - 29);
     drawDiffButtons(headerY);
     for (let i = 0; i < LEVEL_N; i++) {
-      const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !st, ex = i >= MAIN_N;
+      const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !modeStarsAt(curShop, i, st), ex = i >= MAIN_N;
       drawLevelNode(curShop, i, p, open, st, isNext, ex);
     }
     drawParts();
@@ -6333,7 +6350,7 @@ function drawIntro() {
   drawCard(560, 420);
   if (P.chal) { drawChalIntro(); ctx.save(); ctx.translate(500, 466); const gk0 = stS('go').v * (1 + Math.sin(T * 4) * 0.03); ctx.scale(gk0, gk0); button(0, 0, 230, 96, '#4fcf7a'); txt('Go!', 0, -4, 46, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore(); ctx.restore(); return; }
   txt(`Level ${P.lvl + 1}`, 500, 158, 46, P.lvl >= MAIN_N ? '#a070e0' : '#ff5a7a', 'center', 700, true, P.lvl >= MAIN_N ? '#3a1a6a' : '#8a3a2e');
-  if (diffBonus() && !P.chal && !P.beat) diffBadge(300, 157, save.mode);
+  if (diffBonus() && !P.chal && !P.beat) diffBadge(500, 106, save.mode); // a tab on the card's top edge, clear of the title and the stitching
   if (P.lvl >= MAIN_N) { rr(640, 138, 120, 36, 18); fs('#c3a2f2', 3, '#4a2a8a'); txt('Expert', 700, 157, 20, '#ffffff', 'center', 700, true, '#4a2a8a'); }
   const ni = P.sp.newItem && !save.seenNew[P.sp.newItem] ? P.sp.newItem : null;
   const recipe = P.g ? (P.lvl === 0 ? 'g' : null) : P.lvl === 0 ? 'cup' : ni === 'cookie' ? 'cookie' : ni === 'juice' ? 'juice' : null;
@@ -6401,7 +6418,7 @@ function finishLevel() {
   const rush = !relaxed();
   let stars = 3; if (rush) stars = P.goals.filter(g => P.coins >= g).length;
   if (!rush && P.served === 0) stars = 0;
-  const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0; lv[P.lvl] = Math.max(prev, stars);
+  const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0, prevHere = modeStarsAt(P.shop || 'bakery', P.lvl, prev); lv[P.lvl] = Math.max(prev, stars);
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
   // Best stars on each difficulty, for the Easy, Normal and Hard leaderboards (Relaxed has no timers, so no board).
   if (BOARD_MODES.includes(save.mode) && !P.free && !(typeof BATTLE !== 'undefined' && BATTLE.on)) {
@@ -6415,7 +6432,7 @@ function finishLevel() {
   const nextShop = openableNow()[0], fresh = stars > 0 && !prev;
   const unlock = P.g?.district && fresh && districtCleared(P.g.index, LEVEL_N) ? P.g.name + ' complete!'
     : fresh && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!'
-    : fresh && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!'
+    : stars > 0 && !prevHere && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' // first win of level 15 on this setting
     : nextShop ? `You can open ${SHOP_NAME(nextShop)}!` : null;
   P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock, bonus, mode: save.mode };
   stickersExpert();
@@ -6425,7 +6442,7 @@ function finishLevel() {
 function resultButtons() {
   const a = [{ id: 'map', c: '#c3a2f2' }, { id: 'retry', c: '#ffc23d' }];
   if (P.chal || P.team || P.beat) { a.forEach((b, i) => { b.x = 500 + (i - 0.5) * 140; b.y = 476; }); return a; }
-  if (P.lvl < LEVEL_N - 1 && unlocked(P.lvl + 1, P.shop || 'bakery')) a.push({ id: 'next', c: '#4fcf7a' });
+  if (P.lvl < LEVEL_N - 1 && (P.g?.district ? districtOpen(P.g.index, P.lvl + 1) : unlocked(P.lvl + 1, P.shop || 'bakery'))) a.push({ id: 'next', c: '#4fcf7a' });
   if (P.g?.district ? !plaza.quick && districtAffordable(P.g.index) : anyAffordable()) a.splice(1, 0, { id: 'shop', c: '#ff9ab5' });
   a.forEach((b, i) => { b.x = 500 + (i - (a.length - 1) / 2) * 140; b.y = 484; });
   return a;
@@ -6563,7 +6580,8 @@ function hudButtons() {
   if (screenName === 'play' && P?.ended) return [];
   if (screenName === 'play' && P && P.online) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: requestOnlineExit }];
   if (screenName === 'duo') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { if (duoPick && !isKids()) duoPick = null; else go('title'); } }];
-  if (screenName === 'play' && P && (P.free || P.team)) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => P.team && !P.result ? leaveTeam() : go('title') }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
+  // Team Cook's results card has its own Done button, so the corner buttons step aside like they do after a solo shift.
+  if (screenName === 'play' && P && (P.free || P.team) && !P.result) return [{ id: 'home', x: Lx, y: Ty, w: B, h: B, tap: () => P.team ? leaveTeam() : go('title') }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
   if (screenName === 'play' && P && !P.intro && !P.result && !P.paused) return [{ id: 'pause', x: Lx, y: Ty, w: B, h: B, tap: () => { cancelGestures(); P.paused = true; } }, { id: 'help', x: Rx, y: Ty, w: B, h: B, tap: () => screen().hint() }];
   return [];
 }
@@ -6762,10 +6780,12 @@ document.getElementById('loadCode').addEventListener('click', () => {
     return;
   }
   clearRestore();
-  const next = normalizeSave(o);
+  const next = kidsSafe(normalizeSave(o));
   next.settings = save.settings;
   // keep this chef's progress as a recovery copy first (Save & Sync > Recovery copies brings it back)
-  try { keepBackup(SAVE_KEY, localStorage.getItem(SAVE_KEY), 'code', PROF.list[PROF.cur].id); } catch (e) {}
+  // If the copy can't be kept (storage full or refused), stop: nothing is replaced.
+  let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (!keptCopy(SAVE_KEY, raw, 'code', PROF.list[PROF.cur].id)) { codeMsg.textContent = NO_COPY_MSG; return; }
   if (!writeVerified(SAVE_KEY, next)) {
     codeMsg.textContent = "Couldn't verify the save. Keep your code and check device storage.";
     return;
@@ -6783,9 +6803,12 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     return;
   }
   clearReset();
-  const next = freshSave();
+  const next = kidsSafe(freshSave());
   next.settings = save.settings;
   const msg = document.getElementById('resetMsg');
+  // a mistaken erase can be undone: the progress before it stays as a recovery copy (Save & Sync)
+  let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (!keptCopy(SAVE_KEY, raw, 'reset', PROF.list[PROF.cur].id)) { msg.textContent = NO_COPY_MSG; return; }
   if (!writeVerified(SAVE_KEY, next)) {
     msg.textContent = 'Could not verify the reset. Check device storage.';
     return;
@@ -6815,7 +6838,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   SPR_COLS = xmas() ? SPR_XMAS : SPR_NORMAL;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if (portrait()) { drawRotate(); requestAnimationFrame(frame); return; }
+  if (portrait()) { if (typeof liveMatch === 'function' && liveMatch() && !link.local) holdLocal(true); drawRotate(); requestAnimationFrame(frame); return; } // an online match pauses for both, as when the app is hidden
   const overlay = !gateEl.classList.contains('hidden') || !parentEl.classList.contains('hidden');
   if (!overlay && !document.hidden) playTime += dt;
   if (!nudged && S().sleepyMin > 0 && playTime > S().sleepyMin * 60 && screenName === 'map') { nudged = true; popup(500, 320, 'Time for a little break?', '#ffffff', 40); }
@@ -7098,7 +7121,14 @@ function switchChef(i, list = PROF.list) {
   const key = profKey(list[i].id);
   let next;
   try { next = readChef(key); }
-  catch (e) { saveNotice(false, 'Could not load that chef. Staying here.'); return false; }
+  catch (e) {
+    // That chef's save can't be opened: keep it as a recovery copy, then start them fresh (as loadSave does at start-up).
+    let raw = null; try { raw = localStorage.getItem(key); } catch (e2) {}
+    const kept = raw != null && keptCopy(key, raw, 'unreadable', list[i].id);
+    if (!kept) { saveNotice(false, 'Could not load that chef. Staying here.'); return false; }
+    next = freshSave(); saveNotice(false, UNREADABLE_MSG);
+  }
+  kidsSafe(next, list[i]);
   next.settings = save.settings;
   const profiles = { cur: i, list };
   if (!writeVerified(key, next) || !saveProfiles(profiles)) {
@@ -7246,7 +7276,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.71', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.75', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -7865,7 +7895,7 @@ function applyArena(shop) {
 function startBattle(nextRound) {
   const [c1, c2] = duoChefs();
   if (!nextRound) Object.assign(BATTLE, { bo3: duoRounds === 3, wins: [0, 0], round: 1, matchOver: false }); else BATTLE.round++;
-  Object.assign(BATTLE, { on: true, t: 0, state: 'count', count: 4, paused: false, winner: -1, endT: 0, reason: '', shop: duoShop, lastBeep: 4 });
+  Object.assign(BATTLE, { on: true, picked: false, t: 0, state: 'count', count: 4, paused: false, winner: -1, endT: 0, reason: '', shop: duoShop, lastBeep: 4 });
   BATTLE.halves = [newHalf(0, c1), newHalf(1, c2)];
   P = null; Snd.setMood('rush'); spriteCache.clear();
 }
@@ -8094,9 +8124,10 @@ function drawBattleEnd() {
   ctx.restore();
 }
 function battleEndDown(p) {
-  if (inBox(p.s, 330, 412, 160, 84)) { pressBtn('bRe'); const next = BATTLE.bo3 && !BATTLE.matchOver; later(0.15, () => { BATTLE.halves = []; startBattle(next); }); return true; }
-  if (inBox(p.s, 500, 412, 160, 84)) { pressBtn('bArena'); later(0.15, () => quitBattle('duo')); return true; }
-  if (inBox(p.s, 670, 412, 160, 84)) { pressBtn('bHome'); later(0.15, () => { duoPick = null; quitBattle('title'); }); return true; }
+  if (BATTLE.picked) return true; // one choice per card: a double tap used to start two rounds (and skip one)
+  if (inBox(p.s, 330, 412, 160, 84)) { BATTLE.picked = true; pressBtn('bRe'); const next = BATTLE.bo3 && !BATTLE.matchOver; later(0.15, () => { BATTLE.halves = []; startBattle(next); }); return true; }
+  if (inBox(p.s, 500, 412, 160, 84)) { BATTLE.picked = true; pressBtn('bArena'); later(0.15, () => quitBattle('duo')); return true; }
+  if (inBox(p.s, 670, 412, 160, 84)) { BATTLE.picked = true; pressBtn('bHome'); later(0.15, () => { duoPick = null; quitBattle('title'); }); return true; }
   return true;
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && BATTLE.on && !P?.online && BATTLE.state !== 'end') BATTLE.paused = true; });
@@ -8292,7 +8323,8 @@ function onlineMsg(m) {
   if (d.k === 'rush' && typeof d.a==='string' && Object.hasOwn(ATTACKS,d.a) && B.state !== 'end' && B.state !== 'count') { if (h.shield) { h.shield = false; banner(h, 'Blocked!', '#7fd6c2'); sfx.boing(0.8); onlineSend({ t: 'msg', d: { k: 'blocked' } }); } else startAttack(h, d.a); return; }
   if (d.k === 'blocked') { banner(h, 'Your rush was blocked!', '#7fd6c2'); return; }
   if (d.k === 'sudden' && !ONLINE.host && B.state === 'play') { goSudden(); return; }
-  if (d.k === 'end' && !ONLINE.host && B.state !== 'end') { onlineSend({t:'msg',d:{k:'confirm',w:d.w}}); const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1; endOnline(w, ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts'); }
+  if (d.k === 'end' && !ONLINE.host && B.state !== 'end') { onlineSend({t:'msg',d:{k:'confirm',w:d.w}}); if (Number.isFinite(d.served)) ONLINE.remote.served = num(d.served, 0, 999) | 0; // the host's count it decided on, not the last status (up to 0.35 s old)
+    const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1; endOnline(w, ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts'); }
 }
 function showHostShop() {
   onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:shopRoom(duoShop),ups:clashUpsOn()}});
@@ -8310,7 +8342,7 @@ const onlinePages = () => ONLINE.kitchens ? [SHOP_LIST, TOWN_IDS.slice(0, 4), TO
 const onlineCards = () => { const p = onlinePages(), ids = p[Math.min(onlinePage, p.length - 1)]; return ids.map((id, i) => ({ id, x: 500 + (i - (ids.length - 1) / 2) * 150 })); };
 function startOnlineBattle(shop,coop=false,room,ups=false) {
   clearRecovery(); link.nextPing = 0; leaveMatch = null;
-  Object.assign(BATTLE, { on: true, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', shop, lastBeep: 4 });
+  Object.assign(BATTLE, { on: true, picked: false, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', shop, lastBeep: 4 });
   P=null;
   chalBoot = true; teamBoot=coop;
   // Battles use clash kitchens (each side its own, Equal unless the host picked Upgraded); Team Cook keeps the whole shop.
@@ -8460,8 +8492,9 @@ function onlineToLobby(tell) {
 }
 function onlineEndDown(p) {
   if(ONLINE.ws&&BATTLE.winner!==-2)for(let i=0;i<4;i++)if(inBox(p.s,212+192*i,537,182,67)){reactOnline(i);return true;}
+  if (BATTLE.picked) return true; // a double tap on Play again used to restart the host's match
   for (const b of endBtns()) if (inBox(p.s, b.x, 404, b.w + 10, 84)) {
-    pressBtn(b.id);
+    BATTLE.picked = true; pressBtn(b.id);
     later(0.15, () => { if (b.id === 'bRe') startOnlineBattle(BATTLE.shop,P.coop,null,clashUpsOn()); else if (b.id === 'bLobby') onlineToLobby(true); else onlineQuit(); });
     return true;
   }
@@ -11403,7 +11436,8 @@ function backDistrict(shop){
   go('plaza');
 }
 // Before the split, either mode advanced village.levels. Preserve that access
-// without inventing stars or Quick wins for old saves.
+// without inventing stars or Quick wins for old saves. Which setting it came from can't be told,
+// so it stays open on every difficulty (as old stars do, zj_stars.js); past it, levels lock per setting.
 // 20 levels like the first five shops: 15, then an Expert row (16-20) that opens after level 15.
 const districtCount=LEVEL_N;
 const legacyAccess=shop=>village().levels?.[shop]||0;
@@ -11445,8 +11479,10 @@ function districtLevels(){
   for(let i=0;i<districtCount;i++){
     const p=nodePos(i),open=districtOpen(shop,i,quick);
     const score=quick?Number(quickWon(shop,i)):levelsOf(g.id)[i]||0;
-    drawLevelNode(g.id,i,p,open,score,open&&!score&&next,i>=MAIN_N,quick);
-    if(!score)next=false;
+    // the yellow "next" is the first level not yet won on this setting (Relaxed and Quick play: any win)
+    const won=quick?score:modeStarsAt(g.id,i,score);
+    drawLevelNode(g.id,i,p,open,score,open&&!won&&next,i>=MAIN_N,quick);
+    if(!won)next=false;
     townAction(p.x,p.y,101,101,()=>{
       if(!open)return sfx.no();
       if(quick)return beginTownCook('stalls',shop,i);
@@ -13859,7 +13895,7 @@ function drawShow() {
   drawResult = function () {
     draw.apply(this, arguments);
     const r = P.result, ph = P.dayPhotos;
-    if (!r || P.practice || r.details || r.chal || r.team || !ph || !ph.length) return;
+    if (!r || P.practice || r.details || r.code || r.chal || r.team || !ph || !ph.length) return; // never over the Challenge-a-friend code
     const shop = P.shop || 'bakery', show = ph.slice(-3), t = r.t - 1.0;
     if (t < 0) return;
     const k = easeOutBack(Math.min(1, r.t * 3)), pk = easeOutBack(Math.min(1, t * 3));
@@ -14024,7 +14060,7 @@ function drawBeatTarget() {
   hudButtons = function () {
     if (screenName !== 'beat') return hud();
     const B = hudB(), m = 14;
-    return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => { if (beatPad.found) beatPad.found = null; else go('duo'); } }];
+    return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => { if (beatPad.found) { beatPad.found = null; beatPad.entry = []; beatPad.err = ''; } else go('duo'); } }];
   };
 }
 /* ---------- typing in a friend's code ---------- */
@@ -14036,7 +14072,7 @@ function startBeat(found) {
   go('play');
 }
 screens.beat = {
-  enter() { Snd.setMood('menu'); },
+  enter() { Snd.setMood('menu'); Object.assign(beatPad, { entry: [], err: '', found: null }); }, // a fresh pad for every new code
   update(dt) { ['bDel', 'bGo', ...CODE_FOODS.map((_, i) => 'bk' + i)].forEach(id => bS(id).update(dt)); },
   draw() {
     drawMapBg(false); const o = beatPad;
@@ -14109,7 +14145,8 @@ function dailyState() {
   return s;
 }
 const dailyKey = d => (d.bakery ? 'frost' : 'choice');
-const dailyLevel = () => !!P && !P.practice && !P.chal && !P.team && !P.coop && !P.online && !P.beat && !P.free && !P.kit && !P.battle
+// P.own: startChallenge and startTeam only set P.chal / P.team after startAny (where dailyMark runs) returns.
+const dailyLevel = () => !!P && P.own && !P.practice && !P.chal && !P.team && !P.coop && !P.online && !P.beat && !P.free && !P.kit && !P.battle
   && !(typeof BATTLE !== 'undefined' && BATTLE.on);
 // After a level starts in today's shop, about 4 in 10 customers ask for the special.
 function dailyMark() {
@@ -14462,7 +14499,7 @@ function koQuit(to = 'duo') { KO.on = false; KO.state = ''; P = null; spriteCach
     if (!koLive()) return dn0.call(this, p);
     if (KO.state === 'roundEnd' || KO.state === 'final') { if (KO.endT > 0.8) koCardDown(p.s); return true; }
     if (KO.state === 'count') return true;
-    if (inBox(p.s, 500, 50, 640, 84)) return true;
+    if (inBox(p.s, 500, 37, 640, 62)) return true;
     return dn0.call(this, p);
   };
   screens.play.move = function (p) { if (koLive() && KO.state !== 'play') return; return mv0.call(this, p); };
@@ -14492,24 +14529,26 @@ function koFace(p, x, y, r, ring) {
   drawCritter({ ...p.look, acc: 'none', mood: p.out ? 'sad' : 'happy', blink: 0, arr: p.id + 1 }, x, y + r * 0.1, r * 0.72);
 }
 function koBar() {
+  // Same height as the goal bar in an ordinary shift (y 10-64), so the order bubbles and their photo badges stay clear.
   const me = KO.me, r = koRanked(), rank = r.indexOf(me) + 1, last = r[r.length - 1], danger = !me.out && last === me && KO.state === 'play' && r.length > 1;
-  shadowOn(10, 4, 0.25); rr(180, 10, 640, 80, 40); fs(danger ? '#ffe3e0' : 'rgba(255,248,240,.97)', 4, danger ? '#ff5a5a' : '#c98b6a'); shadowOff();
-  if (KO.hurt > 0) { ctx.save(); ctx.globalAlpha = KO.hurt; rr(180, 10, 640, 80, 40); fs(null, 6, '#ff3a3a'); ctx.restore(); }
-  koFace(me, 222, 50, 26, '#3f8fd8');
-  txt(String(me.score), 300, 42, 30, INK, 'center', 700); txt('points', 300, 68, 13, '#8a5a4a', 'center', 700);
-  if (danger) { const pul = S().reduceMotion ? 1 : 1 + Math.sin(T * 8) * 0.06; ctx.save(); ctx.translate(390, 50); ctx.scale(pul, pul); rr(-46, -16, 92, 32, 16); fs('#ff5a5a', 3, '#9a1a1a'); txt('Danger!', 0, 1, 18, '#ffffff', 'center', 700); ctx.restore(); }
-  else { txt(koOrdinal(rank), 390, 42, 26, rank === 1 ? '#e8a020' : '#3f8fd8', 'center', 700); txt('of ' + r.length, 390, 68, 13, '#8a5a4a', 'center', 700); }
+  shadowOn(10, 4, 0.25); rr(180, 8, 640, 58, 29); fs(danger ? '#ffe3e0' : 'rgba(255,248,240,.97)', 4, danger ? '#ff5a5a' : '#c98b6a'); shadowOff();
+  if (KO.hurt > 0) { ctx.save(); ctx.globalAlpha = KO.hurt; rr(180, 8, 640, 58, 29); fs(null, 6, '#ff3a3a'); ctx.restore(); }
+  koFace(me, 214, 37, 20, '#3f8fd8');
+  txt(String(me.score), 296, 30, 26, INK, 'center', 700); txt('points', 296, 52, 13, '#8a5a4a', 'center', 700);
+  if (danger) { const pul = S().reduceMotion ? 1 : 1 + Math.sin(T * 8) * 0.06; ctx.save(); ctx.translate(390, 37); ctx.scale(pul, pul); rr(-46, -16, 92, 32, 16); fs('#ff5a5a', 3, '#9a1a1a'); txt('Danger!', 0, 1, 18, '#ffffff', 'center', 700); ctx.restore(); }
+  else if (!rank) { txt('Out', 390, 30, 24, '#a3473a', 'center', 700); txt('watching', 390, 52, 13, '#8a5a4a', 'center', 700); } // knocked out: not in the ranking, so no "0th"
+  else { txt(koOrdinal(rank), 390, 30, 24, rank === 1 ? '#e8a020' : '#3f8fd8', 'center', 700); txt('of ' + r.length, 390, 52, 13, '#8a5a4a', 'center', 700); }
   const left = Math.max(0, KO.time - KO.t), tot = Math.ceil(left), lowTime = KO.state === 'play' && left <= 10;
-  circ(500, 50, 36, lowTime ? glow(492, 42, 36, '#ff8a6a') : glow(492, 42, 36, '#ffd23d'), 4, '#9a6a0a');
-  txt(`${(tot / 60) | 0}:${String(tot % 60).padStart(2, '0')}`, 500, 44, 19, INK, 'center', 700);
-  txt(koIsFinal() ? 'FINAL' : 'Round ' + KO.round, 500, 64, 11, '#8a5a4a', 'center', 700);
+  circ(500, 37, 31, lowTime ? glow(493, 30, 31, '#ff8a6a') : glow(493, 30, 31, '#ffd23d'), 4, '#9a6a0a');
+  txt(`${(tot / 60) | 0}:${String(tot % 60).padStart(2, '0')}`, 500, 31, 18, INK, 'center', 700);
+  txt(koIsFinal() ? 'FINAL' : 'Round ' + KO.round, 500, 50, 11, '#8a5a4a', 'center', 700);
   // everyone still cooking, best first; the last place is ringed red
   const n = r.length, step = Math.min(27, 232 / Math.max(1, n - 1)), x0 = 560 + (232 - step * (n - 1)) / 2;
-  r.forEach((p, i) => koFace(p, x0 + i * step, 40, 10, p.me ? '#3f8fd8' : i === n - 1 ? '#ff4a4a' : '#e0c8b8'));
-  if (n > 1) fittedLabel('Lowest: ' + last.score, 676, 72, 220, 14, '#a3473a', 700);
+  r.forEach((p, i) => koFace(p, x0 + i * step, 28, 10, p.me ? '#3f8fd8' : i === n - 1 ? '#ff4a4a' : '#e0c8b8'));
+  if (n > 1) fittedLabel('Lowest: ' + last.score, 676, 54, 220, 14, '#a3473a', 700);
 }
 function koCountdown() {
-  ctx.fillStyle = 'rgba(70,30,25,.35)'; ctx.fillRect(VX0 - 2, 96, VX1 - VX0 + 4, VY1 - 94);
+  ctx.fillStyle = 'rgba(70,30,25,.35)'; ctx.fillRect(VX0 - 2, 72, VX1 - VX0 + 4, VY1 - 70);
   const n = Math.max(1, Math.ceil(KO.count - 1)), k = 1 + (KO.count - Math.floor(KO.count)) * 0.3;
   ctx.save(); ctx.translate(500, 250); ctx.scale(k, k); txt(String(n), 0, 0, 120, '#ffffff', 'center', 700, true, '#8a3a2e'); ctx.restore();
   const shop = koShopOf(KO.round);
@@ -14542,7 +14581,7 @@ function koRoundCard() {
     txt(KO.round === 1 ? 'Round 1 done!' : 'Round ' + KO.round + ' done!', 500, 86, 38, '#4fa0d8', 'center', 700, true, '#ffffff');
     txt(capName(out.look.kind) + ' is out. You\'re safe!', 500, 122, 20, '#8a5a4a', 'center', 700);
   }
-  const rowH = Math.min(36, 300 / list.length); koStandings(list, 160 + rowH / 2, rowH);
+  const rowH = Math.min(46, 330 / list.length); koStandings(list, 150 + (350 - rowH * list.length) / 2 + rowH / 2, rowH);
   koCardButtons(); ctx.restore();
 }
 function koFinalCard() {
@@ -14551,8 +14590,8 @@ function koFinalCard() {
   const c = KO.champ; drawCrown(500, 44, 0.8);
   txt(capName(c.look.kind) + ' wins!', 500, 94, 38, '#ffb020', 'center', 700, true, '#8a3a2e');
   txt('You came ' + koOrdinal(KO.me.place) + ' of ' + KO.size, 500, 128, 20, '#8a5a4a', 'center', 700);
-  const list = KO.players.slice().sort((a, b) => a.place - b.place), rowH = Math.min(34, 300 / list.length);
-  list.forEach((p, i) => { const y = 164 + rowH / 2 + i * rowH;
+  const list = KO.players.slice().sort((a, b) => a.place - b.place), rowH = Math.min(44, 320 / list.length), y0 = 150 + (330 - rowH * list.length) / 2;
+  list.forEach((p, i) => { const y = y0 + rowH / 2 + i * rowH;
     rr(316, y - rowH / 2 + 3, 368, rowH - 6, (rowH - 6) / 2); fs(p.me ? '#e3f1ff' : '#ffffff', 2.5, p.me ? '#3f8fd8' : '#e0c8b8');
     txt(koOrdinal(p.place), 350, y + 1, Math.min(18, rowH * 0.5), '#8a5a4a', 'center', 700); koFace(p, 400, y, Math.min(12, rowH * 0.32), p.me ? '#3f8fd8' : '#e0c8b8');
     fittedLabel(p.me ? 'You' : capName(p.look.kind), 500, y + 1, 150, Math.min(19, rowH * 0.5), INK, 700); if (p.place === 1) drawCrown(620, y - 2, 0.22); });
@@ -14623,6 +14662,8 @@ screens.knockout = {
   hint() { showHint({ type: 'tap', x: 500, y: 570 }); }
 };
 { const hud = hudButtons; hudButtons = function () {
+  // between rounds the standings card has its own buttons, so pause and the hint bulb step aside
+  if (screenName === 'play' && koLive() && (KO.state === 'roundEnd' || KO.state === 'final')) return [];
   if (screenName !== 'knockout') return hud();
   const B = hudB(), m = 14;
   return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => go('duo') }];
@@ -15808,7 +15849,7 @@ async function pushNow(id) {
 // Put a cloud café on this device's chef id (the current one), keeping a recovery copy of what was there.
 function adoptCloud(id, full, why) {
   const key = profKey(id), old = localStorage.getItem(key);
-  if (old != null) keepBackup(key, old, why, id);
+  if (!keptCopy(key, old, why, id)) { syncNote(NO_COPY_MSG); return false; }
   const next = normalizeSave(full.data); next.settings = save.settings;
   if (!writeVerified(key, next)) { syncNote("Couldn't save here. Check device storage."); return false; }
   if (id === curChefId()) { save = next; bgCache.clear(); curShop = 'bakery'; }
@@ -15855,7 +15896,7 @@ async function syncContinue(slot) {
   let full; try { full = await SY.cloud.pull(acct, slot); } catch (e) { return cloudFail(null, e); }
   if (PROF.list.length < MAX_CHEFS) { // room for one more chef: the café arrives as a new chef
     const id = Math.max(...PROF.list.map(p => p.id)) + 1, key = profKey(id), stale = localStorage.getItem(key);
-    if (stale != null) keepBackup(key, stale, 'cloud', id);
+    if (!keptCopy(key, stale, 'cloud', id)) return 'error';
     const next = normalizeSave(full.data); next.settings = save.settings;
     if (!writeVerified(key, next)) return 'error';
     if (!switchChef(PROF.list.length, [...PROF.list, { id, ...chefLook(full.chef) }])) return 'error';
@@ -15887,7 +15928,7 @@ function syncResolve(keep) {
     if (keep === 'cloud') { if (!adoptCloud(id, cf.full, 'choice')) return 'error'; SY.cf = null; return 'cloud'; }
     // Keep this device's café: the backup's copy stays here as a recovery copy, then ours goes up over it.
     const cloudRaw = JSON.stringify({ ...cf.full.data, settings: save.settings });
-    keepBackup(key, cloudRaw, 'choice', id);
+    if (!keptCopy(key, cloudRaw, 'choice', id)) return 'error'; // the other café must stay somewhere before ours goes up over it
     L.base = cf.full.ver; L.conflict = false; L.behind = false; L.hash = ''; saveSyncMeta(); SY.cf = null;
     return pushNow(id);
   });
@@ -15910,14 +15951,15 @@ function syncDelete() {
 const chefCopies = () => readBackups().filter(b => b.key === SAVE_KEY).reverse();
 function restoreCopy(b) {
   const key = SAVE_KEY, now = localStorage.getItem(key); let o;
-  try { o = JSON.parse(b.raw); } catch (e) { return false; }
-  if (now != null) keepBackup(key, now, 'restore', curChefId());
-  const next = normalizeSave(o); next.settings = save.settings;
+  try { o = JSON.parse(b.raw); } catch (e) { return 'unreadable'; }
+  if (!o || typeof o !== 'object') return 'unreadable';
+  if (!keptCopy(key, now, 'restore', curChefId())) return false;
+  const next = kidsSafe(normalizeSave(o)); next.settings = save.settings;
   if (!writeVerified(key, next)) return false;
   save = next; bgCache.clear(); curShop = 'bakery';
   return true;
 }
-const COPY_WHY = { unreadable: 'A save that could not be opened', update: 'Before a game update', cloud: 'Before a backup came in', choice: 'The save not picked', restore: 'Before bringing a copy back', code: 'Before a save code' };
+const COPY_WHY = { unreadable: 'A save that could not be opened', update: 'Before a game update', cloud: 'Before a backup came in', choice: 'The save not picked', restore: 'Before bringing a copy back', code: 'Before a save code', reset: 'Before an erase' };
 
 /* ---- keep trying while signed in ---- */
 setInterval(() => { if (SY.meta.acct && chefLink() && !SY.busy && syncState() === 'pending') syncPush(); }, 30000);
@@ -16124,7 +16166,7 @@ screens.sync = {
       for (let i = 0; i < list.length; i++) if (inBox(s, 790, 238 + i * 120, 204, 72)) {
         pressBtn('syC' + i);
         if (SY.copyArm !== list[i].id) { SY.copyArm = list[i].id; return true; }
-        SY.copyArm = null; syncNote(restoreCopy(list[i]) ? 'Brought back. The café from before is a copy now.' : "Couldn't bring it back. Check device storage."); SY.page = 'main';
+        SY.copyArm = null; const r = restoreCopy(list[i]); syncNote(r === 'unreadable' ? "That copy can't be opened, so nothing was changed." : r ? 'Brought back. The café from before is a copy now.' : "Couldn't bring it back, so nothing changed. Check device storage."); SY.page = 'main';
         return true;
       }
       return false;
@@ -17275,6 +17317,54 @@ function luxeCafe(id) {
   const f = fittedPieces(id), best = collections.filter(c => c.rank).map(c => [c, f.slice(0, 10).filter(n => n === c.id).length]).sort((a, b) => b[1] - a[1] || b[0].tier - a[0].tier)[0];
   return best && best[1] >= 8 ? best[0] : null;
 }
+
+/* =====================================================================
+   EACH DIFFICULTY IS ITS OWN RUN (mode locks)
+   On Easy, Normal and Hard a level opens once the level before it is won on that same setting
+   (unlocked() in e_screens.js). Relaxed and Kids mode keep best stars from any setting.
+   Stars, coins and records are never changed: switching back shows everything as it was.
+   The first time a chef switches to a setting where some levels they've played lock again,
+   a small card says why. Once per setting, per chef (save.modeTip), and only a card, never a timer.
+   ===================================================================== */
+let modeTip = null; // { mode, t }
+// Levels on the screen being looked at that are open by best stars but locked on this setting.
+function modeTipLocked() {
+  if (!modeLocks()) return false;
+  if (screenName === 'map') { for (let i = 1; i < LEVEL_N; i++) if (unlockedAny(i, curShop) && !unlocked(i, curShop)) return true; return false; }
+  if (screenName === 'plaza' && plaza.page === 'levels' && !plaza.quick) {
+    const s = plaza.shop, id = districtId(s);
+    for (let i = 1; i < districtCount; i++) if (unlockedAny(i, id) && !districtOpen(s, i)) return true;
+  }
+  return false;
+}
+{ const dd = diffDown;
+  diffDown = function (p, y) {
+    const was = save.mode, hit = dd(p, y);
+    if (hit && save.mode !== was) {
+      modeTip = null;
+      if (!(save.modeTip || {})[save.mode] && modeTipLocked()) { (save.modeTip ||= {})[save.mode] = 1; persist(); modeTip = { mode: save.mode, t: 0 }; }
+    }
+    return hit;
+  };
+}
+const modeTipText = m => { const n = DIFF_UI.find(d => d[0] === m)?.[1] || ''; return [n + ' has its own levels!', 'Win each one on ' + n + ' to open the next.']; };
+function drawModeTip(dt) {
+  const q = modeTip; if (!q) return;
+  if (!(screenName === 'map' || (screenName === 'plaza' && plaza.page === 'levels'))) { modeTip = null; return; }
+  q.t += dt; if (q.t > 4.4) { modeTip = null; return; }
+  const k = q.t < 0.35 ? easeOutBack(q.t / 0.35) : q.t > 4 ? 1 - (q.t - 4) / 0.4 : 1, [a, b] = modeTipText(q.mode);
+  const col = DIFF_UI.find(d => d[0] === q.mode)?.[2] || '#ffb03a';
+  ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.translate(500, 384); ctx.scale(0.9 + 0.1 * Math.min(1, k), 0.9 + 0.1 * Math.min(1, k));
+  shadowOn(14, 6, 0.3); rr(-320, -58, 640, 116, 58); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
+  circ(-252, 0, 40, glow(-252, 0, 40, col), 4, shade(col, -0.45)); lockIcon(-252, 2, 0.9);
+  fittedLabel(a, 44, -18, 500, 28, '#ff5a7a', 700); fittedLabel(b, 44, 20, 500, 22, INK, 600);
+  ctx.restore();
+}
+{ const st = drawStickerToast; drawStickerToast = function (dt) { st(dt); drawModeTip(dt); }; }
+// While the card is up, a tap just puts it away (so a level hidden under it never starts by surprise).
+const modeTipTap = () => { if (!modeTip || modeTip.t < 0.3) return false; modeTip = null; sfx.pop(0.9); return true; };
+{ const md = screens.map.down; screens.map.down = function (p) { if (modeTipTap()) return true; return md.call(this, p); }; }
+{ const pd = screens.plaza.down; screens.plaza.down = function (p) { if (plaza.page === 'levels' && modeTipTap()) return true; return pd.call(this, p); }; }
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>

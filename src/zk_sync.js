@@ -303,7 +303,7 @@ async function pushNow(id) {
 // Put a cloud café on this device's chef id (the current one), keeping a recovery copy of what was there.
 function adoptCloud(id, full, why) {
   const key = profKey(id), old = localStorage.getItem(key);
-  if (old != null) keepBackup(key, old, why, id);
+  if (!keptCopy(key, old, why, id)) { syncNote(NO_COPY_MSG); return false; }
   const next = normalizeSave(full.data); next.settings = save.settings;
   if (!writeVerified(key, next)) { syncNote("Couldn't save here. Check device storage."); return false; }
   if (id === curChefId()) { save = next; bgCache.clear(); curShop = 'bakery'; }
@@ -350,7 +350,7 @@ async function syncContinue(slot) {
   let full; try { full = await SY.cloud.pull(acct, slot); } catch (e) { return cloudFail(null, e); }
   if (PROF.list.length < MAX_CHEFS) { // room for one more chef: the café arrives as a new chef
     const id = Math.max(...PROF.list.map(p => p.id)) + 1, key = profKey(id), stale = localStorage.getItem(key);
-    if (stale != null) keepBackup(key, stale, 'cloud', id);
+    if (!keptCopy(key, stale, 'cloud', id)) return 'error';
     const next = normalizeSave(full.data); next.settings = save.settings;
     if (!writeVerified(key, next)) return 'error';
     if (!switchChef(PROF.list.length, [...PROF.list, { id, ...chefLook(full.chef) }])) return 'error';
@@ -382,7 +382,7 @@ function syncResolve(keep) {
     if (keep === 'cloud') { if (!adoptCloud(id, cf.full, 'choice')) return 'error'; SY.cf = null; return 'cloud'; }
     // Keep this device's café: the backup's copy stays here as a recovery copy, then ours goes up over it.
     const cloudRaw = JSON.stringify({ ...cf.full.data, settings: save.settings });
-    keepBackup(key, cloudRaw, 'choice', id);
+    if (!keptCopy(key, cloudRaw, 'choice', id)) return 'error'; // the other café must stay somewhere before ours goes up over it
     L.base = cf.full.ver; L.conflict = false; L.behind = false; L.hash = ''; saveSyncMeta(); SY.cf = null;
     return pushNow(id);
   });
@@ -405,14 +405,15 @@ function syncDelete() {
 const chefCopies = () => readBackups().filter(b => b.key === SAVE_KEY).reverse();
 function restoreCopy(b) {
   const key = SAVE_KEY, now = localStorage.getItem(key); let o;
-  try { o = JSON.parse(b.raw); } catch (e) { return false; }
-  if (now != null) keepBackup(key, now, 'restore', curChefId());
-  const next = normalizeSave(o); next.settings = save.settings;
+  try { o = JSON.parse(b.raw); } catch (e) { return 'unreadable'; }
+  if (!o || typeof o !== 'object') return 'unreadable';
+  if (!keptCopy(key, now, 'restore', curChefId())) return false;
+  const next = kidsSafe(normalizeSave(o)); next.settings = save.settings;
   if (!writeVerified(key, next)) return false;
   save = next; bgCache.clear(); curShop = 'bakery';
   return true;
 }
-const COPY_WHY = { unreadable: 'A save that could not be opened', update: 'Before a game update', cloud: 'Before a backup came in', choice: 'The save not picked', restore: 'Before bringing a copy back', code: 'Before a save code' };
+const COPY_WHY = { unreadable: 'A save that could not be opened', update: 'Before a game update', cloud: 'Before a backup came in', choice: 'The save not picked', restore: 'Before bringing a copy back', code: 'Before a save code', reset: 'Before an erase' };
 
 /* ---- keep trying while signed in ---- */
 setInterval(() => { if (SY.meta.acct && chefLink() && !SY.busy && syncState() === 'pending') syncPush(); }, 30000);
@@ -619,7 +620,7 @@ screens.sync = {
       for (let i = 0; i < list.length; i++) if (inBox(s, 790, 238 + i * 120, 204, 72)) {
         pressBtn('syC' + i);
         if (SY.copyArm !== list[i].id) { SY.copyArm = list[i].id; return true; }
-        SY.copyArm = null; syncNote(restoreCopy(list[i]) ? 'Brought back. The café from before is a copy now.' : "Couldn't bring it back. Check device storage."); SY.page = 'main';
+        SY.copyArm = null; const r = restoreCopy(list[i]); syncNote(r === 'unreadable' ? "That copy can't be opened, so nothing was changed." : r ? 'Brought back. The café from before is a copy now.' : "Couldn't bring it back, so nothing changed. Check device storage."); SY.page = 'main';
         return true;
       }
       return false;
