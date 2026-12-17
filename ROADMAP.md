@@ -14,7 +14,22 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - **Relay:** `POST /backup` on the existing Fly.io relay (`server/backup.js`, its own SQLite file on the same disk). Only the game's own site, 40 requests a minute per IP (counted in memory and forgotten each minute), a save up to about 400 KB, 8 cafés per key, all backups under 700 MB, and backups unused for 12 months deleted twice a day.
 - The released game now shows the full Save & Sync screen. It sends nothing until a grown-up backs up or continues. The pretend cloud stays for tests (`localStorage['pocketcafe.synctest'] = '1'`).
 - Fixed a flaky check in `savesync.mjs` (about 1 run in 4 here, the whole save gone after a reload): the test's Playwright init script touched localStorage at the very start of the reloaded file:// page, which sometimes swapped in a fresh, empty storage area. The game wasn't at fault. The init script now only runs on the first load.
+- Save & Sync's buttons and note are centred on the chef card (layout pass, commit d5e1fc2); this ships with the family key.
 - Test: `savesync.mjs` (pretend cloud and a local relay), `backup-server.mjs`.
+## v0.78 release
+
+- A layout pass: Food Street's header and locked shops, the level map header, My Café's Inventory, Rewards and Equipment tabs, the Shop's Kitchen and Guests grids and the title's Save & Sync button are centred and no longer overlap.
+
+## Layout pass (v0.78)
+
+- Jared (Dec 17): "a lot of stuff isn't properly centered or layout isn't right on the app, go look and fix them".
+- Food Street: the title sits alone and centred; the coins and Head Chef badge are a centred pair under it. A locked shop shows its whole reason on one greyed plate, and its opening price on the card.
+- Level map: the coins and difficulty buttons are centred, clear of the top-right buttons.
+- My Café: Inventory's right column is one centred stack; Rewards' buttons no longer run into the cards; a short Equipment list is centred with its Shop button.
+- Shop: the bakery's 10 kitchen cards go four across and bigger, short last rows are centred, and the gaps are even on Kitchen and Guests.
+- Title: the Save & Sync label no longer slides under the chef picture.
+- Save & Sync's centred buttons wait for the family-key release, since that screen changes with it.
+- Pictures and the full list: docs/review/layout-pass/.
 
 ## v0.77 release
 
