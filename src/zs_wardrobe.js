@@ -270,7 +270,7 @@ function wardCard(id, x, y, w, h, rad = 24) {
   if (id === 'cardHearts') for (let j = 0; j * 44 < h + 44; j++) for (let i = 0; i * 44 < w + 44; i++) { ctx.save(); ctx.translate(x + 14 + i * 44 + (j % 2) * 22, y + 16 + j * 44); heartPath(0, 0, 12); fs('#ffc4d6', 0); ctx.restore(); }
   if (id === 'cardStars') for (let i = 0; i < 18; i++) { const sx = x + ((i * 53) % w), sy = y + ((i * 37 + (i * i) % 23) % h); starPath(sx, sy, 3 + (i % 3) * 2, 5, 0.45); fs('#ffe066', 0); }
   if (id === 'cardSky') for (const [a, b, k] of [[0.2, 0.18, 1], [0.78, 0.3, 0.8], [0.3, 0.78, 0.9], [0.86, 0.86, 0.7]]) { const px = x + a * w, py = y + b * h; for (const [ox, oy, q] of [[-16, 4, 14], [0, -4, 18], [16, 4, 13]]) circ(px + ox * k, py + oy * k, q * k, 'rgba(255,255,255,.95)', 0); }
-  if (id === 'cardRainbow') ['#ff8a8a', '#ffc05a', '#ffe36a', '#8fdc8f', '#7fc4ff', '#b99af0'].forEach((c, i) => { ctx.beginPath(); ctx.arc(cx, y + h * 0.62, w * 0.62 - i * 14, Math.PI, TAU); ctx.lineWidth = 14; ctx.strokeStyle = hexA(c, 0.55); ctx.stroke(); });
+  if (id === 'cardRainbow') ['#ff8a8a', '#ffc05a', '#ffe36a', '#8fdc8f', '#7fc4ff', '#b99af0'].forEach((c, i) => { ctx.beginPath(); ctx.arc(cx, y + h * 0.62, Math.max(1, w * (0.62 - i * 0.075)), Math.PI, TAU); ctx.lineWidth = w * 0.075; ctx.strokeStyle = hexA(c, 0.55); ctx.stroke(); });
   ctx.restore();
   if (id === 'cardGold') { rr(x + 6, y + 6, w - 12, h - 12, rad - 4); fs(null, 8, '#e3a91c'); rr(x + 6, y + 6, w - 12, h - 12, rad - 4); fs(null, 2.5, '#9a6a0a'); for (const [a, b] of [[x + 20, y + 20], [x + w - 20, y + 20], [x + 20, y + h - 20], [x + w - 20, y + h - 20]]) { starPath(a, b, 9, 5, 0.5); fs('#ffd23d', 2, '#9a6a0a'); } }
   else stitch(x + 8, y + 8, w - 16, h - 16, rad - 6, id === 'cardStars' ? 'rgba(255,255,255,.35)' : 'rgba(201,139,106,.4)');
@@ -330,9 +330,9 @@ function wardTile(t, tw, th, mode) {
     // the price, or the lock and what opens it
     if (!open) { lockIcon(-tw / 2 + 20, -th / 2 + 20, 0.42); fittedLabel(it.gate.lv ? 'Lv ' + it.gate.lv : it.gate.pre ? 'Earned' : 'Sticker', 0, nameY, tw - 16, TY.min, '#876e60', 700); }
     else { ctx.font = `700 ${TY.min}px ${FONT}`; const s = String(it.price), pw = ctx.measureText(s).width + 26; coinIcon(-pw / 2 + 9, nameY, 9); fittedLabel(s, 13, nameY, pw - 20, TY.min, save.coins >= it.price ? '#653603' : '#a08070', 700); }
-  } else fittedLabel(it.id === 'fur0' || it.id === 'fur1' ? capName(L.kind) + (it.id === 'fur0' ? ' fur' : ' fur 2') : it.name, 0, nameY, tw - 16, TY.min, it.id === 'toShop' ? '#a0600a' : INK, 700);
+  } else fittedLabel(it.id === 'fur0' || it.id === 'fur1' ? capName(L.kind) + (it.id === 'fur0' ? ' fur' : ' fur 2') : it.name, 0, nameY, tw - 16, TY.min, it.id === 'toShop' ? '#a0600a' : mode === 'shop' && it.price ? '#257449' : INK, 700);
   if (on) selectionMark(tw / 2 - 16, -th / 2 + 16);
-  else if (mode === 'shop' && own && it.price) { ctx.font = `700 ${TY.min}px ${FONT}`; const ow = ctx.measureText('Owned').width + 16; rr(tw / 2 - 6 - ow, -th / 2 + 6, ow, TY.min + 6, (TY.min + 6) / 2); fs('#52c581', 2, '#257449'); txt('Owned', tw / 2 - 6 - ow / 2, -th / 2 + 9 + TY.min / 2, TY.min, '#ffffff', 'center', 700); }
+  else if (mode === 'shop' && own && it.price) { circ(-tw / 2 + 16, -th / 2 + 16, 11, '#52c581', 2, '#ffffff'); line(-tw / 2 + 11, -th / 2 + 16, -tw / 2 + 15, -th / 2 + 20, 3, '#fff'); line(-tw / 2 + 15, -th / 2 + 20, -tw / 2 + 21, -th / 2 + 12, 3, '#fff'); } // owned: a green tick, away from the picture
   ctx.restore();
 }
 // the button under the preview: Wear it in the wardrobe; in the Shop, Buy for the item last tapped, then Wear it
@@ -502,8 +502,8 @@ function chefPanel() {
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
       if (pr) {
         rr(-CF_W / 2, -CF_H / 2, CF_W, CF_H, 26); fs(on ? '#fff1c8' : '#ffffff', on ? 5 : 3, on ? '#ffb020' : '#c98b6a');
-        if (on) couture(0, -26, 44); else couture(0, -26, 44, -1, 0, pr, chefVillage(pr));
-        starIcon(-24, 58, 12, true); txt(String(chefStars(pr)), 10, 59, TY.body, INK, 'center', 700);
+        if (on) couture(0, -34, 44); else couture(0, -34, 44, -1, 0, pr, chefVillage(pr));
+        starIcon(-24, 48, 12, true); txt(String(chefStars(pr)), 10, 49, TY.body, INK, 'center', 700);
         if (on) { ctx.font = `700 ${TY.min}px ${FONT}`; const tw = ctx.measureText('Playing').width + 24; rr(-tw / 2, CF_H / 2 - 36, tw, 28, 14); fs('#ffb020', 0); txt('Playing', 0, CF_H / 2 - 22, TY.min, '#ffffff', 'center', 700); }
       } else if (i === PROF.list.length) {
         ctx.save(); ctx.setLineDash([10, 10]); rr(-CF_W / 2, -CF_H / 2, CF_W, CF_H, 26); fs('rgba(255,255,255,.5)', 4, '#d8b8a4'); ctx.restore();

@@ -3,6 +3,17 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Chef wardrobe and the chef's own screen (not released yet)
+
+- Jared (Dec 17): "Should also add name change to the icon where your level is instead of leaderboards. Also more customization for your personal character on that screen. And then in the shop you can add more stuff to buy for your character." Code in `src/zs_wardrobe.js`.
+- **The chef screen** (the title's chef button, "Who's cooking?"): the playing chef on their own card, their Chef Level (medal, title, bar, stars to the next level), their leaderboard name with **Change name** (the same name card and grown-up approval, "Grown-up: say yes" included; "Waffle7 waits for a grown-up" while it waits) and **Dress up**; the family's chefs to switch to sit beside it, 2 x 2. The leaderboard keeps its own name button. Kids mode: no name, dressing up stays.
+- **The wardrobe:** seven tabs (Hats, Face with blush, Neck, Outfit, Colours for fabric and fur, Hold, Card), owned items in a grid that pages, a big live preview and **Wear it**. Nothing is saved before Wear it.
+- **The Shop's Chef tab:** every item with its price, coins only. Tap to try it on, Buy, Wear it. 77 items: free starters (today's hats, aprons, fabrics and fur, glasses, a whisk, the plain card), most 150–2,500 coins, a few opened by Chef Level (gold medal Lv 15, starry fur Lv 20, gold fabric Lv 25, gold crown Lv 30, gold frame Lv 33) or a sticker (beret: serve a food critic; gold whisk: 25 in a Chef Challenge; rainbow card: 250 smiles), and one piece per prestige set earned by its feat, never sold (Crystal tiara, Platinum medal, Diamond specs). Prices and unlocks come from one table, `WARD`.
+- Owned items stay owned and live in the chef's save (`save.ward`), so Save & Sync carries them; what the chef wears is on the profile (`wh`..`wk`, `col`), and a new look alone is backed up. Old saves load wearing today's outfit, mapped across; Wear it keeps the old hat, pattern and apron numbers up to date for older games.
+- Kids mode: the prestige pieces stay hidden unless already earned, level unlocks use Kids mode's own scale, and the Shop works as it does for decor.
+- The outfit shows on the title's chef button (head, hat, face and neck pieces), the door window, the chef screen and picker, and in kitchens on Team Cook's and Kitchen Clash's bars (a cached sprite, no soft shadows; only the animal still goes through the relay). Pieces hang off anchor points (head centre and radius, eye line, cheeks, neck, hand), so they fit the redrawn animals.
+- Tests: `wardrobe.mjs` (54 checks), the new screens in `layout-lint.mjs` (3 sizes, plus the 8 Chef Level screens, both hands, Kids), `progression.mjs` dresses through the new wardrobe. Pictures: `docs/review/chef-wardrobe/` (`wardrobe-shots.mjs`).
+
 ## Name changes reach the board (not released yet)
 
 - Jared (Dec 17): "when you change the name it doesn't change on the leaderboards." The relay and the game were right (a changed name shows once a grown-up approves it), but the approval step in Family Settings was easy to miss.

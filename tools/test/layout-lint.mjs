@@ -77,6 +77,7 @@ const LIST = [
   ['shop-chef-page2', `shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; WD.page = 1; wardTap(WARD_BY.goldcrown || WARD_BY.crown, 'shop', 0, 0)`, 'menu'],
   ['shop-chef-short', `shopTab = 4; at('shop'); save.coins = 40; wardDraw('shop'); WD.tab = 3; wardTap(WARD_BY.coat, 'shop', 0, 0)`, 'menu'],
   ['shop-chef-kids', `PROF.list[PROF.cur].kids = true; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; WD.page = 1`, 'menu'],
+  ['shop-chef-card', `shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 6`, 'menu'],
   ['chef-reset', `delete PROF.list[PROF.cur].uname; save.ward = []; save.coins = 3480; chefPick = false; at('chefs')`, 'menu'],
   ['goals-today', `save.goals = {}; goalsState(); save.goals.d[0].got = save.goals.d[0].n; save.goals.d[1].got = 1; save.goals.d[2].got = save.goals.d[2].n; save.goals.d[2].paid = 1; goalsTab = 'day'; at('goals')`, 'menu'],
   ['goals-week', `save.goals = {}; goalsWeek(); save.goals.w.forEach(q => { q.got = q.n; q.paid = 1; }); goalsTab = 'week'; at('goals')`, 'menu'],
@@ -290,7 +291,7 @@ for (const [size, w, h, pad] of CL_SIZES) {
 }
 // The chef screen, the wardrobe and the Shop's Chef tab (zs_wardrobe.js) on the same 8 screens, both hands, with Kids mode:
 // judged below with every other menu (header, text, taps, panels).
-const CHEF_SCREENS = ['chef-screen-waiting', 'chef-screen-kids', 'wardrobe-hats', 'wardrobe-colours', 'wardrobe-kids', 'shop-chef', 'shop-chef-short', 'shop-chef-kids', 'chef-reset'];
+const CHEF_SCREENS = ['chef-screen-waiting', 'chef-screen-kids', 'wardrobe-hats', 'wardrobe-colours', 'wardrobe-kids', 'shop-chef', 'shop-chef-short', 'shop-chef-card', 'shop-chef-kids', 'chef-reset'];
 const EXTRA = [];
 for (const [size, w, h, pad] of CL_SIZES) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 1 });
