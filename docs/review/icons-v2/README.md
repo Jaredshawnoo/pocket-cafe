@@ -1,5 +1,7 @@
 # Icons v2: four directions (mockups)
 
+**Jared picked D · Simple glyphs.** It is built in as the only icon style, and the `?icons=` switch and the A/B/C painters are gone: see `final/`. The pictures below were made while the switch existed.
+
 Jared, after seeing the v0.81 icons in the game: "Redesign the icons as I don't like the looks of them." He didn't say what he dislikes, so these are four clearly different directions to choose from. **Mockups only: the game doesn't change.** Without `?icons=a|b|c|d` in the address the build is pixel-identical to the shipped working branch (title, Food Street, results, kitchen, pause and map compared). Fredoka and the Soft button shapes stay; only the icons change.
 
 ## The directions
