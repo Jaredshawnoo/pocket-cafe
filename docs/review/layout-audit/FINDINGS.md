@@ -32,7 +32,7 @@ The subtitles under Advent and Knockout also crowd the old pill (4 px apart on t
 ![albums](before/f01-header-albums.png) ![friends](before/f01-header-friends.png) ![advent](before/f01-header-advent.png)
 
 ### 2. Leaderboard: Next pokes through the panel's bottom border (all sizes)
-**Fixed** (354954d): panels 8 taller, page row SP.s under the last row and 12 inside the border.
+**Fixed** (bd3202d): rows 56 apart (were 58), page row at 546, Next 10 inside the border. The left panel is untouched (claude/chef-wardrobe re-spaces it).
 The page row is at stage 566; Next (48 tall plus its 4-unit base) reaches 594 while the panel ends at 584, so the
 button's bottom crosses the border by about 10 stage (6.5 px on the iPhone). "Page 1 of 3" ends 7 stage (4.6 px)
 above the border.
@@ -121,7 +121,8 @@ the iPhone and 4 px on 568 x 320.
 
 ## Scope: seen, reported, not changed
 
-- **My Café** (claude/mycafe-tidy): Equipment tab leaves a 40 px empty band under "Get more in the Shop" inside a
+- **My Café** (merged into claude/stoic-johnson-ab6mit, Dec 17; in scope after that): Rewards cards touching the panel's top: **fixed** (16 from the edge now). Equipment's empty band: already gone on the merged tidy (row and button centred in the panel). Inventory's right column: left as it is.
+- *(as first reported)* **My Café** (claude/mycafe-tidy): Equipment tab leaves a 40 px empty band under "Get more in the Shop" inside a
   panel sized for the other tabs ![](before/f19-mycafe-equipment.png); Rewards cards touch the panel's top border on
   568 x 320; Inventory's right column (count, arrows, Sticker book) doesn't line up with the tiles' rows.
 - **Shop studio** (studio colours, claude/mycafe-tidy): chip row slides off the panels like 8 (its chips come from
@@ -148,6 +149,5 @@ screens of finding 1, a leaderboard page with scores and the Family key page now
 
 Pass: layout-lint (iPhone, iPad, 568x320, plus the chef-level matrix), mode-locks, progression, goals, new-year,
 accounts, savesync, leaderboard, audit7, kitchen-style, knockout, advent, album, boutique.
-Fail before and after this work (the same error on claude/mycafe-tidy's head, c359b44, which this branch starts
-from): `navigation.mjs` ("no target myCustom") and `my-cafe.mjs` ("no target dSlot8"). Both look for My Café
-taps that the My Café tidy has renamed; they belong to that branch.
+After merging claude/stoic-johnson-ab6mit (the finished My Café tidy) `navigation.mjs` and `my-cafe.mjs` pass too;
+on c359b44 alone they had failed, looking for My Café taps the tidy had renamed.
