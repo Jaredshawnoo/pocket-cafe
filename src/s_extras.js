@@ -460,7 +460,7 @@ function openingRibbon() {
   const m=opening;
   if(!m || townFree || T-m.start>2.4)return;
   const scale=S().reduceMotion?1:easeOutBack(Math.min(1,(T-m.start)*4));
-  ctx.save();ctx.translate(500,94);ctx.scale(scale*0.60,scale*0.60);
+  ctx.save();ctx.translate(500,HDR.y);ctx.scale(scale*0.60,scale*0.60);
   rr(-282,-47,564,94,30);fs(vgrad(-47,47,'#fff2b8','#ffcf67'),4,'#934e2c');stitch(-271,-37,542,74,23);
   for(const x of [-235,235])starIcon(x,0,24,true);
   fittedLabel(SHOP_NAME(m.id)+' is open!',0,0,398,32);

@@ -379,7 +379,8 @@ function onlineEndDown(p) {
 function foodTile(i, x, y, s, sel) {
   ctx.save(); ctx.translate(x, y); rr(-s / 2, -s / 2, s, s, s * 0.22); fs(sel ? '#fff1a8' : '#ffffff', 4, sel ? '#ffb020' : '#c98b6a');
   const st = STICKERS.find(q => q.id === CODE_FOODS[i][0]); if (st) { ctx.save(); ctx.translate(0, -s * 0.1); ctx.scale(s / 116, s / 116); st.draw(38); ctx.restore(); }
-  txt(CODE_FOODS[i][1], 0, s * 0.36, s * 0.15, INK, 'center', 700); ctx.restore();
+  // the food's name stays TY.min; the small tiles on the menu cards are pictures only
+  if (s >= 90) fittedLabel(CODE_FOODS[i][1], 0, s * 0.36, s - 10, Math.max(TY.min, s * 0.15)); ctx.restore();
 }
 const keyX = i => 500 + ((i % 4) - 1.5) * 140, keyY = i => (i < 4 ? 336 : 460);
 screens.online = {
@@ -390,7 +391,7 @@ screens.online = {
     ONLINE.pingT -= dt; if (ONLINE.ws && ONLINE.pingT <= 0) { ONLINE.pingT = 20; onlineSend({ t: 'ping' }); } },
   draw() {
     drawMapBg(false); const o = ONLINE;
-    pill(300, 52, 400, 58, '#fff8ee'); txt('Online kitchen', 500, 82, 32, '#3fa0d8', 'center', 700);
+    menuTitle('Online kitchen', '#3fa0d8');
     const big = (id, x, y, w, h, col, oc, label) => { const k = bS(id).v; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); button(0, 0, w, h, col); txt(label, 0, -3, 30, '#ffffff', 'center', 700, true, oc); ctx.restore(); };
     if (o.st === 'menu' || o.st === 'error') {
       [['oHost', 300, 'Make a code', 'Your friend types it in', '#ffd8a8'], ['oJoin', 700, 'Join a friend', 'Type in their code', '#cfe8ff']].forEach(([id, x, t, sub, bg]) => {
@@ -398,25 +399,25 @@ screens.online = {
         stitch(-161,-131,322,262,24);
         playWindow(280,140,-116,bg);
         if (id === 'oHost') [0, 3, 4, 6].forEach((f, i) => foodTile(f, -96 + i * 64, -46, 56, false)); else { [0, 1, 2, 3].forEach(i => { ctx.save(); ctx.translate(-96 + i * 64, -46); rr(-28, -28, 56, 56, 12); fs('#ffffff', 3, '#c98b6a'); ctx.restore(); }); for (let i=0;i<4;i++) txt('?', -96+i*64, -46, 30, '#956446', 'center', 700); }
-        txt(t, 0, 66, 32, INK, 'center', 700); txt(sub, 0, 102, 19, '#8a5a4a', 'center', 600); ctx.restore(); });
-      txt(o.st === 'error' ? o.err : 'Both players need the internet. No names, no chat: just cooking!', 500, 500, o.st === 'error' ? 21 : 19, o.st === 'error' ? '#c0501a' : '#8a5a4a', 'center', 700);
-      txt('The code maker hosts a battle or Team Cook in their shop.', 500, 532, 17, '#8a5a4a', 'center', 600);
+        txt(t, 0, 66, 32, INK, 'center', 700); txt(sub, 0, 102, TY.min, '#8a5a4a', 'center', 600); ctx.restore(); });
+      fittedLabel(o.st === 'error' ? o.err : 'Both players need the internet. No names, no chat: just cooking!', 500, 500, 900, o.st === 'error' ? TY.body : TY.min, o.st === 'error' ? '#c0501a' : '#8a5a4a', 700);
+      fittedLabel('The code maker hosts a battle or Team Cook in their shop.', 500, 534, 900, TY.min, '#8a5a4a', 600);
     } else if (o.st === 'waking') {
       ctx.save(); ctx.translate(500, 270); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + T * 3; circ(Math.cos(a) * 46, Math.sin(a) * 46, 9, `rgba(63,160,216,${0.25 + 0.75 * ((i + T * 3 * 8 / TAU) % 8) / 8})`, 0); } ctx.restore();
       txt('Connecting…', 500, 368, 32, INK, 'center', 700);
-      txt(o.t > 6 ? 'Waking up the battle server…' : 'Just a moment', 500, 404, 19, '#8a5a4a', 'center', 600);
+      txt(o.t > 6 ? 'Waking up the battle server…' : 'Just a moment', 500, 404, TY.min, '#8a5a4a', 'center', 600);
       big('oCancel', 500, 520, 200, 72, '#c3a2f2', '#6a4aa8', 'Cancel');
     } else if (o.st === 'hosting') {
       txt('Your code', 500, 152, 26, '#8a5a4a', 'center', 700);
       (o.code || []).forEach((f, i) => foodTile(f, 500 + (i - 1.5) * 136, 262, 120, false));
-      txt('Tell your friend these 4 foods, in order', 500, 362, 21, INK, 'center', 700);
-      txt('Waiting for your friend' + '.'.repeat(1 + ((T * 2) | 0) % 3), 500, 402, 20, '#8a5a4a', 'center', 600);
+      txt('Tell your friend these 4 foods, in order', 500, 362, TY.body, INK, 'center', 700);
+      txt('Waiting for your friend' + '.'.repeat(1 + ((T * 2) | 0) % 3), 500, 402, TY.min, '#8a5a4a', 'center', 600);
       big('oCancel', 500, 520, 200, 72, '#c3a2f2', '#6a4aa8', 'Cancel');
     } else if (o.st === 'join') {
       for (let i = 0; i < 4; i++) { const x = 500 + (i - 1.5) * 112; if (o.entry[i] != null) foodTile(o.entry[i], x, 196, 96, false); else { rr(x - 48, 148, 96, 96, 20); fs('rgba(255,255,255,.6)', 4, '#c98b6a'); txt(String(i + 1), x, 196, 30, '#c9a896', 'center', 700); } }
       { const k = bS('oDel').v; ctx.save(); ctx.translate(780, 196); ctx.scale(k, k); button(0, 0, 90, 84, '#ffb3c6'); ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-6, -16); ctx.lineTo(24, -16); ctx.lineTo(24, 16); ctx.lineTo(-6, 16); ctx.closePath(); fs('#ffffff', 3.5, '#9a3a5a'); line(2, -7, 15, 7, 4, '#9a3a5a'); line(15, -7, 2, 7, 4, '#9a3a5a'); ctx.restore(); }
       for (let i = 0; i < 8; i++) { const k = bS('ok' + i).v; ctx.save(); ctx.translate(keyX(i), keyY(i)); ctx.scale(k, k); foodTile(i, 0, 0, 116, false); ctx.restore(); }
-      if (o.err) txt(o.err, 500, 112 + 16, 18, '#c0501a', 'center', 700);
+      if (o.err) txt(o.err, 500, 112 + 16, TY.min, '#c0501a', 'center', 700);
       if (o.entry.length === 4) big('oGo', 500, 572, 220, 70, '#4fcf7a', '#1f7a3e', 'Join!');
     } else if (o.st === 'lobby') {
       const other = o.other || { kind: 'bear', col: '#c98a5a' };
@@ -425,11 +426,11 @@ screens.online = {
       if (o.host) {
         // Battle kitchens: Upgraded (each brings their own boosts) or Equal. Tap to switch.
         { const k = bS('oUps').v; ctx.save(); ctx.translate(500, 252); ctx.scale(k, k); rr(-118, -23, 236, 46, 23); fs('#ffffff', 3, '#c98b6a');
-          boostIcon(clashUpsOn() ? 'speed' : 'slot', -90, 0, true); fittedLabel(clashUpsOn() ? 'Upgraded kitchens' : 'Equal kitchens', 16, 0, 168, 19, '#77432d', 700); ctx.restore(); }
+          boostIcon(clashUpsOn() ? 'speed' : 'slot', -90, 0, true); fittedLabel(clashUpsOn() ? 'Upgraded kitchens' : 'Equal kitchens', 16, 0, 168, TY.min, '#77432d', 700); ctx.restore(); }
         if (onlinePages().length > 1) [['oPrev', 52, '‹'], ['oNext', 948, '›']].forEach(([id, x, t]) => {
           const k = bS(id).v; ctx.save(); ctx.translate(x, 386); ctx.scale(k, k); circ(0, 0, 28, '#bd7555', 4, '#8a4a30'); txt(t, 0, -3, 40, '#ffffff', 'center', 700); ctx.restore(); });
         onlineCards().forEach(({ id, x }) => { const sel = id === duoShop, k = bS('os' + id).v, ar = ARENA[id]; ctx.save(); ctx.translate(x, 386); ctx.scale(k, k);
-          rr(-68, -74, 136, 148, 20); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3.5, sel ? '#ffb020' : '#c98b6a'); blit(shopMini(id), 0, -24, 300, 230, 0.36); if (sel) selectionMark(51, -56); txt(ar[0], 0, 38, 16, INK, 'center', 700); for (let c = 0; c < ar[2]; c++) drawChili((c - (ar[2] - 1) / 2) * 18, 60, 0.5); ctx.restore(); });
+          rr(-68, -74, 136, 148, 20); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3.5, sel ? '#ffb020' : '#c98b6a'); blit(shopMini(id), 0, -24, 300, 230, 0.36); if (sel) selectionMark(51, -56); fittedLabel(ar[0], 0, 36, 128, TY.min); for (let c = 0; c < ar[2]; c++) drawChili((c - (ar[2] - 1) / 2) * 18, 60, 0.5); ctx.restore(); });
         cafeButton(330,548,260,'Battle!','#c65949',72);
         cafeButton(670,548,280,o.teamReady?'Team Cook':'Update guest',o.teamReady?'#298b70':'#98796d',72);
       } else if (o.visit) {
@@ -438,7 +439,7 @@ screens.online = {
         fittedLabel('The host picks Battle or Team Cook',500,580,688,22);
         // the host's kitchen choice for battles, and what this chef brings with it
         { ctx.save(); ctx.translate(500, 252); rr(-118, -23, 236, 46, 23); fs('#ffffff', 3, '#c98b6a');
-          boostIcon(o.visit.ups ? 'speed' : 'slot', -90, 0, true); fittedLabel(o.visit.ups ? 'Upgraded kitchens' : 'Equal kitchens', 16, 0, 168, 19, '#77432d', 700); ctx.restore(); }
+          boostIcon(o.visit.ups ? 'speed' : 'slot', -90, 0, true); fittedLabel(o.visit.ups ? 'Upgraded kitchens' : 'Equal kitchens', 16, 0, 168, TY.min, '#77432d', 700); ctx.restore(); }
       } else { txt('Your host is choosing a shop and mode' + '.'.repeat(1 + ((T * 2) | 0) % 3), 500, 400, 22, '#8a5a4a', 'center', 700); }
     }
     drawParts();

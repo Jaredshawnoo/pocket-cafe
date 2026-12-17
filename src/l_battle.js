@@ -92,12 +92,12 @@ screens.duo = {
   draw() {
     drawMapBg(false);
     const title = !duoPick ? '2 Players' : duoPick === 'battle' ? 'Pick an arena' : 'Team Cook';
-    pill(300, 66, 400, 58, '#fff8ee'); txt(title, 500, 96, 32, duoPick === 'battle' ? '#ff8a3a' : '#ff5a7a', 'center', 700);
+    menuTitle(title, duoPick === 'battle' ? '#ff8a3a' : '#ff5a7a');
     const [c1, c2] = duoChefs();
     if (!duoPick) {
       const cards = duoModes();
       cards.forEach((cd, ci) => {
-        const { id, title: t, sub, bg, ok } = cd, x = cd.x, k = bS(id).v * cd.k; ctx.save(); ctx.translate(x, 330); ctx.scale(k, k);
+        const { id, title: t, sub, bg, ok } = cd, x = cd.x, k = bS(id).v * cd.k; ctx.save(); ctx.translate(x, PLAY_Y); ctx.scale(k, k);
         shadowOn(14, 6, 0.25); rr(-180, -170, 360, 340, 32); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
         stitch(-171,-161,342,322,25);
         playWindow(300,190,-144,bg);
@@ -106,7 +106,7 @@ screens.duo = {
           rr(-112, -126, 224, 156, 18); fs('#2f2a3a', 5, '#5a4a5a'); rr(-100, -114, 200, 132, 10); fs(vgrad(-114, 18, '#ffe8dc', '#ffd0bc'), 0); line(-100, -48, 100, -48, 3, '#ffffff');
           drawCritter({ ...c1, acc: 'chefhat', mood: 'happy', blink: 0, arr: 1 }, -44, -16, 26);
           ctx.save(); ctx.translate(44, -82); ctx.rotate(Math.PI); drawCritter({ ...c2, acc: 'chefhat', mood: 'happy', blink: 0, arr: 2 }, 0, 0, 26); ctx.restore();
-          txt('VS', 0, -48, 24, '#ff5a7a', 'center', 700, true, '#ffffff'); ctx.restore();
+          txt('VS', 0, -48, 30, '#ff5a7a', 'center', 700, true, '#ffffff'); ctx.restore();
         } else if (id === 'dOnline') {
           [-1, 1].forEach(sg => { ctx.save(); ctx.translate(sg * 80, -50); rr(-38, -64, 76, 128, 14); fs('#2f2a3a', 4, '#5a4a5a'); rr(-31, -54, 62, 106, 8); fs(vgrad(-54, 52, '#ffe8dc', '#ffd0bc'), 0);
             drawCritter({ ...(sg < 0 ? c1 : c2), acc: 'chefhat', mood: 'happy', blink: 0, arr: sg < 0 ? 1 : 2 }, 0, 6, 22); ctx.restore(); });
@@ -122,7 +122,8 @@ screens.duo = {
           ell(0,16,21,3,'rgba(100,54,27,.24)',0);
           drawCupcake({ state:'baked', frost:'straw', spr:true, cherry:true },0,0,0.35);
         }
-        txt(t, 0, 87, 34, INK, 'center', 700); fittedLabel(sub, 0, 126, 314, 21, ok ? '#77432d' : '#a34218', 600);
+        // as on Play: the line under the title wraps rather than shrinks (TY.min on screen)
+        txt(t, 0, 78, 34, INK, 'center', 700); wrapLabel(sub, 0, 127, 300, Math.max(21, TY.min / cd.k), ok ? '#77432d' : '#a34218', 600, 2, Math.max(21, TY.min / cd.k) * 1.08);
         ctx.restore();
       });
       // A friend's Beat-a-score code is typed in here (zf_beat.js).
@@ -173,7 +174,7 @@ screens.duo = {
   down(p) {
     const s = p.s;
     if (!duoPick) {
-      for (const cd of duoModes()) if (inBox(s, cd.x, 330, 360 * cd.k, 340 * cd.k)) {
+      for (const cd of duoModes()) if (inBox(s, cd.x, PLAY_Y, 360 * cd.k, 340 * cd.k)) {
         pressBtn(cd.id);
         if (cd.id === 'dBattle') { if (!canBattle()) { sfx.no(); popup(cd.x, 300, (bigDevice() ? 'Use the full screen!' : 'Try it on an iPad!'), '#ffffff', 28); return true; } duoPick = 'battle'; }
         else if (cd.id === 'dOnline') later(0.15, () => go('online'));
@@ -181,7 +182,7 @@ screens.duo = {
         else duoPick = 'team';
         return true;
       }
-      if (inBox(s, 500, 566, 344, 76)) { sfx.pop(1.1); later(0.15, () => { beatPad.entry = []; beatPad.err = ''; beatPad.found = null; go('beat'); }); return true; }
+      if (inBox(s, 500, 566, 344, 86)) { sfx.pop(1.1); later(0.15, () => { beatPad.entry = []; beatPad.err = ''; beatPad.found = null; go('beat'); }); return true; }
       return false;
     }
     for (const { id, x } of duoCards()) if (inBox(s, x, 262, 160, 216)) { bS('ds' + id).kick(-5); sfx.pop(1.1); duoShop = id; return true; }

@@ -87,7 +87,7 @@ function drawRankBadge(y, x = 500) {
   chefHat(x - w / 2 + 32, y + 2, 0.72, ['#ff8fb3', '#7fd6c2', '#ffb03a', '#8fc3ff', '#c3a2f2', '#ffd23d', '#ff5a4a'][r]);
   txt(name, x - w / 2 + 62, y + (next ? -7 : 0), 24, INK, 'left', 700);
   if (next) { const f = (s - RANKS[r][0]) / (next[0] - RANKS[r][0]), bx = x - w / 2 + 62, bw = w - 132; rr(bx, y + 12, bw, 8, 4); fs('#f3e3d8', 0); rr(bx, y + 12, Math.max(8, bw * f), 8, 4); fs('#ffc23d', 0);
-    starIcon(bx + bw + 29, y - 9, 10, true); txt(String(next[0] - s), bx + bw + 29, y + 13, 16, '#9a6a0a', 'center', 700); }
+    starIcon(bx + bw + 29, y - 11, 10, true); txt(String(next[0] - s), bx + bw + 29, y + 12, TY.min, '#9a6a0a', 'center', 700); }
 }
 
 /* ---------- sticker book, page 2 ---------- */

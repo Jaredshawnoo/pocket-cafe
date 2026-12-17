@@ -50,8 +50,8 @@ screens.chefs = {
   update(dt) { for (let i = 0; i < 10; i++) bS('ch' + i).update(dt); },
   draw() {
     drawMapBg(false);
-    pill(320, 66, 360, 58, '#fff8ee'); txt(chefPick ? 'Pick your face' : "Who's cooking?", 500, 96, 32, '#ff5a7a', 'center', 700);
-    if (!chefPick && !isKids()) cafeButton(826,96,236,'Leaderboard','#268778',59);
+    menuTitle(chefPick ? 'Pick your face' : "Who's cooking?");
+    if (!chefPick && !isKids()) cafeButton(hdrRight() - 120,HDR.y,236,'Leaderboard','#268778',HDR.h + 8);
     if (chefPick) {
       KINDS.forEach((kd, i) => { const p = pickPos(i), k = bS('ch' + i).v; ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k); circ(0, 0, 62, '#ffffff', 4, '#e0c0b0'); drawCritter({ kind: kd.kind, col: kd.cols[0], acc: 'none', mood: 'happy', blink: 0, arr: i }, 0, 4, 44); ctx.restore(); });
       drawParts(); return;
@@ -63,7 +63,7 @@ screens.chefs = {
         shadowOn(12, 6, 0.25); rr(-90, -130, 180, 260, 30); fs(on ? '#fff1c8' : '#ffffff', on ? 6 : 4, on ? '#ffb020' : '#c98b6a'); shadowOff();
         if(on)couture(0,-22,57);else couture(0,-22,57,-1,0,pr,chefVillage(pr));
         starIcon(-22, 76, 13, true); txt(String(chefStars(pr)), 14, 77, 24, INK, 'center', 700);
-        if (on) { rr(-56, 98, 112, 34, 17); fs('#ffb020', 0); txt('Playing', 0, 115, 18, '#ffffff', 'center', 700); }
+        if (on) { rr(-60, 98, 120, 34, 17); fs('#ffb020', 0); txt('Playing', 0, 115, TY.min, '#ffffff', 'center', 700); }
       } else if (i === PROF.list.length) {
         ctx.save(); ctx.setLineDash([10, 10]); rr(-90, -130, 180, 260, 30); fs('rgba(255,255,255,.5)', 4, '#d8b8a4'); ctx.restore();
         circ(0, -10, 46, glow(0, -10, 46, '#7fd6c2'), 4, '#2c6f62'); line(-20, -10, 20, -10, 9, '#ffffff'); line(0, -30, 0, 10, 9, '#ffffff');
@@ -76,8 +76,8 @@ screens.chefs = {
   },
   down(p) {
     if (chefPending) return true;
-    if (!chefPick && !isKids() && inBox(p.s,826,96,240,68)) {openBoard('chefs');return true;}
-    if(!chefPick && inBox(p.s,500,544,376,84)) {dressStart();return true;}
+    if (!chefPick && !isKids() && inBox(p.s,hdrRight() - 120,HDR.y,240,88)) {openBoard('chefs');return true;}
+    if(!chefPick && inBox(p.s,500,544,376,86)) {dressStart();return true;}
     if (chefPick) {
       for (let i = 0; i < KINDS.length; i++) { const q = pickPos(i); if (dist(p.s.x, p.s.y, q.x, q.y) < 66) { bS('ch' + i).kick(-5); sfx.fanfare(); const kd = KINDS[i]; chefPending = true;
         later(0.2, () => {

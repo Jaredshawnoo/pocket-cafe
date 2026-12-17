@@ -176,6 +176,6 @@ function playUpIcon(id, shop) {
       ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, 9, -Math.PI / 2 + TAU * used, -Math.PI / 2 + TAU); ctx.closePath(); fs(pin ? '#ff8a3a' : '#9ad3a8', 0);
     };
     ring(26, -14, f, false); ring(26, 20, f / 2, true);
-    txt('×2', 26, 40, 14, INK, 'center', 700);
+    txt('×2', 28, 42, TY.min, INK, 'center', 700, true, '#ffffff'); // TY.min: it reads on a small phone
   }
 }

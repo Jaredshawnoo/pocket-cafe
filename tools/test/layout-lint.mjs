@@ -1,0 +1,244 @@
+// node tools/test/layout-lint.mjs <html> [verbose]
+// Measures the menu layout system (STYLE-GUIDE.md 4.1) on every menu screen and overlay, on an iPhone 14 Pro Max
+// (932x430 with its notch and home-bar safe areas), an iPad (1180x820 with its safe areas) and a 568x320 phone.
+// Everything is measured on screen, in CSS px:
+//   header  the title pill, the coin pill, Back/Home and the top-right buttons sit in the same place on every screen
+//   text    the smallest text drawn (every fillText is measured through the canvas transform, sprites included)
+//   taps    tap areas are 44 or more, at least 8 apart on 568x320, and 16 inside the safe area
+//   panels  the panels (rounded boxes 200x120 or bigger) are centred in the safe area, 16 or more inside it
+// Tap areas come from targets(), the corner buttons and every inBox() box a screen's down() checks
+// (found by tapping far off the stage, which no handler acts on). Prints a table and exits 1 on any problem.
+import { chromium } from 'playwright';
+import { pathToFileURL } from 'node:url';
+import { resolve, join, dirname } from 'node:path';
+import { readFile, writeFile, rm } from 'node:fs/promises';
+import { rmSync } from 'node:fs';
+const src = resolve(process.argv[2] || 'index.html'), V = process.argv[3] === 'v';
+// inBox is a const arrow, so a copy of the page records every box it is asked about (the game itself is unchanged).
+const html = await readFile(src, 'utf8'), IB = 'const inBox = (s, x, y, w, h) => ';
+if (!html.includes(IB)) throw Error('inBox not found');
+const file = join(dirname(src), `.layout-lint-${process.pid}.html`); // next to the page, so its art loads
+process.on('exit', () => { try { rmSync(file, { force: true }); } catch (e) {} });
+await writeFile(file, html.replace(IB, IB + '(window.__IB && window.__IB.push([x, y, w, h]), inBox0(s, x, y, w, h));\nconst inBox0 = (s, x, y, w, h) => '));
+const url = pathToFileURL(file).href;
+const MIN_TEXT = 11, MIN_TAP = 44, MIN_GAP = 8, SAFE_IN = 16, CENTRE_TOL = 4;
+const SIZES = [['iphone', 932, 430, '0px 59px 21px 59px', 3], ['ipad', 1180, 820, '24px 0px 20px 0px', 2], ['small', 568, 320, null, 2]];
+const HELPERS = `
+  var step = (n = 30) => { for (let i = 0; i < n; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); } };
+  var at = id => { trans = null; navCard = null; navBought = null; screenName = id; screen().enter?.(); step(2); };
+  var own = (name, slots) => { const c = collections.find(c => c.name === name); save.stock = { ...save.stock, [c.id]: slots.reduce((m, s) => m | (1 << s), save.stock?.[c.id] | 0) }; return c; };
+`;
+const SEED = `(() => {
+  ['bakery', 'pizza', 'taco', 'pasta'].forEach(k => save.open[k] = true); save.coins = 3480; save.mode = 'normal';
+  for (let i = 0; i < 15; i++) levelsOf('bakery')[i] = 3; for (let i = 0; i < 12; i++) levelsOf('pizza')[i] = i % 4 ? 3 : 2; for (let i = 0; i < 6; i++) levelsOf('taco')[i] = 2;
+  own('Lemon Grove', [3, 5, 8, 9]); own('Daisy Meadow', [0, 1, 4]); own('Cherry Picnic', [0, 1, 2, 3, 6]); own('Rainbow Bakery', [0, 2, 5]);
+  save.fitted = { pizza: [3, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0] };
+  save.up.ovenSpeed = 2; save.up.ovenSlot = 1; save.up.patience = 1; save.up.bunting = 1;
+  save.mycafe = { pizza: { c: 3, r: { tomato: 1, pesto: 1, white: 1, juice: 1 }, got: 1, on: 1 }, bakery: { c: 2, r: { straw: 1, choc: 1, cookie: 1 }, got: 0, on: 0 } };
+  save.seen = null; if (typeof mySeen === 'function') mySeen(); S().reduceMotion = true; Math.random = mulberry32(7); T = 10; curShop = 'pizza';
+  })()`;
+// [name, setup, kind]: 'menu' screens follow the header standard; 'overlay' cards follow the card rules; 'dom' is HTML
+const NAVB = `navBought = { name: 'Turbo oven', shop: 'bakery', tab: 'equipment', icon: 'ovenSpeed', t: -9, line: 'Yours to use in this shop.', equipped: () => true }`;
+const LIST = [
+  ['title', `at('title')`, 'title'],
+  ['kids-title', `PROF.list[PROF.cur].kids = true; at('title')`, 'info'], // kept as it was (Kids mode): measured, not judged
+  ['play', `at('playhub')`, 'menu'],
+  ['food-street', `townFree = false; at('town')`, 'menu'],
+  ['free-kitchen', `townFree = true; at('town')`, 'menu'],
+  ['map', `curShop = 'pizza'; at('map')`, 'menu'],
+  ['mycafe-decor', `myCafe.shop = 'pizza'; myCafe.tab = 'decor'; at('mycafe')`, 'menu'],
+  ['mycafe-equipment', `myCafe.shop = 'bakery'; myCafe.tab = 'equipment'; myCafe.page = 0; at('mycafe')`, 'menu'],
+  ['mycafe-inventory', `myCafe.shop = 'pizza'; myCafe.tab = 'inventory'; at('mycafe')`, 'menu'],
+  ['mycafe-rewards', `myCafe.shop = 'pizza'; myCafe.tab = 'rewards'; at('mycafe')`, 'menu'],
+  ['shop-kitchen', `curShop = 'bakery'; mkShop = 'bakery'; shopTab = 0; backTo = 'title'; at('shop')`, 'menu'],
+  ['shop-guests', `mkShop = 'bakery'; shopTab = 3; at('shop')`, 'menu'],
+  ['shop-decor', `mkShop = 'bakery'; shopTab = 1; at('shop')`, 'menu'],
+  ['shop-makeovers', `mkShop = 'bakery'; shopTab = 2; at('shop')`, 'menu'],
+  ['decor-collections', `mkShop = 'bakery'; at('boutique')`, 'menu'],
+  ['decor-setbook', `mkShop = 'bakery'; at('boutique'); decorStore.book = true`, 'menu'],
+  ['studio', `mkShop = 'bakery'; at('studio')`, 'menu'],
+  ['leaderboard', `ranks.from = 'title'; at('board')`, 'menu'],
+  ['sync', `at('sync')`, 'menu'],
+  ['sticker-book', `backTo = 'title'; at('book')`, 'menu'],
+  ['2-players', `duoPick = null; at('duo')`, 'menu'],
+  ['online-lobby', `S().online = true; ONLINE.st = 'menu'; at('online')`, 'menu'],
+  ['chef-picker', `chefPick = false; at('chefs')`, 'menu'],
+  ['settings', `at('title'); navCard = 'settings'`, 'overlay'],
+  ['online-off', `at('title'); S().online = false; navCard = 'online'`, 'overlay'],
+  ['after-purchase', `mkShop = 'bakery'; shopTab = 0; at('shop'); ${NAVB}`, 'overlay'],
+  ['level-card', `startAny('bakery', 3); at('play'); P.intro = true; P.introT = 1`, 'overlay'],
+  ['pause', `startAny('bakery', 3); at('play'); P.intro = false; P.paused = true`, 'overlay'],
+  ['results', `save.mode = 'normal'; startAny('bakery', 3); at('play'); P.intro = false; P.served = 6; P.coins = 60; P.lost = 0; finishLevel(); P.result.t = 3; step(20)`, 'overlay'],
+  ['pop-up', `townFree = false; at('town'); popups.length = 0; popup(500, 320, 'Time for a little break?', '#ffffff', 40); step(3)`, 'overlay'],
+  ['parent-gate', `at('title'); openGate()`, 'dom'],
+  ['family-settings', `at('title'); gateEl.classList.add('hidden'); openParent()`, 'dom'],
+];
+// Runs in the page: draws the screen once with the canvas instrumented, then collects every measure.
+const MEASURE = `(kind) => {
+  const R = window.__LL = { texts: [], pills: [], coins: [], rects: [] };
+  const css = (m, x, y) => ({ x: (m.a * x + m.c * y + m.e) / DPR, y: (m.b * x + m.d * y + m.f) / DPR });
+  if (!window.__LLon) {
+    window.__LLon = true;
+    const P2 = CanvasRenderingContext2D.prototype, fill = P2.fillText, rrO = window.rr, pillO = window.pill, coinO = window.coinPill, sprO = window.sprite, blitO = window.blit;
+    let sprKey = [];
+    P2.fillText = function (s, x, y, mw) {
+      const L = window.__LL; if (L && L.on && String(s).trim() && this.globalAlpha > 0.4) {
+        const m = this.getTransform(), px = parseFloat((this.font.match(/([\\d.]+)px/) || [])[1] || 0), k = Math.hypot(m.a, m.b);
+        let f = 1; if (mw && mw > 0) { const w = this.measureText(s).width; if (w > mw) f = mw / w; }
+        const e = { s: String(s), size: px * k * f / DPR, key: sprKey.at(-1) || '' };
+        if (this.canvas === cv) { const p = css(m, x, y); e.x = p.x; e.y = p.y; L.texts.push(e); }
+        else if (sprKey.length) (this.canvas.__t ||= []).push({ s: e.s, key: e.key, dev: px * k * f, sx: m.a * x + m.c * y + m.e, sy: m.b * x + m.d * y + m.f });
+        else L.texts.push(e);
+      }
+      return fill.apply(this, arguments);
+    };
+    window.sprite = function (key, w, h, draw) { return sprO(key, w, h, (cx, cy) => { sprKey.push(key); try { draw(cx, cy); } finally { sprKey.pop(); } }); };
+    window.blit = function (c, x, y, w, h, k = 1) {
+      const L = window.__LL;
+      if (L && L.on && c && c.__t && ctx.canvas === cv && ctx.globalAlpha > 0.4) {
+        const m = ctx.getTransform(), mk = Math.hypot(m.a, m.b), per = (w * k * mk) / c.width; // device px per sprite px
+        const sx = (w * k) / c.width, x0 = x - (w * k) / 2, y0 = y - (h * k) / 2;
+        for (const t of c.__t) { const p = css(m, x0 + t.sx * sx, y0 + t.sy * sx); L.texts.push({ s: t.s, size: t.dev * per / DPR, key: t.key, x: p.x, y: p.y, spr: 1 }); }
+      }
+      return blitO.apply(this, arguments);
+    };
+    window.pill = function (x, y, w, h) { const L = window.__LL; if (L && L.on && ctx.canvas === cv) { const m = ctx.getTransform(), a = css(m, x, y), b = css(m, x + w, y + h); L.pills.push({ x, y, w, h, c: [a.x, a.y, b.x, b.y] }); } return pillO.apply(this, arguments); };
+    window.coinPill = function (x0, y = 66, w = 170, h = 58) { const L = window.__LL; if (L && L.on && ctx.canvas === cv) { const m = ctx.getTransform(), a = css(m, x0, y), b = css(m, x0 + w, y + h); L.coins.push([a.x, a.y, b.x, b.y]); } return coinO.apply(this, arguments); };
+    window.rr = function (x, y, w, h, r) { const L = window.__LL; if (L && L.on && ctx.canvas === cv && w >= 260 && h >= 150) { const m = ctx.getTransform(); if (Math.abs(m.b) < 1e-6) { const a = css(m, x, y), b = css(m, x + w, y + h); L.rects.push([a.x, a.y, b.x, b.y]); } } return rrO.apply(this, arguments); };
+  }
+  spriteCache.clear(); bgCache.clear(); R.on = true; frame(last); R.on = false;
+  // sprite text sizes: a sprite's own text size is px * its scale; on screen it is that times the blit's device px per sprite px
+  const out = { safe: { ...safe }, W, H, SC, texts: R.texts.filter(t => t.x === undefined || (t.x > -20 && t.x < W + 20 && t.y > -20 && t.y < H + 20)) };
+  out.title = kind === 'menu' ? (R.pills.find(p => Math.abs(p.x + p.w / 2 - 500) < 14 && p.y < 130 && p.h >= 40 && p.h <= 70) || null) : null;
+  out.coins = R.coins[0] || null;
+  out.hud = hudButtons().map(b => ({ id: b.id, r: [b.x, b.y, b.x + b.w, b.y + b.h] }));
+  // an overlay on a kitchen only takes its own taps (the kitchen's are asleep under it)
+  const tg = kind === 'overlay' && screenName === 'play' ? [] : (screen().targets ? screen().targets() : []);
+  const extra = (typeof navBought !== 'undefined' && navBought && typeof navBoughtTargets === 'function') ? navBoughtTargets() : [];
+  const toCss = t => [OX + (t.x - t.w / 2) * SC, OY + (t.y - t.h / 2) * SC, OX + (t.x + t.w / 2) * SC, OY + (t.y + t.h / 2) * SC];
+  out.targets = tg.concat(extra).map(t => ({ id: t.id, r: toCss(t) }));
+  if (kind === 'overlay' && P && screenName === 'play') { const rb = (P.result && typeof resultButtons === 'function') ? resultButtons() : []; out.targets.push(...rb.map(t => ({ id: t.id, r: toCss(t) }))); }
+  // every box down() checks for a tap far off the stage (no handler acts on it)
+  window.__IB = []; try { screen().down({ s: { x: -99999, y: -99999 }, s0: { x: -99999, y: -99999 }, x: -99999, y: -99999, data: {}, id: 99, t0: 0, lt: 0, moved: 0 }); } catch (e) {}
+  // Food Street's cards answer when the finger lifts (streetTap), so ask it too
+  if (screenName === 'town' && typeof streetTap === 'function') try { streetTap({ x: -99999, y: -99999 }); } catch (e) {}
+  const ib = window.__IB; window.__IB = null;
+  const seen = new Set(out.targets.map(t => t.r.map(Math.round).join()));
+  // Known exceptions (STYLE-GUIDE 4.1) are measured and listed, not failed (their ids end in *): the level map's
+  // shop ribbon, and Decor collections' ten piece tiles (87 x 108, 3 apart).
+  const known = (x, y, w, h) => screenName === 'map' && Math.abs(x - 500) < 1 && Math.abs(y - sectionY) < 1 ? 'map-ribbon*'
+    : screenName === 'boutique' && !decorStore.book && w === 87 && h === 108 ? 'piece-tile*' : null;
+  ib.forEach(([x, y, w, h], i) => { if (!(w > 0 && h > 0) || x < -200 || x > 1200 || y < -200 || y > 900) return; const r = toCss({ x, y: y + (screenName === 'boutique' && !decorStore.book && y > 200 && typeof DC_DY === 'number' ? DC_DY : 0), w, h }), k = r.map(Math.round).join(); if (!seen.has(k)) { seen.add(k); out.targets.push({ id: known(x, y, w, h) || 'box' + i, r }); } });
+  out.panels = R.rects;
+  return out;
+}`;
+const DOM = `() => {
+  const vis = e => { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden') return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && e.offsetParent !== null; };
+  const ov = [...document.querySelectorAll('.ov')].find(o => !o.classList.contains('hidden'));
+  if (!ov) return null;
+  const texts = [], targets = [];
+  ov.querySelectorAll('*').forEach(e => { if (!vis(e)) return; const own = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); if (own) texts.push({ s: e.textContent.trim().slice(0, 30), size: parseFloat(getComputedStyle(e).fontSize) });
+    if (e.matches('button, a, input, .btn, .link, label.row')) { const r = e.getBoundingClientRect(); targets.push({ id: e.id || e.textContent.trim().slice(0, 14), r: [r.left, r.top, r.right, r.bottom] }); } });
+  const card = ov.querySelector('.card:not(.hidden)') || ov.firstElementChild, cr = card.getBoundingClientRect();
+  return { safe: { ...safe }, W, H, SC, texts, targets, title: null, coins: null, hud: [], panels: [[cr.left, cr.top, cr.right, cr.bottom]], dom: 1 };
+}`;
+const browser = await chromium.launch();
+const errors = [], rows = [], problems = [], res = {}, knownSeen = new Set();
+for (const [size, w, h, pad, dpr] of SIZES) {
+  const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: dpr });
+  page.on('pageerror', e => errors.push(`${size}: ${e.message}`));
+  await page.addInitScript(() => { window.requestAnimationFrame = () => 0; Object.defineProperty(screen, 'orientation', { get: () => ({ type: 'landscape-primary', addEventListener() {} }) }); });
+  await page.goto(url);
+  await page.waitForFunction(() => typeof myDeco === 'object' && Object.keys(ART).every(n => artOK(n)), null, { polling: 50 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(p => { if (p) { safeProbe.style.padding = p; resize(); } wnShow = false; }, pad);
+  await page.evaluate(HELPERS + SEED);
+  for (const [name, js, kind] of LIST) {
+    let m;
+    try {
+      m = await page.evaluate(`(() => { ${HELPERS}
+        PROF.list[PROF.cur].kids = false; P = null; S().leftHand = false; gateEl.classList.add('hidden'); document.querySelectorAll('.ov').forEach(o => o.classList.add('hidden'));
+        ${js}; return (${kind === 'dom' ? DOM : MEASURE})(${JSON.stringify(kind)}); })()`);
+    } catch (e) { errors.push(`${size} ${name}: ${e.message.split('\n')[0]}`); continue; }
+    if (!m) { errors.push(`${size} ${name}: nothing shown`); continue; }
+    (res[name] ||= {})[size] = { ...m, kind };
+  }
+  await page.evaluate(() => { PROF.list[PROF.cur].kids = false; });
+  await page.close();
+}
+await browser.close();
+await rm(file, { force: true });
+
+const r1 = v => Math.round(v * 10) / 10, rr = a => a.map(Math.round).join(',');
+for (const [size] of SIZES) {
+  // the header standard: one place for each piece, taken from the screens that show it
+  const menus = Object.entries(res).filter(([, s]) => s[size] && s[size].kind === 'menu').map(([n, s]) => [n, s[size]]);
+  const mode = arr => { const c = {}; arr.forEach(v => c[v] = (c[v] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0]; };
+  const tY = mode(menus.filter(([, m]) => m.title).map(([, m]) => r1(m.title.c[1]) + '/' + r1(m.title.c[3] - m.title.c[1])));
+  const cR = mode(menus.filter(([, m]) => m.coins).map(([, m]) => rr(m.coins)));
+  const bR = mode(menus.map(([, m]) => m.hud.find(b => b.id === 'back' || b.id === 'home' || b.id === 'street')).filter(Boolean).map(b => rr(b.r)));
+  const rightOf = m => m.hud.filter(b => b.r[0] > m.W / 2).map(b => rr(b.r)).join(' ');
+  const tR = mode(menus.map(([, m]) => rightOf(m)).filter(Boolean));
+  for (const [name, s] of Object.entries(res)) {
+    const m = s[size]; if (!m) continue;
+    const P = [], sl = m.safe.l, sr = m.W - m.safe.r, st = m.safe.t, sb = m.H - m.safe.b, cx = (sl + sr) / 2;
+    // header
+    let head = '';
+    if (m.kind === 'menu') {
+      if (m.title) { const k = r1(m.title.c[1]) + '/' + r1(m.title.c[3] - m.title.c[1]); head = 'title y' + Math.round(m.title.c[1]) + ' h' + Math.round(m.title.c[3] - m.title.c[1]);
+        if (k !== tY) P.push(`title at y/h ${k}, others ${tY}`);
+        if (Math.abs((m.title.c[0] + m.title.c[2]) / 2 - cx) > 1.5) P.push(`title centre off by ${r1((m.title.c[0] + m.title.c[2]) / 2 - cx)}`); }
+      else head = 'no title pill';
+      if (m.coins) { head += ' coins x' + Math.round(m.coins[0]) + ' y' + Math.round(m.coins[1]); if (rr(m.coins) !== cR) P.push(`coins at ${rr(m.coins)}, others ${cR}`); }
+      const b = m.hud.find(q => q.id === 'back' || q.id === 'home' || q.id === 'street'); if (b && rr(b.r) !== bR) P.push(`back at ${rr(b.r)}, others ${bR}`);
+      const tr = rightOf(m); if (tr && tr !== tR) P.push(`top-right at ${tr}, others ${tR}`);
+    }
+    // text
+    // left out: the painted shop signs inside shop pictures (art, not text to read) and the "!" dot on a corner button
+    const T = m.texts.filter(t => !/^(shopMini|storeMini)/.test(t.key) && t.s !== '!').sort((a, b) => a.size - b.size), small = T.filter(t => t.size < MIN_TEXT - 0.05);
+    const minT = T[0] ? r1(T[0].size) : '-';
+    if (small.length) P.push(`text < ${MIN_TEXT}px: ` + [...new Set(small.map(t => `"${t.s.slice(0, 24)}" ${r1(t.size)}${V && t.key ? " [" + t.key.split("|")[0] + "]" : ""}`))].slice(0, V ? 99 : 6).join(', ') + (small.length > 6 && !V ? ` (+${small.length - 6})` : ''));
+    // taps: hud + targets, in CSS px
+    const A = m.hud.map(b => ({ id: 'hud:' + b.id, r: b.r })).concat(m.targets);
+    const contains = (a, b) => a.r[0] <= b.r[0] + 0.5 && a.r[1] <= b.r[1] + 0.5 && a.r[2] >= b.r[2] - 0.5 && a.r[3] >= b.r[3] - 0.5;
+    const taps = A.filter(a => !A.some(b => b !== a && contains(a, b) && !contains(b, a)) && (a.r[2] - a.r[0]) < m.W * 0.9);
+    let minTap = 1e9, minGap = 1e9, gapPair = '';
+    taps.forEach((a, i) => {
+      const tw = a.r[2] - a.r[0], th = a.r[3] - a.r[1]; if (!a.id.endsWith('*')) minTap = Math.min(minTap, tw, th);
+      if (Math.min(tw, th) < MIN_TAP - 0.01) P.push(`${a.id} ${Math.round(tw)}x${Math.round(th)} < ${MIN_TAP}`);
+      const cxa = (a.r[0] + a.r[2]) / 2, cya = (a.r[1] + a.r[3]) / 2;
+      if (cxa > 0 && cxa < m.W && cya > 0 && cya < m.H && name !== 'food-street' && name !== 'free-kitchen' && name !== 'pop-up' && !m.dom &&
+        (a.r[0] < sl + SAFE_IN - 0.5 || a.r[2] > sr - SAFE_IN + 0.5 || a.r[1] < st + SAFE_IN - 0.5 || a.r[3] > sb - SAFE_IN + 0.5) && a.id.startsWith('hud:'))
+        P.push(`${a.id} ${r1(Math.min(a.r[0] - sl, a.r[1] - st, sr - a.r[2], sb - a.r[3]))} from the safe edge < ${SAFE_IN}`);
+      taps.forEach((b, j) => { if (j <= i) return;
+        const dx = Math.max(a.r[0] - b.r[2], b.r[0] - a.r[2]), dy = Math.max(a.r[1] - b.r[3], b.r[1] - a.r[3]), g = Math.max(dx, dy);
+        if (g < minGap && !a.id.endsWith('*') && !b.id.endsWith('*')) { minGap = g; gapPair = a.id + '/' + b.id; }
+        if (size === 'small' && g < MIN_GAP - 0.01) P.push(`gap ${a.id}/${b.id} ${r1(g)} < ${MIN_GAP}`); });
+    });
+    // panels: their union is centred in the safe area and 16 inside it
+    let pan = '-';
+    if (m.panels.length && !['food-street', 'free-kitchen', 'map', 'title', 'kids-title', 'pop-up', 'play'].includes(name)) {
+      // the panels, with any tap area beside them (a column of buttons next to a card), make one group
+      const pan0 = m.panels.filter(p => p[1] > st - 2 + (m.kind === 'menu' ? 0 : -999)), y0 = Math.min(...pan0.map(p => p[1])), y1 = Math.max(...pan0.map(p => p[3]));
+      const big = pan0.concat(m.kind === 'menu' ? m.targets.filter(t => !t.id.endsWith('*') && (t.r[1] + t.r[3]) / 2 > y0 && (t.r[1] + t.r[3]) / 2 < y1).map(t => t.r) : []);
+      if (pan0.length) { const u = [Math.min(...big.map(p => p[0])), Math.min(...big.map(p => p[1])), Math.max(...big.map(p => p[2])), Math.max(...big.map(p => p[3]))];
+        const off = (u[0] + u[2]) / 2 - cx; pan = (off >= 0 ? '+' : '') + r1(off) + ' / ' + Math.round(u[0] - sl) + ',' + Math.round(sr - u[2]);
+        if (Math.abs(off) > CENTRE_TOL) P.push(`panels off centre by ${r1(off)}`);
+        if (u[0] < sl + SAFE_IN - 0.5 || u[2] > sr - SAFE_IN + 0.5) P.push(`panel ${r1(Math.min(u[0] - sl, sr - u[2]))} from the safe edge < ${SAFE_IN}`); }
+    }
+    if (m.kind === 'info') { rows.push([name, size, '(kept as it was, not judged)', minT, minTap === 1e9 ? '-' : r1(minTap), minGap === 1e9 ? '-' : r1(minGap), pan, 'info']); continue; }
+    const real = P.filter(p => !/\*/.test(p));
+    rows.push([name, size, head, minT, minTap === 1e9 ? '-' : r1(minTap), minGap === 1e9 ? '-' : r1(minGap), pan, real.length ? real.length + ' problem' + (real.length > 1 ? 's' : '') : P.length ? 'ok (known)' : 'ok']);
+    P.forEach(p => { if (/\*/.test(p)) knownSeen.add(`${name} ${size}: ${p}`); else problems.push(`${name} ${size}: ${p}`); });
+  }
+}
+const head = ['screen', 'size', 'header (CSS px)', 'min text', 'min tap', 'min gap', 'panel off / margins', 'result'];
+const wd = head.map((h, i) => Math.max(h.length, ...rows.map(r => String(r[i]).length)));
+const line = r => r.map((v, i) => String(v).padEnd(wd[i])).join(' | ');
+console.log(line(head)); console.log(wd.map(n => '-'.repeat(n)).join('-|-'));
+rows.forEach(r => console.log(line(r)));
+console.log(`\n${rows.length} screen checks, ${rows.filter(r => !/^(ok|info)/.test(r[7])).length} with problems, ${problems.length} problems`);
+if (problems.length) console.log('  ' + problems.join('\n  '));
+if (knownSeen.size) console.log('known exceptions (STYLE-GUIDE 4.1, measured, not failed):\n  ' + [...knownSeen].join('\n  '));
+console.log(errors.length ? 'page errors ' + JSON.stringify(errors) : 'page errors []');
+if (problems.length || errors.length) process.exitCode = 1;

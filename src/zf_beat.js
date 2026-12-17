@@ -35,7 +35,7 @@ function resultPills() {
   const list = [];
   if (P.report?.best) list.push(['Shift report', '#9c6db8', 'report']);
   if (beatOffer()) list.push(['Challenge a friend', '#e0794c', 'code']);
-  return list.map(([label, col, id], i) => [list.length === 2 ? 360 + i * 280 : 500, list.length === 2 ? 254 : 300, label, col, id]);
+  return list.map(([label, col, id], i) => [list.length === 2 ? 354 + i * 292 : 500, list.length === 2 ? 254 : 300, label, col, id]);
 }
 function beatOpenCode() {
   sfx.paper();

@@ -10,10 +10,10 @@ function pill(x, y, w, h, fill = '#ffffff', edge = '#c98b6a') {
   }), x + w / 2, y + h / 2 + 2, w + 30, h + 34);
 }
 // the coins pill at the top of the menus (x0 is its left edge, same box as before)
-function coinPill(x0, y = 66, w = 170) {
-  pill(x0, y, w, 58);
-  const cx = x0 + 36, cy = y + 29; circ(cx, cy, 25, 'rgba(255,207,61,.28)', 0); coinIcon(cx, cy, 19);
-  fittedLabel(String(save.coins), x0 + (w + 46) / 2, y + 30, w - 76, 32);
+function coinPill(x0, y = 66, w = 170, h = 58) {
+  pill(x0, y, w, h);
+  const cx = x0 + 36, cy = y + h / 2; circ(cx, cy, Math.min(25, h / 2 - 2), 'rgba(255,207,61,.28)', 0); coinIcon(cx, cy, Math.min(19, h / 2 - 5));
+  fittedLabel(String(save.coins), x0 + (w + 46) / 2, y + h / 2 + 1, w - 76, 32);
 }
 // a banner with folded tails (shop names, headings)
 function ribbon(x, y, w, h, col, edge = '#8a3a2e') {
@@ -64,10 +64,11 @@ function playWindow(w,h,top,color) {
   ctx.restore(); rr(left,top,w,h,22); fs(null,3,'#bb805d');
 }
 // HUD button size: a little bigger on iPads so it matches the bigger game
-const hudB = () => Math.min(H * 0.2, 96, SC * ((screenName === 'map' || (screenName === 'plaza' && plaza.page === 'levels')) ? 92 : 110));
+// (The map and a kitchen's level page used 92 here; they share the menus' size now, so the corner buttons match.)
+const hudB = () => Math.min(H * 0.2, 96, SC * 110);
 
 // Keep fixed-size corner controls outside the central header, even on short screens.
-const headerY = 58, sectionY = 134;
+const headerY = 56, sectionY = 134; // headerY is HDR.y (the header row)
 function selectionMark(x, y) {
   circ(x, y, 13, '#25855a', 2.5, '#fff');
   line(x - 6, y, x - 1, y + 5, 3.5, '#fff');
@@ -77,3 +78,59 @@ function fittedLabel(label, x, y, width, size, color = INK, weight = 700, outlin
   ctx.font = `${weight} ${size}px ${FONT}`;
   txt(label, x, y, Math.min(size, size * width / Math.max(1, ctx.measureText(label).width)), color, 'center', weight, !!outline, outline || INK);
 }
+
+/* ---------- MENU LAYOUT SYSTEM (STYLE-GUIDE.md 4.1) ----------
+   Every menu builds its spacing from SP, its text from TY and its header from menuTitle() / menuCoins().
+   Stage units: on a 568x320 phone 1 unit is 0.512 CSS px, so TY.min 22 is 11.3 CSS px on screen. */
+// SP, TY, HDR and HUD_M live in b_core.js (next to the stage size), so every file can use them.
+// The coin pill's left edge (stage x): SP.m right of the round Back/Home button, the same on every menu of a device.
+const backBox = () => { const B = hudB(); return { r: (safe.l + HUD_M + B - OX) / SC, b: (safe.t + HUD_M + B - OY) / SC }; };
+const hdrCoinX = () => Math.round(backBox().r) + SP.m;
+// The right edge of the header row (stage x): where the round top-right buttons end, HUD_M inside the safe area.
+// A screen's own top-right button (Recipe book, Break tie) ends here too.
+const hdrRight = () => Math.round((W - safe.r - HUD_M - OX) / SC);
+// The left edge of a row w wide whose taps start at stage y top: centred at 500, slid right only as far as it takes
+// to keep SP.m clear of the round Back button (on phones the Back button reaches below the header row).
+const rowLeft = (w, top) => { const k = backBox(); return Math.round(top < k.b + SP.m ? Math.max(500 - w / 2, k.r + SP.m) : 500 - w / 2); };
+function menuCoins() { coinPill(hdrCoinX(), HDR.top, HDR.coinW, HDR.h); }
+// The title pill, centred at x 500. Its width fits the label (between 256 and HDR.titleMax).
+// icon(x, y) draws a small picture left of the label; extra = [text, width] adds a second label on the right.
+function menuTitle(label, col = '#ff5a7a', icon = null, extra = null) {
+  ctx.font = `700 ${TY.head}px ${FONT}`;
+  const iw = icon ? 46 : 0, ew = extra ? extra[1] + SP.m : 0, tw = Math.min(ctx.measureText(label).width, HDR.titleMax - 2 * SP.xl - iw - ew);
+  const w = clamp(Math.ceil(tw + iw + ew + 2 * SP.xl), 256, HDR.titleMax), x0 = 500 - (tw + iw + ew) / 2;
+  pill(500 - w / 2, HDR.top, w, HDR.h, '#fff8ee');
+  if (icon) icon(x0 + 18, HDR.y);
+  fittedLabel(label, x0 + iw + tw / 2, HDR.y, tw, TY.head, col);
+  if (extra) fittedLabel(extra[0], x0 + iw + tw + SP.m + extra[1] / 2, HDR.y, extra[1], TY.body, INK);
+  return w;
+}
+// Text that keeps its size (never below TY.min on screen) and wraps onto up to `max` lines instead of shrinking.
+// Lines are centred on (x, y) as a block, lh apart. Returns the number of lines drawn.
+function wrapLines(s, w, size, weight = 700, max = 2) {
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  const words = String(s).split(' '), m = t => ctx.measureText(t).width;
+  if (m(s) <= w || words.length < 2) return [String(s)];
+  if (max === 2) { // two balanced lines, breaking after a full stop or comma when that fits
+    let best = null;
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '), cost = Math.max(m(a), m(b)) - (/[.]$/.test(a) ? w * 0.25 : 0) + (Math.max(m(a), m(b)) > w ? 1e6 : 0);
+      if (!best || cost < best[0]) best = [cost, a, b];
+    }
+    return [best[1], best[2]];
+  }
+  const out = []; let cur = '';
+  for (const word of words) { const t = cur ? cur + ' ' + word : word; if (cur && m(t) > w) { out.push(cur); cur = word; } else cur = t; }
+  if (cur) out.push(cur);
+  while (out.length > max) out.splice(max - 1, 2, out[max - 1] + ' ' + out[max]);
+  return out;
+}
+function wrapLabel(s, x, y, w, size, color = INK, weight = 700, max = 2, lh = size * 1.15) {
+  const L = wrapLines(s, w, size, weight, max);
+  L.forEach((l, i) => fittedLabel(l, x, y + (i - (L.length - 1) / 2) * lh, w, size, color, weight));
+  return L.length;
+}
+// Cards and overlays (STYLE-GUIDE 4.1): drawCard(w, h) is centred at (500, 320). Its buttons are 88 tall, SP.m apart,
+// in one row centred at x 500, SP.xl above the card's bottom edge.
+const cardBtnY = h => 320 + h / 2 - SP.xl - 44;
+function centreRow(list, gap = SP.m) { const w = list.reduce((a, t) => a + t.w, 0) + gap * (list.length - 1); let x = 500 - w / 2; list.forEach(t => { t.x = x + t.w / 2; x += t.w + gap; }); return list; }

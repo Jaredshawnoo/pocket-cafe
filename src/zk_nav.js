@@ -26,7 +26,7 @@ function navMain(id) {
   else { navCard = 'online'; sfx.pop(1.1); }
 }
 { const tb = titleButtons;
-  titleButtons = function () { return isKids() ? tb() : NAV_MAIN.map((b, i) => ({ ...b, x: 500 + (i - 1.5) * 238, w: 222, h: 100 })); }; }
+  titleButtons = function () { return isKids() ? tb() : NAV_MAIN.map((b, i) => ({ ...b, x: 500 + (i - 1.5) * (230 + SP.m), w: 222, h: 100 })); }; } // tap areas 230 wide, SP.m apart
 function wifiIcon(x, y, k = 1, col = '#ffffff') {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineCap = 'round';
   for (let r = 1; r <= 3; r++) { ctx.beginPath(); ctx.arc(0, 14, r * 11, -Math.PI * 0.78, -Math.PI * 0.22); ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = col; ctx.stroke(); }
@@ -75,14 +75,15 @@ function navToggle(id) {
 const navToggles = () => [['music', 'Music', S().music > 0], ['sfx', 'Sounds', S().sfx > 0], ['left', 'Left hand', !!S().leftHand]];
 function navCardTargets() {
   const close = () => { navCard = null; sfx.pop(0.9); };
+  // (STYLE-GUIDE 4.1) every card's buttons: 88 tall, SP.m apart, one centred row SP.xl above the card's bottom
   if (navCard === 'settings') return [
-    ...navToggles().map(([id, label, on], i) => ({ id: 't' + id, x: 290 + i * 210, y: 248, w: 196, h: 104, label, on, fn: () => navToggle(id) })),
-    { id: 'family', x: 500, y: 372, w: 440, h: 96, fn: () => { navCard = null; sfx.pop(1.1); openGate(); } },
-    { id: 'done', x: 500, y: 484, w: 240, h: 88, label: 'Done', col: '#4fcf7a', fn: close }];
-  if (navCard === 'sync') return [{ id: 'done', x: 500, y: 470, w: 240, h: 88, label: 'OK', col: '#4fcf7a', fn: close }];
-  if (navCard === 'online') return [
-    { id: 'ask', x: 379, y: 476, w: 300, h: 88, label: 'Ask a grown-up', col: '#9a6ad8', fn: () => { navCard = null; navAfterGate = 'online'; sfx.pop(1.1); openGate(); } },
-    { id: 'notnow', x: 661, y: 476, w: 220, h: 88, label: 'Not now', col: '#c3a2f2', fn: close }];
+    ...centreRow(navToggles().map(([id, label, on], i) => ({ id: 't' + id, y: 248, w: 196, h: 104, label, on, fn: () => navToggle(id) }))),
+    { id: 'family', x: 500, y: 364, w: 440, h: 96, fn: () => { navCard = null; sfx.pop(1.1); openGate(); } },
+    { id: 'done', x: 500, y: cardBtnY(460), w: 240, h: 88, label: 'Done', col: '#4fcf7a', fn: close }];
+  if (navCard === 'sync') return [{ id: 'done', x: 500, y: cardBtnY(460), w: 240, h: 88, label: 'OK', col: '#4fcf7a', fn: close }];
+  if (navCard === 'online') return centreRow([
+    { id: 'ask', y: cardBtnY(460), w: 300, h: 88, label: 'Ask a grown-up', col: '#9a6ad8', fn: () => { navCard = null; navAfterGate = 'online'; sfx.pop(1.1); openGate(); } },
+    { id: 'notnow', y: cardBtnY(460), w: 220, h: 88, label: 'Not now', col: '#c3a2f2', fn: close }]);
   return [];
 }
 const navCardW = () => (navCard === 'settings' && !isKids() ? 680 : 640); // the Settings toggles need a little more room than 640 (Kids mode's card is left as it is)
@@ -97,7 +98,7 @@ function drawNavCard() {
       if (t.id === 'family') {
         button(0, 0, t.w, t.h, '#9a6ad8'); lockIcon(-t.w / 2 + 46, 4, 0.9);
         fittedLabel('Family Settings', 24, -14, t.w - 120, 30, '#ffffff', 700, '#4a2a8a');
-        fittedLabel('For grown-ups', 24, 20, t.w - 120, 19, '#f3e8ff', 700);
+        fittedLabel('For grown-ups', 24, 20, t.w - 120, TY.min, '#f3e8ff', 700);
       } else {
         button(0, 0, t.w, t.h, t.on ? '#4fcf7a' : '#cdbfb8');
         const ix = -t.w / 2 + 40;
@@ -112,17 +113,18 @@ function drawNavCard() {
   } else if (navCard === 'sync') {
     ctx.save(); ctx.translate(500, 170); navCloud(0, 0, 1.3); ctx.restore();
     txt('Saved on this device', 500, 250, 38, '#ff5a7a', 'center', 700, true, '#8a3a2e');
-    fittedLabel('Your stars, coins and stickers are saved here.', 500, 304, 560, 23);
-    fittedLabel('For now your progress stays on this device.', 500, 340, 560, 23);
-    fittedLabel('A grown-up can make a backup code in Family Settings.', 500, 376, 560, 20, '#8a5a4a', 600);
+    fittedLabel('Your stars, coins and stickers are saved here.', 500, 304, 560, TY.body);
+    fittedLabel('For now your progress stays on this device.', 500, 340, 560, TY.body);
+    fittedLabel('A grown-up can make a backup code in Family Settings.', 500, 376, 576, TY.min, '#8a5a4a', 600);
     T0.forEach(navBtn);
   } else if (navCard === 'online') {
     [-1, 1].forEach(sg => { ctx.save(); ctx.translate(500 + sg * 80, 176); rr(-30, -46, 60, 92, 12); fs('#2f2a3a', 4, '#5a4a5a'); rr(-24, -38, 48, 74, 7); fs(vgrad(-38, 36, '#ffe8dc', '#ffd0bc'), 0); ctx.restore(); });
-    wifiIcon(500, 160, 0.9, '#9fd6ff'); lockIcon(500, 204, 0.8);
-    txt('Online play is off', 500, 268, 38, '#3fa0d8', 'center', 700, true, '#1f4a7a');
-    fittedLabel('A grown-up has to switch it on first.', 500, 318, 560, 24);
-    fittedLabel('Ask a grown-up to open Family Settings and turn on Online play.', 500, 354, 570, 20, '#8a5a4a', 600);
-    fittedLabel('2 Players on this device works without the internet: it\'s in Play.', 500, 388, 570, 19, '#8a5a4a', 600);
+    wifiIcon(500, 152, 0.9, '#9fd6ff'); lockIcon(500, 196, 0.8);
+    txt('Online play is off', 500, 250, 38, '#3fa0d8', 'center', 700, true, '#1f4a7a');
+    fittedLabel('A grown-up has to switch it on first.', 500, 294, 560, TY.body);
+    // the two notes wrap rather than shrink (TY.min)
+    wrapLabel('Ask a grown-up to open Family Settings and turn on Online play.', 500, 340, 560, TY.min, '#8a5a4a', 600, 2, 25);
+    wrapLabel('2 Players on this device works without the internet: it\'s in Play.', 500, 398, 560, TY.min, '#8a5a4a', 600, 2, 25);
     T0.forEach(navBtn);
   }
 }
@@ -154,8 +156,9 @@ let navBought = null; // the "It's yours!" card after buying something
       const room = ch && gear ? OX + 228 * SC - 10 - (ch.x + ch.w + 12 + gear.w * 1.32) : 0, shift = clamp(room, 0, gear.w * 0.32 + 8);
       if (ch && gear && !isKids()) list.push({ id: 'sync', x: ch.x + ch.w + 12 + shift, y: gear.y, w: gear.w, h: gear.h, tap: openSync, draw: () => {
         circ(0, 0, 45, glow(0, 0, 45, '#eef8ff'), 4, '#5a8ab0'); navCloud(0, 0, 1.25);
-        rr(-82, 52, 164, 56, 18); fs('#fff8ee', 3, '#ac6f51');
-        fittedLabel('Save & Sync', 0, 68, 150, 24); fittedLabel(syncLabel(), 0, 93, 150, 19, '#8a5a4a', 600); } });
+        // the status wraps onto two lines rather than shrink (it stays about TY.min on a small phone)
+        const st = wrapLines(syncLabel(), 150, 24, 600, 2); rr(-82, 52, 164, 34 + st.length * 24, 18); fs('#fff8ee', 3, '#ac6f51');
+        fittedLabel('Save & Sync', 0, 68, 150, 24); st.forEach((l, i) => fittedLabel(l, 0, 93 + i * 24, 150, 24, '#8a5a4a', 600)); } });
     }
     if (screenName === 'online') { const b = list.find(q => q.id === 'back'); if (b) b.tap = () => { if (ONLINE.st === 'join') { ONLINE.st = 'menu'; ONLINE.err = ''; } else { onlineClose(); ONLINE.st = 'menu'; go('title'); } }; }
     // 2 Players lives inside Play now, so its Back goes there (Kids mode has no Play screen).
@@ -174,11 +177,14 @@ let navBought = null; // the "It's yours!" card after buying something
 { const ac = addChef; addChef = function (kind, col) { const ok = ac(kind, col); if (ok) { const pr = PROF.list[PROF.cur]; if (pr.kids === undefined) { pr.kids = false; saveProfiles(); } } return ok; }; }
 
 /* ---------- Play: Food Street, Free Kitchen and 2 Players ---------- */
+// The three cards are centred in the room between the header and the note at the bottom.
+const PLAY_Y = 320;
 function navCardFrame(id, x, k, title, sub, bg, art) {
-  const s = bS(id).v * k; ctx.save(); ctx.translate(x, 330); ctx.scale(s, s);
+  const s = bS(id).v * k; ctx.save(); ctx.translate(x, PLAY_Y); ctx.scale(s, s);
   shadowOn(14, 6, 0.25); rr(-180, -170, 360, 340, 32); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
   stitch(-171, -161, 342, 322, 25); playWindow(300, 190, -144, bg); art();
-  txt(title, 0, 87, 36, INK, 'center', 700); fittedLabel(sub, 0, 126, 314, 21, '#77432d', 600);
+  // the line under the title wraps rather than shrinks, so it stays TY.min or more on screen (27 x 0.84 = 22.7)
+  txt(title, 0, 78, 36, INK, 'center', 700); wrapLabel(sub, 0, 127, 300, 27, '#77432d', 600, 2, 29);
   ctx.restore();
 }
 const PLAY_CARDS = [
@@ -188,28 +194,30 @@ const PLAY_CARDS = [
 screens.playhub = {
   enter() { Snd.setMood('menu'); },
   update(dt) { PLAY_CARDS.forEach(c => bS(c.id).update(dt)); },
-  targets() { return PLAY_CARDS.map(c => ({ id: c.id, x: c.x, y: 330, w: 302, h: 286, fn: () => { pressBtn(c.id); later(0.15, c.go); } })); },
+  targets() { return PLAY_CARDS.map(c => ({ id: c.id, x: c.x, y: PLAY_Y, w: 302, h: 286, fn: () => { pressBtn(c.id); later(0.15, c.go); } })); },
   draw() {
     drawMapBg(false);
-    pill(330, 66, 340, 58, '#fff8ee'); txt('Play', 500, 96, 34, '#ff5a7a', 'center', 700);
+    menuTitle('Play');
     const [c1, c2] = duoChefs();
     PLAY_CARDS.forEach(c => navCardFrame(c.id, c.x, 0.84, c.title, c.sub, c.bg, () => {
       if (c.id === 'pStreet') { blit(storeMini(cafeTier()), -62, -54, 300, 200, 0.4); blit(shopMini('pizza'), 66, -54, 300, 230, 0.36); }
       else if (c.id === 'pFree') { ell(0, 16, 40, 5, 'rgba(100,54,27,.24)', 0); drawCupcake({ frost: 'straw', tf: ['vanilla', 'straw', 'choc'], spr: true, state: 'baked' }, -54, 0, 0.42); drawCupcake({ frost: 'choc', spr: true, cherry: true, state: 'baked' }, 54, 0, 0.42); }
       else { drawCritter({ ...c1, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 1 }, -60, -36, 44); drawCritter({ ...c2, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 2 }, 60, -36, 44); heartIcon(0, -86, 18, true); }
     }));
-    fittedLabel('Online play with a friend far away is on the title, under Online.', 500, 560, 760, 20, '#8a5a4a', 600);
+    fittedLabel('Online play with a friend far away is on the title, under Online.', 500, 560, 800, TY.min, '#8a5a4a', 600);
     drawParts();
   },
   down(p) { return navTap(this.targets(), p.s); },
-  hint() { showHint({ type: 'tap', x: 180, y: 400 }); }
+  hint() { showHint({ type: 'tap', x: 180, y: PLAY_Y + 70 }); }
 };
 
 /* ---------- My Café: pick a café, then Decor, Equipment or Inventory ----------
    Built as a shell: each tab is one entry in MYCAFE_TABS with its own draw(shop) and targets(shop),
    so later work (live previews, themed decor sets) can add or swap a tab without touching the rest. */
 const myCafe = { shop: 'bakery', tab: 'decor', page: 0 };
-const MY_ROW = 176, MY_TABY = 276, MY_TOP = 324, MY_BOT = 610;
+// Rows (STYLE-GUIDE 4.1): the café picker under the header, the tabs, then the panel, SP.m apart.
+const MY_ROW = HDR.row2 + 46, MY_TABY = MY_ROW + 46 + SP.m + 44, MY_TOP = MY_TABY + 44 + SP.s, MY_BOT = 606;
+const MY_IN = MY_TOP + SP.s; // the first tap row inside the panel
 const myCafeShops = () => streetIds().filter(id => id === 'bakery' || isOpen(id));
 const myEquip = shop => UPS.filter(u => u.shop === shop && u.tab !== 1 && u.tab !== 2 && upNow(u) > 0);
 let navShopPick = null; // which shop the Shop should show when it opens
@@ -241,26 +249,28 @@ const MYCAFE_TABS = [
     targets(shop) {
       const all = myEquip(shop), pages = Math.max(1, Math.ceil(all.length / 8)); myCafe.page = Math.min(myCafe.page, pages - 1);
       // a single row of tiles and its Shop button sit together in the middle of the panel
-      const one = pages === 1 && all.length > 0 && all.length <= 4, rowY = one ? [409] : [377, 469], shopY = one ? 526 : 562;
-      const list = all.slice(myCafe.page * 8, myCafe.page * 8 + 8).map((u, i, a) => ({ id: 'e' + i, u, x: 500 + ((i % 4) - (Math.min(4, a.length - ((i / 4) | 0) * 4) - 1) / 2) * 220, y: rowY[(i / 4) | 0], w: 206, h: 88, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
-      if (pages > 1) list.push({ id: 'ePrev', x: 106, y: 562, w: 88, h: 86, label: '<', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + pages - 1) % pages; sfx.pop(); } },
-        { id: 'eNext', x: 290, y: 562, w: 88, h: 86, label: '>', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + 1) % pages; sfx.pop(); } });
+      const R = MY_IN + 44, one = pages === 1 && all.length > 0 && all.length <= 4, rowY = one ? [R + 50] : [R, R + 88 + SP.m], shopY = one ? R + 50 + 87 + SP.m : R + 2 * (88 + SP.m); // one row and its button: centred as a group
+      const list = all.slice(myCafe.page * 8, myCafe.page * 8 + 8).map((u, i, a) => ({ id: 'e' + i, u, x: 500 + ((i % 4) - (Math.min(4, a.length - ((i / 4) | 0) * 4) - 1) / 2) * (206 + SP.m), y: rowY[(i / 4) | 0], w: 206, h: 88, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
+      if (pages > 1) list.push({ id: 'ePrev', x: 106, y: shopY, w: 88, h: 86, label: '<', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + pages - 1) % pages; sfx.pop(); } },
+        { id: 'eNext', x: 290, y: shopY, w: 88, h: 86, label: '>', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + 1) % pages; sfx.pop(); } });
       list.push({ id: 'eShop', x: pages > 1 ? 742 : 500, y: shopY, w: 380, h: 86, label: 'Get more in the Shop', col: '#e0a020', fn: () => navOpenShop(shop, 0) });
       return list;
     },
     draw(shop, T0) {
       const pages = Math.max(1, Math.ceil(myEquip(shop).length / 8));
-      if (!myEquip(shop).length) { fittedLabel('Nothing here yet', 500, 404, 600, 30); fittedLabel('Kitchen upgrades you buy in the Shop show up here, already switched on.', 500, 450, 820, 21, '#8a5a4a', 600); }
+      if (!myEquip(shop).length) { fittedLabel('Nothing here yet', 500, MY_IN + 50, 600, 30); wrapLabel('Kitchen upgrades you buy in the Shop show up here, already switched on.', 500, MY_IN + 100, 820, TY.min, '#8a5a4a', 600); }
       T0.forEach(t => {
         if (!t.u) return navBtn(t);
         const u = t.u, lv = upNow(u), k = bS('e' + u.id).v; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k);
         rr(-t.w / 2, -t.h / 2, t.w, t.h, 18); fs('#ffffff', 3, '#e0c0b0');
         ctx.save(); ctx.translate(-66, 2); ctx.scale(0.5, 0.5); upIcon(u.id, 0, 0); ctx.restore();
-        fittedLabel(u.name || tierName(shop, lv), 30, -14, 126, 19);
-        fittedLabel(lv >= u.max ? 'Equipped' : `Level ${lv} of ${u.max}`, 30, 14, 126, 17, '#257449', 700);
+        // the name wraps onto two lines rather than shrinking below TY.min
+        const nm = wrapLines(u.name || tierName(shop, lv), 124, TY.min, 700, 2), y0 = -(nm.length * 24) / 2;
+        nm.forEach((l, j) => fittedLabel(l, 32, y0 + 24 * j - 1, 124, TY.min));
+        fittedLabel(lv >= u.max ? 'Equipped' : `Level ${lv} of ${u.max}`, 32, y0 + 24 * nm.length, 124, TY.min, '#257449', 700);
         ctx.restore();
       });
-      if (pages > 1) fittedLabel(`${myCafe.page + 1} / ${pages}`, 198, 562, 80, 22);
+      if (pages > 1) fittedLabel(`${myCafe.page + 1} / ${pages}`, 198, T0.find(t => t.id === 'ePrev').y, 80, TY.body);
     } },
   { id: 'inventory', label: 'Inventory', col: '#7fd6c2',
     targets: shop => [
@@ -280,29 +290,31 @@ screens.mycafe = {
   update(dt) { ['myPrev', 'myNext', 'myShop', ...MYCAFE_TABS.map(t => 'tab_' + t.id)].forEach(id => bS(id).update(dt)); UPS.forEach(u => bS('e' + u.id).update(dt)); },
   targets() {
     const L = myCafeShops(), i = Math.max(0, L.indexOf(myCafe.shop)), turn = d => { myCafe.shop = L[(i + d + L.length) % L.length]; myCafe.page = 0; if (L.length > 1) sfx.pop(); else { sfx.no(); buzz(8); } };
+    // one row: < picker > Customize, SP.m apart, centred unless it has to clear the Back button
+    const x0 = rowLeft(90 + 440 + 90 + 250 + 3 * SP.m, MY_ROW - 46);
     return [
-      ...(L.length > 1 ? [{ id: 'myPrev', press: 'myPrev', x: 73, y: MY_ROW, w: 90, h: 90, fn: () => turn(-1) }, { id: 'myNext', press: 'myNext', x: 653, y: MY_ROW, w: 90, h: 90, fn: () => turn(1) }] : []),
-      { id: 'myShop', press: 'myShop', x: 363, y: MY_ROW, w: 440, h: 92, fn: () => turn(1) },
-      { id: 'myCustom', x: 848, y: MY_ROW, w: 250, h: 92, label: 'Customize', col: '#268778', fn: () => { mkShop = myCafe.shop; navReturn = 'mycafe'; go('studio'); } },
-      ...MYCAFE_TABS.map((t, j) => ({ id: 'tab_' + t.id, press: 'tab_' + t.id, x: 500 + (j - (MYCAFE_TABS.length - 1) / 2) * 240, y: MY_TABY, w: 226, h: 88, fn: () => { myCafe.tab = t.id; myCafe.page = 0; sfx.pop(1.1); } })),
+      ...(L.length > 1 ? [{ id: 'myPrev', press: 'myPrev', x: x0 + 45, y: MY_ROW, w: 90, h: 90, fn: () => turn(-1) }, { id: 'myNext', press: 'myNext', x: x0 + 90 + 440 + 2 * SP.m + 45, y: MY_ROW, w: 90, h: 90, fn: () => turn(1) }] : []),
+      { id: 'myShop', press: 'myShop', x: x0 + 90 + SP.m + 220, y: MY_ROW, w: 440, h: 92, fn: () => turn(1) },
+      { id: 'myCustom', x: x0 + 90 + 440 + 90 + 3 * SP.m + 125, y: MY_ROW, w: 250, h: 92, label: 'Customize', col: '#268778', fn: () => { mkShop = myCafe.shop; navReturn = 'mycafe'; go('studio'); } },
+      ...MYCAFE_TABS.map((t, j) => ({ id: 'tab_' + t.id, press: 'tab_' + t.id, x: 500 + (j - (MYCAFE_TABS.length - 1) / 2) * (226 + SP.m), y: MY_TABY, w: 226, h: 88, fn: () => { myCafe.tab = t.id; myCafe.page = 0; sfx.pop(1.1); } })),
       ...myTab().targets(myCafe.shop)];
   },
   draw() {
-    drawMapBg(false); decorHeading('My Café');
+    drawMapBg(false); menuTitle('My Café', '#b64a48'); menuCoins();
     const L = myCafeShops(), id = myCafe.shop, i = L.indexOf(id), T0 = this.targets(), at = q => T0.find(t => t.id === q);
     // the café selector: every open shop, Food Street kitchens included
     if (L.length > 1) [['myPrev', -1], ['myNext', 1]].forEach(([q, d]) => { const t = at(q), k = bS(q).v; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); circ(0, 0, 40, glow(0, 0, 40, '#c3a2f2'), 4, '#6a4aa8'); ctx.beginPath(); ctx.moveTo(-9 * d, -15); ctx.lineTo(11 * d, 0); ctx.lineTo(-9 * d, 15); ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); });
     { const t = at('myShop'), k = bS('myShop').v; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k);
       rr(-t.w / 2, -t.h / 2, t.w, t.h, 26); fs('#fff1a8', 4, '#ffb020');
       ctx.save(); rr(-t.w / 2 + 10, -36, 108, 72, 16); ctx.clip(); blit(id === 'bakery' ? storeMini(cafeTier()) : shopMini(id), -t.w / 2 + 64, 0, 300, id === 'bakery' ? 200 : 230, 0.36); ctx.restore();
-      fittedLabel(SHOP_NAME(id), 56, -14, t.w - 160, 28); fittedLabel(`Café ${i + 1} of ${L.length}`, 56, 20, t.w - 160, 18, '#8a5a4a', 600);
+      fittedLabel(SHOP_NAME(id), 56, -14, t.w - 160, 28); fittedLabel(`Café ${i + 1} of ${L.length}`, 56, 20, t.w - 160, TY.min, '#8a5a4a', 600);
       { const lx = luxeCafe(id); if (lx) { if (lx.gold) { rr(-t.w / 2, -t.h / 2, t.w, t.h, 26); fs(null, 4, lxGold(-t.h / 2, t.h / 2)); } rankTag(lx, t.w / 2 - 74, -t.h / 2 + 2, 0.75); } }
       ctx.restore(); }
     navBtn(at('myCustom'));
     MYCAFE_TABS.forEach(t => { const b = at('tab_' + t.id), on = t.id === myTab().id, k = bS(b.id).v; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k);
       if (on) button(0, 0, b.w - 8, b.h - 6, t.col); else pill(-(b.w - 8) / 2, -(b.h - 14) / 2, b.w - 8, b.h - 14, '#ffffff', '#e0c0b0');
       fittedLabel(t.label, 0, -3, b.w - 40, 28, on ? '#ffffff' : '#885344', 700, on ? shade(t.col, -0.5) : null); ctx.restore(); });
-    boardPanel(30, MY_TOP, 940, MY_BOT - MY_TOP);
+    if (myTab().id === 'decor') boardPanel(14, MY_TOP, 972, MY_BOT - MY_TOP); else boardPanel(30, MY_TOP, 940, MY_BOT - MY_TOP); // Decor's panel is wider (see MY_DL)
     myTab().draw(id, myTab().targets(id));
     drawParts();
   },
@@ -332,9 +344,9 @@ screens.mycafe = {
   };
 }
 function navBoughtTargets() {
-  const b = navBought, view = { id: 'bView', y: 452, w: 300, h: 88, label: 'View in My Café', col: '#ff8fb3', fn: () => { myCafe.shop = b.shop; myCafe.tab = b.tab; myCafe.page = 0; navBought = null; go('mycafe'); } };
-  if (!b.equipped()) return [{ id: 'bEquip', x: 360, y: 452, w: 230, h: 88, label: 'Equip now', col: '#4fcf7a', fn: () => { b.equip(); sfx.pop(1.2); } }, { ...view, x: 640 }];
-  return [{ ...view, x: 372 }, { id: 'bKeep', x: 654, y: 452, w: 236, h: 88, label: 'Keep shopping', col: '#4fcf7a', fn: () => { navBought = null; sfx.pop(0.9); } }];
+  const b = navBought, y = cardBtnY(400), view = { id: 'bView', y, w: 300, h: 88, label: 'View in My Café', col: '#ff8fb3', fn: () => { myCafe.shop = b.shop; myCafe.tab = b.tab; myCafe.page = 0; navBought = null; go('mycafe'); } };
+  if (!b.equipped()) return centreRow([{ id: 'bEquip', y, w: 230, h: 88, label: 'Equip now', col: '#4fcf7a', fn: () => { b.equip(); sfx.pop(1.2); } }, { ...view }]);
+  return centreRow([{ ...view }, { id: 'bKeep', y, w: 236, h: 88, label: 'Keep shopping', col: '#4fcf7a', fn: () => { navBought = null; sfx.pop(0.9); } }]);
 }
 function drawBought() {
   const b = navBought, k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, (T - b.t) * 3));
@@ -344,10 +356,10 @@ function drawBought() {
   if (b.icon) { ctx.save(); ctx.translate(500, 198); ctx.scale(0.8, 0.8); upIcon(b.icon, 0, 0); ctx.restore(); }
   else if (b.piece) decorThumb(b.piece[0], b.piece[1], 500, 200);
   else { ctx.save(); ctx.translate(500, 200); homeIcon(0, 0, '#ff8fb3', 1); ctx.restore(); }
-  fittedLabel(b.name + ' is yours!', 500, 282, 540, 34, '#ff5a7a', 700, '#ffffff');
-  fittedLabel(b.line, 500, 320, 540, 22, '#8a5a4a', 600);
-  const on = b.equipped(); rr(410, 340, 180, 36, 18); fs(on ? '#52c581' : '#e2d8d2', 2.5, on ? '#257449' : '#a8968c');
-  if (on) selectionMark(432, 358); txt(on ? 'Equipped' : 'Not on show', on ? 512 : 500, 358, 19, on ? '#ffffff' : '#6a5a54', 'center', 700);
+  fittedLabel(b.name + ' is yours!', 500, 276, 540, 34, '#ff5a7a', 700, '#ffffff');
+  fittedLabel(b.line, 500, 312, 540, TY.body, '#8a5a4a', 600);
+  const on = b.equipped(); rr(400, 330, 200, 36, 18); fs(on ? '#52c581' : '#e2d8d2', 2.5, on ? '#257449' : '#a8968c');
+  if (on) selectionMark(424, 348); txt(on ? 'Equipped' : 'Not on show', on ? 514 : 500, 348, TY.min, on ? '#ffffff' : '#6a5a54', 'center', 700);
   navBoughtTargets().forEach(navBtn);
   ctx.restore();
 }
@@ -396,7 +408,7 @@ const goalText = g => !g ? '' : g.kind === 'stars' ? `${g.need} more stars to op
     const act = r.navTry ? 'try' : r.goal?.ready ? 'get' : null; if (!act) return a;
     const nb = { id: act, c: act === 'try' ? '#b48be8' : '#ff9ab5' }, i = a.findIndex(b => b.id === 'shop');
     if (i >= 0) a[i] = nb; else a.splice(1, 0, nb);
-    a.forEach((b, j) => { b.x = 500 + (j - (a.length - 1) / 2) * 140; b.y = 484; });
+    a.forEach((b, j) => { b.x = 500 + (j - (a.length - 1) / 2) * CARD_SQ_STEP; b.y = RESULT_BY; });
     return a;
   };
 }
@@ -424,7 +436,7 @@ function navResultGo(id, r) {
 { const ci = cardIcon;
   cardIcon = function (id, x, y, col, label) {
     if (id === 'try') { starIcon(x, y - 13, 22, true); return fittedLabel('Try it', x, y + 25, 98, 18, '#ffffff', 700, shade(col, -0.5)); }
-    if (id === 'get') { shopIcon(x, y - 13, col, 0.72); return fittedLabel('Get it', x, y + 25, 98, 18, '#ffffff', 700, shade(col, -0.5)); }
+    if (id === 'get') { shopIcon(x, y - 13, col, 0.72); return fittedLabel('Get it', x, y + 25, 112, TY.min, '#ffffff', 700, shade(col, -0.5)); }
     return ci(id, x, y, col, id === 'next' && label === 'Next' ? 'Next shift' : label);
   };
 }

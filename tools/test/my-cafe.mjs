@@ -35,7 +35,10 @@ const open = async (w = 1000, h = 625, pad = null, dpr = 1) => {
 const HELPERS = `
   var step = (n = 30) => { for (let i = 0; i < n; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); } };
   var at = id => { trans = null; screenName = id; screen().enter?.(); step(2); };
-  var tapT = id => { const t = screen().targets().find(q => q.id === id); if (!t) throw Error('no target ' + id + ' in ' + screen().targets().map(q => q.id)); screen().down({ s: { x: t.x, y: t.y } }); step(20); };
+  // The Decor tab's spots come five to a page (STYLE-GUIDE 4.1): a spot on another page is reached with More, as a player would.
+  var tapT = id => { let t = screen().targets().find(q => q.id === id);
+    for (let n = 0; !t && n < 4 && myCafe.tab === 'decor' && screen().targets().some(q => q.id === 'dMore'); n++) { const m = screen().targets().find(q => q.id === 'dMore'); screen().down({ s: { x: m.x, y: m.y } }); step(2); t = screen().targets().find(q => q.id === id); }
+    if (!t) throw Error('no target ' + id + ' in ' + screen().targets().map(q => q.id)); screen().down({ s: { x: t.x, y: t.y } }); step(20); };
   var hud = id => { const b = hudButtons().find(q => q.id === id); if (!b) throw Error('no hud ' + id); b.tap(); step(20); };
   var own = (name, slots) => { const c = collections.find(c => c.name === name); save.stock = { ...save.stock, [c.id]: slots.reduce((m, s) => m | (1 << s), save.stock?.[c.id] | 0) }; return c; };
   var stored = () => JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
@@ -243,7 +246,7 @@ try {
           for (const shop of ['bakery', 'pizza']) {
             at('mycafe'); myCafe.shop = shop;
             for (const t of MYCAFE_TABS) { myCafe.tab = t.id; myDeco.page = 0; screen().draw(); out.push(A(shop + ' ' + t.id + L)); }
-            myCafe.tab = 'decor'; myDeco.page = 1; screen().draw(); out.push(A(shop + ' decor, more' + L)); myDeco.page = 0;
+            for (let pg = 1; pg < MY_PAGES; pg++) { myCafe.tab = 'decor'; myDeco.page = pg; screen().draw(); out.push(A(shop + ' decor, page ' + (pg + 1) + L)); } myDeco.page = 0;
             myCafe.tab = 'inventory'; myDeco.inv = 'all'; screen().draw(); out.push(A(shop + ' inventory, all' + L));
             myCafe.tab = 'decor'; tapT('dTheme0'); hud('back'); screen().draw(); out.push(A(shop + ' keep your look?' + L)); myDeco.ask = null; myDeco.drafts = {};
             tapT('dPreview'); screen().draw(); out.push(A(shop + ' zoom' + L)); myDeco.zoom = false;
