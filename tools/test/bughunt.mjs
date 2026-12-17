@@ -92,6 +92,22 @@ check('an erase keeps a copy', async () => {
   await p.close();
 });
 
+// 5. The dish of the day is only for the chef's own levels, not Chef Challenge or Team Cook (it paid out in both).
+check('dish of the day only in own levels', async () => {
+  const p = await page();
+  const r = await p.evaluate(() => {
+    save.mode = 'relaxed'; Object.keys(SHOPS).forEach(k => save.open[k] = true); for (let i = 0; i < 10; i++) levelsOf('pizza')[i] = 3;
+    const st = dailyState(); st.shop = 'pizza'; st.flavor = dailyFlavours('pizza')[0];
+    const out = {};
+    startAny('pizza', 3); out.level = !!P.daily;
+    startChallenge('pizza'); out.chal = !!P.daily;
+    startTeam('pizza', 'small'); out.team = !!P.daily;
+    return out;
+  });
+  assert.deepEqual(r, { level: true, chal: false, team: false });
+  await p.close();
+});
+
 // ---- end of checks ----
 
 const passed = [];

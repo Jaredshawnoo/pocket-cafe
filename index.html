@@ -14106,7 +14106,8 @@ function dailyState() {
   return s;
 }
 const dailyKey = d => (d.bakery ? 'frost' : 'choice');
-const dailyLevel = () => !!P && !P.practice && !P.chal && !P.team && !P.coop && !P.online && !P.beat && !P.free && !P.kit && !P.battle
+// P.own: startChallenge and startTeam only set P.chal / P.team after startAny (where dailyMark runs) returns.
+const dailyLevel = () => !!P && P.own && !P.practice && !P.chal && !P.team && !P.coop && !P.online && !P.beat && !P.free && !P.kit && !P.battle
   && !(typeof BATTLE !== 'undefined' && BATTLE.on);
 // After a level starts in today's shop, about 4 in 10 customers ask for the special.
 function dailyMark() {
