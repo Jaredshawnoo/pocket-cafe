@@ -34,6 +34,8 @@ function chefsFromSaves() {
   if (!ids.length) ids.push(0);
   return ids.sort((a, b) => a - b).slice(0, 4).map((id, i) => ({ id, kind: looks[i][0], col: looks[i][1] }));
 }
+// A brand-new install (no chef list and no chef saves yet): the welcome card shows once (zp_account.js).
+const FRESH_START = (() => { try { if (localStorage.getItem(PROF_KEY) != null) return false; for (let i = 0; i < localStorage.length; i++) if (/^pocketcafe\.v1/.test(localStorage.key(i) || '')) return false; return true; } catch (e) { return false; } })();
 let PROF = loadProfiles();
 const profKey = id => (id === 0 ? SAVE_BASE : SAVE_BASE + '.p' + id);
 let SAVE_KEY = profKey(PROF.list[PROF.cur].id);

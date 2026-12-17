@@ -1,6 +1,6 @@
 /* =====================================================================
    ONLINE CLASH (v0.25): a Kitchen Clash between two devices.
-   One player makes a code (4 food pictures), the other types it in. Each player cooks in their own full-screen
+   One player makes a code (4 numbers, 0 to 9; Dec 2026, was 4 food pictures), the other types it in. Each player cooks in their own full-screen
    kitchen; a bar at the top shows both players' hearts, the clock and the Rush button.
    Kid-safe: off until a parent switches it on (parent area), never shown to Kids mode chefs, no names, no chat,
    no accounts. The relay persists only opt-in leaderboard records. The player who made the code (the host) decides the timer and the winner.
@@ -139,8 +139,8 @@ function onlineMsg(m) {
     if (!liveMatch()) { onlineLost(); onlineClose(); return; }
     cancelGestures(); link.waiting = true; return;
   }
-  if (m.t === 'room' && Array.isArray(m.code) && m.code.length === 4) { ONLINE.code = m.code.map(n => num(n, 0, 7) | 0); ONLINE.st = 'hosting'; sfx.bell(); return; }
-  if (m.t === 'nope') { onlineClose(); ONLINE.st = 'join'; ONLINE.err = 'No one has that code. Check the foods!'; sfx.no(); return; }
+  if (m.t === 'room' && Array.isArray(m.code) && m.code.length === 4) { ONLINE.code = m.code.map(n => num(n, 0, 9) | 0); ONLINE.st = 'hosting'; sfx.bell(); return; }
+  if (m.t === 'nope') { onlineClose(); ONLINE.st = 'join'; ONLINE.err = 'No one has that code. Check the numbers!'; sfx.no(); return; }
   if (m.t === 'busy') { onlineFail('The battle server is busy. Try again in a minute.'); return; }
   if (m.t === 'joined') { ONLINE.token = m.token; ONLINE.other = safeLook(m.look); ONLINE.st = 'lobby'; ONLINE.err = ''; sfx.fanfare();
     ONLINE.ranked=m.ranked===true;
@@ -203,7 +203,7 @@ function guestFallback() {
 function showHostShop() {
   onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:shopRoom(duoShop),ups:clashUpsOn()}});
 }
-function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', recovery: true, profile: boardProfile(), look: myLook() })); }
+function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', digits: true, recovery: true, profile: boardProfile(), look: myLook() })); }
 function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); onlineConnect(() => onlineSend({ t: 'join', code, recovery: true, profile: boardProfile(), look: myLook() })); }
 
 /* ---------- the online battle (runs in the normal kitchen screen, with P.online set) ---------- */
@@ -382,7 +382,13 @@ function foodTile(i, x, y, s, sel) {
   // the food's name stays TY.min; the small tiles on the menu cards are pictures only
   if (s >= 90) fittedLabel(CODE_FOODS[i][1], 0, s * 0.36, s - 10, Math.max(TY.min, s * 0.15)); ctx.restore();
 }
-const keyX = i => 500 + ((i % 4) - 1.5) * 140, keyY = i => (i < 4 ? 336 : 460);
+const keyX = i => 500 + ((i % 4) - 1.5) * 140, keyY = i => (i < 4 ? 336 : 460); // the food keypad (Beat a score)
+// Online codes are 4 numbers: a big number tile, and a 1-0 keypad in two rows of five (taps 112 x 100, 20 apart).
+function numTile(d, x, y, w, h, sel) {
+  ctx.save(); ctx.translate(x, y); rr(-w / 2, -h / 2, w, h, Math.min(w, h) * 0.22); fs(sel ? '#fff1a8' : '#ffffff', 4, sel ? '#ffb020' : '#c98b6a');
+  txt(String(d), 0, 2, Math.max(TY.min, h * 0.56), '#3f6fa8', 'center', 700); ctx.restore();
+}
+const numKey = i => (i + 1) % 10, numX = i => 500 + ((i % 5) - 2) * 132, numY = i => (i < 5 ? 322 : 446);
 screens.online = {
   enter() { Snd.setMood('menu'); if (!['lobby', 'hosting', 'waking'].includes(ONLINE.st)) { ONLINE.st = 'menu'; ONLINE.err = ''; }
     // Hosts start on the first five shops; the kitchens appear once the guest says it can play them.
@@ -398,7 +404,7 @@ screens.online = {
         const k = bS(id).v; ctx.save(); ctx.translate(x, 300); ctx.scale(k, k); shadowOn(12, 5, 0.22); rr(-170, -140, 340, 280, 30); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
         stitch(-161,-131,322,262,24);
         playWindow(280,140,-116,bg);
-        if (id === 'oHost') [0, 3, 4, 6].forEach((f, i) => foodTile(f, -96 + i * 64, -46, 56, false)); else { [0, 1, 2, 3].forEach(i => { ctx.save(); ctx.translate(-96 + i * 64, -46); rr(-28, -28, 56, 56, 12); fs('#ffffff', 3, '#c98b6a'); ctx.restore(); }); for (let i=0;i<4;i++) txt('?', -96+i*64, -46, 30, '#956446', 'center', 700); }
+        if (id === 'oHost') [4, 7, 1, 9].forEach((d, i) => numTile(d, -96 + i * 64, -46, 56, 56, false)); else { [0, 1, 2, 3].forEach(i => { ctx.save(); ctx.translate(-96 + i * 64, -46); rr(-28, -28, 56, 56, 12); fs('#ffffff', 3, '#c98b6a'); ctx.restore(); }); for (let i=0;i<4;i++) txt('?', -96+i*64, -46, 30, '#956446', 'center', 700); }
         txt(t, 0, 66, 32, INK, 'center', 700); txt(sub, 0, 102, TY.min, '#8a5a4a', 'center', 600); ctx.restore(); });
       fittedLabel(o.st === 'error' ? o.err : 'Both players need the internet. No names, no chat: just cooking!', 500, 500, 900, o.st === 'error' ? TY.body : TY.min, o.st === 'error' ? '#c0501a' : '#8a5a4a', 700);
       fittedLabel('The code maker hosts a battle or Team Cook in their shop.', 500, 534, 900, TY.min, '#8a5a4a', 600);
@@ -409,14 +415,14 @@ screens.online = {
       big('oCancel', 500, 520, 200, 72, '#c3a2f2', '#6a4aa8', 'Cancel');
     } else if (o.st === 'hosting') {
       txt('Your code', 500, 152, 26, '#8a5a4a', 'center', 700);
-      (o.code || []).forEach((f, i) => foodTile(f, 500 + (i - 1.5) * 136, 262, 120, false));
-      txt('Tell your friend these 4 foods, in order', 500, 362, TY.body, INK, 'center', 700);
+      (o.code || []).forEach((d, i) => numTile(d, 500 + (i - 1.5) * 136, 262, 120, 120, false));
+      txt('Tell your friend these 4 numbers, in order', 500, 362, TY.body, INK, 'center', 700);
       txt('Waiting for your friend' + '.'.repeat(1 + ((T * 2) | 0) % 3), 500, 402, TY.min, '#8a5a4a', 'center', 600);
       big('oCancel', 500, 520, 200, 72, '#c3a2f2', '#6a4aa8', 'Cancel');
     } else if (o.st === 'join') {
-      for (let i = 0; i < 4; i++) { const x = 500 + (i - 1.5) * 112; if (o.entry[i] != null) foodTile(o.entry[i], x, 196, 96, false); else { rr(x - 48, 148, 96, 96, 20); fs('rgba(255,255,255,.6)', 4, '#c98b6a'); txt(String(i + 1), x, 196, 30, '#c9a896', 'center', 700); } }
+      for (let i = 0; i < 4; i++) { const x = 500 + (i - 1.5) * 112; if (o.entry[i] != null) numTile(o.entry[i], x, 196, 96, 96, false); else { rr(x - 48, 148, 96, 96, 20); fs('rgba(255,255,255,.6)', 4, '#c98b6a'); txt(String(i + 1), x, 196, 30, '#c9a896', 'center', 700); } }
       { const k = bS('oDel').v; ctx.save(); ctx.translate(780, 196); ctx.scale(k, k); button(0, 0, 90, 84, '#ffb3c6'); ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-6, -16); ctx.lineTo(24, -16); ctx.lineTo(24, 16); ctx.lineTo(-6, 16); ctx.closePath(); fs('#ffffff', 3.5, '#9a3a5a'); line(2, -7, 15, 7, 4, '#9a3a5a'); line(15, -7, 2, 7, 4, '#9a3a5a'); ctx.restore(); }
-      for (let i = 0; i < 8; i++) { const k = bS('ok' + i).v; ctx.save(); ctx.translate(keyX(i), keyY(i)); ctx.scale(k, k); foodTile(i, 0, 0, 116, false); ctx.restore(); }
+      for (let i = 0; i < 10; i++) { const k = bS('ok' + i).v; ctx.save(); ctx.translate(numX(i), numY(i)); ctx.scale(k, k); numTile(numKey(i), 0, 0, 104, 92, false); ctx.restore(); }
       if (o.err) txt(o.err, 500, 112 + 16, TY.min, '#c0501a', 'center', 700);
       if (o.entry.length === 4) big('oGo', 500, 572, 220, 70, '#4fcf7a', '#1f7a3e', 'Join!');
     } else if (o.st === 'lobby') {
@@ -453,7 +459,7 @@ screens.online = {
     }
     if (o.st === 'waking' || o.st === 'hosting') { if (inBox(s, 500, 520, 216, 88)) { pressBtn('oCancel'); onlineClose(); o.st = 'menu'; o.err = ''; return true; } return false; }
     if (o.st === 'join') {
-      for (let i = 0; i < 8; i++) if (inBox(s, keyX(i), keyY(i), 128, 120)) { bS('ok' + i).kick(-5); sfx.tap(i); if (o.entry.length < 4) o.entry.push(i); o.err = ''; return true; }
+      for (let i = 0; i < 10; i++) if (inBox(s, numX(i), numY(i), 112, 100)) { bS('ok' + i).kick(-5); sfx.tap(i % 8); if (o.entry.length < 4) o.entry.push(numKey(i)); o.err = ''; return true; }
       if (inBox(s, 780, 196, 100, 96)) { pressBtn('oDel'); o.entry.pop(); return true; }
       if (o.entry.length === 4 && inBox(s, 500, 572, 236, 84)) { pressBtn('oGo'); onlineJoin(); return true; }
       return false;

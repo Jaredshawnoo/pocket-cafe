@@ -44,14 +44,13 @@ try {
   await a.waitForFunction("screenName==='board' && !trans");
   assert.equal(await a.evaluate('ranks.state'),'off');
   await shot(a,'43-off');
+  // Dec 2026: no pre-made nicknames. "Pick a name" opens the name card; the name waits for a grown-up
+  // (tools/test/accounts.mjs covers the rules, the filter and approval).
   await tap(a,202,535);
-  await tap(a,858,316);
-  await tap(a,858,406);
-  assert(await a.evaluate('ranks.draft!==boardChef().alias'));
+  await a.waitForSelector('#uname:not(.hidden)');
   await shot(a,'43-names');
-  await tap(a,656,512);
-  await tap(a,202,535);
-  assert(await a.evaluate('boardChef().alias===ranks.draft'));
+  await a.fill('#unInput','Waffle7'); await a.click('#unSave');
+  assert.deepEqual(await a.evaluate('boardChef().uname'),{want:'Waffle7'});
   for (const [p,alias,stars,best] of [[a,13,3,24],[b,13,2,32]]) {
     await p.evaluate(([alias,stars,best])=>{
       boardChef().alias=alias;

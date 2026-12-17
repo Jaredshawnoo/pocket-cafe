@@ -1,5 +1,6 @@
 const { createHash } = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
+const NAMES = require('./names');
 const db = new DatabaseSync(process.env.BOARD_DB || __dirname + '/leaderboard.sqlite');
 // Tabs (their index is the protocol's tab number): 0 stars and 1 challenge are the old all-difficulty boards,
 // kept for games that haven't updated; 2 battle wins; 3-5 stars and 6-8 challenge on Easy, Normal and Hard.
@@ -15,6 +16,12 @@ db.exec(`CREATE TABLE IF NOT EXISTS chefs (
 for (const col of scores)
   if (!db.prepare('PRAGMA table_info(chefs)').all().some(field=>field.name===col))
     db.exec(`ALTER TABLE chefs ADD COLUMN ${col} INTEGER NOT NULL DEFAULT 0`);
+// Usernames (Dec 2026): a chef's name only arrives once a grown-up has approved it behind the parent gate, and
+// it passes the same filter here as on the device (names.js). One name per board, case aside. A chef with no
+// name shows as "Chef" and their row number. `alias` (the old pre-made nicknames) stays for older games.
+if (!db.prepare('PRAGMA table_info(chefs)').all().some(field=>field.name==='name'))
+  db.exec('ALTER TABLE chefs ADD COLUMN name TEXT');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS chefs_name ON chefs(lower(name)) WHERE name IS NOT NULL');
 // The old Cafe Town tables (weekly cups, town looks, friend links) are no longer used by the game: drop them
 // so nothing is kept that a chef can no longer see or remove.
 db.exec('DROP TABLE IF EXISTS pals; DROP TABLE IF EXISTS towns; DROP TABLE IF EXISTS events;');
@@ -24,7 +31,7 @@ const tables = columns.map(col => {
     db.exec(`ALTER TABLE chefs ADD COLUMN ${tie} INTEGER NOT NULL DEFAULT 0`);
   db.exec(`CREATE INDEX IF NOT EXISTS ranked_${col} ON chefs(${col} DESC,${tie} DESC,id)`);
   // Count strictly better scores so ties share a place across page breaks.
-  const fields = `id, alias, ${col} score, ${tie} breaks,
+  const fields = `id, alias, name, ${col} score, ${tie} breaks,
     (SELECT count(*)+1 FROM chefs WHERE (${col},${tie})>(c.${col},c.${tie})) AS place`;
   return {
     tied: db.prepare(`SELECT count(*) n FROM chefs WHERE ${col}=? AND ${tie}=?`),
@@ -43,6 +50,8 @@ const put = db.prepare(`INSERT INTO chefs(owner,alias,${scores.join(',')}) VALUE
   ${scores.map(c=>`${c}=max(${c},excluded.${c})`).join(', ')}
   WHERE alias<>excluded.alias OR ${scores.map(c=>`${c}<excluded.${c}`).join(' OR ')}`);
 const remove = db.prepare('DELETE FROM chefs WHERE owner=?');
+const nameOwner = db.prepare('SELECT owner FROM chefs WHERE lower(name)=?');
+const setName = db.prepare('UPDATE chefs SET name=? WHERE owner=?');
 const win = db.prepare('UPDATE chefs SET wins=wins+1 WHERE owner=?');
 const valid = (n,max) => Number.isInteger(n) && n>=0 && n<=max;
 function owner(key) {
@@ -70,6 +79,17 @@ function request(m) {
   if (!hash) return {error:true};
   if (m.op==='remove') {
     remove.run(hash); return {removed:true}; }
+  // A grown-up approved this chef's name (or cleared it with name null). Sent with the chef's scores, as a sync.
+  if (m.op==='name') {
+    if (!register(m)) return {error:true};
+    if (m.name===null) { setName.run(null,hash); return {named:null}; }
+    const ok = NAMES.check(m.name);
+    if (!ok.ok) return {named:false,why:'blocked'};
+    const other = nameOwner.get(NAMES.key(ok.name));
+    if (other && other.owner!==hash) return {named:false,why:'taken'};
+    setName.run(ok.name,hash);
+    return {named:ok.name};
+  }
   if (m.op!=='sync' || !valid(m.tab,columns.length-1) || !valid(m.page,1e7) || !register(m)) return {error:true};
   const table = tables[m.tab], total = table.count.get().n;
   const page = Math.min(m.page,Math.max(0,Math.ceil(total/pageSize)-1));

@@ -1,7 +1,7 @@
 /* ---------- Save & Sync: a family key and an encrypted backup ----------
    Guests are the default: every chef's café is saved on this device and nothing else is needed.
    A grown-up (behind the parent gate) can back up a chef's café and continue it on another device.
-   There are no accounts and no email: the device makes a family key (five words and a number) that the
+   The device makes a family key (16 numbers in groups of four; with a grown-up account it is the recovery key) that the
    grown-up writes down and types on the other device. From the key, the device works out two things:
    a lookup id and an AES-GCM key (PBKDF2). Only the lookup id and the encrypted café go to our relay
    (server/backup.js), so the server can't read a save or tie it to a person.
@@ -16,7 +16,12 @@ let syncLabelMemo = { t: 0, v: '' }; // syncStatus() cache, cleared whenever syn
 const CHEF_LOOK = ['kind', 'col', 'hat', 'apron', 'pattern'];
 const chefLook = pr => { const o = {}; for (const k of CHEF_LOOK) if (pr && pr[k] !== undefined && /^[#\w-]{0,24}$/.test(String(pr[k]))) o[k] = pr[k]; return o; };
 
-/* ---- the family key ----
+/* ---- the family key: 16 numbers (Dec 2026) ----
+   "4821 0937 5560 2174": 15 random digits and a check digit (Damm), about 50 bits. The check digit catches any one
+   wrong number and any two neighbours swapped, so a typo is caught before it reaches the cloud. Spaces, dashes
+   and dots are fine. Turning a key into its lookup id takes PBKDF2 with many rounds, so guessing keys is slow even
+   for someone holding a copy of the server's database.
+   Before it, testers' keys were five words and a number; those still open (typed or kept on a device):
    256 short, kid-safe words (food, animals, nature, things), no two a typo apart, then a number from 100 to 999:
    5 words x 8 bits + 9.8 bits, about 50 bits. Turning a key into its lookup id takes PBKDF2 with many rounds,
    so guessing keys is slow even for someone holding a copy of the server's database. */
@@ -31,11 +36,15 @@ const FK_WORDS = ('apple bagel banana basil butter cake cocoa cookie corn cream 
   'chair clock crayon crown cup drum flag flute gift glove guitar harp helmet kite ladder lantern map marble paint pencil piano puzzle quilt robot rocket ' +
   'ruler scarf scooter shovel slide sock spoon sled swing table teapot tent ticket trumpet tuba violin wagon wheel whistle window zipper train tractor ' +
   'bridge tower igloo jacket kettle ribbon saddle sandal stamp sticker magnet compass feather bubble amber gold green jade').split(' ');
-const FK_N = 5, FK_ITER = 250000, FK_SALT = 'pocket-cafe family key v1', FK_EXAMPLE = 'apple tiger cloud kite moon 482';
+const FK_N = 5, FK_ITER = 250000, FK_SALT = 'pocket-cafe family key v1', FK_EXAMPLE = '4821 0937 5560 2174', FK_OLD_EXAMPLE = 'apple tiger cloud kite moon 482';
+// Damm check digit: one table, no weights
+const DAMM = ['0317598642', '7092154863', '4206871359', '1750983426', '6123045978', '3674209581', '5869720134', '8945362017', '9438617205', '2581436790'];
+const dammOf = ds => { let c = 0; for (const d of ds) c = +DAMM[c][+d]; return c; };
+const fkGroups = ds => ds.match(/.{4}/g).join(' ');
 function makeFamilyKey() {
-  const w = crypto.getRandomValues(new Uint8Array(FK_N)), n = new Uint32Array(1), lim = 4294967296 - (4294967296 % 900);
-  do crypto.getRandomValues(n); while (n[0] >= lim); // no bias towards small numbers
-  const k = [...w].map(i => FK_WORDS[i]).join(' ') + ' ' + (100 + (n[0] % 900));
+  let ds = '';
+  while (ds.length < 15) for (const b of crypto.getRandomValues(new Uint8Array(16))) if (b < 250 && ds.length < 15) ds += b % 10; // no bias
+  const k = fkGroups(ds + dammOf(ds));
   return k === FK_EXAMPLE ? makeFamilyKey() : k;
 }
 function editDist1(a, b) { // one letter wrong, missing, extra, or two letters swapped
@@ -45,10 +54,23 @@ function editDist1(a, b) { // one letter wrong, missing, extra, or two letters s
   if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
   return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
 }
-// Whatever the grown-up typed (capitals, commas, dashes, one small typo per word) -> the key, or what to fix.
+// Whatever the grown-up typed (spaces, dashes, dots) -> the key, or what to fix.
 function readFamilyKey(text) {
+  const raw = String(text || '');
+  if (!/[a-z]/i.test(raw)) {
+    const ds = raw.replace(/\D/g, '');
+    if (ds.length !== 16) return { err: 'A family key is 16 numbers, like "' + FK_EXAMPLE + '". ' + (ds.length ? `That's ${ds.length}.` : '') };
+    const key = fkGroups(ds);
+    if (key === FK_EXAMPLE) return { err: "That's the example. Type the key your family wrote down." }; // or everyone who copies it shares one backup
+    if (dammOf(ds) !== 0) return { err: "One of the numbers doesn't look right. Check each group of four." };
+    return { key };
+  }
+  return readWordKey(raw);
+}
+// Testers' keys from before Dec 2026: capitals, commas, dashes and one small typo per word are fine.
+function readWordKey(text) {
   const t = String(text || '').toLowerCase().replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z])/g, '$1 $2').split(/[^a-z0-9]+/).filter(Boolean);
-  if (t.length !== FK_N + 1 || !/^[1-9]\d\d$/.test(t[FK_N])) return { err: 'A family key is 5 words and then a number, like "' + FK_EXAMPLE + '".' };
+  if (t.length !== FK_N + 1 || !/^[1-9]\d\d$/.test(t[FK_N])) return { err: 'A family key is 16 numbers, like "' + FK_EXAMPLE + '".' };
   const words = [];
   for (let i = 0; i < FK_N; i++) {
     if (FK_WORDS.includes(t[i])) { words.push(t[i]); continue; }
@@ -57,7 +79,7 @@ function readFamilyKey(text) {
     words.push(near[0]);
   }
   const key = words.join(' ') + ' ' + t[FK_N];
-  if (key === FK_EXAMPLE) return { err: "That's the example. Type the key your family wrote down." }; // or everyone who copies it shares one backup
+  if (key === FK_OLD_EXAMPLE) return { err: "That's the example. Type the key your family wrote down." };
   return { key };
 }
 const fkLabel = k => { const p = String(k || '').split(' '); return p.length > 2 ? p[0] + ' … ' + p[p.length - 1] : ''; };
@@ -425,7 +447,8 @@ setTimeout(() => { if (SY.meta.acct && chefLink()) syncCheck(); }, 1200);
 /* ---- the screen ---- */
 function syncNote(t) { SY.note = t; SY.noteT = T; }
 function syncAdult(fn) { if (SY.adult) return fn(); openGate(() => { SY.adult = true; fn(); }); }
-function syncAsk(title, text, yes, fn, no = 'Not now') { SY.ask = { title, text, yes, fn, no }; }
+// no: null for a card with one button (the sign-in summary); nofn runs when the grown-up says no
+function syncAsk(title, text, yes, fn, no = 'Not now', nofn = null) { SY.ask = { title, text, yes, fn, no, nofn }; }
 function syWrap(s, x, y, width, size, color = '#8a5a4a', lh = 1.3) {
   ctx.font = `600 ${size}px ${FONT}`; const words = s.split(' '), lines = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > width && cur) { lines.push(cur); cur = w; } else cur = t; }
@@ -507,7 +530,9 @@ screens.sync = {
     drawMapBg(false);
     menuTitle('Save & Sync');
     const a = SY.meta.acct, noteOn = SY.note && T - SY.noteT < 5;
-    fittedLabel(noteOn ? SY.note : a ? 'Family key on this device: ' + fkLabel(a.key) : 'Playing as a guest', 500, 128, 760, 22, noteOn ? '#2f7d58' : '#8a5a4a', 700);
+    fittedLabel(noteOn ? SY.note : ACC.meta ? 'Signed in: ' + maskEmail(ACC.meta.email) : a ? 'Family key on this device: ' + fkLabel(a.key) : 'Playing as a guest', 500, 128, 760, 22, noteOn ? '#2f7d58' : '#8a5a4a', 700);
+    if (acctOn() && !SY.ask) cafeButton(hdrRight() - 104, HDR.y, 204, 'Account', '#8a62b8', HDR.h + 8);
+    if (ACC.summary && !SY.ask) acctSummary();
     if (SY.page === 'main') this.drawMain();
     else if (SY.page === 'list') this.drawList();
     else if (SY.page === 'conflict' && SY.cf) {
@@ -517,15 +542,16 @@ screens.sync = {
       fittedLabel('The other one is kept as a recovery copy, so nothing is lost.', 500, 584, 860, TY.min, '#8a5a4a', 600);
     } else if (SY.page === 'copies') this.drawCopies();
     else if (SY.page === 'key') this.drawKey();
+    else if (SY.page === 'account') this.drawAccount();
     if (!syncCloudOn()) fittedLabel('Backing up to another device is coming soon.', 500, 584, 800, TY.min, '#a07a6a', 600);
     else if (SY.cloud.test) fittedLabel('Test mode: the cloud is pretend. Nothing leaves this device.', 500, 584, 800, TY.min, '#a07a6a', 600);
-    else if (SY.page === 'main' && !SY.ask) fittedLabel("Backups are locked with your family key. We can't read them.", 500, 584, 800, TY.min, '#a07a6a', 600);
+    else if (SY.page === 'main' && !SY.ask) fittedLabel(ACC.meta ? "Backups are locked with your password. We can't read them." : "Backups are locked with your family key. We can't read them.", 500, 584, 800, TY.min, '#a07a6a', 600);
     if (SY.ask) {
       ctx.fillStyle = 'rgba(70,36,30,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
       drawCard(600, 330); fittedLabel(SY.ask.title, 500, 205, 520, 32, '#923853');
       syWrap(SY.ask.text, 500, 258, 520, TY.min, INK);
-      ctx.save(); ctx.translate(374, 430); ctx.scale(bS('syN').v, bS('syN').v); cafeButton(0, 0, 220, SY.ask.no, '#9a8070', 62); ctx.restore();
-      ctx.save(); ctx.translate(626, 430); ctx.scale(bS('syY').v, bS('syY').v); cafeButton(0, 0, 220, SY.ask.yes, '#c96a5a', 62); ctx.restore();
+      if (SY.ask.no) { ctx.save(); ctx.translate(374, 430); ctx.scale(bS('syN').v, bS('syN').v); cafeButton(0, 0, 220, SY.ask.no, '#9a8070', 62); ctx.restore(); }
+      ctx.save(); ctx.translate(SY.ask.no ? 626 : 500, 430); ctx.scale(bS('syY').v, bS('syY').v); cafeButton(0, 0, 220, SY.ask.yes, SY.ask.no ? '#c96a5a' : '#32996e', 62); ctx.restore();
     }
     drawParts();
   },
@@ -540,7 +566,8 @@ screens.sync = {
       conflict: 'This device and the backup both changed. A grown-up picks which café to keep.', synced: 'Saved here and backed up. It can continue on another device.' }[st];
     syWrap(why, 275, 446, 370, TY.min);
     syncMainButtons().forEach(([label, col], i, a) => { const y = syBtnY(i, a.length), k = bS('sy' + i).v; ctx.save(); ctx.translate(735, y); ctx.scale(k, k); cafeButton(0, 0, i === 3 ? 260 : 380, label, col, i === 3 ? 60 : 68); ctx.restore(); });
-    wrapLabel('Sound, controls and left-hand layout stay on each device.', 735, syNoteY(syncMainButtons().length), 420, TY.min, '#8a5a4a', 600, 2, 25);
+    // (with four buttons there's no room above the footer line, which says the more important thing)
+    if (syncMainButtons().length < 4) wrapLabel('Sound, controls and left-hand layout stay on each device.', 735, syNoteY(syncMainButtons().length), 420, TY.min, '#8a5a4a', 600, 2, 25);
   },
   drawList() {
     fittedLabel('Pick a café to continue on this device', 500, 166, 760, 22, INK, 700);
@@ -583,11 +610,13 @@ screens.sync = {
   down(p) {
     const s = p.s;
     if (SY.ask) {
-      if (inBox(s, 374, 430, 236, 88)) { pressBtn('syN'); SY.ask = null; }
-      else if (inBox(s, 626, 430, 236, 88)) { pressBtn('syY'); const f = SY.ask.fn; SY.ask = null; f(); }
+      if (SY.ask.no && inBox(s, 374, 430, 236, 88)) { pressBtn('syN'); const f = SY.ask.nofn; SY.ask = null; if (f) f(); }
+      else if (inBox(s, SY.ask.no ? 626 : 500, 430, 236, 88)) { pressBtn('syY'); const f = SY.ask.fn; SY.ask = null; if (f) f(); }
       else sfx.tap(1);
       return true;
     }
+    if (acctOn() && inBox(s, hdrRight() - 104, HDR.y, 212, 88)) { pressBtn('syA'); syncAdult(() => (ACC.meta ? (SY.page = 'account') : acctCard('signin'))); return true; }
+    if (SY.page === 'account') return acctDown(s);
     if (SY.page === 'main') {
       const bs = syncMainButtons();
       for (let i = 0; i < bs.length; i++) if (inBox(s, 735, syBtnY(i, bs.length), (i === 3 ? 260 : 380) + 12, 88)) { pressBtn('sy' + i); bs[i][2](); return true; }
@@ -635,7 +664,7 @@ screens.sync = {
   if (screenName !== 'sync') return hud();
   const B = hudB(), m = 14;
   return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => {
-    if (SY.ask) { SY.ask = null; return; }
+    if (SY.ask) { const f = SY.ask.nofn; SY.ask = null; if (f) f(); return; }
     if (SY.page !== 'main') { SY.page = 'main'; SY.cf = null; return; }
     go(screens[SY.from] && SY.from !== 'sync' ? SY.from : 'title');
   } }];
@@ -649,14 +678,17 @@ let keyNext = null, keyMade = '', keyMode = '', keyBusy = false;
 function keyCard(mode, then) {
   keyNext = typeof then === 'function' ? then : null; keyMode = mode; keyBusy = false; keyMsg.textContent = '';
   if (mode === 'new') keyMade = makeFamilyKey();
-  const show = mode === 'new' || mode === 'show';
+  const show = mode === 'new' || mode === 'show' || mode === 'recovery';
   document.getElementById('fkShow').classList.toggle('hidden', !show); document.getElementById('fkType').classList.toggle('hidden', show);
-  document.getElementById('fkTitle').textContent = mode === 'new' ? 'Your new family key' : mode === 'show' ? 'Your family key' : 'Type your family key';
-  document.getElementById('fkWhy').textContent = show
+  document.getElementById('fkTitle').textContent = mode === 'new' ? 'Your new family key' : mode === 'show' ? 'Your family key' : mode === 'recovery' ? 'Your recovery key' : 'Type your family key';
+  // 'recovery': the same family key, shown once at sign-up (and on the Account page) as the account's recovery key
+  document.getElementById('fkWhy').textContent = mode === 'recovery'
+    ? "Keep this somewhere safe. Anyone with it can get into this account. If you forget your password, it gets your cafés back: we can't."
+    : show
     ? "Write this down and keep it safe. You'll type it on another phone or tablet to continue. It's the only way back in: we can't send it to you or reset it."
-    : 'Five words and a number, made when a café was first backed up. Find it on that device: Save & Sync, Family key, Show the family key.';
-  document.getElementById('fkWords').textContent = mode === 'show' ? SY.meta.acct.key : keyMade;
-  document.getElementById('fkDone').textContent = mode === 'new' ? 'I wrote it down' : 'Done';
+    : '16 numbers, made when a café was first backed up. Find it on that device: Save & Sync, Family key, Show the family key.';
+  document.getElementById('fkWords').textContent = mode === 'show' || mode === 'recovery' ? SY.meta.acct.key : keyMade;
+  document.getElementById('fkDone').textContent = mode === 'new' || mode === 'recovery' ? 'I wrote it down' : 'Done';
   document.getElementById('fkHave').classList.toggle('hidden', mode !== 'new');
   keyIn.value = '';
   keyEl.classList.remove('hidden');
@@ -679,7 +711,7 @@ async function keyAccept(key, mustExist) {
   keyClose(); syncNote('The family key is on this device.');
   const then = keyNext; keyNext = null; if (then) then();
 }
-document.getElementById('fkDone').addEventListener('click', () => { if (keyMode === 'new') keyAccept(keyMade, false); else keyClose(); });
+document.getElementById('fkDone').addEventListener('click', () => { if (keyMode === 'new') keyAccept(keyMade, false); else { const then = keyNext; keyNext = null; keyClose(); if (then) then(); } });
 document.getElementById('fkCopy').addEventListener('click', async () => {
   const el = document.getElementById('fkWords'); let ok = false;
   try { await navigator.clipboard.writeText(el.textContent); ok = true; } catch (e) {

@@ -88,19 +88,28 @@ try {
   /* The family key itself */
   { const K = await device();
     const r = await K.evaluate(() => {
-      const keys = Array.from({ length: 300 }, makeFamilyKey);
+      const keys = Array.from({ length: 300 }, makeFamilyKey), k0 = keys[0], ds = k0.replace(/ /g, '');
+      // one digit changed, and two neighbours swapped (where they differ): the check digit catches both
+      const oneOff = ds.slice(0, 5) + ((+ds[5] + 3) % 10) + ds.slice(6);
+      let sw = 0; while (ds[sw] === ds[sw + 1]) sw++;
+      const swapped = ds.slice(0, sw) + ds[sw + 1] + ds[sw] + ds.slice(sw + 2);
       return { words: FK_WORDS.length, uniq: new Set(FK_WORDS).size, close: FK_WORDS.filter((a, i) => FK_WORDS.some((b, j) => j !== i && editDist1(a, b))),
-        ok: keys.every(k => /^([a-z]{3,7} ){5}[1-9]\d\d$/.test(k) && readFamilyKey(k).key === k), distinct: new Set(keys).size,
+        ok: keys.every(k => /^\d{4}( \d{4}){3}$/.test(k) && readFamilyKey(k).key === k), distinct: new Set(keys).size,
+        dashes: readFamilyKey('  ' + ds.slice(0, 4) + '-' + ds.slice(4, 8) + '.' + ds.slice(8, 12) + ' ' + ds.slice(12) + ' ').key === k0,
+        oneOff: readFamilyKey(oneOff).err, swappedDigits: readFamilyKey(swapped).err, digitsExample: readFamilyKey('4821-0937-5560-2174').err, fifteen: readFamilyKey(ds.slice(1)).err,
+        // testers' keys from before Dec 2026 (five words and a number) still open
         messy: readFamilyKey('  Apple,TIGR - cloud  kiet moon483 ').key ?? readFamilyKey('  Apple,TIGR - cloud  kiet moon483 ').err,
         swapped: readFamilyKey('apple tiger cloud kite mono 483').key, example: readFamilyKey('Apple Tiger Cloud Kite Moon 482').err,
         short: readFamilyKey('apple tiger cloud 482').err, nonum: readFamilyKey('apple tiger cloud kite moon').err,
         wrong: readFamilyKey('apple tiger xyzzy kite moon 482').err, zero: readFamilyKey('apple tiger cloud kite moon 048').err };
     });
     assert.equal(r.words, 256); assert.equal(r.uniq, 256); assert.deepEqual(r.close, [], 'no two words a typo apart');
-    assert.equal(r.ok, true); assert.equal(r.distinct, 300);
+    assert.equal(r.ok, true, '16 numbers in groups of four'); assert.equal(r.distinct, 300); assert.equal(r.dashes, true, 'spaces, dashes and dots are fine');
+    assert.match(r.oneOff, /doesn't look right/, 'one wrong number is caught'); assert.match(r.swappedDigits, /doesn't look right/, 'two swapped numbers are caught');
+    assert.match(r.digitsExample, /That's the example/); assert.match(r.fifteen, /16 numbers.*That's 15/);
     assert.equal(r.messy, 'apple tiger cloud kite moon 483', 'capitals, commas, dashes, a missing or swapped letter');
     assert.equal(r.swapped, 'apple tiger cloud kite moon 483'); assert.match(r.example, /That's the example/, 'the example key is refused');
-    assert.match(r.short, /5 words and then a number/); assert.match(r.nonum, /5 words and then a number/); assert.match(r.zero, /5 words and then a number/);
+    assert.match(r.short, /16 numbers/); assert.match(r.nonum, /16 numbers/); assert.match(r.zero, /16 numbers/);
     assert.equal(r.wrong, "Word 3 doesn't look right. Check its spelling.");
     // the same key gives the same lookup id and encryption key on every device; another key gives others
     const p = await K.evaluate(async () => [await familyKeyParts('apple tiger cloud kite moon 482'), await familyKeyParts('apple tiger cloud kite moon 483')]);
@@ -134,7 +143,7 @@ try {
   await syTap(A, 0); await passGate(A);
   await A.waitForSelector('#syncKey:not(.hidden) #fkShow:not(.hidden)');
   const key = (await A.textContent('#fkWords')).trim();
-  assert.match(key, /^([a-z]{3,7} ){5}[1-9]\d\d$/);
+  assert.match(key, /^\d{4}( \d{4}){3}$/, "16 numbers in groups of four");
   assert.equal(await A.textContent('#fkTitle'), 'Your new family key'); assert.equal(await A.isVisible('#fkHave'), true);
   await A.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await A.click('#fkCopy'); await A.waitForTimeout(100);
@@ -148,7 +157,7 @@ try {
   // what the cloud holds: the lookup id and encrypted data, nothing readable
   { const rows = JSON.parse(r.cloud); assert.deepEqual(Object.keys(rows), [r.acct.lid]);
     const text = JSON.stringify(rows);
-    for (const plain of ['coins', 'taco', 'bunny', 'kind', key.split(' ')[0] + ' ', String(coinsA), r.acct.ek]) assert.equal(text.includes(plain), false, 'the cloud cannot read ' + plain); }
+    for (const plain of ['coins', 'taco', 'bunny', 'kind', key, key.replace(/ /g, ''), String(coinsA), r.acct.ek]) assert.equal(text.includes(plain), false, 'the cloud cannot read ' + plain); }
   await A.waitForTimeout(400); await shot(A, 'backup');
   // only after the gate: a second visit asks again
   await openSync(A);
@@ -163,13 +172,11 @@ try {
   await syTap(B, 1); await passGate(B);
   await B.waitForSelector('#syncKey:not(.hidden) #fkType:not(.hidden)');
   assert.equal(await B.evaluate(() => document.activeElement.id), 'fkInput');
-  await B.fill('#fkInput', 'apple tiger'); await B.click('#fkGo');
-  assert.match(await B.textContent('#fkMsg'), /5 words and then a number/);
+  await B.fill('#fkInput', '4821 0937'); await B.click('#fkGo');
+  assert.match(await B.textContent('#fkMsg'), /16 numbers/);
   await shot(B, 'type-key');
-  // capitals, commas and a dash, and one word with a letter missing (the first word where that still reads as one word)
-  const messy = await B.evaluate(key => { const w = key.split(' ');
-    for (let i = 0; i < 5; i++) { const t = [...w]; t[i] = t[i].slice(0, 1).toUpperCase() + t[i].slice(2); const s = t.slice(0, 5).join(', ') + ' - ' + t[5]; if (readFamilyKey(s).key === key) return s; }
-    return key.toUpperCase(); }, key);
+  // dashes instead of spaces, and spaces around it
+  const messy = ' ' + key.replace(/ /g, '-') + ' ';
   await B.fill('#fkInput', messy); await B.press('#fkInput', 'Enter');
   await B.waitForFunction("SY.page==='list' && SY.list && SY.list.length===1", null, { polling: 50, timeout: 6000 });
   assert.equal(await B.evaluate(() => SY.meta.acct.key), key);
@@ -186,7 +193,7 @@ try {
   { const C = await device(); await shareCloud(A, C); await openSync(C);
     await syTap(C, 0); await passGate(C); await C.waitForSelector('#fkHave'); await C.click('#fkHave');
     await C.waitForSelector('#fkType:not(.hidden)');
-    await C.fill('#fkInput', 'apple tiger cloud kite moon 483'); await C.click('#fkGo');
+    await C.fill('#fkInput', await C.evaluate(() => makeFamilyKey())); await C.click('#fkGo'); // a real key, but not this family's
     await C.waitForFunction("/No cafés are backed up with this key/.test(fkMsg.textContent)", null, { polling: 50, timeout: 6000 });
     assert.equal(await C.evaluate(() => SY.meta.acct), null);
     await C.fill('#fkInput', key); await C.click('#fkGo');
@@ -319,7 +326,7 @@ try {
     for (const m of sent) {
       assert.deepEqual(Object.keys(m).filter(k => !['op', 'id', 'slot', 'base', 'head', 'body'].includes(k)), []);
       assert.equal(m.id, lid); const t = JSON.stringify(m);
-      for (const plain of ['coins', 'taco', 'kind', realKey.split(' ')[0], ek]) assert.equal(t.includes(plain), false, 'sent in the clear: ' + plain);
+      for (const plain of ['coins', 'taco', 'kind', realKey, realKey.replace(/ /g, ''), ek]) assert.equal(t.includes(plain), false, 'sent in the clear: ' + plain);
     }
     // a second device continues through the relay
     const R2 = await device({ test: false, server: ws });
@@ -356,7 +363,7 @@ try {
     await syTap(D, 3); await D.waitForTimeout(300); await shot(D, name + '-4-family-key');
     await tap(D, 500, 462); await D.waitForTimeout(300); await shot(D, name + '-5-delete');
     await tap(D, 380, 430); await D.evaluate(() => { SY.page = 'main'; syncForget(); SY.adult = false; }); await D.waitForTimeout(300);
-    await syTap(D, 1); await passGate(D); await D.waitForSelector('#fkType:not(.hidden)'); await D.fill('#fkInput', 'apple tiger'); await D.click('#fkGo'); await D.waitForTimeout(200); await shot(D, name + '-6-type-key');
+    await syTap(D, 1); await passGate(D); await D.waitForSelector('#fkType:not(.hidden)'); await D.fill('#fkInput', '4821 0937'); await D.click('#fkGo'); await D.waitForTimeout(200); await shot(D, name + '-6-type-key');
     await D.context().close();
   }
 

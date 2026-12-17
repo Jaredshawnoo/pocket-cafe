@@ -28,8 +28,9 @@ Every shop is on Food Street now. Swipe sideways to see all thirteen: the five c
 - `server/` — the Online Clash relay and opt-in SQLite leaderboard on Fly.io
 
 ## Kid-safe
-No ads, no accounts, no tracking, no in-app purchases, no outside links. Saves stay on the device.
-Solo play works offline. Online games, score sharing and town visits use the internet. The server stores enabled leaderboard records, friend links, hearts and shared layout choices. Players use preset names and reactions.
+No ads, no tracking or analytics, no in-app purchases, no outside links. Saves stay on the device, and every player starts as a guest.
+Solo play works offline. Online games, score sharing and Save & Sync use the internet. Only a grown-up, behind the parent gate, can make an account (email and password) to sync the family's cafés; children never type an email. A chef's leaderboard name is letters and numbers, filtered, and shown only after a grown-up approves it (until then "Chef" and a number). See `docs/privacy.md`.
 The parent area is behind a grown-up gate.
 
 The Fredoka font is used under the SIL Open Font License (see `FONT-LICENSE.txt`).
+The username filter (`server/names.js`) uses words from the List of Dirty, Naughty, Obscene, and Otherwise Bad Words (LDNOOBW, github.com/LDNOOBW), under the Creative Commons Attribution 4.0 licence.
