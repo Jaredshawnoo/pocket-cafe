@@ -218,7 +218,7 @@ const GOAL_COL = '#4fbf9f';
 let goalsFrom = 'title';
 function openGoals() { goalsFrom = screenName; goalsTab = goalsReady() && !goalsState().d.some(q => goalDone(q) && !q.paid) ? 'week' : 'day'; go('goals'); }
 { const hud = hudButtons; hudButtons = function () {
-  if (screenName === 'goals') { const B = hudB(); return [{ id: 'back', x: safe.l + HUD_M, y: safe.t + HUD_M, w: B, h: B, tap: () => go(goalsFrom && screens[goalsFrom] && goalsFrom !== 'goals' ? goalsFrom : 'title') }]; }
+  if (screenName === 'goals') { const B = hudB(), f = hdrFit(); return [{ id: 'back', x: safe.l + HUD_M, y: Math.max(safe.t, f.cy - B / 2), w: B, h: B, v: Math.min(B, f.v), cyv: f.cy, tap: () => go(goalsFrom && screens[goalsFrom] && goalsFrom !== 'goals' ? goalsFrom : 'title') }]; }
   const list = hud();
   if (screenName !== 'title') return list;
   const gear = list.find(b => b.id === 'gear'); if (!gear) return list;

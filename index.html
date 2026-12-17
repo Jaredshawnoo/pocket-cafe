@@ -5238,7 +5238,7 @@ function playWindow(w,h,top,color) {
 const hudB = () => Math.min(H * 0.2, 96, SC * 110);
 
 // Keep fixed-size corner controls outside the central header, even on short screens.
-const headerY = 56, sectionY = 134; // headerY is HDR.y (the header row)
+const headerY = HDR.y, sectionY = 134; // headerY is HDR.y (the header row; the corner buttons centre on it, zo_layout.js)
 function selectionMark(x, y) {
   circ(x, y, 13, '#25855a', 2.5, '#fff');
   line(x - 6, y, x - 1, y + 5, 3.5, '#fff');
@@ -5254,8 +5254,13 @@ function fittedLabel(label, x, y, width, size, color = INK, weight = 700, outlin
    Stage units: on a 568x320 phone 1 unit is 0.512 CSS px, so TY.min 22 is 11.3 CSS px on screen. */
 // SP, TY, HDR and HUD_M live in b_core.js (next to the stage size), so every file can use them.
 // The coin pill's left edge (stage x): SP.m right of the round Back/Home button, the same on every menu of a device.
-const backBox = () => { const B = hudB(); return { r: (safe.l + HUD_M + B - OX) / SC, b: (safe.t + HUD_M + B - OY) / SC }; };
-const hdrCoinX = () => Math.round(backBox().r) + SP.m;
+// The round Back button's box in stage units: r and b are its tap area's right and bottom edges (rows keep clear of
+// them); face is its drawn right edge, which the coin pill sits SP.m from. On menus with a header row the button is
+// centred on that row (hdrFit in zo_layout.js), and can be drawn smaller than its tap area.
+const backBox = () => { const B = hudB(), f = typeof hdrFit === 'function' && screenName !== 'title' ? hdrFit() : null, r = (safe.l + HUD_M + B - OX) / SC;
+  if (!f) return { r, b: (safe.t + HUD_M + B - OY) / SC, face: r };
+  return { r, b: (Math.max(safe.t, f.cy - B / 2) + B - OY) / SC, face: (safe.l + HUD_M + B / 2 + f.v / 2 - OX) / SC }; };
+const hdrCoinX = () => Math.round(backBox().face) + SP.m;
 // The right edge of the header row (stage x): where the round top-right buttons end, HUD_M inside the safe area.
 // A screen's own top-right button (Recipe book, Break tie) ends here too.
 const hdrRight = () => Math.round((W - safe.r - HUD_M - OX) / SC);
@@ -5656,7 +5661,7 @@ screens.map = {
     this.ribW = levelRibbon(curShop);
     // coins pill and mode switch
     menuCoins();
-    drawDiffButtons(headerY);
+    drawDiffButtons(HDR.y);
     for (let i = 0; i < LEVEL_N; i++) {
       const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !modeStarsAt(curShop, i, st), ex = i >= MAIN_N;
       drawLevelNode(curShop, i, p, open, st, isNext, ex);
@@ -5664,7 +5669,7 @@ screens.map = {
     drawParts();
   },
   down(p) {
-    if (diffDown(p, headerY)) return true;
+    if (diffDown(p, HDR.y)) return true;
     if (inBox(p.s, 500, sectionY, (this.ribW || 260) + 10, 52)) { bS('menuR').kick(-5); sfx.paper ? sfx.paper() : sfx.pop(); later(0.12, () => go('menu')); return true; }
     for (let i = 0; i < LEVEL_N; i++) { const n = nodePos(i); if (dist(p.s.x, p.s.y, n.x, n.y) < 51) { bS('n' + i).kick(-5); buzz(); if (unlocked(i)) { sfx.pop(1.1); later(0.15, () => { startAny(curShop, i); go('play', p.x, p.y); }); } else sfx.no(); return true; } }
     return false;
@@ -5890,7 +5895,7 @@ screens.shop = {
     menuCoins();
     SHOP_TABS.forEach(t => {
       const on = shopTab === t[0], k = bS('tab' + t[0]).v, w = SHOP_TAB_W - 8;
-      ctx.save(); ctx.translate(shopTabX(t), headerY); ctx.scale(k, k);
+      ctx.save(); ctx.translate(shopTabX(t), HDR.y); ctx.scale(k, k);
       if (on) button(0, 0, w, HDR.h, t[3]); else { pill(-w / 2, -HDR.h / 2, w, HDR.h, '#ffffff', '#e0c0b0'); }
       fittedLabel(t[2], 0, -2, w - 16, t[0] === 2 ? 24 : 26, on ? '#ffffff' : '#885344', 700, on ? shade(t[3], -0.5) : null);
       if (!on && UPS.some(u => u.tab === t[0] && inScope(u) && canBuy(u))) circ(w / 2 - 8, -HDR.h / 2 + 2, 9, '#ff5a5a', 3, '#ffffff');
@@ -5983,7 +5988,7 @@ screens.shop = {
     const shut = !townUps && !isOpen(mkShop);
     if (shopTab===1 && !shut && inBox(p.s,500 + SP.s + 163,563,326,86)) {navReturn='shop';go('boutique');return true;}
     if (shopTab===1 && !shut && inBox(p.s,500 - SP.s - 177,563,354,86)) {navReturn='shop';go('studio');return true;}
-    for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), headerY, SHOP_TAB_W, 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
+    for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), HDR.y, SHOP_TAB_W, 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
     // A locked shop can be picked too: its cards show Locked and the note says how to open it.
     { const pi = mkPillAt(p.s); if (pi) { shopPage = 0; if (pi === 'more') { pillPage++; mkShop = pillRow()[0]; bS('pillmore').kick(-5); sfx.pop(); } else { mkShop = pi; bS('pill' + pi).kick(isOpen(pi) ? -5 : -4); if (isOpen(pi)) sfx.pop(); else sfx.no(); } return true; } }
     if (shopTab === 2) {
@@ -6014,7 +6019,7 @@ screens.shop = {
     if (shopTab === 2 && canBuy(UPS.find(q => q.id === mkId(mkShop)))) { showHint({ type: 'tap', x: 500, y: MAKEOVER_BUY_Y }); return; }
     const list = tabUps(), i = list.findIndex(canBuy);
     if (i < 0 && !townUps) { const o = SHOP_LIST.findIndex(id => id !== mkShop && shopHasBuy(id, shopTab)); if (o >= 0) { showHint({ type: 'tap', x: mkPillX(o), y: SHOP_PILLY }); return; } }
-    if (i < 0 && UPS.some(u => inScope(u) && canBuy(u))) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && inScope(u) && canBuy(u))); showHint({ type: 'tap', x: shopTabX(t), y: headerY }); return; }
+    if (i < 0 && UPS.some(u => inScope(u) && canBuy(u))) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && inScope(u) && canBuy(u))); showHint({ type: 'tap', x: shopTabX(t), y: HDR.y }); return; }
     if (shopTab === 2) return; shopShow(Math.max(0, i)); const c = shopPos(Math.max(0, i)); showHint({ type: 'tap', x: c.x + 46 * c.k, y: c.y + 38 * c.k });
   }
 };
@@ -6922,9 +6927,10 @@ function shopIcon(x, y, col, k = 1) {
 function drawHud(dt) {
   for (const b of hudButtons()) {
     const sp = hudSpring(b.id); sp.update(dt);
-    ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+    // b.v: the drawn size when it's smaller than the tap area, centred on the header row (zo_layout.js)
+    const vw = b.v || b.w; ctx.save(); ctx.translate(b.x + b.w / 2, b.cyv ?? b.y + b.h / 2);
     const bounce = S().reduceMotion ? 1 : clamp(sp.v, 0.9, 1.1);
-    ctx.scale((2 - bounce) * b.w / 100, bounce * b.w / 100);
+    ctx.scale((2 - bounce) * vw / 100, bounce * vw / 100);
     if (b.draw) { b.draw(); ctx.restore(); continue; }
     // (STYLE-GUIDE 3) each corner button: a soft round face and its glyph at one visual size (HUD_GLYPH), optically centred
     if (b.id === 'board' || b.id === 'gear') { roundLight(45); glyph(b.id === 'board' ? 'trophy' : 'gear', 0, 0, HUD_GLYPH, '#c98b6a'); ctx.restore(); continue; }
@@ -12067,13 +12073,13 @@ function districtLevels(){
   townAction(500,sectionY,w+10,68,()=>townPage('recipes',{shop,quick}));
   menuCoins();
   if(!quick){
-    drawDiffButtons(headerY);
-    for(const [id] of DIFF_UI)townAction(diffBtnX(id),headerY,DIFF_TW[id],88,()=>{
-      diffDown({s:{x:diffBtnX(id),y:headerY}},headerY);
+    drawDiffButtons(HDR.y);
+    for(const [id] of DIFF_UI)townAction(diffBtnX(id),HDR.y,DIFF_TW[id],88,()=>{
+      diffDown({s:{x:diffBtnX(id),y:HDR.y}},HDR.y);
     });
   }else{
     pill(diffLeft(),HDR.top,DIFF_GW,HDR.h,'#fff8ee');
-    fittedLabel('One order at a time',diffLeft()+DIFF_GW/2,headerY,DIFF_GW-SP.xl,24);
+    fittedLabel('One order at a time',diffLeft()+DIFF_GW/2,HDR.y,DIFF_GW-SP.xl,24);
   }
   // Kitchen and Quick play sit either side of the shop's ribbon, on the map's top edge.
   const tab=(x,label,on,col,fn)=>{townBtn(x,sectionY,176,label,fn,on?col:'#ac8570',50);};
@@ -18749,6 +18755,24 @@ const modeTipTap = () => { if (!modeTip || modeTip.t < 0.3) return false; modeTi
    neon sign) is placed clear of the corner buttons, so a lower button would move kitchen art. The Kids title keeps
    its own 14/10 spacing, as it was.
    ===================================================================== */
+/* The header row and the corner buttons share one centre line on every menu (Jared, Dec 17: the coins and title didn't
+   line up with the Back button). The header row stays at HDR.y (stage 56) on every screen; hdrFit() moves the buttons:
+   - where the header row sits lower than a corner button 16 px inside the safe area (tablets), the buttons come down
+     to it, at their full size;
+   - on phones the drawn button gets smaller and may come up to SP.s (8) px from the top of the safe area, so its centre
+     meets the header row's. It is never drawn under 40 px, and its tap area keeps its full size (44 px or more),
+     centred on it and inside the safe area, so no tap gets smaller.
+   The sides keep HUD_M (16), so the notch stays clear. The title (no header row), the Kids title and the in-game HUD
+   keep their own places. */
+let hdrMemo = null;
+function hdrFit() {
+  const key = [W, H, safe.t, SC, OY].join();
+  if (hdrMemo && hdrMemo.key === key) return hdrMemo;
+  const B = hudB(), t = safe.t, cy = OY + HDR.y * SC;
+  const v = cy >= t + HUD_M + B / 2 ? B : Math.max(40, Math.min(B, 2 * (cy - t - SP.s)));
+  return (hdrMemo = { key, v, cy: Math.max(cy, t + SP.s + v / 2), B });
+}
+const headerMenu = () => screenName !== 'title' && !gameHud();
 const gameHud = () => screenName === 'play' || screenName === 'battle' || screenName === 'snack' || (screenName === 'plaza' && plaza.page === 'cook');
 const menuHud = () => !(screenName === 'title' && isKids());
 { const hb = hudButtons;
@@ -18758,8 +18782,12 @@ const menuHud = () => !(screenName === 'title' && isKids());
     const L0 = safe.l + 14, R0 = W - safe.r - 14;
     return list.map(b => {
       const q = { ...b };
+      const top = Math.abs(b.y - (safe.t + 10)) < 0.5 || (headerMenu() && Math.abs(b.y - (safe.t + HUD_M)) < 0.5);
       if (gameHud()) { /* the top stays 10 (see above) */ }
-      else if (Math.abs(b.y - (safe.t + 10)) < 0.5) q.y = safe.t + HUD_M;
+      else if (top && headerMenu()) { // on the header row's centre line (hdrFit): the drawn size v, the tap area its full size
+        const f = hdrFit(); q.v = Math.min(b.w, f.v); q.y = Math.max(safe.t, f.cy - b.h / 2); q.cyv = f.cy;
+      }
+      else if (top) q.y = safe.t + HUD_M;
       else if (b.y > safe.t + 10 && b.y < safe.t + 10 + b.h) q.y = b.y + HUD_M - 10; // the smaller title buttons, centred on the row
       if (b.x + b.w / 2 < W / 2) { if (b.x >= L0 - 0.5) q.x = b.x + HUD_M - 14; }
       else if (b.x + b.w <= R0 + 0.5) q.x = b.x - (HUD_M - 14);
@@ -19274,7 +19302,7 @@ const GOAL_COL = '#4fbf9f';
 let goalsFrom = 'title';
 function openGoals() { goalsFrom = screenName; goalsTab = goalsReady() && !goalsState().d.some(q => goalDone(q) && !q.paid) ? 'week' : 'day'; go('goals'); }
 { const hud = hudButtons; hudButtons = function () {
-  if (screenName === 'goals') { const B = hudB(); return [{ id: 'back', x: safe.l + HUD_M, y: safe.t + HUD_M, w: B, h: B, tap: () => go(goalsFrom && screens[goalsFrom] && goalsFrom !== 'goals' ? goalsFrom : 'title') }]; }
+  if (screenName === 'goals') { const B = hudB(), f = hdrFit(); return [{ id: 'back', x: safe.l + HUD_M, y: Math.max(safe.t, f.cy - B / 2), w: B, h: B, v: Math.min(B, f.v), cyv: f.cy, tap: () => go(goalsFrom && screens[goalsFrom] && goalsFrom !== 'goals' ? goalsFrom : 'title') }]; }
   const list = hud();
   if (screenName !== 'title') return list;
   const gear = list.find(b => b.id === 'gear'); if (!gear) return list;

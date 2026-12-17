@@ -149,7 +149,9 @@ const MEASURE = `(kind) => {
   const out = { safe: { ...safe }, W, H, SC, texts: R.texts.filter(t => t.x === undefined || (t.x > -20 && t.x < W + 20 && t.y > -20 && t.y < H + 20)) };
   out.title = kind === 'menu' ? (R.pills.find(p => Math.abs(p.x + p.w / 2 - 500) < 14 && p.y < 130 && p.h >= 40 && p.h <= 70) || null) : null;
   out.coins = R.coins[0] || null;
-  out.hud = hudButtons().map(b => ({ id: b.id, r: [b.x, b.y, b.x + b.w, b.y + b.h] }));
+  // each corner button's tap area (r) and its drawn face (f): on menus with a header row the face can be smaller and is
+  // centred on the header row (zo_layout.js hdrFit)
+  out.hud = hudButtons().map(b => { const v = b.v || b.w, cx = b.x + b.w / 2, cy = b.cyv ?? b.y + b.h / 2; return { id: b.id, r: [b.x, b.y, b.x + b.w, b.y + b.h], f: [cx - v / 2, cy - v / 2, cx + v / 2, cy + v / 2] }; });
   // an overlay on a kitchen only takes its own taps (the kitchen's are asleep under it)
   const tg = kind === 'overlay' && screenName === 'play' ? [] : (screen().targets ? screen().targets() : []);
   const extra = (typeof navBought !== 'undefined' && navBought && typeof navBoughtTargets === 'function') ? navBoughtTargets() : [];
@@ -267,6 +269,18 @@ for (const [size, w, h, pad] of CL_SIZES) {
         if (TY.min * SC < 11 - 0.05) P.push(nm + ' text ' + r1(TY.min * SC) + 'px < 11');
         lvCard = null;
       }
+      // the header line on the main menus: corner faces centred on the header row (within 1 px), 16 from the sides and
+      // 8 from the top of the safe area, tap areas inside it
+      if (${st} === 105) for (const scr of ['playhub', 'mycafe', 'shop', 'boutique', 'map', 'book', 'duo', 'board', 'sync', 'goals']) {
+        if (!screens[scr] || (kids && (scr === 'playhub' || scr === 'mycafe' || scr === 'shop' || scr === 'boutique' || scr === 'board' || scr === 'sync'))) continue;
+        try { if (scr === 'board') ranks.from = 'title'; at(scr); } catch (e) { P.push(scr + ': ' + e.message); continue; }
+        const line = OY + HDR.y * SC;
+        for (const b of hudButtons()) { const v = b.v || b.w, cx = b.x + b.w / 2, cy = b.cyv ?? b.y + b.h / 2; if (cy - v / 2 > H / 3) continue;
+          if (Math.abs(cy - line) > 1) P.push(scr + ' ' + b.id + ' centre ' + r1(cy - line) + ' off the header line');
+          if (cx - v / 2 < sl + 16 - 0.5 || cx + v / 2 > sr - 16 + 0.5 || cy - v / 2 < stp + 8 - 0.5) P.push(scr + ' ' + b.id + ' face too near the safe edge');
+          if (b.x < sl - 0.5 || b.y < stp - 0.5 || b.x + b.w > sr + 0.5) P.push(scr + ' ' + b.id + ' tap area outside the safe area');
+          if (Math.min(b.w, b.h) < 44) P.push(scr + ' ' + b.id + ' tap ' + r1(Math.min(b.w, b.h)) + ' < 44'); }
+      }
       const L = chefLevel(); S().leftHand = false; PROF.list[PROF.cur].kids = false; resize();
       return { L, P };
     })()`);
@@ -300,6 +314,11 @@ for (const [size] of SIZES) {
         if (Math.abs((m.title.c[0] + m.title.c[2]) / 2 - cx) > 1.5) P.push(`title centre off by ${r1((m.title.c[0] + m.title.c[2]) / 2 - cx)}`); }
       else head = 'no title pill';
       if (m.coins) { head += ' coins x' + Math.round(m.coins[0]) + ' y' + Math.round(m.coins[1]); if (rr(m.coins) !== cR) P.push(`coins at ${rr(m.coins)}, others ${cR}`); }
+      // the header row and the corner buttons share one centre line: the title pill, the coin pill and every corner face
+      { const faces = m.hud.filter(b => b.f[1] < m.H / 3), lineY = faces.length ? (faces[0].f[1] + faces[0].f[3]) / 2 : null;
+        if (lineY != null) { for (const b of faces) if (Math.abs((b.f[1] + b.f[3]) / 2 - lineY) > 1) P.push(`${b.id} centre ${r1((b.f[1] + b.f[3]) / 2 - lineY)} off the header line`);
+          if (m.title && Math.abs((m.title.c[1] + m.title.c[3]) / 2 - lineY) > 1.5) P.push(`title centre ${r1((m.title.c[1] + m.title.c[3]) / 2 - lineY)} off the corner buttons' centre`);
+          if (m.coins && Math.abs((m.coins[1] + m.coins[3]) / 2 - lineY) > 1.5) P.push(`coins centre ${r1((m.coins[1] + m.coins[3]) / 2 - lineY)} off the corner buttons' centre`); } }
       const b = m.hud.find(q => q.id === 'back' || q.id === 'home' || q.id === 'street'); if (b && rr(b.r) !== bR) P.push(`back at ${rr(b.r)}, others ${bR}`);
       const tr = rightOf(m); if (tr && tr !== tR) P.push(`top-right at ${tr}, others ${tR}`);
     }
@@ -328,7 +347,7 @@ for (const [size] of SIZES) {
       }
     }
     // taps: hud + targets, in CSS px
-    const A = m.hud.map(b => ({ id: 'hud:' + b.id, r: b.r })).concat(m.targets);
+    const A = m.hud.map(b => ({ id: 'hud:' + b.id, r: b.r, f: b.f })).concat(m.targets);
     const contains = (a, b) => a.r[0] <= b.r[0] + 0.5 && a.r[1] <= b.r[1] + 0.5 && a.r[2] >= b.r[2] - 0.5 && a.r[3] >= b.r[3] - 0.5;
     const taps = A.filter(a => !A.some(b => b !== a && contains(a, b) && !contains(b, a)) && (a.r[2] - a.r[0]) < m.W * 0.9);
     let minTap = 1e9, minGap = 1e9, gapPair = '';
@@ -336,9 +355,13 @@ for (const [size] of SIZES) {
       const tw = a.r[2] - a.r[0], th = a.r[3] - a.r[1]; if (!a.id.endsWith('*')) minTap = Math.min(minTap, tw, th);
       if (Math.min(tw, th) < MIN_TAP - 0.01) P.push(`${a.id} ${Math.round(tw)}x${Math.round(th)} < ${MIN_TAP}`);
       const cxa = (a.r[0] + a.r[2]) / 2, cya = (a.r[1] + a.r[3]) / 2;
-      if (cxa > 0 && cxa < m.W && cya > 0 && cya < m.H && name !== 'food-street' && name !== 'free-kitchen' && name !== 'pop-up' && !m.dom &&
-        (a.r[0] < sl + SAFE_IN - 0.5 || a.r[2] > sr - SAFE_IN + 0.5 || a.r[1] < st + SAFE_IN - 0.5 || a.r[3] > sb - SAFE_IN + 0.5) && a.id.startsWith('hud:'))
-        P.push(`${a.id} ${r1(Math.min(a.r[0] - sl, a.r[1] - st, sr - a.r[2], sb - a.r[3]))} from the safe edge < ${SAFE_IN}`);
+      // a corner button's face keeps SAFE_IN from the sides and bottom and SP.s (8) from the top (it rises to the header
+      // row on phones); its tap area only has to stay inside the safe area
+      if (a.f && cxa > 0 && cxa < m.W && cya > 0 && cya < m.H && name !== 'food-street' && name !== 'free-kitchen' && name !== 'pop-up' && !m.dom) {
+        const f = a.f, topIn = 8;
+        if (f[0] < sl + SAFE_IN - 0.5 || f[2] > sr - SAFE_IN + 0.5 || f[1] < st + topIn - 0.5 || f[3] > sb - SAFE_IN + 0.5) P.push(`${a.id} face ${r1(Math.min(f[0] - sl, f[1] - st, sr - f[2], sb - f[3]))} from the safe edge`);
+        if (a.r[0] < sl - 0.5 || a.r[1] < st - 0.5 || a.r[2] > sr + 0.5 || a.r[3] > sb + 0.5) P.push(`${a.id} tap area outside the safe area`);
+      }
       taps.forEach((b, j) => { if (j <= i) return;
         const dx = Math.max(a.r[0] - b.r[2], b.r[0] - a.r[2]), dy = Math.max(a.r[1] - b.r[3], b.r[1] - a.r[3]), g = Math.max(dx, dy);
         if (g < minGap && !a.id.endsWith('*') && !b.id.endsWith('*')) { minGap = g; gapPair = a.id + '/' + b.id; }

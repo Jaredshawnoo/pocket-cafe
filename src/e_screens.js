@@ -142,7 +142,7 @@ screens.map = {
     this.ribW = levelRibbon(curShop);
     // coins pill and mode switch
     menuCoins();
-    drawDiffButtons(headerY);
+    drawDiffButtons(HDR.y);
     for (let i = 0; i < LEVEL_N; i++) {
       const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !modeStarsAt(curShop, i, st), ex = i >= MAIN_N;
       drawLevelNode(curShop, i, p, open, st, isNext, ex);
@@ -150,7 +150,7 @@ screens.map = {
     drawParts();
   },
   down(p) {
-    if (diffDown(p, headerY)) return true;
+    if (diffDown(p, HDR.y)) return true;
     if (inBox(p.s, 500, sectionY, (this.ribW || 260) + 10, 52)) { bS('menuR').kick(-5); sfx.paper ? sfx.paper() : sfx.pop(); later(0.12, () => go('menu')); return true; }
     for (let i = 0; i < LEVEL_N; i++) { const n = nodePos(i); if (dist(p.s.x, p.s.y, n.x, n.y) < 51) { bS('n' + i).kick(-5); buzz(); if (unlocked(i)) { sfx.pop(1.1); later(0.15, () => { startAny(curShop, i); go('play', p.x, p.y); }); } else sfx.no(); return true; } }
     return false;
@@ -376,7 +376,7 @@ screens.shop = {
     menuCoins();
     SHOP_TABS.forEach(t => {
       const on = shopTab === t[0], k = bS('tab' + t[0]).v, w = SHOP_TAB_W - 8;
-      ctx.save(); ctx.translate(shopTabX(t), headerY); ctx.scale(k, k);
+      ctx.save(); ctx.translate(shopTabX(t), HDR.y); ctx.scale(k, k);
       if (on) button(0, 0, w, HDR.h, t[3]); else { pill(-w / 2, -HDR.h / 2, w, HDR.h, '#ffffff', '#e0c0b0'); }
       fittedLabel(t[2], 0, -2, w - 16, t[0] === 2 ? 24 : 26, on ? '#ffffff' : '#885344', 700, on ? shade(t[3], -0.5) : null);
       if (!on && UPS.some(u => u.tab === t[0] && inScope(u) && canBuy(u))) circ(w / 2 - 8, -HDR.h / 2 + 2, 9, '#ff5a5a', 3, '#ffffff');
@@ -469,7 +469,7 @@ screens.shop = {
     const shut = !townUps && !isOpen(mkShop);
     if (shopTab===1 && !shut && inBox(p.s,500 + SP.s + 163,563,326,86)) {navReturn='shop';go('boutique');return true;}
     if (shopTab===1 && !shut && inBox(p.s,500 - SP.s - 177,563,354,86)) {navReturn='shop';go('studio');return true;}
-    for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), headerY, SHOP_TAB_W, 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
+    for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), HDR.y, SHOP_TAB_W, 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
     // A locked shop can be picked too: its cards show Locked and the note says how to open it.
     { const pi = mkPillAt(p.s); if (pi) { shopPage = 0; if (pi === 'more') { pillPage++; mkShop = pillRow()[0]; bS('pillmore').kick(-5); sfx.pop(); } else { mkShop = pi; bS('pill' + pi).kick(isOpen(pi) ? -5 : -4); if (isOpen(pi)) sfx.pop(); else sfx.no(); } return true; } }
     if (shopTab === 2) {
@@ -500,7 +500,7 @@ screens.shop = {
     if (shopTab === 2 && canBuy(UPS.find(q => q.id === mkId(mkShop)))) { showHint({ type: 'tap', x: 500, y: MAKEOVER_BUY_Y }); return; }
     const list = tabUps(), i = list.findIndex(canBuy);
     if (i < 0 && !townUps) { const o = SHOP_LIST.findIndex(id => id !== mkShop && shopHasBuy(id, shopTab)); if (o >= 0) { showHint({ type: 'tap', x: mkPillX(o), y: SHOP_PILLY }); return; } }
-    if (i < 0 && UPS.some(u => inScope(u) && canBuy(u))) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && inScope(u) && canBuy(u))); showHint({ type: 'tap', x: shopTabX(t), y: headerY }); return; }
+    if (i < 0 && UPS.some(u => inScope(u) && canBuy(u))) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && inScope(u) && canBuy(u))); showHint({ type: 'tap', x: shopTabX(t), y: HDR.y }); return; }
     if (shopTab === 2) return; shopShow(Math.max(0, i)); const c = shopPos(Math.max(0, i)); showHint({ type: 'tap', x: c.x + 46 * c.k, y: c.y + 38 * c.k });
   }
 };
@@ -1408,9 +1408,10 @@ function shopIcon(x, y, col, k = 1) {
 function drawHud(dt) {
   for (const b of hudButtons()) {
     const sp = hudSpring(b.id); sp.update(dt);
-    ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+    // b.v: the drawn size when it's smaller than the tap area, centred on the header row (zo_layout.js)
+    const vw = b.v || b.w; ctx.save(); ctx.translate(b.x + b.w / 2, b.cyv ?? b.y + b.h / 2);
     const bounce = S().reduceMotion ? 1 : clamp(sp.v, 0.9, 1.1);
-    ctx.scale((2 - bounce) * b.w / 100, bounce * b.w / 100);
+    ctx.scale((2 - bounce) * vw / 100, bounce * vw / 100);
     if (b.draw) { b.draw(); ctx.restore(); continue; }
     // (STYLE-GUIDE 3) each corner button: a soft round face and its glyph at one visual size (HUD_GLYPH), optically centred
     if (b.id === 'board' || b.id === 'gear') { roundLight(45); glyph(b.id === 'board' ? 'trophy' : 'gear', 0, 0, HUD_GLYPH, '#c98b6a'); ctx.restore(); continue; }
