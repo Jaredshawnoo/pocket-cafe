@@ -144,3 +144,12 @@ The Online Clash line's "no names/chat/accounts" becomes "no chat, and no names 
 1. OK to add "at least 2 letters, at most 4 digits" to the username rules (keeps phone numbers and birthdays off the board)?
 2. Auto-add the account's other cafés as new chefs on sign-in (while there's room), or only list them?
 3. OK that the recovery key is the family key itself (one thing to write down), and that anyone holding it can reset the password?
+
+## Phase 2: what was decided and built
+
+- Manager's answers: usernames need at least 2 letters and at most 4 digits ("Use mostly letters, like Chef4Life."); on sign-in the account's cafés are added as chefs while there's room with a short summary, the rest listed in Continue my café, nothing overwritten or merged without asking; the recovery key is the family key, with "Keep this somewhere safe. Anyone with it can get into this account."
+- Jared (Dec 17, mid-build): **numbers-only codes.** The family/recovery key is 16 numbers in groups of four (15 random and a Damm check digit: one wrong number or two swapped neighbours are caught; about 50 bits, as the words were). Testers' word keys still open. Online Clash codes are 4 numbers (10,000 codes) on a 1-0 keypad; the relay still gives games older than this food-picture codes (0 to 7) until they update.
+- The Account button sits in Save & Sync's header (top right), so the main page's four buttons are unchanged.
+- A chef that has never been played is "blank": on sign-in it takes the account's first café instead of adding an empty café to the account (a new phone opens straight into the family's café).
+- The welcome checks `navigator.webdriver` so automated test browsers keep starting on the title; `accounts.mjs` asks for it with `localStorage['pocketcafe.welcometest'] = '1'`.
+- Privacy policy draft: `docs/privacy.md`. Before/after pictures (iPhone, iPad, small phone): this folder.

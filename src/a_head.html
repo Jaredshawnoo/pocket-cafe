@@ -73,6 +73,19 @@
     #fkCard .btn { margin-top:4px; min-height:48px; } #fkMsg { font-size:15px; margin:2px 0; min-height:0; } .fkLinks .link { margin:0; }
   }
   .fine { font-size:18px; opacity:.85; }
+  .acF { display:block; margin:8px 0; font-size:17px; font-weight:600; }
+  .acF input, #unInput { display:block; width:100%; box-sizing:border-box; font:inherit; font-size:20px; font-weight:500; min-height:48px; margin-top:4px; padding:8px 12px; border:3px solid #945339; border-radius:14px; background:#fffaf2; color:#4a2e28; -webkit-user-select:text; user-select:text; }
+  #acPrivacy { margin:10px 0; padding:8px 12px 8px 30px; border:2px dashed #deb798; border-radius:14px; background:#fffaf2; font-size:16px; line-height:1.35; }
+  #acPrivacy li { margin:3px 0; }
+  #acMsg, #unMsg { min-height:1.3em; color:#923853; font-weight:600; }
+  #nameLine { font-weight:600; }
+  #acCard .fkLinks { margin-top:8px; }
+  .acF.hidden, #acPrivacy.hidden, #nameBox.hidden, #nameBtns.hidden, .card .btn.hidden { display:none; }
+  @media (max-height:500px) {
+    #acCard, #unCard { padding:10px 20px; max-height:96vh; } #acCard h2, #unCard h2 { font-size:23px; margin:0 0 2px; }
+    #acWhy, #unWhy { font-size:15px; margin:2px 0; line-height:1.3; } .acF { margin:4px 0; font-size:15px; } .acF input, #unInput { min-height:44px; padding:6px 10px; font-size:18px; }
+    #acCard .btn, #unCard .btn { margin-top:6px; min-height:48px; } #acPrivacy { font-size:15px; padding:4px 10px 4px 26px; }
+  }
   .card {
     border-color:#8d503b; background:linear-gradient(#fffdf8,#fff1dc);
     box-shadow:inset 0 3px #fff,0 6px #723823,0 16px 30px #46242140;
@@ -153,11 +166,17 @@
     <div class="row"><label for="optVoice">Spoken hints</label><select id="optVoice"><option value="kids">Kids mode only</option><option value="on">Always</option><option value="off">Off</option></select></div>
     <h3>Online</h3>
     <div class="row"><label for="optBoard">Global scores for this chef</label><input type="checkbox" id="optBoard"></div>
-    <p class="fine"><strong id="boardNote"></strong> Off by default. Anyone on the leaderboard can see this approved nickname, chef number, campaign stars, best Chef Challenge, new online wins, survival and weekly tournament scores. The server keeps these records and a hash of a random device key. No typing or chat. To erase the listing and wins, turn this off and tap Done while connected. Kids mode and resetting also request removal. Remove before clearing device data. Save codes cannot recover listings.</p>
+    <p class="fine"><strong id="boardNote"></strong> Off by default. Anyone on the leaderboard can see this chef's name (once you approve it, or "Chef" and a number), campaign stars, best Chef Challenge, new online wins, survival and weekly tournament scores. The server keeps these records and a hash of a random device key. No chat. To erase the listing, name and wins, turn this off and tap Done while connected. Kids mode and resetting also request removal. Remove before clearing device data. Save codes cannot recover listings.</p>
+    <div id="nameBox">
+      <div class="row"><span id="nameLine">Leaderboard name</span></div>
+      <p class="fine" id="nameNote"></p>
+      <div class="btns" id="nameBtns"><button class="btn" id="nameNo">Not this one</button><button class="btn primary" id="nameOK">Approve name</button><button class="btn" id="nameOff">Take the name off</button></div>
+      <p class="fine" id="nameMsg" aria-live="polite"></p>
+    </div>
     <div class="row"><label for="optTie">Tie challenges for this chef</label><input type="checkbox" id="optTie"></div>
     <p class="fine">Optional. Requires global scores and online play. Lets this chef search for a one-round bakery battle with another player at the same rank, including people you do not know. Both players must search. No chat, direct invitations or contact details.</p>
     <div class="row"><label for="optOnline">Online play</label><input type="checkbox" id="optOnline"></div>
-    <p class="fine">Off until you switch it on. Adds Online play to the 2 Players menu: one player makes a code of 4 food pictures, a friend types it in on their own device and you battle or serve 12 customers together. Both devices see the host's shop colours and decorations. There are no typed names, chat or accounts. Our server relays chef animals and game updates. Temporary room codes and reconnect keys stay in memory only. A dropped connection has 30 seconds to rejoin. Never shown to Kids mode chefs. Needs the internet.</p>
+    <p class="fine">Off until you switch it on. Adds Online play to the 2 Players menu: one player makes a code of 4 numbers, a friend types it in on their own device and you battle or serve 12 customers together. Both devices see the host's shop colours and decorations. There is no chat, and no typed names in online play. Our server relays chef animals and game updates. Temporary room codes and reconnect keys stay in memory only. A dropped connection has 30 seconds to rejoin. Never shown to Kids mode chefs. Needs the internet.</p>
     <h3>Sound</h3>
     <div class="row"><label for="musVol">Music</label><input type="range" id="musVol" min="0" max="1" step="0.05"></div>
     <div class="row"><label for="sfxVol">Cooking and effects</label><input type="range" id="sfxVol" min="0" max="1" step="0.05"></div>
@@ -175,7 +194,7 @@
     <div class="btns"><button class="btn" id="copyCode">Copy save code</button><button class="btn" id="loadCode">Restore from code</button></div>
     <p class="fine" id="codeMsg" aria-live="polite"></p>
     <h3>Privacy</h3>
-    <p class="fine">No accounts, ads, tracking or purchases. Coins are earned only by playing. Full progress stays on this device. Global scores are optional. Each chef (tap the face on the title screen) has their own save.</p>
+    <p class="fine">No ads, tracking, analytics or purchases. Coins are earned only by playing. Full progress stays on this device. Children never type an email or anything personal: only a grown-up can make an account (Save &amp; Sync, Account), and a chef's leaderboard name shows only after you approve it. Global scores are optional. Each chef (tap the face on the title screen) has their own save.</p>
     <p class="fine" id="verLine"></p>
     <div class="btns"><button class="btn" id="sharpTest">Sharpness test</button><button class="btn" id="sharpMode">Sharp screen: off</button></div>
     <h3 id="resetHeading">Reset progress</h3>
@@ -197,11 +216,44 @@
       <div class="btns"><button class="btn" id="fkCopy">Copy</button><button class="btn primary" id="fkDone">I wrote it down</button></div>
     </div>
     <div id="fkType" class="hidden">
-      <input id="fkInput" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="apple tiger cloud kite moon 482" aria-label="Family key: five words and a number" style="width:100%;box-sizing:border-box;font:inherit;font-size:22px;text-align:center;border:3px solid #945339;border-radius:14px;padding:10px">
+      <input id="fkInput" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" inputmode="numeric" placeholder="4821 0937 5560 2174" aria-label="Family key: 16 numbers" style="width:100%;box-sizing:border-box;font:inherit;font-size:22px;text-align:center;border:3px solid #945339;border-radius:14px;padding:10px">
       <div class="btns"><button class="btn primary" id="fkGo">Continue</button></div>
     </div>
     <p class="fine" id="fkMsg" aria-live="polite"></p>
     <div class="fkLinks"><button class="link" id="fkHave">We already have a family key</button><button class="link" id="fkClose">Cancel</button></div>
+  </div>
+</div>
+
+<div id="acct" class="ov hidden" role="dialog" aria-labelledby="acTitle">
+  <form class="card" id="acCard" style="width:540px" autocomplete="on" onsubmit="return false">
+    <h2 id="acTitle" style="text-align:center">Grown-up account</h2>
+    <p class="fine" id="acWhy"></p>
+    <label class="acF" data-m="signin signup forgot mail mailcode"><span>Email</span><input id="acEmail" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" maxlength="254"></label>
+    <label class="acF" data-m="change delete unlock"><span id="acOldL">Password</span><input id="acOld" type="password" autocomplete="current-password" maxlength="128"></label>
+    <label class="acF" data-m="forgot unlock"><span>Recovery key (16 numbers)</span><input id="acRec" type="text" inputmode="numeric" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="4821 0937 5560 2174"></label>
+    <label class="acF" data-m="confirm mailcode"><span>6-digit code from the email</span><input id="acCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+    <label class="acF" data-m="signin signup forgot mailcode change"><span id="acPassL">Password</span><input id="acPass" type="password" autocomplete="current-password" maxlength="128"></label>
+    <label class="acF" data-m="signup forgot mailcode change"><span>Password again</span><input id="acPass2" type="password" autocomplete="new-password" maxlength="128"></label>
+    <ul id="acPrivacy" data-m="signup">
+      <li>We keep a scrambled form of your email (to find your account and send a reset code) and of your password.</li>
+      <li>Your cafés are locked on this device with your password, so we can't read them.</li>
+      <li>We never ask your child for anything. A chef's username shows on the leaderboard only after you approve it.</li>
+      <li>No ads, tracking or analytics. Nothing is sold or shared. We don't keep IP addresses or logs.</li>
+      <li>Delete it any time: Save &amp; Sync, Account, Delete account. Accounts unused for 12 months are deleted.</li>
+    </ul>
+    <p class="fine" id="acMsg" aria-live="polite"></p>
+    <div class="btns"><button class="btn" id="acAlt" type="button"></button><button class="btn primary" id="acGo" type="submit"></button></div>
+    <div class="fkLinks"><button class="link" id="acForgot" type="button" data-m="signin">Forgot password?</button><button class="link" id="acMail" type="button" data-m="forgot">Email me a code instead</button><button class="link" id="acClose" type="button">Cancel</button></div>
+  </form>
+</div>
+
+<div id="uname" class="ov hidden" role="dialog" aria-labelledby="unTitle">
+  <div class="card" id="unCard" style="width:520px">
+    <h2 id="unTitle" style="text-align:center">Pick your chef name</h2>
+    <p class="fine" id="unWhy">Letters and numbers only, like Chef4Life. A grown-up checks it before it shows on the leaderboard.</p>
+    <input id="unInput" type="text" maxlength="12" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Chef4Life" aria-label="Chef name: letters and numbers">
+    <p class="fine" id="unMsg" aria-live="polite"></p>
+    <div class="btns"><button class="btn" id="unCancel">Cancel</button><button class="btn primary" id="unSave">Save name</button></div>
   </div>
 </div>
 

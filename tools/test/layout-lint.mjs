@@ -70,6 +70,15 @@ const LIST = [
   ['pause', `startAny('bakery', 3); at('play'); P.intro = false; P.paused = true`, 'overlay'],
   ['results', `save.mode = 'normal'; startAny('bakery', 3); at('play'); P.intro = false; P.served = 6; P.coins = 60; P.lost = 0; finishLevel(); P.result.t = 3; step(20)`, 'overlay'],
   ['pop-up', `townFree = false; at('town'); popups.length = 0; popup(500, 320, 'Time for a little break?', '#ffffff', 40); step(3)`, 'overlay'],
+  ['welcome', `at('welcome')`, 'menu'],
+  ['sync-signed-in', `ACC.meta = { email: 'parent@example.com', token: 't' }; SY.meta.acct = { id: 'x', key: '7701 2925 0265 6990', lid: '0'.repeat(64), ek: '' }; at('sync')`, 'menu'],
+  ['sync-account', `ACC.meta = { email: 'parent@example.com', token: 't' }; at('sync'); SY.page = 'account'`, 'menu'],
+  // (over the Account page: the main page's chef card behind the dim isn't part of the card)
+  ['sync-summary', `ACC.meta = { email: 'parent@example.com', token: 't' }; at('sync'); SY.page = 'account'; syncAsk('Signed in', '2 cafés added from your account. Every chef here syncs to your account.', 'Great', null, null)`, 'overlay'],
+  ['account-signin', `at('sync'); acctCard('signin')`, 'dom'],
+  ['account-signup', `at('sync'); acctCard('signup')`, 'dom'],
+  ['recovery-key', `at('sync'); SY.meta.acct = { id: 'x', key: 'apple tiger cloud kite moon 913', lid: '0'.repeat(64), ek: '' }; keyCard('recovery')`, 'dom'],
+  ['username', `ranks.from = 'title'; at('board'); unameCard()`, 'dom'],
   ['parent-gate', `at('title'); openGate()`, 'dom'],
   ['family-settings', `at('title'); gateEl.classList.add('hidden'); openParent()`, 'dom'],
 ];
@@ -170,6 +179,7 @@ for (const [size, w, h, pad, dpr] of SIZES) {
     let m;
     try {
       m = await page.evaluate(`(() => { ${HELPERS}
+        if (typeof ACC === 'object') { ACC.meta = null; ACC.summary = null; } SY.ask = null; popups.length = 0; SY.meta.acct = null; SY.page = 'main';
         PROF.list[PROF.cur].kids = false; P = null; S().leftHand = false; gateEl.classList.add('hidden'); document.querySelectorAll('.ov').forEach(o => o.classList.add('hidden'));
         ${js}; return (${kind === 'dom' ? DOM : MEASURE})(${JSON.stringify(kind)}); })()`);
     } catch (e) { errors.push(`${size} ${name}: ${e.message.split('\n')[0]}`); continue; }
