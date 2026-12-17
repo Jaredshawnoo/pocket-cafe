@@ -83,7 +83,7 @@ function drawPuppy(x, y, r, o = {}) {
   if (tr === 'spin') sx *= Math.cos(Math.min(1, t / 0.7) * TAU);
   if (tr === 'roll') rot = Math.min(1, t / 0.8) * TAU;
   const beg = tr === 'beg' ? Math.sin(Math.min(1, t / 0.25) * Math.PI / 2) : 0, R = r * 2.1 / 2.45;
-  ctx.save(); ctx.translate(x, y + r * 0.95 + jy); ctx.scale(sx, 1); if (rot) { ctx.translate(0, -r); ctx.rotate(rot); ctx.translate(0, r); } if (beg) ctx.rotate(-beg * 0.25);
+  ctx.save(); ctx.translate(x, y + r * 0.95 + jy); ctx.scale(sx, 1); if (rot) { ctx.translate(0, -r); ctx.rotate(rot); ctx.translate(0, r); } if (beg) ctx.rotate(-beg * 0.25); if (tr === 'wag' && !S().reduceMotion) ctx.rotate(Math.sin(T * 26) * 0.06); // a happy wiggle (the picture's tail can't wag)
   drawCritter({ kind: 'dog', mood: tr ? 'happy' : o.mood || 'happy', arr: 3, full: true }, 0, -1.45 * R, R);
   ctx.restore();
 }
