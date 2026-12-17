@@ -374,7 +374,7 @@ function decorCommit(action){
   if(action==='buy'){
     sfx.buy();buzz(20);
     burst(250,330,28,{shape:'star',colors:CONFETTI,speed:230,g:330,size:11});
-    if(setCount(c)===10){decorStore.slot=10;decorStore.current=false;sfx.fanfare();saveNotice(true,c.gold?'Solid Gold complete! You did it!':'Set complete! Gold clock unlocked.');if(c.gold)award('solid_gold');}
+    if(setCount(c)===10){decorStore.slot=10;decorStore.current=false;sfx.fanfare();saveNotice(true,c.gold?'Solid Gold complete! You did it!':'Set complete! Bonus clock unlocked.');if(c.gold)award('solid_gold');}
   }else sfx.pop();
   return true;
 }
