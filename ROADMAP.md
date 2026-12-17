@@ -3,6 +3,13 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Menu tidy: spacing and centring (not released yet)
+
+- Jared kept today's menus (the redesign stays on `claude/menu-redesign`, unmerged) and asked for a light spacing and centring touch-up instead. Before/after pictures: `docs/review/menu-tidy/`.
+- My Café: the panel is 10 wider each side and the Decor tab moves 11 left, so the right column no longer touches the edge (3 units of margin before, about 25 now). Set names get 86 units instead of 78. The second row has even 25-unit gaps. Equipment centres its tile rows and its Get more button.
+- The Settings card is 680 wide outside Kids mode, so the toggles sit inside its stitched line. The Online-is-off card centres its two buttons.
+- No layout, feature, colour or wording changes, and no tap area got smaller (`menu-shots.mjs` compares them). Kids mode and the kitchens are pixel-identical.
+
 ## Smoother kitchens on iPhone and iPad (not released yet)
 
 - Jared (Dec 17): "make sure the app looks amazing and nothing gets broken… everything run smooth and feel smooth." Measured first, at an iPhone 14 Pro Max (932×430 at 3x) and an iPad (1180×820 at 2x), with the CPU slowed 4× and 6× as a stand-in for older devices. The test browser paints canvases in software, like an iPhone's Safari does for a 2D canvas, so paint time is what matters.

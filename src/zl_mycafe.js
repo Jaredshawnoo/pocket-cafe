@@ -299,7 +299,7 @@ function applyLook(shop, quiet) {
   if (!writeVerified(SAVE_KEY, next)) { saveNotice(false); return false; }
   save = next; bgCache.clear(); delete myDeco.drafts[shop];
   markSeen([...fit.map((id, s) => id && { c: collections[id - 1], slot: s }).filter(Boolean), ...[MY_NEON, MY_PLATES].filter(b => on & b).map(bit => ({ shop, bit }))]);
-  if (!quiet) { sfx.buy(); buzz(16); burst(281, 430, 26, { shape: 'star', colors: CONFETTI, speed: 260, g: 320, size: 11 }); myMsg('Applied! This is your café now'); }
+  if (!quiet) { sfx.buy(); buzz(16); burst(270, 430, 26, { shape: 'star', colors: CONFETTI, speed: 260, g: 320, size: 11 }); myMsg('Applied! This is your café now'); }
   return true;
 }
 function resetLook(shop) { myDeco.drafts[shop] = MY_EMPTY(); sfx.pop(0.9); myMsg('Back to the plain café. Your pieces stay yours'); }
@@ -344,7 +344,7 @@ function drawMyMsg(x, y, w) {
 }
 
 /* ---------- the Decor tab: live preview, themed sets, spots to mix, Reset and Apply ---------- */
-const MY_COLS = [553, 643, 733, 823, 913], MY_ROWS = [470, 562];
+const MY_COLS = [542, 632, 722, 812, 902], MY_ROWS = [470, 562];
 function decorCells(shop) {
   const cells = myDeco.page ? [{ slot: 9 }, { slot: 10 }, { bit: MY_NEON, id: 'dNeon' }, { bit: MY_PLATES, id: 'dPlates' }, { id: 'dSets' }] : pieces.slice(0, 9).map((_, s) => ({ slot: s }));
   while (cells.length < 9) cells.push(null);
@@ -355,17 +355,17 @@ function decorCells(shop) {
 const decorTab = MYCAFE_TABS.find(t => t.id === 'decor');
 Object.assign(decorTab, {
   targets: shop => [
-    { id: 'dPreview', x: 281, y: 430, w: 430, h: 184, fn: () => { myDeco.zoom = true; sfx.pop(1.1); } },
-    { id: 'dReset', press: 'dReset', x: 167, y: 568, w: 220, h: 86, label: 'Reset', col: '#ac7459', fn: () => resetLook(shop) },
-    { id: 'dApply', press: 'dApply', x: 395, y: 568, w: 220, h: 86, label: 'Apply', col: '#4fcf7a', fn: () => { if (myDirty(shop)) applyLook(shop); else { sfx.no(); buzz(8); myMsg('This look is already on'); } } },
-    ...[0, 1, 2].map(i => ({ id: 'dTheme' + i, press: 'dTheme' + i, x: 582 + i * 151, y: 378, w: 146, h: 88, fn: () => useTheme(shop, i) })),
+    { id: 'dPreview', x: 270, y: 430, w: 430, h: 184, fn: () => { myDeco.zoom = true; sfx.pop(1.1); } },
+    { id: 'dReset', press: 'dReset', x: 156, y: 568, w: 220, h: 86, label: 'Reset', col: '#ac7459', fn: () => resetLook(shop) },
+    { id: 'dApply', press: 'dApply', x: 384, y: 568, w: 220, h: 86, label: 'Apply', col: '#4fcf7a', fn: () => { if (myDirty(shop)) applyLook(shop); else { sfx.no(); buzz(8); myMsg('This look is already on'); } } },
+    ...[0, 1, 2].map(i => ({ id: 'dTheme' + i, press: 'dTheme' + i, x: 571 + i * 151, y: 378, w: 146, h: 88, fn: () => useTheme(shop, i) })),
     ...decorCells(shop)],
   draw(shop, T0) {
     const L = draftOf(shop), dirty = myDirty(shop);
-    lookPreview(shop, L, 66, 338, 430);
+    lookPreview(shop, L, 55, 338, 430);
     // a tag on the picture: is this the café now, or a preview?
-    { const tag = dirty ? 'Preview' : 'Your café now', tw = dirty ? 112 : 160; rr(78, 348, tw, 32, 16); fs(dirty ? '#ff8fb3' : '#4fcf7a', 2.5, '#ffffff'); fittedLabel(tag, 78 + tw / 2, 365, tw - 20, 17, '#ffffff', 700, dirty ? '#a03a5a' : '#1f7a3e'); }
-    circ(474, 360, 16, '#fffdf3', 2, '#794830'); circ(471, 357, 6, null, 2.5, INK); line(475, 361, 481, 367, 3, INK);
+    { const tag = dirty ? 'Preview' : 'Your café now', tw = dirty ? 112 : 160; rr(67, 348, tw, 32, 16); fs(dirty ? '#ff8fb3' : '#4fcf7a', 2.5, '#ffffff'); fittedLabel(tag, 67 + tw / 2, 365, tw - 20, 17, '#ffffff', 700, dirty ? '#a03a5a' : '#1f7a3e'); }
+    circ(463, 360, 16, '#fffdf3', 2, '#794830'); circ(460, 357, 6, null, 2.5, INK); line(464, 361, 470, 367, 3, INK);
     T0.forEach(t => {
       if (t.id === 'dPreview') return;
       if (t.id === 'dReset' || t.id === 'dApply') { const k = bS(t.id).v; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); button(0, 0, t.w - 6, t.h - 6, t.id === 'dApply' && !dirty ? '#b9d8c2' : t.col); fittedLabel(t.label, 0, -4, t.w - 40, 26, '#ffffff', 700, shade(t.id === 'dApply' && !dirty ? '#8aa894' : t.col, -0.5)); ctx.restore(); return; }
@@ -373,13 +373,13 @@ Object.assign(decorTab, {
         const th = themeOf(shop, +t.id.slice(6)), on = themeOn(th, L), k = bS(t.id).v, n = themeOwned(th), all = Object.keys(th.fit).length;
         ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 6, t.h - 6, on);
         circ(-44, -2, 25, th.main.pale, 2.5, th.main.a); emblem(th.main, -44, -2, 18);
-        fittedLabel(th.name, 20, -14, 78, 20); fittedLabel(`${n}/${all} yours`, 20, 14, 78, 15, n ? '#257449' : '#9a7a6a', 700);
+        fittedLabel(th.name, 24, -14, 86, 20); fittedLabel(`${n}/${all} yours`, 24, 14, 86, 15, n ? '#257449' : '#9a7a6a', 700);
         if (on) selectionMark(t.w / 2 - 10, -t.h / 2 + 8);
         ctx.restore(); return;
       }
       slotTile(t, shop, L);
     });
-    drawMyMsg(281, 412, 420);
+    drawMyMsg(270, 412, 420);
   } });
 
 /* ---------- the Inventory tab: New / Equipped / All ---------- */

@@ -56,7 +56,7 @@ function navTitleTargets() {
   screens.title.update = function (dt) { tUpd.call(this, dt); NAV_MAIN.forEach(b => bS(b.id).update(dt)); };
   screens.title.draw = function () { tDraw.call(this); if (navCard && !wnShow) drawNavCard(); };
   screens.title.down = function (p) {
-    if (navCard && !wnShow) { if (!navTap(navCardTargets(), p.s) && !inBox(p.s, 500, 320, 660, 470)) navCard = null; return true; }
+    if (navCard && !wnShow) { if (!navTap(navCardTargets(), p.s) && !inBox(p.s, 500, 320, navCardW() + 20, 470)) navCard = null; return true; }
     if (navTap(navTitleTargets(), p.s)) return true;
     return tDown.call(this, p);
   };
@@ -81,12 +81,13 @@ function navCardTargets() {
     { id: 'done', x: 500, y: 484, w: 240, h: 88, label: 'Done', col: '#4fcf7a', fn: close }];
   if (navCard === 'sync') return [{ id: 'done', x: 500, y: 470, w: 240, h: 88, label: 'OK', col: '#4fcf7a', fn: close }];
   if (navCard === 'online') return [
-    { id: 'ask', x: 366, y: 476, w: 300, h: 88, label: 'Ask a grown-up', col: '#9a6ad8', fn: () => { navCard = null; navAfterGate = 'online'; sfx.pop(1.1); openGate(); } },
-    { id: 'notnow', x: 648, y: 476, w: 220, h: 88, label: 'Not now', col: '#c3a2f2', fn: close }];
+    { id: 'ask', x: 379, y: 476, w: 300, h: 88, label: 'Ask a grown-up', col: '#9a6ad8', fn: () => { navCard = null; navAfterGate = 'online'; sfx.pop(1.1); openGate(); } },
+    { id: 'notnow', x: 661, y: 476, w: 220, h: 88, label: 'Not now', col: '#c3a2f2', fn: close }];
   return [];
 }
+const navCardW = () => (navCard === 'settings' && !isKids() ? 680 : 640); // the Settings toggles need a little more room than 640 (Kids mode's card is left as it is)
 function drawNavCard() {
-  dim(); drawCard(640, 460);
+  dim(); drawCard(navCardW(), 460);
   const T0 = navCardTargets();
   if (navCard === 'settings') {
     txt('Settings', 500, 142, 42, '#ff5a7a', 'center', 700, true, '#8a3a2e');
@@ -236,10 +237,10 @@ const MYCAFE_TABS = [
   { id: 'equipment', label: 'Equipment', col: '#ffc23d',
     targets(shop) {
       const all = myEquip(shop), pages = Math.max(1, Math.ceil(all.length / 8)); myCafe.page = Math.min(myCafe.page, pages - 1);
-      const list = all.slice(myCafe.page * 8, myCafe.page * 8 + 8).map((u, i) => ({ id: 'e' + i, u, x: 170 + (i % 4) * 220, y: [377, 469][(i / 4) | 0], w: 206, h: 88, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
+      const list = all.slice(myCafe.page * 8, myCafe.page * 8 + 8).map((u, i, a) => ({ id: 'e' + i, u, x: 500 + ((i % 4) - (Math.min(4, a.length - ((i / 4) | 0) * 4) - 1) / 2) * 220, y: [377, 469][(i / 4) | 0], w: 206, h: 88, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
       if (pages > 1) list.push({ id: 'ePrev', x: 106, y: 562, w: 88, h: 86, label: '<', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + pages - 1) % pages; sfx.pop(); } },
         { id: 'eNext', x: 290, y: 562, w: 88, h: 86, label: '>', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + 1) % pages; sfx.pop(); } });
-      list.push({ id: 'eShop', x: 742, y: 562, w: 380, h: 86, label: 'Get more in the Shop', col: '#e0a020', fn: () => navOpenShop(shop, 0) });
+      list.push({ id: 'eShop', x: pages > 1 ? 742 : 500, y: 562, w: 380, h: 86, label: 'Get more in the Shop', col: '#e0a020', fn: () => navOpenShop(shop, 0) });
       return list;
     },
     draw(shop, T0) {
@@ -275,9 +276,9 @@ screens.mycafe = {
   targets() {
     const L = myCafeShops(), i = Math.max(0, L.indexOf(myCafe.shop)), turn = d => { myCafe.shop = L[(i + d + L.length) % L.length]; myCafe.page = 0; if (L.length > 1) sfx.pop(); else { sfx.no(); buzz(8); } };
     return [
-      ...(L.length > 1 ? [{ id: 'myPrev', press: 'myPrev', x: 88, y: MY_ROW, w: 90, h: 90, fn: () => turn(-1) }, { id: 'myNext', press: 'myNext', x: 668, y: MY_ROW, w: 90, h: 90, fn: () => turn(1) }] : []),
-      { id: 'myShop', press: 'myShop', x: 378, y: MY_ROW, w: 440, h: 92, fn: () => turn(1) },
-      { id: 'myCustom', x: 852, y: MY_ROW, w: 250, h: 92, label: 'Customize', col: '#268778', fn: () => { mkShop = myCafe.shop; navReturn = 'mycafe'; go('studio'); } },
+      ...(L.length > 1 ? [{ id: 'myPrev', press: 'myPrev', x: 73, y: MY_ROW, w: 90, h: 90, fn: () => turn(-1) }, { id: 'myNext', press: 'myNext', x: 653, y: MY_ROW, w: 90, h: 90, fn: () => turn(1) }] : []),
+      { id: 'myShop', press: 'myShop', x: 363, y: MY_ROW, w: 440, h: 92, fn: () => turn(1) },
+      { id: 'myCustom', x: 848, y: MY_ROW, w: 250, h: 92, label: 'Customize', col: '#268778', fn: () => { mkShop = myCafe.shop; navReturn = 'mycafe'; go('studio'); } },
       ...MYCAFE_TABS.map((t, j) => ({ id: 'tab_' + t.id, press: 'tab_' + t.id, x: 500 + (j - (MYCAFE_TABS.length - 1) / 2) * 240, y: MY_TABY, w: 226, h: 88, fn: () => { myCafe.tab = t.id; myCafe.page = 0; sfx.pop(1.1); } })),
       ...myTab().targets(myCafe.shop)];
   },
@@ -296,7 +297,7 @@ screens.mycafe = {
     MYCAFE_TABS.forEach(t => { const b = at('tab_' + t.id), on = t.id === myTab().id, k = bS(b.id).v; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k);
       if (on) button(0, 0, b.w - 8, b.h - 6, t.col); else pill(-(b.w - 8) / 2, -(b.h - 14) / 2, b.w - 8, b.h - 14, '#ffffff', '#e0c0b0');
       fittedLabel(t.label, 0, -3, b.w - 40, 28, on ? '#ffffff' : '#885344', 700, on ? shade(t.col, -0.5) : null); ctx.restore(); });
-    boardPanel(40, MY_TOP, 920, MY_BOT - MY_TOP);
+    boardPanel(30, MY_TOP, 940, MY_BOT - MY_TOP);
     myTab().draw(id, myTab().targets(id));
     drawParts();
   },
