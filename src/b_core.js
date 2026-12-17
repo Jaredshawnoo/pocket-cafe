@@ -68,7 +68,7 @@ function loadSave() {
   try { return readChef(SAVE_KEY); } catch (e) {
     // The stored save couldn't be opened. Keep it as a recovery copy before the fresh one can write over it.
     try { keepBackup(SAVE_KEY, localStorage.getItem(SAVE_KEY), 'unreadable', (PROF.list[PROF.cur] || {}).id); } catch (e2) {}
-    saveNotice(false); return kidsSafe(freshSave());
+    saveNotice(false, "This café couldn't be opened, so it starts fresh. A copy was kept in Save & Sync."); return kidsSafe(freshSave());
   }
 }
 // Recovery copies: a versioned local copy of a chef's save, taken before anything rewrites it (a one-time

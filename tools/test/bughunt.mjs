@@ -57,6 +57,28 @@ check('unreadable chef keeps a copy and starts fresh', async () => {
   await p.close();
 });
 
+// 3. A recovery copy that can't be opened says so (no crash, no "check storage") and changes nothing;
+//    an unreadable save at start-up says what happened.
+check('unreadable copies explained', async () => {
+  let p = await page();
+  const r = await p.evaluate(() => {
+    save.coins = 31; persist(); const out = [];
+    for (const raw of ['{"coins":12', 'null']) {
+      keepBackup(SAVE_KEY, raw, 'unreadable', 0); const before = localStorage.getItem(SAVE_KEY);
+      screenName = 'sync'; SY.page = 'copies'; SY.copyArm = null;
+      const i = chefCopies().slice(0, 3).findIndex(c => c.raw === raw), s = { x: 790, y: 238 + i * 120 };
+      screens.sync.down({ s }); screens.sync.down({ s });
+      out.push([i >= 0, localStorage.getItem(SAVE_KEY) === before, save.coins, SY.note]);
+    }
+    return out;
+  });
+  for (const [found, same, coins, note] of r) { assert.ok(found && same); assert.equal(coins, 31); assert.match(note, /can't be opened/); }
+  await p.close();
+  p = await page(() => { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', 1); localStorage.setItem('pocketcafe.v1', '{"coins":3'); } });
+  assert.match(await p.evaluate(() => document.getElementById('saveStatus').textContent), /couldn't be opened/);
+  await p.close();
+});
+
 // ---- end of checks ----
 
 const passed = [];

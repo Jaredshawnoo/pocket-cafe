@@ -405,7 +405,8 @@ function syncDelete() {
 const chefCopies = () => readBackups().filter(b => b.key === SAVE_KEY).reverse();
 function restoreCopy(b) {
   const key = SAVE_KEY, now = localStorage.getItem(key); let o;
-  try { o = JSON.parse(b.raw); } catch (e) { return false; }
+  try { o = JSON.parse(b.raw); } catch (e) { return 'unreadable'; }
+  if (!o || typeof o !== 'object') return 'unreadable'; // a copy of a save that couldn't be opened (even 'null')
   if (!keptCopy(key, now, 'restore', curChefId())) return false;
   const next = kidsSafe(normalizeSave(o)); next.settings = save.settings;
   if (!writeVerified(key, next)) return false;
@@ -619,7 +620,7 @@ screens.sync = {
       for (let i = 0; i < list.length; i++) if (inBox(s, 790, 238 + i * 120, 204, 72)) {
         pressBtn('syC' + i);
         if (SY.copyArm !== list[i].id) { SY.copyArm = list[i].id; return true; }
-        SY.copyArm = null; syncNote(restoreCopy(list[i]) ? 'Brought back. The café from before is a copy now.' : "Couldn't bring it back, so nothing changed. Check device storage."); SY.page = 'main';
+        SY.copyArm = null; const r = restoreCopy(list[i]); syncNote(r === 'unreadable' ? "That copy can't be opened, so nothing was changed." : r ? 'Brought back. The café from before is a copy now.' : "Couldn't bring it back, so nothing changed. Check device storage."); SY.page = 'main';
         return true;
       }
       return false;
