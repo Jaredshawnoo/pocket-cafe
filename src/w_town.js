@@ -45,7 +45,7 @@ function couture(x,y,r,slot=-1,choice=0,look=boardChef(),v=village()){
   ctx.save();ctx.translate(x,y);ctx.scale(r/64,r/64);
   const hat=slot>=0&&slot<5?slot:(v.hatSlot??0);
   const cap=pickStyle(hat);
-  dressedChef({...look,hat:cap?4:look.hat},0,0,64);
+  dressedChef({...look,capOn:!!cap},0,0,64); // a fashion cap replaces the chef's own hat
   for(let i=5;i<10;i++){
     const c=pickStyle(i);if(!c)continue;
     if(i===5){rr(-39,46,78,37,10);fs(c.a,3,c.edge);emblem(c,0,64,15);}

@@ -482,7 +482,7 @@ function drawBattleBar(hh, bh) {
   for (const h of B.halves) {
     ctx.save(); if (h.id) { ctx.translate(W, 2 * cy); ctx.rotate(Math.PI); }
     ctx.translate(0, cy); ctx.scale(u, u);
-    circ(42, 0, 28, '#ffffff', 4, h.id ? '#ff7a3a' : '#3f8fd8'); drawCritter({ ...h.chef, acc: 'none', mood: h.hurt > 0 ? 'sad' : 'happy', blink: 0, arr: h.id }, 42, 2, 19);
+    circ(42, 0, 28, '#ffffff', 4, h.id ? '#ff7a3a' : '#3f8fd8'); if (h.chef.prof) chefFace(h.chef.prof, 42, 2, 19, h.hurt > 0 ? 'sad' : 'happy'); else drawCritter({ ...h.chef, acc: 'none', mood: h.hurt > 0 ? 'sad' : 'happy', blink: 0, arr: h.id }, 42, 2, 19);
     for (let i = 0; i < BATTLE_HP; i++) { const bt = i === h.hp - 1 && h.hp <= 2 && !S().reduceMotion ? 1 + Math.sin(T * 10) * 0.12 : 1; heartIcon(94 + i * 32, 0, 13 * bt, i < h.hp); }
     if (h.shield) shieldIcon(94 + BATTLE_HP * 32 + 4, 0, 0.7);
     if (h.freeze > 0) txt('❄', 94 + BATTLE_HP * 32 + (h.shield ? 34 : 4), 2, 24, '#3a8ad8', 'center', 700);

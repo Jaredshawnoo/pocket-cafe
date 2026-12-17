@@ -238,7 +238,9 @@ function shopCardFrame(h, more = false) {
 const shopMorePos = () => { const L = shopLayout(); return tabUps().length > 6 ? shopSlot(shopPageN() - 1, shopPageN(), L.K) : null; };
 // The Makeovers tab's rows (see drawCafeTab)
 const MK_NAMEY = SHOP_GRID_TOP + 13, MK_PICY = MK_NAMEY + 13 + SP.s + 75, MAKEOVER_BUY_Y = MK_PICY + 75 + SP.m + 24 + SP.s + 24 + SP.m + 33;
-const SHOP_TAB_W = 146, shopTabX = t => { const n = SHOP_TABS.length, w = n * SHOP_TAB_W + (n - 1) * SP.m, x0 = Math.max(500 - w / 2, hdrCoinX() + HDR.coinW + SP.m); return x0 + SHOP_TABS.indexOf(t) * (SHOP_TAB_W + SP.m) + SHOP_TAB_W / 2; };
+// The tabs share the header row with the coins: 146 wide, or narrower so the five (with the Chef tab) end inside hdrRight().
+const shopTabW = () => Math.min(146, Math.floor((hdrRight() - (hdrCoinX() + HDR.coinW + SP.m) - (SHOP_TABS.length - 1) * SP.m) / SHOP_TABS.length));
+const shopTabX = t => { const n = SHOP_TABS.length, tw = shopTabW(), w = n * tw + (n - 1) * SP.m, x0 = Math.max(500 - w / 2, hdrCoinX() + HDR.coinW + SP.m); return x0 + SHOP_TABS.indexOf(t) * (tw + SP.m) + tw / 2; };
 // Where the studio or decor screens go back to (the shop, or My Café).
 let navReturn = null;
 // Freeze inherited upgrade levels before changing a legacy bakery key.
@@ -375,13 +377,14 @@ screens.shop = {
     // the header row (STYLE-GUIDE 4.1): the coins beside Back, and the four tabs centred, as the map's settings are
     menuCoins();
     SHOP_TABS.forEach(t => {
-      const on = shopTab === t[0], k = bS('tab' + t[0]).v, w = SHOP_TAB_W - 8;
+      const on = shopTab === t[0], k = bS('tab' + t[0]).v, w = shopTabW() - 8;
       ctx.save(); ctx.translate(shopTabX(t), headerY); ctx.scale(k, k);
       if (on) button(0, 0, w, HDR.h, t[3]); else { pill(-w / 2, -HDR.h / 2, w, HDR.h, '#ffffff', '#e0c0b0'); }
       fittedLabel(t[2], 0, -2, w - 16, t[0] === 2 ? 24 : 26, on ? '#ffffff' : '#885344', 700, on ? shade(t[3], -0.5) : null);
       if (!on && UPS.some(u => u.tab === t[0] && inScope(u) && canBuy(u))) circ(w / 2 - 8, -HDR.h / 2 + 2, 9, '#ff5a5a', 3, '#ffffff');
       ctx.restore();
     });
+    if (shopTab === 4) { wardDraw('shop'); drawParts(); return; } // the Chef tab (zs_wardrobe.js): no shop pills
     if (!shopUsable(mkShop)) mkShop = townUps || 'bakery';
     drawMkPills();
     const shut = !townUps && !isOpen(mkShop);
@@ -469,7 +472,8 @@ screens.shop = {
     const shut = !townUps && !isOpen(mkShop);
     if (shopTab===1 && !shut && inBox(p.s,500 + SP.s + 163,563,326,86)) {navReturn='shop';go('boutique');return true;}
     if (shopTab===1 && !shut && inBox(p.s,500 - SP.s - 177,563,354,86)) {navReturn='shop';go('studio');return true;}
-    for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), headerY, SHOP_TAB_W, 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
+    for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), headerY, shopTabW(), 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
+    if (shopTab === 4) return wardDown(p.s, 'shop');
     // A locked shop can be picked too: its cards show Locked and the note says how to open it.
     { const pi = mkPillAt(p.s); if (pi) { shopPage = 0; if (pi === 'more') { pillPage++; mkShop = pillRow()[0]; bS('pillmore').kick(-5); sfx.pop(); } else { mkShop = pi; bS('pill' + pi).kick(isOpen(pi) ? -5 : -4); if (isOpen(pi)) sfx.pop(); else sfx.no(); } return true; } }
     if (shopTab === 2) {
@@ -497,6 +501,7 @@ screens.shop = {
     return false;
   },
   hint() {
+    if (shopTab === 4) return wardHint('shop');
     if (shopTab === 2 && canBuy(UPS.find(q => q.id === mkId(mkShop)))) { showHint({ type: 'tap', x: 500, y: MAKEOVER_BUY_Y }); return; }
     const list = tabUps(), i = list.findIndex(canBuy);
     if (i < 0 && !townUps) { const o = SHOP_LIST.findIndex(id => id !== mkShop && shopHasBuy(id, shopTab)); if (o >= 0) { showHint({ type: 'tap', x: mkPillX(o), y: SHOP_PILLY }); return; } }
@@ -1417,7 +1422,7 @@ function drawHud(dt) {
     const col = { retryPractice: '#ffc23d', street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
     roundBtn(46, col);
     const badge = r => { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, r, '#ff5a5a', 3, '#ffffff'); return bb; };
-    if (b.id === 'chefs') { const pr = PROF.list[PROF.cur]; drawCritter({ kind: pr.kind, col: pr.col, acc: 'none', mood: 'happy', blink: 0 }, 0, 4, 28);
+    if (b.id === 'chefs') { chefHead(PROF.list[PROF.cur], 0, 8, 26); // the chef in their hat, face piece and neck piece (zs_wardrobe.js)
       soft(() => iconAt('plus', 32, 32, 32), '#f0a020'); } // the new-chef badge: a white disc with the plus cut out
     else glyph(b.id === 'retryPractice' ? 'retry' : b.id, 0, 0, HUD_GLYPH, col);
     if (b.id === 'book' && save.newSticker) badge(14);

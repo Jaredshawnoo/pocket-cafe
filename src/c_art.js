@@ -275,7 +275,8 @@ function drawFace(x, y, s, mood, blink, opt = {}) {
     else if (mood === 'wow') { ctx.beginPath(); ctx.arc(cx, by + er * 0.1, er * 0.75, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke(); }
   }
   // rosy cheeks
-  for (const sg of [-1, 1]) { const chx = x + sg * (ex + s * 0.2), chy = my - s * 0.03, cg = ctx.createRadialGradient(chx, chy, 0, chx, chy, s * 0.15); cg.addColorStop(0, 'rgba(255,120,150,.6)'); cg.addColorStop(1, 'rgba(255,120,150,0)'); ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(chx, chy, s * 0.15, s * 0.1, 0, 0, TAU); ctx.fill(); }
+  const bl = /^#[0-9a-f]{6}$/i.test(opt.blush || '') ? [1, 3, 5].map(i => parseInt(opt.blush.slice(i, i + 2), 16)).join(',') : '255,120,150'; // the chef's blush colour (zs_wardrobe.js)
+  for (const sg of [-1, 1]) { const chx = x + sg * (ex + s * 0.2), chy = my - s * 0.03, cg = ctx.createRadialGradient(chx, chy, 0, chx, chy, s * 0.15); cg.addColorStop(0, `rgba(${bl},.6)`); cg.addColorStop(1, `rgba(${bl},0)`); ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(chx, chy, s * 0.15, s * 0.1, 0, 0, TAU); ctx.fill(); }
   if (opt.beak) { // chick: a beak that opens when happy or surprised
     const open = mood === 'giggle' || mood === 'happy' || mood === 'wow' || mood === 'silly' ? s * 0.08 : 0;
     ctx.beginPath(); ctx.moveTo(x - s * 0.13, my - s * 0.04); ctx.quadraticCurveTo(x, my - s * 0.16, x + s * 0.13, my - s * 0.04); ctx.quadraticCurveTo(x, my + s * 0.02, x - s * 0.13, my - s * 0.04); fs('#ffa62a', s * 0.04, '#a8500a');
@@ -369,7 +370,7 @@ function drawCritter(c, x, y, r, sq = 1) {
       face = { beak: true, my: 0.24 }; break; }
   }
   gloss(-r * 0.4, -r * 0.5, r * 0.24, r * 0.12, 0.5);
-  drawFace(0, -r * 0.08, r, c.mood, c.blink, { ...face, look });
+  drawFace(0, -r * 0.08, r, c.mood, c.blink, { ...face, look, blush: c.blush });
   // accessories make every visitor a little different
   // Special guests already wear a crown or beret. Frogs have raised eyes,
   // so their small accessories sit on the side of the face instead.
