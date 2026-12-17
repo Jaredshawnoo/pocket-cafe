@@ -187,7 +187,16 @@ const UP_INFO = { warmer: 'Burns slower', ovenSpeed: 'Bakes faster', ovenSlot: '
 let shopTab = 0;
 // the Kitchen and Decor tabs show the picked shop's own upgrades
 const tabUps = () => UPS.filter(u => u.tab === shopTab && (!u.shop || u.shop === mkShop));
-const shopPos = i => ({ x: [200, 500, 800][i % 3], y: (tabUps().length > 6 ? [234, 386, 538] : shopTab !== 1 ? [284, 460] : [268, 428])[(i / 3) | 0] });
+// Up to nine cards keep their places. A longer list (new upgrades join UPS) gets more rows of smaller cards,
+// so every upgrade in UPS shows without anyone having to special-case it. The Decor tab keeps room for its buttons.
+const shopRowsBottom = () => (shopTab === 1 ? 522 : 614);
+const shopGrid = () => { const n = tabUps().length, rows = Math.ceil(n / 3); return rows > 3 || (shopTab === 1 && n > 6) ? rows : 0; };
+const shopCardK = () => { const r = shopGrid(); return r ? Math.min(1, (shopRowsBottom() - 160) / r / 146) : 1; };
+const shopPos = i => { const r = shopGrid(), row = (i / 3) | 0, x = [200, 500, 800][i % 3];
+  if (r) return { x, y: 160 + (shopRowsBottom() - 160) / r * (row + 0.5) };
+  return { x, y: (tabUps().length > 6 ? [234, 386, 538] : shopTab !== 1 ? [284, 460] : [268, 428])[row] }; };
+// Where the studio or decor screens go back to (the shop, or My Café).
+let navReturn = null;
 // Freeze inherited upgrade levels before changing a legacy bakery key.
 let lastPurchase = null;
 function buyTier(u, lv) {
@@ -205,7 +214,9 @@ const canBuy = u => (!u.shop || !!save.open[u.shop] || !!u.town) && upNow(u) < u
 // what the upgrade screen is showing: one Food Street kitchen, or the first five shops
 const inScope = u => (townUps ? u.shop === townUps : !u.town);
 const shopHasBuy = (id, tab) => UPS.some(u => u.tab === tab && u.shop === id && canBuy(u));
-const shopUsable = id => (townUps ? id === townUps : !!save.open[id]);
+const shopUsable = id => (townUps ? id === townUps : shopChoices().includes(id));
+// The card the end-of-shift "Get it" button points at glows for a few seconds.
+let shopFocus = null;
 const anyAffordable = () => UPS.some(u => !u.town && canBuy(u));
 function upIcon(id, x, y) {
   const us = id.indexOf('_') > 0 && !id.startsWith('mk_') ? id.split('_') : null;
@@ -267,25 +278,52 @@ function upIcon(id, x, y) {
   ctx.restore();
   fruitFor = null;
 }
-// Café tab: one pill per shop, so any shop's makeover can be bought from anywhere
+// One pill per shop: the first five (a locked one shows what it holds and how to open it), then any
+// open Food Street kitchens. More than six shops: five to a page, and a "More" pill turns the page.
 const MK_PILL = { bakery: 'Bakery', pizza: 'Pizza', taco: 'Taco', pasta: 'Pasta', burger: 'Burger' };
-const mkPillX = i => 500 + (i - 2) * 152;
-function mkPillAt(q) { if (townUps) return null; for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(q, mkPillX(i), sectionY, 146, 58)) return SHOP_LIST[i]; return null; }
+const shopChoices = () => (townUps ? [townUps] : SHOP_LIST.concat(typeof TOWN_IDS !== 'undefined' ? TOWN_IDS.filter(isOpen) : []));
+let pillPage = 0;
+function pillRow() {
+  const all = shopChoices(); if (all.length <= 5) return all;
+  const pages = Math.ceil(all.length / 5); pillPage = ((pillPage % pages) + pages) % pages;
+  return [...all.slice(pillPage * 5, pillPage * 5 + 5), 'more'];
+}
+const pillW = () => (pillRow().length > 5 ? 128 : 136);
+const mkPillX = i => { const n = pillRow().length; return n > 5 ? 500 + (i - (n - 1) / 2) * 140 : 500 + (i - 2) * 152; };
+function mkPillAt(q) { if (townUps) return null; const row = pillRow(); for (let i = 0; i < row.length; i++) if (inBox(q, mkPillX(i), sectionY, pillW() + 6, 58)) return row[i]; return null; }
+// A shop that isn't open yet: what to do to open it, in plain words.
+function lockWhy(id) {
+  const g = starGate(id), name = SHOP_NAME(id);
+  if (!g.prevOpen) return `Locked: open ${SHOP_NAME(g.prev)} first, then ${name}.`;
+  if (g.need) return `Locked: earn ${g.need} more stars in ${SHOP_NAME(g.prev)}, then open ${name} on Food Street.`;
+  return `Locked: open ${name} on Food Street for ${shopCost(id)} coins.`;
+}
 function drawMkPills() {
   if (townUps) { const w = 300; ctx.save(); ctx.translate(500, sectionY); rr(-w / 2, -21, w, 42, 21); fs('#fff1a8', 4, '#ffb020'); fittedLabel(SHOP_NAME(townUps), 0, 0, w - 40, 22, INK); ctx.restore(); return; }
-  SHOP_LIST.forEach((id, i) => {
-    const open = save.open[id], on = id === mkShop, k = bS('pill' + id).v, u = UPS.find(q => q.id === mkId(id));
+  const all = shopChoices(), at = all.indexOf(mkShop);
+  if (at >= 0 && pillRow().indexOf(mkShop) < 0) pillPage = Math.floor(at / 5);
+  const pw = pillW();
+  pillRow().forEach((id, i) => {
+    const more = id === 'more', open = more || isOpen(id), on = id === mkShop, k = bS('pill' + id).v;
     ctx.save(); ctx.translate(mkPillX(i), sectionY); ctx.scale(k, k);
-    if (on) { rr(-68, -21, 136, 42, 21); fs('#fff1a8', 4, '#ffb020'); } else { rr(-68, -21, 136, 42, 21); fs(open ? '#ffffff' : 'rgba(255,255,255,.55)', 3, open ? '#e0c0b0' : '#e8d8d0'); }
-    if (on) selectionMark(-47, 0);
-    fittedLabel(MK_PILL[id], on ? 12 : open ? 0 : 10, 0, 94, 22, open ? INK : '#876e60');
-    if (!open) lockIcon(-40, 2, 0.5); else if (!on && shopHasBuy(id, shopTab)) circ(60, -16, 8, '#ff5a5a', 3, '#ffffff');
+    if (on) { rr(-pw / 2, -21, pw, 42, 21); fs('#fff1a8', 4, '#ffb020'); } else { rr(-pw / 2, -21, pw, 42, 21); fs(more ? '#f3e8ff' : open ? '#ffffff' : 'rgba(255,255,255,.55)', 3, more ? '#b48be8' : open ? '#e0c0b0' : '#e8d8d0'); }
+    if (on) selectionMark(-pw / 2 + 21, 0);
+    if (more) fittedLabel('More  \u203a', 0, 0, pw - 30, 22, '#6a4aa8');
+    else fittedLabel(MK_PILL[id] || SHOP_NAME(id), on ? 12 : open ? 0 : 10, 0, pw - 42, 22, open ? INK : '#876e60');
+    if (!open) lockIcon(-pw / 2 + 28, 2, 0.5); else if (!more && !on && shopHasBuy(id, shopTab)) circ(pw / 2 - 8, -16, 8, '#ff5a5a', 3, '#ffffff');
     ctx.restore();
   });
 }
+// Owned, Equipped and Locked, the same on every upgrade card.
+const upLocked = u => !!u.shop && !u.town && !save.open[u.shop];
+function drawLockNote(id, y) {
+  ctx.font = `700 20px ${FONT}`; const t = lockWhy(id), w = Math.min(860, ctx.measureText(t).width + 70);
+  rr(500 - w / 2, y - 24, w, 48, 24); fs('#fff4e0', 3, '#c98b6a'); lockIcon(500 - w / 2 + 28, y + 2, 0.6);
+  fittedLabel(t, 512, y, w - 76, 20, '#7a3a20');
+}
 screens.shop = {
   enter() { Snd.setMood('menu'); mkShop = townUps || (save.open[curShop] ? curShop : 'bakery'); },
-  update(dt) { UPS.forEach(u => bS('u' + u.id).update(dt)); SHOP_TABS.forEach(t => bS('tab' + t[0]).update(dt)); bS('makeover').update(dt); bS('mk-1').update(dt); bS('mk1').update(dt); SHOP_LIST.forEach(id => bS('pill' + id).update(dt)); },
+  update(dt) { UPS.forEach(u => bS('u' + u.id).update(dt)); SHOP_TABS.forEach(t => bS('tab' + t[0]).update(dt)); bS('makeover').update(dt); bS('mk-1').update(dt); bS('mk1').update(dt); [...shopChoices(), 'more'].forEach(id => bS('pill' + id).update(dt)); },
   draw() {
     drawMapBg(false);
     // coins + Kitchen/Decor tabs, centred as one group (same as the map's top bar)
@@ -300,14 +338,17 @@ screens.shop = {
     });
     if (!shopUsable(mkShop)) mkShop = townUps || 'bakery';
     drawMkPills();
-    if (shopTab === 1) {
+    const shut = !townUps && !isOpen(mkShop);
+    if (shopTab === 1 && !shut) {
       cafeButton(335,563,344,'Shop studio','#268778',57);
       cafeButton(682,563,316,'Decor collections','#9855ad',57);
     }
-    if (shopTab === 2) { this.drawCafeTab(); drawParts(); return; }
+    if (shopTab === 2) { this.drawCafeTab(); if (shut) drawLockNote(mkShop, 530); drawParts(); return; }
+    const K = shopCardK();
     tabUps().forEach((u, i) => {
-      const p = shopPos(i), lv = upNow(u), maxed = lv >= u.max, cost = maxed ? 0 : u.cost[lv], can = !maxed && save.coins >= cost, k = bS('u' + u.id).v;
+      const p = shopPos(i), lv = upNow(u), maxed = lv >= u.max, cost = maxed ? 0 : u.cost[lv], locked = upLocked(u), can = !maxed && !locked && save.coins >= cost, k = bS('u' + u.id).v * K;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k,k);
+      if (shopFocus && shopFocus.id === u.id && T < shopFocus.until) { const a = 0.55 + 0.45 * Math.sin(T * 6); rr(-150, -76, 300, 152, 30); fs(null, 7, `rgba(255,190,40,${a})`); }
       blit(sprite('upgradeCard',310,170,(cx,cy) => {
         shadowOn(8,5,0.2); rr(cx-140,cy-66,280,132,24);
         fs(vgrad(cy-66,cy+66,'#fffefb','#fff1dd'),3.5,'#b77656'); shadowOff();
@@ -323,11 +364,16 @@ screens.shop = {
         fs(d<lv ? '#52c581' : '#f3e4d8',1.8,d<lv ? '#257449' : '#c6a28c');
       }
       const py = u.max > 1 ? 37 : 29;
-      button(49,py,153,41,maxed ? '#97dec0' : can ? '#ffc23d' : '#eaded4');
-      if (maxed) txt(u.tab === 1 ? 'Yours!' : 'Max',49,py-3,22,'#20513d','center',700);
+      button(49,py,153,41,locked ? '#e2d8d2' : maxed ? '#97dec0' : can ? '#ffc23d' : '#eaded4');
+      if (locked) { lockIcon(-2,py-1,0.55); txt('Locked',60,py-3,21,'#6a5a54','center',700); }
+      else if (maxed) { selectionMark(-6,py-3); txt('Equipped',60,py-3,21,'#20513d','center',700); }
       else { coinIcon(17,py-3,14); txt(String(cost),65,py-3,23,can ? '#653603' : '#65493e','center',700); }
+      // a part-way upgrade is already yours and working: say so on the picture
+      if (lv > 0 && !maxed && !locked) { rr(-128,-60,78,26,13); fs('#52c581',2.5,'#257449'); txt('Owned',-89,-47,16,'#ffffff','center',700); }
+      if (locked) { rr(-140,-66,280,132,24); fs('rgba(255,248,240,.45)',0); }
       ctx.restore();
     });
+    if (shut) drawLockNote(mkShop, shopTab === 1 ? 563 : Math.min(588, shopPos(tabUps().length - 1).y + 104));
     drawParts();
   },
   // Café tab: what the café looks like now, what the next makeover looks like, and what it brings
@@ -366,10 +412,12 @@ screens.shop = {
     for (let d = 0; d < u.max; d++) starIcon(500 - (u.max - 1) * 26 + d * 52, 590, 14, d < lv);
   },
   down(p) {
-    if (shopTab===1 && inBox(p.s,682,563,326,66)) {go('boutique');return true;}
-    if (shopTab===1 && inBox(p.s,335,563,354,66)) {go('studio');return true;}
+    const shut = !townUps && !isOpen(mkShop);
+    if (shopTab===1 && !shut && inBox(p.s,682,563,326,66)) {navReturn='shop';go('boutique');return true;}
+    if (shopTab===1 && !shut && inBox(p.s,335,563,354,66)) {navReturn='shop';go('studio');return true;}
     for (const t of SHOP_TABS) if (inBox(p.s, t[1], headerY, 146, 80)) { pressBtn('tab' + t[0]); shopTab = t[0]; return true; }
-    { const pi = mkPillAt(p.s); if (pi) { if (save.open[pi]) { mkShop = pi; bS('pill' + pi).kick(-5); sfx.pop(); } else { bS('pill' + pi).kick(-4); sfx.no(); } return true; } }
+    // A locked shop can be picked too: its cards show Locked and the note says how to open it.
+    { const pi = mkPillAt(p.s); if (pi) { if (pi === 'more') { pillPage++; mkShop = pillRow()[0]; bS('pillmore').kick(-5); sfx.pop(); } else { mkShop = pi; bS('pill' + pi).kick(isOpen(pi) ? -5 : -4); if (isOpen(pi)) sfx.pop(); else sfx.no(); } return true; } }
     if (shopTab === 2) {
       if (!townUps && mkOpen().length > 1) for (const [d, x] of [[-1, 70], [1, 930]]) if (dist(p.s.x, p.s.y, x, 318) < 48) { const L = mkOpen(), i = Math.max(0, L.indexOf(mkShop)); mkShop = L[(i + d + L.length) % L.length]; bS('mk' + d).kick(-5); sfx.pop(); return true; }
       const u = UPS.find(q => q.id === mkId(mkShop)), lv = save.up[u.id] || 0;
@@ -380,10 +428,11 @@ screens.shop = {
       }
       return false;
     }
-    const list = tabUps();
+    const list = tabUps(), K = shopCardK();
     for (let i = 0; i < list.length; i++) {
       const u = list[i], c = shopPos(i);
-      if (inBox(p.s, c.x, c.y, 284, 140)) {
+      if (inBox(p.s, c.x, c.y, 284 * K, 140 * K)) {
+        if (upLocked(u)) { bS('u' + u.id).kick(-4); sfx.no(); popup(c.x, c.y - 60, 'Locked', '#ffffff', 26); return true; }
         const lv = upNow(u);
         if (canBuy(u)) { if (!buyTier(u, lv)) return true; if (u.tab !== 1) award('upgrade'); if (u.tab === 1 && ['bunting', 'plants', 'lights', 'wallpaper'].every(k => upLv(k, u.shop))) award('decorator'); if (u.tab === 1) bgCache.clear(); bS('u' + u.id).kick(6); sfx.buy(); buzz(20); burst(c.x, c.y, 24, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#4fcf7a'], speed: 360, g: 300, size: 12 }); }
         else { bS('u' + u.id).kick(-4); sfx.no(); }

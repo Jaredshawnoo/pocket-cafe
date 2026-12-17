@@ -54,7 +54,11 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 - The first page of Food Street holds the five campaign shops. Pocket Café (bakery), Pizza Place, Taco Town, Pasta Palace and Burger Bar share the 300-star leaderboard.
 - Café Town adds eight restaurants with 20 levels each (15 and an Expert row, like the first five shops). Kitchen uses the Food Street layout. Quick keeps the six-ingredient order builder.
 - Each shop has 20 levels (100 in all), plus Free Kitchen and a Chef Challenge.
-- The title has 3 buttons: Play, Free Kitchen and 2 Players (Team Cook or the Kitchen Clash battle).
+- The title has 4 buttons: Play, My Café, Shop and Online, plus Save & Sync (top left, beside the chef) and the Settings gear (top right).
+  - Play holds Food Street, Free Kitchen and 2 Players (on this device: Team Cook, Kitchen Clash, Knockout). Online play is only under Online, so playing together on one device and over the internet stay apart.
+  - My Café is for using what you own (pick a café, then Decor, Equipment or Inventory). The Shop is for getting new things.
+  - Settings has Music, Sounds and Left hand, and the Family Settings button, which opens the parent gate.
+  - Online, while a grown-up hasn't switched it on, opens a card that says so and offers "Ask a grown-up" (the parent gate).
 - Kids mode is a per-chef switch in the parent area (`PROF.list[i].kids`, read with `isKids()`). A kids chef's title shows 3 giant buttons: Snack Time (`n_snack.js`, a no-fail feeding game for ages 1-3), Free Kitchen and Team Cook. Hints come by themselves after 6 quiet seconds and are read out loud.
   - Levels 1–15 are the main levels (`MAIN_N`).
   - Levels 16–20 are the purple Expert row (`LEVEL_N`), which opens after level 15.
@@ -190,6 +194,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 | `t_board.js` | World leaderboard, approved nickname picker, per-chef opt-in and tie search |
 | `u_studio.js` | Shop studio, cosmetic snapshots and guest previews |
 | `v_boutique.js` | Coin catalogue, collection artwork, placements, completion clocks and savings goals |
+| `zk_nav.js` | Finding your way: the title's four places, Save & Sync, Settings card, Play (`screens.playhub`), My Café (`screens.mycafe`, tabs in `MYCAFE_TABS`), the card after buying, the next goal on the results card |
 
 The relay server lives in `server/` (Node + `ws`, deployed to Fly.io as one machine). Rooms stay in memory. Only global leaderboard records persist, in SQLite. The origin must match the game site.
 | `r_ui.js` | shared menu pieces: pills, coin pill, ribbon, menu background, stitched lines, HUD button size |
@@ -233,6 +238,7 @@ Playwright scripts in the repo (`tools/test/`, run with `NODE_PATH=/opt/node22/l
 - `advent.mjs <html>`: the advent calendar shows only in December with the Christmas look (parents' season choice wins), future doors stay shut, missed ones open, coins and stickers are right, and it's kept after a reload and fresh the next year.
 - `knockout.mjs <html>`: Knockout opens from the 2 Players menu (not in Kids mode), a real round played by following the hint rings scores points, missed customers and burnt food cost points, the lowest is out each round, the critters finish it when you're out, the winner gets coins and stickers, Mix changes shop every round, and pausing can start over or leave.
 - `teamcook.mjs <html>`: online Team Cook over a local relay: the lobby has Battle and Team Cook only, each chef sees what the other is doing, a finished dish dragged onto the pal's face lands on their plate (bakery and pizza), unfinished dishes stay, the pal's face lights up for a dish they need, and odd data from a pal is cleaned or dropped.
+- `navigation.mjs <html>`: the title's four places, Save & Sync, Settings and Family Settings behind the gate, Online off until a grown-up switches it on, Play, My Café (every open café, Customize, the three tabs, new upgrades in UPS show up), the Shop's Owned / Equipped / Locked states and the card after buying, the next goal and Try it / Get it after a shift, new chefs start in the standard game and Kids mode is kept. Then every new menu tap area on a 568x320 phone, iPhone 14 Pro Max with safe areas and two iPads, both hands: 44 px or more, no overlaps, nothing off-screen or under the corner buttons.
 - `clash-kit.mjs <html>`: Kitchen Clash kitchens. Upgraded brings each player's own boosts (at most one level each), Equal gives both every boost, ranked online is always Equal, Team Cook keeps the whole shop, and nothing leaks into the next normal level.
 
 Scripts live outside the repo, in the dev box's `test3/`:
