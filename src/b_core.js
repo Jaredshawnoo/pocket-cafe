@@ -52,7 +52,7 @@ function defaultSave() {
            mode: 'relaxed', coins: 0, levels: {}, up: { ovenSpeed: 0, ovenSlot: 0, drinkSpeed: 0, drinkSlot: 0, patience: 0, tips: 0, mixer: 0, bigBowl: 0, piping: 0, bunting: 0, lights: 0, wallpaper: 0, plants: 0, cafe: 0, mk_pizza: 0, mk_taco: 0, mk_pasta: 0, mk_burger: 0 }, seenNew: {}, stickers: {}, newSticker: false, stats: { served: 0, fl: {} }, lv: { pizza: {}, taco: {}, pasta: {} }, open: { bakery: true }, hard: {}, chal: {} };
 }
 // A brand-new or reset chef has nothing to convert: mark every one-time save fix as done.
-const freshSave = () => ({ ...defaultSave(), menu2: 1, up2: 1, up3: 1, up4: 1, up5: 1 });
+const freshSave = () => ({ ...defaultSave(), menu2: 1, up2: 1, up3: 1, up4: 1, up5: 1, stars1: 1 });
 function normalizeSave(s) {
   const d = defaultSave();
   return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) }, levels: { ...(s.levels || {}) }, up: { ...d.up, ...(s.up || {}) }, seenNew: { ...(s.seenNew || {}) }, stickers: { ...(s.stickers || {}) }, stats: { ...d.stats, ...(s.stats || {}), fl: { ...((s.stats || {}).fl || {}) } }, lv: { pizza: {}, taco: {}, pasta: {}, burger: {}, ...(s.lv || {}) }, open: { bakery: true, ...(s.open || {}) }, hard: { ...(s.hard || {}) }, chal: { ...(s.chal || {}) }, mode: s.mode === 'rush' ? 'normal' : (s.mode || d.mode) };
@@ -66,9 +66,9 @@ function loadSave() {
 }
 // Recovery copies: a versioned local copy of a chef's save, taken before anything rewrites it (a one-time
 // save fix, a café brought back from Save & Sync, a sync choice, a restore). Never leaves the device.
-// SAVE_FLAGS lists the one-time fixes (z_district.js, za_album.js). Add the flag of any new fix here,
+// SAVE_FLAGS lists the one-time fixes (z_district.js, za_album.js, e_screens.js). Add the flag of any new fix here,
 // so an old save gets copied before that fix changes it.
-const BACKUP_KEY = 'pocketcafe.backups', BACKUP_V = 1, BACKUP_MAX = 12, SAVE_FLAGS = ['menu2', 'up2', 'up3', 'up4', 'up5'];
+const BACKUP_KEY = 'pocketcafe.backups', BACKUP_V = 1, BACKUP_MAX = 12, SAVE_FLAGS = ['menu2', 'up2', 'up3', 'up4', 'up5', 'stars1'];
 function readBackups() {
   try { const b = JSON.parse(localStorage.getItem(BACKUP_KEY)); if (b && b.v === BACKUP_V && Array.isArray(b.list)) return b.list; } catch (e) {}
   return [];
