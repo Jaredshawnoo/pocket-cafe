@@ -233,7 +233,8 @@ function shopCardFrame(h, more = false) {
   }),0,0,310,h + 38);
 }
 const shopMorePos = () => { const L = shopLayout(); return tabUps().length > 6 ? shopSlot(shopPageN() - 1, shopPageN(), L.K) : null; };
-const MAKEOVER_BUY_Y = 556;
+// The Makeovers tab's rows (see drawCafeTab)
+const MK_NAMEY = SHOP_GRID_TOP + 13, MK_PICY = MK_NAMEY + 13 + SP.s + 75, MAKEOVER_BUY_Y = MK_PICY + 75 + SP.m + 24 + SP.s + 24 + SP.m + 33;
 const SHOP_TAB_W = 146, shopTabX = t => { const n = SHOP_TABS.length, w = n * SHOP_TAB_W + (n - 1) * SP.m, x0 = Math.max(500 - w / 2, hdrCoinX() + HDR.coinW + SP.m); return x0 + SHOP_TABS.indexOf(t) * (SHOP_TAB_W + SP.m) + SHOP_TAB_W / 2; };
 // Where the studio or decor screens go back to (the shop, or My Café).
 let navReturn = null;
@@ -434,7 +435,7 @@ screens.shop = {
       rr(x - width / 2, y - height / 2, width, height, 22); fs(null, 4, '#c98b6a');
     };
     const more = t => (bak ? CAFE[t].more : t);
-    if (!townUps && mkOpen().length > 1) [[-1, 70], [1, 930]].forEach(([d, x]) => { const k = bS('mk' + d).v; ctx.save(); ctx.translate(x, 360); ctx.scale(k, k); circ(0, 0, 34, glow(0, 0, 34, '#7fd6c2'), 4, '#2c6f62'); ctx.beginPath(); ctx.moveTo(-8 * d, -13); ctx.lineTo(10 * d, 0); ctx.lineTo(-8 * d, 13); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); });
+    if (!townUps && mkOpen().length > 1) [[-1, 70], [1, 930]].forEach(([d, x]) => { const k = bS('mk' + d).v; ctx.save(); ctx.translate(x, MK_PICY); ctx.scale(k, k); circ(0, 0, 34, glow(0, 0, 34, '#7fd6c2'), 4, '#2c6f62'); ctx.beginPath(); ctx.moveTo(-8 * d, -13); ctx.lineTo(10 * d, 0); ctx.lineTo(-8 * d, 13); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore(); });
     const receipt = makeoverReceipt && makeoverReceipt.id === id && T < makeoverReceipt.until;
     if (lv >= u.max) {
       mini(lv, 500, 380, 300);
@@ -443,21 +444,23 @@ screens.shop = {
       return;
     }
     const cost = u.cost[lv], can = save.coins >= cost, k = bS('makeover').v;
-    // under the shop pills (STYLE-GUIDE 4.1): Now and Next, the two pictures, the stars between them, what it brings, Buy
-    const Y = SHOP_GRID_TOP;
-    txt('Now', 290, Y + 14, TY.min, '#a07a6a', 'center', 700); txt(tierName(id, lv), 290, Y + 42, 26, INK, 'center', 700);
-    txt('Next', 710, Y + 14, TY.min, '#a07a6a', 'center', 700); txt(tierName(id, lv + 1), 710, Y + 42, 26, '#ff5a7a', 'center', 700);
-    mini(lv, 290, Y + 140, 260);
-    mini(lv + 1, 710, Y + 140, 260);
-    // arrow between them, the makeover stars under it
-    ctx.save(); ctx.translate(0, Y + 122 - 318); ctx.beginPath(); ctx.moveTo(470, 300); ctx.lineTo(510, 300); ctx.lineTo(510, 286); ctx.lineTo(540, 318); ctx.lineTo(510, 350); ctx.lineTo(510, 336); ctx.lineTo(470, 336); ctx.closePath(); fs('#ffc23d', 4, '#9a6a0a'); ctx.restore();
-    for (let d = 0; d < u.max; d++) starIcon(500 - (u.max - 1) * 26 + d * 52, Y + 186, 14, d < lv);
+    // under the shop pills (STYLE-GUIDE 4.1), SP gaps top to bottom: "Now / Next" and the name on one line above each
+    // picture, the pictures (224 wide), what it brings and its guests, the price button, and the stars under it
+    const Y = SHOP_GRID_TOP, label = (x, tag, name, col) => { ctx.font = `700 26px ${FONT}`; const nw = ctx.measureText(name).width; ctx.font = `700 ${TY.min}px ${FONT}`; const tw = ctx.measureText(tag).width, x0 = x - (tw + SP.s + nw) / 2;
+      txt(tag, x0, MK_NAMEY, TY.min, '#a07a6a', 'left', 700); txt(name, x0 + tw + SP.s, MK_NAMEY, 26, col, 'left', 700); };
+    label(290, 'Now', tierName(id, lv), INK); label(710, 'Next', tierName(id, lv + 1), '#ff5a7a');
+    mini(lv, 290, MK_PICY, 224);
+    mini(lv + 1, 710, MK_PICY, 224);
+    // arrow between them
+    ctx.save(); ctx.translate(0, MK_PICY - 318); ctx.beginPath(); ctx.moveTo(470, 300); ctx.lineTo(510, 300); ctx.lineTo(510, 286); ctx.lineTo(540, 318); ctx.lineTo(510, 350); ctx.lineTo(510, 336); ctx.lineTo(470, 336); ctx.closePath(); fs('#ffc23d', 4, '#9a6a0a'); ctx.restore();
     // what it brings: more customers each day
     const m = more(lv + 1) - more(lv), total = 3 + more(lv + 1);
-    if (receipt) fittedLabel(makeoverReceipt.text, 500, Y + 248, 500, 28, '#237049');
-    else txt(`Brings ${m} more customer${m > 1 ? 's' : ''} every day`, 500, Y + 248, 24, INK, 'center', 700);
-    for (let i = 0; i < total; i++) { const kd = KINDS[i % KINDS.length], x = 500 - (total - 1) * 17 + i * 34; drawCritter({ kind: kd.kind, col: kd.cols[0], acc: 'none', mood: 'happy', blink: 0 }, x, Y + 280, 12); }
+    const by = MK_PICY + 75 + SP.m + 12;
+    if (receipt) fittedLabel(makeoverReceipt.text, 500, by, 500, 28, '#237049');
+    else txt(`Brings ${m} more customer${m > 1 ? 's' : ''} every day`, 500, by, 24, INK, 'center', 700);
+    for (let i = 0; i < total; i++) { const kd = KINDS[i % KINDS.length], x = 500 - (total - 1) * 17 + i * 34; drawCritter({ kind: kd.kind, col: kd.cols[0], acc: 'none', mood: 'happy', blink: 0 }, x, by + 32, 12); }
     ctx.save(); ctx.translate(500, MAKEOVER_BUY_Y); ctx.scale(k, k); button(0, 0, 260, 66, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-62, -3, 18); txt(String(cost), 14, -3, 32, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); ctx.restore();
+    for (let d = 0; d < u.max; d++) starIcon(500 - (u.max - 1) * 26 + d * 52, MAKEOVER_BUY_Y + 33 + SP.s + 14, 14, d < lv); // the makeover stars, under the price as before
   },
   down(p) {
     const shut = !townUps && !isOpen(mkShop);
@@ -467,9 +470,9 @@ screens.shop = {
     // A locked shop can be picked too: its cards show Locked and the note says how to open it.
     { const pi = mkPillAt(p.s); if (pi) { shopPage = 0; if (pi === 'more') { pillPage++; mkShop = pillRow()[0]; bS('pillmore').kick(-5); sfx.pop(); } else { mkShop = pi; bS('pill' + pi).kick(isOpen(pi) ? -5 : -4); if (isOpen(pi)) sfx.pop(); else sfx.no(); } return true; } }
     if (shopTab === 2) {
-      if (!townUps && mkOpen().length > 1) for (const [d, x] of [[-1, 70], [1, 930]]) if (dist(p.s.x, p.s.y, x, 360) < 48) { const L = mkOpen(), i = Math.max(0, L.indexOf(mkShop)); mkShop = L[(i + d + L.length) % L.length]; bS('mk' + d).kick(-5); sfx.pop(); return true; }
+      if (!townUps && mkOpen().length > 1) for (const [d, x] of [[-1, 70], [1, 930]]) if (dist(p.s.x, p.s.y, x, MK_PICY) < 48) { const L = mkOpen(), i = Math.max(0, L.indexOf(mkShop)); mkShop = L[(i + d + L.length) % L.length]; bS('mk' + d).kick(-5); sfx.pop(); return true; }
       const u = UPS.find(q => q.id === mkId(mkShop)), lv = save.up[u.id] || 0;
-      if (lv < u.max && (inBox(p.s, 500, MAKEOVER_BUY_Y, 300, 88) || inBox(p.s, 710, SHOP_GRID_TOP + 140, 260, 174))) {
+      if (lv < u.max && (inBox(p.s, 500, MAKEOVER_BUY_Y, 300, 88) || inBox(p.s, 710, MK_PICY, 260, 174))) {
         if (canBuy(u)) { if (!buyTier(u, lv)) return true; award('makeover'); if (save.up.cafe >= 3) award('grand'); bgCache.clear(); bS('makeover').kick(6); sfx.fanfare(); buzz(30); burst(710, 300, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 420, size: 13, life: 1.6 }); makeoverReceipt = { id: mkShop, text: tierName(mkShop, lv + 1) + '!', until: T + 1.6 }; }
         else { bS('makeover').kick(-4); sfx.no(); }
         return true;
@@ -568,14 +571,14 @@ const openableNow = () => SHOP_LIST.concat(isKids() ? [] : TOWN_IDS).filter(id =
 // reason on one greyed plate in the button's place (the same look as a locked Challenge).
 function lockedCard(id, gate) {
   const cost = String(shopCost(id)); ctx.font = `700 ${TY.min}px ${FONT}`; const cw = ctx.measureText(cost).width;
-  ctx.save(); ctx.globalAlpha = 0.55; coinIcon(-cw / 2 - 6, 88, 12); ctx.restore();
-  txt(cost, 12, 89, TY.min, '#a89890', 'center', 700);
-  // the reason keeps TY.min and wraps: the plate grows down into the room a Challenge button takes on an open card
-  const where = (gate.prevOpen ? 'in ' : '') + SHOP_NAME(gate.prev), L = wrapLines(where, 150, TY.min, 700, 2), h = 50 + L.length * 24;
-  rr(-83, 103, 166, h, 24); fs('#f2e8e0', 3, '#d8c4b8');
-  if (!gate.prevOpen) txt('Unlock after', 0, 124, TY.min, '#826358', 'center', 600);
-  else { txt(`Earn ${gate.need} more`, -10, 124, TY.min, '#826358', 'center', 600); ctx.font = `600 ${TY.min}px ${FONT}`; starIcon(ctx.measureText(`Earn ${gate.need} more`).width / 2 + 2, 123, 10, true); }
-  L.forEach((l, i) => fittedLabel(l, 0, 150 + i * 24, 150, TY.min, '#826358'));
+  ctx.save(); ctx.globalAlpha = 0.55; coinIcon(-cw / 2 - 6, 79, 12); ctx.restore();
+  txt(cost, 12, 80, TY.min, '#a89890', 'center', 700);
+  // the reason on two lines, TY.min, on a plate as wide as the card's inside: the same size on every locked card
+  // ("in Dumpling Den", the longest, is 160 wide)
+  rr(-86, 103, 172, 66, 24); fs('#f2e8e0', 3, '#d8c4b8');
+  if (!gate.prevOpen) txt('Unlock after', 0, 123, TY.min, '#826358', 'center', 600);
+  else { txt(`Earn ${gate.need} more`, -10, 123, TY.min, '#826358', 'center', 600); ctx.font = `600 ${TY.min}px ${FONT}`; starIcon(ctx.measureText(`Earn ${gate.need} more`).width / 2 + 2, 122, 10, true); }
+  fittedLabel((gate.prevOpen ? 'in ' : '') + SHOP_NAME(gate.prev), 0, 149, 164, TY.min, '#826358');
 }
 function openTownShop(n, q) {
   const cost = shopCost(districtId(n)), gate = starGate(districtId(n));
@@ -604,7 +607,8 @@ function chalTap(id, q) {
   return true;
 }
 // "★ 45/60" under a card, centred as one group
-function cardStars(st, total) { const t = st + '/' + total; ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(t).width; starIcon(-w / 2 - 6, 88, 12, st > 0); txt(t, 10, 89, TY.min, INK, 'center', 700); }
+// (y 80 keeps the line clear of the card's stitching)
+function cardStars(st, total) { const t = st + '/' + total; ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(t).width; starIcon(-w / 2 - 6, 79, 12, st > 0); txt(t, 10, 80, TY.min, INK, 'center', 700); }
 function drawStreetCard(id, i) {
   const p = townPos(i);
   if (p.x < VX0 - 100 || p.x > VX1 + 100) return;
@@ -617,7 +621,7 @@ function drawStreetCard(id, i) {
       const st = shopStars(id); cardStars(st, districtCount * 3);
       button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
       chalButton(id);
-    } else if (starGate(id).prevOpen && !starGate(id).need) { const cost = shopCost(id), can = save.coins >= cost; txt('Open for', 0, 88, TY.min, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(cost), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
+    } else if (starGate(id).prevOpen && !starGate(id).need) { const cost = shopCost(id), can = save.coins >= cost; txt('Open for', 0, 80, TY.min, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(cost), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
     else lockedCard(id, starGate(id));
     ctx.restore(); return;
   }
@@ -633,7 +637,7 @@ function drawStreetCard(id, i) {
     button(0, 128, 150, 64, '#ff8fb3'); heartPath(-40, 128, 12); fs('#ffffff', 0); txt('Play!', 12, 125, 28, '#ffffff', 'center', 700, true, '#9a2a4a'); }
   else if (open) { const st = shopStars(id); cardStars(st, LEVEL_N * 3); button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
     chalButton(id); }
-  else if (prevOpen && !starGate(id).need) { const can = save.coins >= SHOP_COST[id]; txt('Open for', 0, 88, TY.min, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(SHOP_COST[id]), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
+  else if (prevOpen && !starGate(id).need) { const can = save.coins >= SHOP_COST[id]; txt('Open for', 0, 80, TY.min, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(SHOP_COST[id]), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
   else lockedCard(id, starGate(id));
   ctx.restore();
 }
@@ -1238,8 +1242,9 @@ function drawResult() {
   resultPills().forEach(([x, w, label, col]) => cafeButton(x, RESULT_PILLY, w, label, col, 52));
   drawCard(600, 466);
   if (r.chal || r.team || r.beat) { if (r.team) drawTeamResult(); else if (r.beat) drawBeatResult(); else drawChalResult(); resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, CARD_SQ, 92, b.c); cardIcon(b.id, 0, 0, b.c, b.id === 'map' ? (r.team || r.beat ? 'Done' : 'Map') : 'Again'); ctx.restore(); }); ctx.restore(); return; }
+  // the title keeps the level card's top padding (48 from the card's edge); what's under it sits 12 higher
+  txt(r.stars > 0 ? (r.stars === 3 ? 'Perfect day!' : 'Day complete!') : 'So close!', 500, 135, 42, r.stars > 0 ? '#ff5a7a' : '#ff9a3a', 'center', 700, true, '#8a3a2e');
   ctx.save(); ctx.translate(0, -12);
-  txt(r.stars > 0 ? (r.stars === 3 ? 'Perfect day!' : 'Day complete!') : 'So close!', 500, 134, 42, r.stars > 0 ? '#ff5a7a' : '#ff9a3a', 'center', 700, true, '#8a3a2e');
   for (let i = 0; i < 3; i++) {
     const on = i < r.stars && r.t > 0.45 + i * 0.35, sk = on ? easeOutBack(Math.min(1, (r.t - 0.45 - i * 0.35) * 4)) : 1;
     if (on && !r.snd[i]) { r.snd[i] = true; sfx.star(); burst(380 + i * 120, 246, 14, { shape: 'star', colors: ['#ffd23d', '#ffffff'], speed: 300, g: 300, size: 10 }); }

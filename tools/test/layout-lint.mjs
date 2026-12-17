@@ -75,24 +75,30 @@ const LIST = [
 ];
 // Runs in the page: draws the screen once with the canvas instrumented, then collects every measure.
 const MEASURE = `(kind) => {
-  const R = window.__LL = { texts: [], pills: [], coins: [], rects: [] };
+  const R = window.__LL = { texts: [], pills: [], coins: [], rects: [], geo: [], n: 0 };
   const css = (m, x, y) => ({ x: (m.a * x + m.c * y + m.e) / DPR, y: (m.b * x + m.d * y + m.f) / DPR });
   if (!window.__LLon) {
     window.__LLon = true;
-    const P2 = CanvasRenderingContext2D.prototype, fill = P2.fillText, rrO = window.rr, pillO = window.pill, coinO = window.coinPill, sprO = window.sprite, blitO = window.blit;
-    let sprKey = [];
+    const P2 = CanvasRenderingContext2D.prototype, fill = P2.fillText, rrO = window.rr, pillO = window.pill, coinO = window.coinPill, sprO = window.sprite, blitO = window.blit, fsO = window.fs;
+    let sprKey = [], lastRR = null;
+    // geometry for the overlap rules, in the drawing canvas's device px: text boxes, stroked boxes (borders), filled boxes (surfaces)
+    const geo = (g, item) => { const L = window.__LL; if (!L || !L.on || /^(shopMini|storeMini)/.test(sprKey.at(-1) || '')) return; item.o = L.n++; if (g.canvas === cv) L.geo.push({ ...item, r: item.r.map(v => v / DPR) }); else if (sprKey.length) (g.canvas.__g ||= []).push(item); };
+    const devRect = (m, x, y, w, h) => { const a = { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f }, b = { x: m.a * (x + w) + m.c * (y + h) + m.e, y: m.b * (x + w) + m.d * (y + h) + m.f }; return [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)]; };
     P2.fillText = function (s, x, y, mw) {
       const L = window.__LL; if (L && L.on && String(s).trim() && this.globalAlpha > 0.4) {
         const m = this.getTransform(), px = parseFloat((this.font.match(/([\\d.]+)px/) || [])[1] || 0), k = Math.hypot(m.a, m.b);
         let f = 1; if (mw && mw > 0) { const w = this.measureText(s).width; if (w > mw) f = mw / w; }
         const e = { s: String(s), size: px * k * f / DPR, key: sprKey.at(-1) || '' };
+        { const tw = Math.min(this.measureText(s).width, mw > 0 ? mw : 1e9), ox = this.textAlign === 'left' || this.textAlign === 'start' ? 0 : this.textAlign === 'right' || this.textAlign === 'end' ? -tw : -tw / 2, sz = px * f;
+          if (Math.abs(m.b) < 1e-6 && this.globalAlpha > 0.9) geo(this, { t: 'text', s: String(s), r: devRect(m, x + ox, y - sz / 2, tw, sz) }); }
         if (this.canvas === cv) { const p = css(m, x, y); e.x = p.x; e.y = p.y; L.texts.push(e); }
         else if (sprKey.length) (this.canvas.__t ||= []).push({ s: e.s, key: e.key, dev: px * k * f, sx: m.a * x + m.c * y + m.e, sy: m.b * x + m.d * y + m.f });
         else L.texts.push(e);
       }
       return fill.apply(this, arguments);
     };
-    window.sprite = function (key, w, h, draw) { return sprO(key, w, h, (cx, cy) => { sprKey.push(key); try { draw(cx, cy); } finally { sprKey.pop(); } }); };
+    window.sprite = function (key, w, h, draw) { const c = sprO(key, w, h, (cx, cy) => { sprKey.push(key); try { draw(cx, cy); } finally { sprKey.pop(); } }); if (c) c.__key = key; return c; };
+    window.fs = function (fill, lw = 4, stroke) { const L = window.__LL; if (L && L.on && lastRR && lastRR.g === ctx && ctx.globalAlpha > 0.4) { if (lw) geo(ctx, { t: 'border', r: lastRR.r }); if (fill) geo(ctx, { t: 'surf', r: lastRR.r }); } lastRR = null; return fsO.apply(this, arguments); };
     window.blit = function (c, x, y, w, h, k = 1) {
       const L = window.__LL;
       if (L && L.on && c && c.__t && ctx.canvas === cv && ctx.globalAlpha > 0.4) {
@@ -100,11 +106,18 @@ const MEASURE = `(kind) => {
         const sx = (w * k) / c.width, x0 = x - (w * k) / 2, y0 = y - (h * k) / 2;
         for (const t of c.__t) { const p = css(m, x0 + t.sx * sx, y0 + t.sy * sx); L.texts.push({ s: t.s, size: t.dev * per / DPR, key: t.key, x: p.x, y: p.y, spr: 1 }); }
       }
+      if (L && L.on && c && ctx.canvas === cv && ctx.globalAlpha > 0.4 && Math.abs(ctx.getTransform().b) < 1e-6) {
+        const m = ctx.getTransform(), sx = (w * k) / c.width, x0 = x - (w * k) / 2, y0 = y - (h * k) / 2;
+        const map = r => { const a = css(m, x0 + r[0] * sx, y0 + r[1] * sx), b = css(m, x0 + r[2] * sx, y0 + r[3] * sx); return [a.x, a.y, b.x, b.y]; };
+        for (const g of c.__g || []) L.geo.push({ ...g, r: map(g.r), o: L.n++ });
+        if (/^(shopMini|storeMini)/.test(c.__key || '')) L.geo.push({ t: 'img', r: map([0, 0, c.width, c.height]), o: L.n++ });
+      }
       return blitO.apply(this, arguments);
     };
     window.pill = function (x, y, w, h) { const L = window.__LL; if (L && L.on && ctx.canvas === cv) { const m = ctx.getTransform(), a = css(m, x, y), b = css(m, x + w, y + h); L.pills.push({ x, y, w, h, c: [a.x, a.y, b.x, b.y] }); } return pillO.apply(this, arguments); };
     window.coinPill = function (x0, y = 66, w = 170, h = 58) { const L = window.__LL; if (L && L.on && ctx.canvas === cv) { const m = ctx.getTransform(), a = css(m, x0, y), b = css(m, x0 + w, y + h); L.coins.push([a.x, a.y, b.x, b.y]); } return coinO.apply(this, arguments); };
-    window.rr = function (x, y, w, h, r) { const L = window.__LL; if (L && L.on && ctx.canvas === cv && w >= 260 && h >= 150) { const m = ctx.getTransform(); if (Math.abs(m.b) < 1e-6) { const a = css(m, x, y), b = css(m, x + w, y + h); L.rects.push([a.x, a.y, b.x, b.y]); } } return rrO.apply(this, arguments); };
+    window.rr = function (x, y, w, h, r) { const L = window.__LL; if (L && L.on) { const m = ctx.getTransform(); lastRR = Math.abs(m.b) < 1e-6 ? { g: ctx, r: devRect(m, x, y, w, h), sw: w, sh: h } : null; }
+      if (L && L.on && ctx.canvas === cv && w >= 260 && h >= 150) { const m = ctx.getTransform(); if (Math.abs(m.b) < 1e-6) { const a = css(m, x, y), b = css(m, x + w, y + h); L.rects.push([a.x, a.y, b.x, b.y]); } } return rrO.apply(this, arguments); };
   }
   spriteCache.clear(); bgCache.clear(); R.on = true; frame(last); R.on = false;
   // sprite text sizes: a sprite's own text size is px * its scale; on screen it is that times the blit's device px per sprite px
@@ -129,7 +142,7 @@ const MEASURE = `(kind) => {
   const known = (x, y, w, h) => screenName === 'map' && Math.abs(x - 500) < 1 && Math.abs(y - sectionY) < 1 ? 'map-ribbon*'
     : screenName === 'boutique' && !decorStore.book && w === 87 && h === 108 ? 'piece-tile*' : null;
   ib.forEach(([x, y, w, h], i) => { if (!(w > 0 && h > 0) || x < -200 || x > 1200 || y < -200 || y > 900) return; const r = toCss({ x, y: y + (screenName === 'boutique' && !decorStore.book && y > 200 && typeof DC_DY === 'number' ? DC_DY : 0), w, h }), k = r.map(Math.round).join(); if (!seen.has(k)) { seen.add(k); out.targets.push({ id: known(x, y, w, h) || 'box' + i, r }); } });
-  out.panels = R.rects;
+  out.panels = R.rects; out.geo = R.geo.filter(g => g.r[2] > 0 && g.r[0] < W && g.r[3] > 0 && g.r[1] < H);
   return out;
 }`;
 const DOM = `() => {
@@ -198,6 +211,25 @@ for (const [size] of SIZES) {
     const T = m.texts.filter(t => !/^(shopMini|storeMini)/.test(t.key) && t.s !== '!').sort((a, b) => a.size - b.size), small = T.filter(t => t.size < MIN_TEXT - 0.05);
     const minT = T[0] ? r1(T[0].size) : '-';
     if (small.length) P.push(`text < ${MIN_TEXT}px: ` + [...new Set(small.map(t => `"${t.s.slice(0, 24)}" ${r1(t.size)}${V && t.key ? " [" + t.key.split("|")[0] + "]" : ""}`))].slice(0, V ? 99 : 6).join(', ') + (small.length > 6 && !V ? ` (+${small.length - 6})` : ''));
+    // text against borders and pictures, and lines per small box (geometry from the drawing, CSS px)
+    if (m.geo && m.kind !== 'info' && !m.dom && name !== 'pop-up') { // (a pop-up floats over everything on purpose)
+      const G = m.geo, inside = (a, b, t = 0.5) => a[0] >= b[0] - t && a[1] >= b[1] - t && a[2] <= b[2] + t && a[3] <= b[3] + t;
+      const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+      const TX = G.filter(g => g.t === 'text' && g.s !== '!' && g.r[2] - g.r[0] > 2).map(g => ({ ...g, q: [g.r[0] + 1, g.r[1] + 1.5, g.r[2] - 1, g.r[3] - 1.5] }));
+      const BOX = G.filter(g => (g.t === 'border' || g.t === 'surf') && g.r[2] - g.r[0] >= 16 && g.r[3] - g.r[1] >= 12);
+      const covered = (T, under) => BOX.some(S => S.o > under.o && S.o < T.o && inside(T.q, S.r));
+      const seenMsg = new Set(), say = msg => { if (!seenMsg.has(msg)) { seenMsg.add(msg); P.push(msg); } };
+      for (const T of TX) {
+        if (BOX.some(S => S.t === 'surf' && S.o > T.o && hit(T.q, S.r))) continue; // painted over by a card or pop-up: not on show
+        for (const B of BOX) if (B.t === 'border' && hit(T.q, B.r) && !inside(T.q, B.r) && !inside(B.r, T.q) && !covered(T, B)) { say(`"${T.s.slice(0, 22)}" crosses a border${V ? " " + JSON.stringify([T.q.map(Math.round), B.r.map(Math.round)]) : ""}`); break; }
+        for (const I of G) if (I.t === 'img' && hit([T.q[0] + 1, T.q[1] + 1, T.q[2] - 1, T.q[3] - 1], I.r) && !covered(T, I)) { say(`"${T.s.slice(0, 22)}" overlaps a picture`); break; }
+      }
+      for (const B of BOX) {
+        const bh = (B.r[3] - B.r[1]) / m.SC, bw = (B.r[2] - B.r[0]) / m.SC; if (bh > 100 || bw > 420) continue;
+        const rows = []; TX.filter(T => inside(T.q, B.r) && T.o > B.o).forEach(T => { const cy = (T.r[1] + T.r[3]) / 2, hh = T.r[3] - T.r[1]; if (!rows.some(y => Math.abs(y - cy) < hh * 0.6)) rows.push(cy); });
+        if (rows.length > 2) say(`${rows.length} lines in a ${Math.round(bw)}x${Math.round(bh)} box ("${TX.find(T => inside(T.q, B.r) && T.o > B.o).s.slice(0, 18)}")`);
+      }
+    }
     // taps: hud + targets, in CSS px
     const A = m.hud.map(b => ({ id: 'hud:' + b.id, r: b.r })).concat(m.targets);
     const contains = (a, b) => a.r[0] <= b.r[0] + 0.5 && a.r[1] <= b.r[1] + 0.5 && a.r[2] >= b.r[2] - 0.5 && a.r[3] >= b.r[3] - 0.5;

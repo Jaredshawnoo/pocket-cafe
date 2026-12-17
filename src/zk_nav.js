@@ -154,11 +154,14 @@ let navBought = null; // the "It's yours!" card after buying something
       // The label under the cloud is wider than the cloud, so the button moves right until the label clears
       // the chef by as much as the cloud does, never past the sign's left edge (stage x 228).
       const room = ch && gear ? OX + 228 * SC - 10 - (ch.x + ch.w + 12 + gear.w * 1.32) : 0, shift = clamp(room, 0, gear.w * 0.32 + 8);
-      if (ch && gear && !isKids()) list.push({ id: 'sync', x: ch.x + ch.w + 12 + shift, y: gear.y, w: gear.w, h: gear.h, tap: openSync, draw: () => {
+      if (ch && gear && !isKids()) { const sx = ch.x + ch.w + 12 + shift; list.push({ id: 'sync', x: sx, y: gear.y, w: gear.w, h: gear.h, tap: openSync, draw: () => {
         circ(0, 0, 45, glow(0, 0, 45, '#eef8ff'), 4, '#5a8ab0'); navCloud(0, 0, 1.25);
-        // the status wraps onto two lines rather than shrink (it stays about TY.min on a small phone)
-        const st = wrapLines(syncLabel(), 150, 24, 600, 2); rr(-82, 52, 164, 34 + st.length * 24, 18); fs('#fff8ee', 3, '#ac6f51');
-        fittedLabel('Save & Sync', 0, 68, 150, 24); st.forEach((l, i) => fittedLabel(l, 0, 93 + i * 24, 150, 24, '#8a5a4a', 600)); } });
+        // Two lines, each 24 units (about TY.min on a small phone): "Save & Sync" and the status on one line. The label
+        // is as wide as the status and sits under the chef's row, so it clears the chef; it never passes the safe edge.
+        ctx.font = `600 24px ${FONT}`; const st = syncLabel(), lw = Math.max(164, ctx.measureText(st).width + 2 * SP.m), k = gear.w / 100;
+        const dx = Math.max(0, (safe.l + HUD_M - (sx + gear.w / 2 - lw / 2 * k)) / k), top = 50 * ch.h / gear.w + 6;
+        rr(dx - lw / 2, top, lw, 58, 18); fs('#fff8ee', 3, '#ac6f51');
+        fittedLabel('Save & Sync', dx, top + 16, lw - 2 * SP.s, 24); fittedLabel(st, dx, top + 41, lw - 2 * SP.s, 24, '#8a5a4a', 600); } }); }
     }
     if (screenName === 'online') { const b = list.find(q => q.id === 'back'); if (b) b.tap = () => { if (ONLINE.st === 'join') { ONLINE.st = 'menu'; ONLINE.err = ''; } else { onlineClose(); ONLINE.st = 'menu'; go('title'); } }; }
     // 2 Players lives inside Play now, so its Back goes there (Kids mode has no Play screen).
@@ -218,6 +221,7 @@ const myCafe = { shop: 'bakery', tab: 'decor', page: 0 };
 // Rows (STYLE-GUIDE 4.1): the café picker under the header, the tabs, then the panel, SP.m apart.
 const MY_ROW = HDR.row2 + 46, MY_TABY = MY_ROW + 46 + SP.m + 44, MY_TOP = MY_TABY + 44 + SP.s, MY_BOT = 606;
 const MY_IN = MY_TOP + SP.s; // the first tap row inside the panel
+const MY_EQ_N = 6; // Equipment tiles a page
 const myCafeShops = () => streetIds().filter(id => id === 'bakery' || isOpen(id));
 const myEquip = shop => UPS.filter(u => u.shop === shop && u.tab !== 1 && u.tab !== 2 && upNow(u) > 0);
 let navShopPick = null; // which shop the Shop should show when it opens
@@ -247,27 +251,29 @@ const MYCAFE_TABS = [
     } },
   { id: 'equipment', label: 'Equipment', col: '#ffc23d',
     targets(shop) {
-      const all = myEquip(shop), pages = Math.max(1, Math.ceil(all.length / 8)); myCafe.page = Math.min(myCafe.page, pages - 1);
+      // (STYLE-GUIDE 4.1) tiles 300 wide so every name fits on one line at TY.min with SP.m inside: three a row, six a page
+      const all = myEquip(shop), pages = Math.max(1, Math.ceil(all.length / MY_EQ_N)); myCafe.page = Math.min(myCafe.page, pages - 1);
       // a single row of tiles and its Shop button sit together in the middle of the panel
-      const R = MY_IN + 44, one = pages === 1 && all.length > 0 && all.length <= 4, rowY = one ? [R + 50] : [R, R + 88 + SP.m], shopY = one ? R + 50 + 87 + SP.m : R + 2 * (88 + SP.m); // one row and its button: centred as a group
-      const list = all.slice(myCafe.page * 8, myCafe.page * 8 + 8).map((u, i, a) => ({ id: 'e' + i, u, x: 500 + ((i % 4) - (Math.min(4, a.length - ((i / 4) | 0) * 4) - 1) / 2) * (206 + SP.m), y: rowY[(i / 4) | 0], w: 206, h: 88, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
+      const R = MY_IN + 44, one = pages === 1 && all.length > 0 && all.length <= 3, rowY = one ? [R + 50] : [R, R + 88 + SP.m], shopY = one ? R + 50 + 87 + SP.m : R + 2 * (88 + SP.m); // one row and its button: centred as a group
+      const list = all.slice(myCafe.page * MY_EQ_N, myCafe.page * MY_EQ_N + MY_EQ_N).map((u, i, a) => ({ id: 'e' + i, u, x: 500 + ((i % 3) - (Math.min(3, a.length - ((i / 3) | 0) * 3) - 1) / 2) * (300 + SP.m), y: rowY[(i / 3) | 0], w: 300, h: 88, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
       if (pages > 1) list.push({ id: 'ePrev', x: 106, y: shopY, w: 88, h: 86, label: '<', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + pages - 1) % pages; sfx.pop(); } },
         { id: 'eNext', x: 290, y: shopY, w: 88, h: 86, label: '>', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + 1) % pages; sfx.pop(); } });
       list.push({ id: 'eShop', x: pages > 1 ? 742 : 500, y: shopY, w: 380, h: 86, label: 'Get more in the Shop', col: '#e0a020', fn: () => navOpenShop(shop, 0) });
       return list;
     },
     draw(shop, T0) {
-      const pages = Math.max(1, Math.ceil(myEquip(shop).length / 8));
+      const pages = Math.max(1, Math.ceil(myEquip(shop).length / MY_EQ_N));
       if (!myEquip(shop).length) { fittedLabel('Nothing here yet', 500, MY_IN + 50, 600, 30); wrapLabel('Kitchen upgrades you buy in the Shop show up here, already switched on.', 500, MY_IN + 100, 820, TY.min, '#8a5a4a', 600); }
       T0.forEach(t => {
         if (!t.u) return navBtn(t);
         const u = t.u, lv = upNow(u), k = bS('e' + u.id).v; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k);
         rr(-t.w / 2, -t.h / 2, t.w, t.h, 18); fs('#ffffff', 3, '#e0c0b0');
-        ctx.save(); ctx.translate(-66, 2); ctx.scale(0.5, 0.5); upIcon(u.id, 0, 0); ctx.restore();
-        // the name wraps onto two lines rather than shrinking below TY.min
-        const nm = wrapLines(u.name || tierName(shop, lv), 124, TY.min, 700, 2), y0 = -(nm.length * 24) / 2;
-        nm.forEach((l, j) => fittedLabel(l, 32, y0 + 24 * j - 1, 124, TY.min));
-        fittedLabel(lv >= u.max ? 'Equipped' : `Level ${lv} of ${u.max}`, 32, y0 + 24 * nm.length, 124, TY.min, '#257449', 700);
+        // the picture in a 56-wide space on the left, the name and its level on one line each, SP.m from the right edge
+        // ("Speedy glazing rack", the longest, is 199 wide)
+        ctx.save(); ctx.translate(-t.w / 2 + SP.m + 28, 2); ctx.scale(0.5, 0.5); upIcon(u.id, 0, 0); ctx.restore();
+        const tx = -t.w / 2 + SP.m + 56 + SP.s, tw = t.w / 2 - SP.m - tx;
+        fittedLabel(u.name || tierName(shop, lv), tx + tw / 2, -13, tw, TY.min);
+        fittedLabel(lv >= u.max ? 'Equipped' : `Level ${lv} of ${u.max}`, tx + tw / 2, 14, tw, TY.min, '#257449', 700);
         ctx.restore();
       });
       if (pages > 1) fittedLabel(`${myCafe.page + 1} / ${pages}`, 198, T0.find(t => t.id === 'ePrev').y, 80, TY.body);
@@ -314,7 +320,7 @@ screens.mycafe = {
     MYCAFE_TABS.forEach(t => { const b = at('tab_' + t.id), on = t.id === myTab().id, k = bS(b.id).v; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k);
       if (on) button(0, 0, b.w - 8, b.h - 6, t.col); else pill(-(b.w - 8) / 2, -(b.h - 14) / 2, b.w - 8, b.h - 14, '#ffffff', '#e0c0b0');
       fittedLabel(t.label, 0, -3, b.w - 40, 28, on ? '#ffffff' : '#885344', 700, on ? shade(t.col, -0.5) : null); ctx.restore(); });
-    if (myTab().id === 'decor') boardPanel(14, MY_TOP, 972, MY_BOT - MY_TOP); else boardPanel(30, MY_TOP, 940, MY_BOT - MY_TOP); // Decor's panel is wider (see MY_DL)
+    if (myTab().id === 'decor' || myTab().id === 'equipment' || myTab().id === 'inventory') boardPanel(14, MY_TOP, 972, MY_BOT - MY_TOP); else boardPanel(30, MY_TOP, 940, MY_BOT - MY_TOP); // Decor's panel is wider (see MY_DL)
     myTab().draw(id, myTab().targets(id));
     drawParts();
   },

@@ -559,10 +559,10 @@ function drawChili(x, y, s = 1, col = '#ff4a3a') {
   ctx.restore();
 }
 const DIFF_UI = [['relaxed', 'Relaxed', '#7fd6c2', 0], ['easy', 'Easy', '#7fcf6a', 1], ['normal', 'Normal', '#ffb03a', 2], ['hard', 'Hard', '#ff5a4a', 3]];
-// The four settings sit in the header row (STYLE-GUIDE 4.1): tap areas 140 and 88 wide (45 CSS px or more on a
+// The four settings sit in the header row (STYLE-GUIDE 4.1): tap areas 140 and 96 wide (49 CSS px or more on a
 // 568x320 phone), SP.m apart, as one group centred at 500. It slides right only as far as it takes to stay SP.m
 // clear of the coin pill beside the Back button, and never closer than SP.m to the Sticker book button.
-const DIFF_TW = { relaxed: 140, easy: 88, normal: 88, hard: 88 }, DIFF_GW = 140 + 3 * 88 + 3 * SP.m;
+const DIFF_TW = { relaxed: 140, easy: 96, normal: 96, hard: 96 }, DIFF_GW = 140 + 3 * 96 + 3 * SP.m; // 96: "Normal" fits inside the pill's stitching
 const diffLeft = () => { const B = hudB(), book = (W - safe.r - HUD_M - 2 * B - 12 - OX) / SC, lo = hdrCoinX() + HDR.coinW + SP.m, hi = book - SP.m - DIFF_GW;
   return Math.round(Math.max(lo, Math.min(500 - DIFF_GW / 2, hi))); };
 const diffShift = () => diffLeft() - (500 - DIFF_GW / 2);
@@ -571,11 +571,12 @@ function drawDiffButtons(y) {
   DIFF_UI.forEach(([id, label, col, n]) => {
     const on = save.mode === id, k = bS(id).v, w = DIFF_TW[id] - 8;
     ctx.save(); ctx.translate(diffBtnX(id), y); ctx.scale(k, k);
-    if (on) button(0, 0, w, HDR.h, col); else { pill(-w / 2, -HDR.h / 2, w, HDR.h, '#ffffff', '#e0c0b0'); }
+    // an unpicked setting is a plain white pill (no stitched line, which the chilis and label would cross at 48 tall)
+    if (on) button(0, 0, w, HDR.h, col); else { shadowOn(6, 3, 0.18); rr(-w / 2, -HDR.h / 2, w, HDR.h, HDR.h / 2); fs('#ffffff', 3, '#e0c0b0'); shadowOff(); }
     if (id === 'relaxed') { leafPath(-46, -4, 13, 0.7); fs(on ? '#ffffff' : col, 3); fittedLabel(label, 12, -4, 92, TY.min, on ? '#ffffff' : '#b08070', 700, on ? shade(col, -0.5) : null); }
-    else { for (let c = 0; c < n; c++) drawChili((c - (n - 1) / 2) * 15, -11, 0.5, on ? '#ff4a3a' : '#f0a090');
-      fittedLabel(label, 0, 10, w - 6, TY.min, on ? '#ffffff' : '#b08070', 700, on ? shade(col, -0.5) : null); }
-    if (on && n) diffTag(id, 0, 34);
+    else { for (let c = 0; c < n; c++) drawChili((c - (n - 1) / 2) * 15, -13, 0.5, on ? '#ff4a3a' : '#f0a090');
+      fittedLabel(label, 0, 6, w - 6, TY.min, on ? '#ffffff' : '#b08070', 700, on ? shade(col, -0.5) : null); }
+    if (on && n) diffTag(id, 0, 38); // under the label, clear of it
     ctx.restore();
   });
 }
