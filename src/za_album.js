@@ -612,7 +612,7 @@ screens.album = {
     if (albumMysteries(albumShop).length) {
       const k = bS('albDice').v, wob = S().reduceMotion ? 0 : Math.sin(T * 1.7) * 0.08;
       ctx.save(); ctx.translate(196, 96); ctx.scale(k, k);
-      circ(0, 0, 38, glow(0, 0, 38, '#fff5e7'), 4, '#ac6f51');
+      roundLight(38);
       ctx.rotate(0.22 + wob); shadowOn(4, 2, 0.2); rr(-19, -19, 38, 38, 9); fs('#ffffff', 3, '#c2456e'); shadowOff();
       for (const [u, v] of [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]]) circ(u, v, 3.6, '#ff5a7a', 0);
       ctx.restore();
@@ -835,7 +835,7 @@ function albumIcon(x, y, s) {
     if (screenName === 'title' && list.length && anyAlbum()) {
       const g = list.find(b => b.id === 'gear'), left = Math.min(...list.filter(b => b.id !== 'chefs').map(b => b.x));
       if (g) list.push({ id: 'albums', x: left - g.w - 10, y: g.y, w: g.w, h: g.h, tap: () => { sfx.pop(1.1); go('albums'); },
-        draw: () => { circ(0, 0, 45, glow(0, 0, 45, '#fff5e7'), 4, '#ac6f51'); albumIcon(0, 2, 1.3); if (ALBUM_SHOPS().some(albumHasNew) || (save.postcards || []).some(pc => pc.u)) circ(32, -32, 11, '#ff5a7a', 3, '#ffffff'); /* new photos, or a postcard from a friend */ } });
+        draw: () => { roundLight(45); albumIcon(0, 2, 1.3); if (ALBUM_SHOPS().some(albumHasNew) || (save.postcards || []).some(pc => pc.u)) circ(32, -32, 11, '#ff5a7a', 3, '#ffffff'); /* new photos, or a postcard from a friend */ } });
     }
     return list;
   };

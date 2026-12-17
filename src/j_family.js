@@ -104,7 +104,7 @@ function drawRecords() {
   const pr = PROF.list[PROF.cur], st = save.stats || {}, dish = st.dish || {};
   rr(130, 140, 740, 54, 27); fs('#ffffff', 3.5, '#c98b6a');
   drawCritter({ kind: pr.kind, col: pr.col, acc: 'chefhat', mood: 'happy', blink: 0 }, 168, 166, 22);
-  txt(RANKS[rankIdx()][1], 200, 167, 24, INK, 'left', 700);
+  txt(lvName(chefLevel()), 200, 167, 24, INK, 'left', 700);
   drawMoodFace(600, 167, 1, 13); txt(`${st.served || 0} customers`, 624, 168, 20, INK, 'left', 700);
   SHOP_LIST.forEach((id, i) => {
     const y = 240 + i * 74, open = save.open[id], lv = levelsOf(id);
@@ -171,7 +171,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.79', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.81', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);

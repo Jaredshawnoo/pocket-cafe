@@ -1,12 +1,11 @@
 /* =====================================================================
    UI POLISH (v0.31): shared pieces for menus, so every screen matches
    ===================================================================== */
-// a soft sticker pill: cream gradient, warm outline, a stitched line inside and a little shadow
+// (STYLE-GUIDE 3) a soft fill with a hairline edge and a small soft shadow, like the buttons
 function pill(x, y, w, h, fill = '#ffffff', edge = '#c98b6a') {
-  blit(sprite('pill|' + w + '|' + h + '|' + fill + '|' + edge, w + 30, h + 34, (cx, cy) => {
+  blit(sprite('pill2|' + w + '|' + h + '|' + fill + '|' + edge, w + 30, h + 34, (cx, cy) => {
     const X = cx - w / 2, Y = cy - h / 2 - 2, r = h / 2;
-    shadowOn(8, 5, 0.22); rr(X, Y, w, h, r); fs(vgrad(Y, Y + h, shade(fill, 0.5), shade(fill, -0.03)), 4, edge); shadowOff();
-    ctx.setLineDash([6, 6]); rr(X + 7, Y + 6, w - 14, h - 12, r - 6); fs(null, 2, 'rgba(201,139,106,.38)'); ctx.setLineDash([]);
+    shadowOn(7, 3, 0.15); rr(X, Y, w, h, r); fs(vgrad(Y, Y + h, shade(fill, 0.6), shade(fill, -0.025)), 1.5, mixHex(edge, '#ffffff', 0.4)); shadowOff();
   }), x + w / 2, y + h / 2 + 2, w + 30, h + 34);
 }
 // the coins pill at the top of the menus (x0 is its left edge, same box as before)

@@ -86,7 +86,7 @@ function drawTitleButtons() {
   const kids = isKids();
   for (const b of titleButtons()) {
     const sp = bS(b.id), k = sp.v * (b.id === titleButtons()[0].id && !S().reduceMotion ? 1 + Math.sin(T * 3) * 0.03 : 1);
-    ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k);
+    ctx.save(); ctx.translate(b.x, 556); ctx.scale(k, k); BTN_DOWN = sp.v < 0.97;
     if (b.id === 'snack') drawSnackButton(b);
     else if (b.id === 'play') { button(0, 0, b.w, b.h, '#4fcf7a'); playIcon(-56, -4, 38); txt('Play', 26, -4, 44, '#ffffff', 'center', 700, true, '#1f7a3e'); }
     else if (b.id === 'free') {
@@ -102,7 +102,7 @@ function drawTitleButtons() {
       if (team) { txt('Team', 34, -20, 30, '#ffffff', 'center', 700, true, oc); txt('Cook', 34, 14, 30, '#ffffff', 'center', 700, true, oc); }
       else txt('2 Players', 43, -4, 33, '#ffffff', 'center', 700, true, oc);
     }
-    ctx.restore();
+    BTN_DOWN = false; ctx.restore();
   }
 }
 function titleTap(p) {

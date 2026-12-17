@@ -5,7 +5,7 @@ function cafeButton(x,y,w,label,col='#32996e',h=68) {
   const d=lastPress&&!S().reduceMotion?T-lastPress.t:9;
   const k=d<0.6&&inBox(lastPress,x,y,w+12,h+12)?1-0.1*Math.exp(-7*d)*Math.cos(12*d):1;
   ctx.save();ctx.translate(x,y);ctx.scale(2-k,k);
-  button(0,0,w,h,col);
+  BTN_DOWN=k<0.97; button(0,0,w,h,col); BTN_DOWN=false;
   fittedLabel(label,0,-4,w-28,26,'#fff',700,shade(col,-0.5));
   ctx.restore();
 }

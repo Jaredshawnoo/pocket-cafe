@@ -18,35 +18,39 @@ const ranks = {tab:0,diff:1,page:0,from:'title',seq:0,state:'off',data:null,lega
 // can't top a Hard one). Server tabs: 0-2 the old boards and battle wins, 3-5 stars, 6-8 challenge.
 const BOARD_MODES = ['easy','normal','hard'], MODE_NAMES = ['Easy','Normal','Hard'];
 const boardTab = () => ranks.tab===2 || ranks.legacy ? ranks.tab : 3+ranks.tab*3+ranks.diff;
-function modeStars(m) {
+// A chef's level stars in one shop, read from chef save s without adding anything to it.
+const boardLevels = (s, shop) => (shop==='bakery' ? s.levels : s.lv?.[shop]) || {};
+// SHOPS lists every shop and kitchen except the bakery (Pocket Café), which has no entry there.
+const boardShop = shop => shop==='bakery' || !!SHOPS[shop];
+function modeStars(m, s=save) {
   let n=0;
   for (const shop of SHOP_LIST) {
-    const lv=save.ms?.[m]?.[shop]||{};
+    const lv=s.ms?.[m]?.[shop]||{};
     for (let i=0;i<LEVEL_N;i++) {
       // Hard wins from before this board count one star each.
-      const s=Math.max(boardNumber(lv[i],3)?lv[i]:0, m==='hard'&&save.hard?.[shop+':'+i]?1:0);
-      n+=s;
+      const st=Math.max(boardNumber(lv[i],3)?lv[i]:0, m==='hard'&&s.hard?.[shop+':'+i]?1:0);
+      n+=st;
     }
   }
   return n;
 }
-function modeChal(m) {
+function modeChal(m, s=save) {
   let best=0;
-  for (const shop in save.chalM?.[m]||{}) if (SHOPS[shop] && boardNumber(save.chalM[m][shop],99999)) best=Math.max(best,save.chalM[m][shop]);
+  for (const shop in s.chalM?.[m]||{}) if (boardShop(shop) && boardNumber(s.chalM[m][shop],99999)) best=Math.max(best,s.chalM[m][shop]);
   return best;
 }
-function boardProfile() {
-  const pr=boardChef();
-  if (isKids() || !pr.boardKey || pr.removing) return;
+// The scores a chef sends: always the true current totals, worked out from the save (never a running count).
+function boardProfile(pr=boardChef(), s=save) {
+  if (!pr || pr.kids || !pr.boardKey || pr.removing) return;
   let stars=0,challenge=0;
   // Stars stay with the first five shops (the 300-star board); a challenge best can come from any kitchen.
-  for (const shop in save.chal||{}) if (SHOPS[shop] && boardNumber(save.chal[shop],99999)) challenge=Math.max(challenge,save.chal[shop]);
+  for (const shop in s.chal||{}) if (boardShop(shop) && boardNumber(s.chal[shop],99999)) challenge=Math.max(challenge,s.chal[shop]);
   for (const shop of SHOP_LIST) {
-    const levels=levelsOf(shop);
+    const levels=boardLevels(s,shop);
     for (let i=0;i<LEVEL_N;i++) if (boardNumber(levels[i],3)) stars+=levels[i];
   }
   return {key:pr.boardKey,alias:boardNumber(pr.alias,143)?pr.alias:0,stars,challenge,
-    modes:{stars:BOARD_MODES.map(modeStars),challenge:BOARD_MODES.map(modeChal)}};
+    modes:{stars:BOARD_MODES.map(m=>modeStars(m,s)),challenge:BOARD_MODES.map(m=>modeChal(m,s))}};
 }
 function boardRequest(payload) {
   return new Promise((resolve,reject)=>{
@@ -76,7 +80,7 @@ function queueBoard(key,action) {
   boardJobs.set(key,done);
   return job;
 }
-async function refreshBoard(page=0) {
+async function refreshBoard(page=0, again=false) {
   const seq=++ranks.seq, profile=boardProfile(), tab=boardTab();
   ranks.data=null;
   ranks.state=profile?'loading':'off';
@@ -91,13 +95,65 @@ async function refreshBoard(page=0) {
       boardNumber(row.score) && (boardNumber(row.place) || (row.score===0 && row.place===null));
     if (!Array.isArray(d.rows) || d.rows.length>4 || !d.rows.every(valid) ||
         !valid(d.mine) || !boardNumber(d.page) || !boardNumber(d.total)) throw Error();
+    boardSent.set(profile.key,boardSig(profile));
     ranks.data=d; ranks.page=d.page; ranks.state='ready';
   } catch (e) {
-    // A relay that hasn't been updated yet refuses the difficulty boards: show the old boards instead.
-    if (seq===ranks.seq && e?.message==='refused' && tab>=3 && !ranks.legacy) { ranks.legacy=true; return refreshBoard(page); }
-    if (seq===ranks.seq) ranks.state='offline';
+    if (seq!==ranks.seq) return;
+    // One refusal can be a relay hiccup: ask once more before deciding the relay is too old for the difficulty
+    // boards. Only a relay that refuses them twice gets the old boards, and only until the board is opened again.
+    if (e?.message==='refused' && tab>=3 && !ranks.legacy) {
+      if (!again) return refreshBoard(page,true);
+      ranks.legacy=true; return refreshBoard(page,true);
+    }
+    if (again) ranks.legacy=false;
+    ranks.state='offline';
+    boardLater(); // the scores didn't get through: send them again when the relay can be reached
   }
 }
+/* Keeping the relay up to date. Scores are the chef's true current totals (boardProfile), sent:
+   - on start-up, for every opted-in chef on this device (stars won before opting in, before an update, offline,
+     or on a chef that hasn't been played since);
+   - whenever a save changes a total (after a level, a challenge, a one-time save fix, a restored save or synced café);
+   - again, with a growing wait (30 s up to 10 min), when the relay couldn't be reached, when the device comes back
+     online, and when the game comes back to the front.
+   What the relay last confirmed is remembered for this visit only (nothing new is stored), so nothing is sent when
+   nothing changed. Nothing is sent while the current chef is in Kids mode, for a Kids chef, or while a removal is pending. */
+const boardSent=new Map(), boardBusy=new Map();
+const boardSig = p => JSON.stringify([p.alias,p.stars,p.challenge,p.modes]);
+let boardRetry=null, boardWait=0;
+function boardLater() {
+  if (boardRetry) return;
+  boardWait=Math.min(boardWait ? boardWait*2 : 30000, 600000);
+  boardRetry=setTimeout(()=>{ boardRetry=null; boardSync(true); },boardWait);
+}
+function boardSync(all=false) {
+  if (isKids()) return Promise.resolve();
+  const jobs=[];
+  for (const pr of all ? PROF.list : [boardChef()]) {
+    if (!pr?.boardKey || pr.kids || pr.removing) continue;
+    let s=save;
+    // Another chef's save is only read, never converted: one still waiting for its one-time stars fix (zj_stars.js)
+    // gets it, and is sent, when that chef is next played.
+    if (pr!==boardChef()) { try { s=JSON.parse(localStorage.getItem(profKey(pr.id))); } catch (e) { continue; } if (!s?.stars1) continue; }
+    const p=boardProfile(pr,s), key=p?.key, sig=p&&boardSig(p);
+    if (!p || boardSent.get(key)===sig || boardBusy.get(key)===sig) continue;
+    boardBusy.set(key,sig);
+    jobs.push(queueBoard(key,()=>{
+      // Opted out, removed or switched to Kids mode while waiting: send nothing.
+      const now=PROF.list.find(c=>c.boardKey===key);
+      if (!now || now.kids || now.removing || isKids()) return;
+      return boardRequest({...p,op:'sync',page:0,tab:2}).then(d=>{ if (!d?.mine) throw Error(); boardSent.set(key,sig); });
+    }).then(()=>{ boardWait=0; },()=>boardLater()).finally(()=>{ if (boardBusy.get(key)===sig) boardBusy.delete(key); }));
+  }
+  return Promise.all(jobs);
+}
+// Every save that could change a total checks again (a second and a half later, so a burst of saves sends once).
+{ const p0=persist; let t=null;
+  persist=function () { const ok=p0(); clearTimeout(t); t=setTimeout(()=>boardSync(),1500); return ok; }; }
+document.addEventListener('visibilitychange',()=>{
+  if (document.visibilityState==='visible' && boardRetry) { clearTimeout(boardRetry); boardRetry=null; boardSync(true); }
+});
+setTimeout(()=>boardSync(true),2500);
 const optBoard=document.getElementById('optBoard'), optKids=document.getElementById('optKids');
 const optTie=document.getElementById('optTie'), optPlay=document.getElementById('optOnline');
 function tieOptions() {
@@ -126,6 +182,7 @@ function retryBoardRemoval() {
 window.addEventListener('online',()=>{
   retryBoardRemoval();
   if (ranks.state==='offline' && boardProfile()) refreshBoard();
+  clearTimeout(boardRetry); boardRetry=null; boardSync(true);
 });
 retryBoardRemoval();
 async function removeBoard(pr) {
@@ -209,7 +266,7 @@ function boardRow(row,y,me) {
   if(won) fittedLabel(row.breaks+(row.breaks===1?' tie won':' ties won'),867,y+12,108,TY.min,'#6e4837');
 }
 screens.board={
-  enter(){ Snd.setMood('menu'); defaultAlias(); ranks.picking=false; ranks.tab=ranks.returnTab??0; ranks.returnTab=null; ranks.page=0;
+  enter(){ Snd.setMood('menu'); defaultAlias(); ranks.picking=false; ranks.legacy=false; ranks.tab=ranks.returnTab??0; ranks.returnTab=null; ranks.page=0;
     if (ranks.returnDiff==null) ranks.diff=Math.max(0,BOARD_MODES.indexOf(save.mode==='relaxed'?'normal':save.mode)); ranks.returnDiff=null; refreshBoard(); },
   draw(){
     drawMapBg(false);

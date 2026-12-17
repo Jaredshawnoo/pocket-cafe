@@ -1,6 +1,6 @@
 /* Stable IDs: a collection's array position + 1 is its saved and network ID.
    Each row defines a name, two colours, a signature illustration and a price tier. */
-const SET_NEED=[0,0,3,6, 10,15,20,25, 30,40,50,60, 75,90,105,120, 140,160,180,200, 230,260,290,320, 350,390,430,470,510,550,600, 720];
+const SET_NEED=[0,0,3,6, 10,15,20,25, 30,40,50,60, 75,90,105,120, 140,160,180,200, 230,260,290,320, 350,390,430,470,510,550,600, 720, 780,780,780];
 const collections=[
   ['Cherry Picnic','#e55869','#509b7a','cherries',1],
   ['Honeycomb','#e6a32b','#905238','bee',1],
@@ -36,25 +36,64 @@ const collections=[
   ['Candy Castle','#e374b0','#8a73d2','castle',24],
   ['Northern Lights','#2f9c8d','#6a55b5','aurora',30],
   // The last one, and the hardest: every other set finished and 720 of the 780 stars. Legendary: tier 60, was 20.
-  ['Solid Gold','#e8a90f','#fff1a6','trophy',60]
-].map(([name,a,b,icon,tier],i)=>({name,a,b,icon,tier,id:i+1,need:SET_NEED[i],gold:icon==='trophy',edge:icon==='trophy'?'#7d4a06':shade(a,-0.45),pale:shade(a,0.74),
-  rank:tier>=40?'Legendary':tier>=24?'Premium':''}));
+  ['Solid Gold','#e8a90f','#fff1a6','trophy',60],
+  // Prestige (Jared, Dec 17: "complete all the achievements, you get the diamond style"): after Solid Gold, each opened by
+  // its own feat instead of stars (PRESTIGE below), each with its own sheen. Mythic: tier 60 and up. Hidden in Kids mode.
+  ['Crystal','#c86fd6','#3fb5bd','crystal',60],
+  ['Platinum','#7d8da3','#3f5e86','platinum',66],
+  ['Diamond','#3fa9d8','#8f6fe0','diamond',72]
+].map(([name,a,b,icon,tier],i)=>{const prestige=['crystal','platinum','diamond'].includes(icon);
+  return {name,a,b,icon,tier,id:i+1,need:SET_NEED[i],gold:icon==='trophy',prestige,sheen:icon==='trophy'?'gold':prestige?icon:null,
+  edge:icon==='trophy'?'#7d4a06':shade(a,-0.45),pale:shade(a,0.74),rank:prestige?'Mythic':tier>=40?'Legendary':tier>=24?'Premium':''};});
 // Prices already paid stay paid: a price only applies to a piece when it's bought, so owners keep every piece.
 // The richer gold used inside the gold pieces (the wall paint stays the soft pale so food still stands out).
 const GOLD_RICH='#ffd65a';
-// Stars (all shops together, as in totalStars) that open each set. Kids mode has 300 stars in all, so its
-// numbers shrink to match. A set with a piece already bought stays open, so nothing a chef started is locked.
-STICKERS.push({id:'solid_gold',name:'Solid gold',how:'Collect every Solid Gold piece',bg:'#fff0a0',draw:r=>emblem(collections[collections.length-1],0,0,r*0.62)});
-const setStars=c=>isKids()?Math.ceil(c.need*300/780):c.need;
-const otherSetsDone=c=>collections.every(o=>o===c||setCount(o)===10);
+// Each set opens at a Chef Level (h_challenge.js): the level whose stars are the most at or under the set's old star
+// total (SET_NEED), so no set opens later than before. Kids mode scales the levels' stars to its 300, as before.
+// A set with a piece already bought stays open, so nothing a chef owns or started is ever locked.
+STICKERS.push({id:'solid_gold',name:'Solid gold',how:'Collect every Solid Gold piece',bg:'#fff0a0',draw:r=>emblem(collections[31],0,0,r*0.62)});
+const setLv=c=>lvFor(c.need);
+const setStars=c=>lvStars(setLv(c));
+// Solid Gold's "every other set": the prestige sets come after it and never count.
+const otherSetsDone=c=>collections.every(o=>o===c||o.prestige||setCount(o)===10);
 function setOpen(c){
   if(setCount(c)>0)return true;
+  if(c.prestige)return !isKids()&&prestigeDone(c);
   return totalStars()>=setStars(c)&&(!c.gold||otherSetsDone(c));
 }
+// The button's words on a locked set.
 function setNeedText(c){
-  const left=setStars(c)-totalStars();
-  return left>0?'Earn '+left+' more \u2605':c.gold&&!otherSetsDone(c)?'Finish every other set':'';
+  if(c.prestige)return PRESTIGE[c.icon].short;
+  return totalStars()<setStars(c)?'Opens at Lv '+setLv(c):c.gold&&!otherSetsDone(c)?'Finish every other set':'';
 }
+// The sets a chef sees in the book and with the arrows: Kids mode hides the prestige sets (unless one is started).
+const shownSets=()=>collections.filter(c=>!c.prestige||!isKids()||setCount(c)>0);
+/* ---------- prestige sets: earned by a feat, each one possible offline, alone, on any day ----------
+   Diamond: every sticker that can be earned that way. Left out: the season and date ones (snow, season_*, the advent
+   calendar's two, a critter's birthday, 5 days of Dish of the day), Online Clash (online_play), Snack Time's three (a Kids
+   mode screen), and the prestige sets' own stickers.
+   Platinum: all 20 levels of the first five shops won on Hard (save.hard, 100 wins).
+   Crystal: 25 served in the Chef Challenge of every shop on the street (save.chal, all 13). */
+const DIAMOND_SKIP=new Set(['snow','season_halloween','season_valentine','season_spring','season_summer','xmas_day','advent_all','birthday','daily_chef',
+  'online_play','snack_first','snack_buddy','pup_pal','crystal_set','platinum_set','diamond_set']);
+const diamondIds=()=>STICKERS.map(q=>q.id).filter(id=>!DIAMOND_SKIP.has(id));
+const allShops=()=>[...SHOP_LIST,...Object.keys(SHOPS).filter(id=>SHOPS[id].district)];
+const CRYSTAL_SERVED=25;
+const PRESTIGE={
+  diamond:{short:'Earn every sticker',rule:'Every sticker',unit:'Stickers',have:()=>diamondIds().filter(id=>save.stickers?.[id]).length,need:()=>diamondIds().length},
+  platinum:{short:'Win every level on Hard',rule:'Win every level of the first 5 shops on Hard',unit:'Hard wins',have:()=>SHOP_LIST.reduce((n,id)=>{for(let i=0;i<LEVEL_N;i++)if(save.hard?.[id+':'+i])n++;return n;},0),need:()=>SHOP_LIST.length*LEVEL_N},
+  crystal:{short:CRYSTAL_SERVED+' in every Challenge',rule:'Serve '+CRYSTAL_SERVED+' in every shop\'s Chef Challenge',unit:'Challenges',have:()=>allShops().filter(id=>(save.chal?.[id]|0)>=CRYSTAL_SERVED).length,need:()=>allShops().length}
+};
+const prestigeDone=c=>{const p=PRESTIGE[c.icon];return p.have()>=p.need();};
+// "Stickers 97/115" and how far along, for the locked cards
+function lockInfo(c){
+  if(c.prestige){const p=PRESTIGE[c.icon],h=Math.min(p.have(),p.need());return {text:p.unit+' '+h+'/'+p.need(),f:h/p.need()};}
+  const L=setLv(c),s=totalStars(),f=clamp(s/Math.max(1,setStars(c)),0,1);
+  if(s>=setStars(c))return {text:c.gold?'Finish every other set':'Open',f:1};
+  return {text:c.gold?'Lv '+L+' + all sets':'Opens at Lv '+L,f};
+}
+STICKERS.push(...[['crystal','Crystal cave','#f4dcff'],['platinum','Platinum chef','#e4eaf2'],['diamond','Diamond chef','#d8f2ff']].map(([k,name,bg])=>
+  ({id:k+'_set',name,how:'Collect every '+name.split(' ')[0]+' piece',bg,draw:r=>emblem(collections.find(c=>c.icon===k),0,0,r*0.62)})));
 const pieces=['Flags','Planters','Lights','Curtains','Lamps','Wallpaper','Booths','Tile trim','Counter','View','Clock'];
 const pieceCost=(set,slot)=>coinCost([60,90,110,135,150,180,210,230,260,300,0][slot]*set.tier);
 const hasPiece=(set,slot,stock=save.stock)=>!!((stock?.[set.id]|0)&(1<<slot));
@@ -70,23 +109,33 @@ function fittedPieces(id) {
 // Draw small enamel badges, also used as prints, ornaments and clock faces.
 // Solid Gold's metal sheen: a soft repeating band of bright streaks and a warm shadow, laid over each fill (see fs in c_art.js).
 // Drawn as a gradient strip, so it stays smooth at any size, 3x phones too.
-let goldTile=null;
-function goldSheen(){
-  if(!goldTile){
-    goldTile=document.createElement('canvas');goldTile.width=4;goldTile.height=192;
-    const g=goldTile.getContext('2d'),gr=g.createLinearGradient(0,0,0,192);
-    for(const [t,col] of [[0,'rgba(255,255,255,0)'],[0.1,'rgba(255,255,240,.62)'],[0.16,'rgba(255,255,255,.18)'],[0.3,'rgba(255,240,190,0)'],
-      [0.52,'rgba(150,78,0,.2)'],[0.66,'rgba(150,78,0,.06)'],[0.8,'rgba(255,255,230,.3)'],[0.86,'rgba(255,255,255,0)'],[1,'rgba(255,255,255,0)']])gr.addColorStop(t,col);
+// The prestige sets get their own sheen the same way: icy streaks (Diamond), cool silver (Platinum), a soft rainbow (Crystal).
+const SHEEN_STOPS={
+  gold:[[0,'rgba(255,255,255,0)'],[0.1,'rgba(255,255,240,.62)'],[0.16,'rgba(255,255,255,.18)'],[0.3,'rgba(255,240,190,0)'],
+    [0.52,'rgba(150,78,0,.2)'],[0.66,'rgba(150,78,0,.06)'],[0.8,'rgba(255,255,230,.3)'],[0.86,'rgba(255,255,255,0)'],[1,'rgba(255,255,255,0)']],
+  diamond:[[0,'rgba(255,255,255,0)'],[0.08,'rgba(255,255,255,.75)'],[0.13,'rgba(220,250,255,.2)'],[0.28,'rgba(200,240,255,0)'],
+    [0.5,'rgba(30,90,160,.18)'],[0.62,'rgba(30,90,160,.05)'],[0.76,'rgba(255,255,255,.5)'],[0.8,'rgba(255,255,255,0)'],[1,'rgba(255,255,255,0)']],
+  platinum:[[0,'rgba(255,255,255,0)'],[0.1,'rgba(255,255,255,.6)'],[0.18,'rgba(240,246,255,.2)'],[0.32,'rgba(230,238,250,0)'],
+    [0.52,'rgba(40,55,80,.22)'],[0.66,'rgba(40,55,80,.06)'],[0.8,'rgba(255,255,255,.35)'],[0.86,'rgba(255,255,255,0)'],[1,'rgba(255,255,255,0)']],
+  crystal:[[0,'rgba(255,255,255,0)'],[0.08,'rgba(255,190,240,.45)'],[0.14,'rgba(255,255,255,.55)'],[0.2,'rgba(170,240,255,.4)'],[0.3,'rgba(255,250,190,0)'],
+    [0.52,'rgba(90,40,130,.16)'],[0.66,'rgba(90,40,130,.04)'],[0.8,'rgba(200,255,250,.35)'],[0.86,'rgba(255,255,255,0)'],[1,'rgba(255,255,255,0)']]
+};
+const sheenTiles={};
+function goldSheen(kind='gold'){
+  if(!sheenTiles[kind]){
+    const t=sheenTiles[kind]=document.createElement('canvas');t.width=4;t.height=192;
+    const g=t.getContext('2d'),gr=g.createLinearGradient(0,0,0,192);
+    for(const [p,col] of SHEEN_STOPS[kind])gr.addColorStop(p,col);
     g.fillStyle=gr;g.fillRect(0,0,4,192);
   }
-  const pat=ctx.createPattern(goldTile,'repeat');
+  const pat=ctx.createPattern(sheenTiles[kind],'repeat');
   pat.setTransform?.(new DOMMatrix().rotateSelf(-32).scaleSelf(0.25));
   return pat;
 }
 // Run a drawing with the gold sheen on (and put back what was there, so nesting is safe).
-function withGold(on,fn){const prev=GOLD_SHEEN;GOLD_SHEEN=on?goldSheen():prev;try{fn();}finally{GOLD_SHEEN=prev;}}
+function withGold(on,fn,kind='gold'){const prev=GOLD_SHEEN;GOLD_SHEEN=on?goldSheen(kind):prev;try{fn();}finally{GOLD_SHEEN=prev;}}
 function emblem(c,x,y,r) {
-  if(c.gold&&!GOLD_SHEEN)return withGold(true,()=>emblem(c,x,y,r));
+  if(c.sheen&&!GOLD_SHEEN)return withGold(true,()=>emblem(c,x,y,r),c.sheen);
   ctx.save();ctx.translate(x,y);ctx.scale(r/16,r/16);
   const {a,b,edge:e}=c, ivory='#fff8de',gold='#ffce53',dark='#493346',green='#459a63';
   const dot=(x,y,r,col)=>circ(x,y,r,col,1.6,e);
@@ -136,6 +185,22 @@ function emblem(c,x,y,r) {
     case 'pumpkin':for(const j of [-7,7,0])ell(j,3,j?8:9,11,j?shade(a,-0.08):a,2,e);rr(-2,-14,4,7,2);fs(green,1,e);petal(6,-11,6,0.4,green);break;
     case 'castle':rr(-12,-2,24,15,2);fs(b,2,e);for(const j of [-12,8]){rr(j,-10,5,23,1);fs(a,1.5,e);poly([[j-1,-10],[j+2.5,-16],[j+6,-10]],ivory);}rr(-3,4,6,9,3);fs(dark,0);starPath(0,-7,4,5);fs(gold,0);break;
     case 'aurora':for(const [y,col] of [[-6,a],[0,b],[6,'#9be3c9']]){ctx.beginPath();ctx.moveTo(-15,y);ctx.bezierCurveTo(-6,y-9,5,y+7,15,y-3);fs(null,4,col);}starPath(9,-11,4,5);fs(ivory,0);starPath(-10,10,3,5);fs(ivory,0);break;
+    // the prestige sets: a cut diamond, a platinum chef's hat with a Hard chili, a crystal cluster
+    case 'diamond':
+      poly([[-15,-4],[-9,-12],[9,-12],[15,-4],[0,15]],vgrad(-12,15,'#e8fbff',a));
+      poly([[-9,-12],[-4,-4],[4,-4],[9,-12]],'#f4fdff');line(-15,-4,15,-4,1.6,e);
+      for(const [u,v] of [[-4,-4],[4,-4]])line(u,v,0,14,1.3,e);line(-9,-12,-4,-4,1.2,e);line(9,-12,4,-4,1.2,e);
+      poly([[-14,-4],[-4,-4],[0,13]],'rgba(255,255,255,.35)');starPath(10,-11,3.5,4,0.3);fs(ivory,0);break;
+    case 'platinum':
+      for(const [u,v,q] of [[-8,-5,7],[0,-9,8],[8,-5,7]])circ(u,v,q,vgrad(v-q,v+q,'#ffffff','#c9d3e0'),1.8,e);
+      rr(-12,-4,24,13,3);fs(vgrad(-4,9,'#f6f9fc','#bcc8d8'),1.8,e);rr(-12,5,24,6,2);fs(b,1.2,e);
+      ctx.beginPath();ctx.moveTo(-4,15);ctx.quadraticCurveTo(2,15,6,8);ctx.quadraticCurveTo(1,11,-4,11);ctx.closePath();fs('#e8463c',1.2,e);line(6,8,8,6,1.6,'#3f9a54');
+      ell(-6,-10,2.5,1.5,'#ffffff',0);break;
+    case 'crystal':
+      for(const [u,h,w,col] of [[-8,15,5,b],[8,13,5,'#ff9fd8'],[0,22,6,a]]){
+        ctx.beginPath();ctx.moveTo(u-w,13);ctx.lineTo(u-w,13-h+w);ctx.lineTo(u,13-h);ctx.lineTo(u+w,13-h+w);ctx.lineTo(u+w,13);ctx.closePath();
+        fs(vgrad(13-h,13,shade(col,0.55),col),1.6,e);line(u,13-h,u,12,1,'rgba(255,255,255,.7)');}
+      ell(0,14,13,2.6,shade(a,-0.2),1,e);starPath(-11,-8,3,4,0.3);fs(ivory,0);break;
     case 'trophy':{
       const metal=ctx.createLinearGradient(-11,-12,11,6);
       for(const [t,col] of [[0,'#fff6c4'],[0.3,'#ffd23d'],[0.55,'#e39a06'],[0.75,'#ffe680'],[1,'#b86e00']])metal.addColorStop(t,col);
@@ -149,7 +214,7 @@ function emblem(c,x,y,r) {
 // The catalogue and the kitchens use the same drawings.
 function pieceArt(c,slot,x,y,k=1,variant=0) {
   if(luxeArt(c,slot,x,y,k,variant))return; // the top sets draw their own pieces (zm_luxe.js)
-  if(c.gold&&!GOLD_SHEEN){withGold(true,()=>pieceArt(c,slot,x,y,k,variant));return;}
+  if(c.sheen&&!GOLD_SHEEN){withGold(true,()=>pieceArt(c,slot,x,y,k,variant),c.sheen);return;}
   ctx.save();ctx.translate(x,y);ctx.scale(k,k);
   const {a,b,edge:e,id}=c, p=c.gold?GOLD_RICH:c.pale, shape=id%4;
   const box=(x,y,w,h,r,col,lw=2)=>{rr(x,y,w,h,r);fs(col,lw,e);};
@@ -245,9 +310,10 @@ function pieceArt(c,slot,x,y,k=1,variant=0) {
       emblem(c,0,15,8);break;
   }
   // Solid Gold sparkles on every piece (no sheen on the sparkles themselves).
-  if(c.gold){
+  if(c.sheen){
     GOLD_SHEEN=null;
-    for(const [u,v,q] of goldStars(slot)){starPath(u,v,q,4,0.35);fs('#fffbe0',1.2,'#c98a00');}
+    const [f,e2]=c.gold?['#fffbe0','#c98a00']:{diamond:['#ffffff','#3f8fc0'],platinum:['#ffffff','#5d6f88'],crystal:['#fff6ff','#a45cc0']}[c.sheen];
+    for(const [u,v,q] of goldStars(slot)){starPath(u,v,q,4,0.35);fs(f,1.2,e2);}
   }
   ctx.restore();
 }
@@ -374,7 +440,7 @@ function decorCommit(action){
   if(action==='buy'){
     sfx.buy();buzz(20);
     burst(250,330,28,{shape:'star',colors:CONFETTI,speed:230,g:330,size:11});
-    if(setCount(c)===10){decorStore.slot=10;decorStore.current=false;sfx.fanfare();saveNotice(true,c.gold?'Solid Gold complete! You did it!':'Set complete! Bonus clock unlocked.');if(c.gold)award('solid_gold');}
+    if(setCount(c)===10){decorStore.slot=10;decorStore.current=false;sfx.fanfare();saveNotice(true,c.gold?'Solid Gold complete! You did it!':c.prestige?c.name+' complete! Amazing!':'Set complete! Bonus clock unlocked.');if(c.gold)award('solid_gold');if(c.prestige)award(c.icon+'_set');}
   }else sfx.pop();
   return true;
 }
@@ -393,15 +459,24 @@ function rankTag(c,x,y,k=1){
   ctx.save();ctx.translate(x,y);ctx.scale(k,k);
   // the word stays TY.min on the stage whatever the tag's scale
   const gold=c.rank==='Legendary', f=Math.max(18,TY.min/k); ctx.font=`700 ${f}px ${FONT}`; const w=Math.max(gold?128:110,ctx.measureText(c.rank).width+24), h=f+12;
-  rr(-w/2,-h/2,w,h,h/2);fs(gold?goldMetal(-h/2,h/2):vgrad(-h/2,h/2,'#c9a2f2','#8a5cc4'),3,gold?'#7d4a06':'#553080');
-  if(gold)withGold(true,()=>{rr(-w/2+3,-h/2+3,w-6,h*0.4,h*0.2);fs('rgba(255,255,255,.35)',0);});
-  txt(c.rank,0,-1,f,'#ffffff','center',700,true,gold?'#8a5200':'#4a2a70');
+  const myth=c.prestige;
+  rr(-w/2,-h/2,w,h,h/2);fs(gold?goldMetal(-h/2,h/2):myth?prestMetal(c,-h/2,h/2):vgrad(-h/2,h/2,'#c9a2f2','#8a5cc4'),3,gold?'#7d4a06':myth?c.edge:'#553080');
+  if(gold||myth)withGold(true,()=>{rr(-w/2+3,-h/2+3,w-6,h*0.4,h*0.2);fs('rgba(255,255,255,.35)',0);},c.sheen);
+  txt(c.rank,0,-1,f,'#ffffff','center',700,true,gold?'#8a5200':myth?shade(c.edge,-0.2):'#4a2a70');
   ctx.restore();
 }
 // Polished gold for cards and tags: deep amber, bright band, deep amber.
 function goldMetal(y0,y1){
   const g=ctx.createLinearGradient(0,y0,0,y1);
   for(const [t,col] of [[0,'#fff3b8'],[0.28,'#ffd23d'],[0.55,'#e8a20c'],[0.7,'#ffe27a'],[1,'#c07a00']])g.addColorStop(t,col);
+  return g;
+}
+// The prestige sets' metal for cards and tags: ice (Diamond), silver (Platinum), a pastel prism (Crystal).
+function prestMetal(c,y0,y1){
+  const g=ctx.createLinearGradient(0,y0,0,y1);
+  for(const [t,col] of {diamond:[[0,'#f2fcff'],[0.3,'#a9e4fa'],[0.55,'#4fa8d8'],[0.72,'#c8f0ff'],[1,'#3b7fb8']],
+    platinum:[[0,'#ffffff'],[0.3,'#dfe6ef'],[0.55,'#98a6ba'],[0.72,'#eef2f7'],[1,'#6f7f96']],
+    crystal:[[0,'#fff4ff'],[0.3,'#f4b8ea'],[0.5,'#c8a6f4'],[0.72,'#a8ecf0'],[1,'#8a64c4']]}[c.icon])g.addColorStop(t,col);
   return g;
 }
 // A soft light that slides across a gold card now and then (still with Reduce motion).
@@ -418,15 +493,19 @@ function goldSweep(x,y,w,h,r){
 function setBook(){
   const d=decorStore;
   decorHeading('Collections   '+collectionSize()+' / '+collections.length*10);
-  collections.slice(d.page*12,d.page*12+12).forEach((c,i)=>{
-    const {x,y}=sbPos(i),n=setCount(c),open=setOpen(c);
-    rr(x-106,y-63,212,126,21);fs(c.gold?goldMetal(y-63,y+63):open?'#fff9ed':'#efe4da',c.gold?4.5:3,c.gold?'#7d4a06':open?c.edge:'#c9b2a2');
-    if(c.gold){rr(x-99,y-56,198,112,16);fs(null,2,'rgba(255,250,220,.8)');goldSweep(x-106,y-63,212,126,21);}
-    ctx.save();if(!open)ctx.globalAlpha=0.5;circ(x,y-25,28,c.gold?'#fff6d0':c.pale,2,c.gold?'#7d4a06':c.a);emblem(c,x,y-25,21);ctx.restore();
-    if(c.gold)goldTwinkle([[x-70,y-38,7],[x+66,y-14,6],[x+44,y-48,5]]);
+  shownSets().slice(d.page*12,d.page*12+12).forEach((c,i)=>{
+    const {x,y}=sbPos(i),n=setCount(c),open=setOpen(c),shiny=c.gold||c.prestige;
+    rr(x-106,y-63,212,126,21);fs(c.gold?goldMetal(y-63,y+63):c.prestige?prestMetal(c,y-63,y+63):open?'#fff9ed':'#efe4da',shiny?4.5:3,shiny?c.edge:open?c.edge:'#c9b2a2');
+    if(shiny){rr(x-99,y-56,198,112,16);fs(null,2,'rgba(255,250,220,.8)');goldSweep(x-106,y-63,212,126,21);}
+    ctx.save();if(!open)ctx.globalAlpha=0.5;circ(x,y-25,28,c.gold?'#fff6d0':c.prestige?'#ffffff':c.pale,2,shiny?c.edge:c.a);emblem(c,x,y-25,21);ctx.restore();
+    if(shiny)goldTwinkle([[x-70,y-38,7],[x+66,y-14,6],[x+44,y-48,5]]);
     rankTag(c,x-52,y-58,0.8);
-    fittedLabel(c.name,x,y+19,190,22,open?INK:'#8a7060');
-    if(!open){lockIcon(x-80,y+44,0.5);fittedLabel(setNeedText(c),x+12,y+44,164,TY.min,'#8a5a3a');return;}
+    if(!open){
+      // locked: the rule ("Opens at Lv 23", "Stickers 97/115") and a thin bar of how far along
+      const k=lockInfo(c);fittedLabel(c.name,x,y+14,190,22,shiny?INK:'#8a7060');
+      lockIcon(x-80,y+37,0.45);fittedLabel(k.text,x+12,y+37,164,TY.min,shiny?INK:'#8a5a3a');
+      rr(x-86,y+51,172,6,3);fs(shiny?'rgba(255,255,255,.75)':'#e2d2c4',0);rr(x-86,y+51,Math.max(6,172*k.f),6,3);fs(shiny?c.edge:'#e6a23a',0);return;}
+    fittedLabel(c.name,x,y+19,190,22,INK);
     rr(x-88,y+38,100,12,6);fs('#efdecb',0);
     if(n){rr(x-88,y+38,n*10,12,6);fs('#259769',0);}
     fittedLabel(n+'/10',x+56,y+44,72,TY.min,'#755037');
@@ -438,8 +517,18 @@ function setBook(){
 // slid right only as far as it takes to clear the Back button; the page buttons SP.m under it.
 const sbPos=i=>({x:rowLeft(4*216+3*SP.m,HDR.row2)+108+(i%4)*(216+SP.m),y:HDR.row2+66+Math.floor(i/4)*(132+SP.m)});
 const SB_PAGEY=HDR.row2+3*132+3*SP.m+43;
-const bookPages=()=>Array.from({length:Math.ceil(collections.length/12)},(_,i)=>'Sets '+(i*12+1)+' to '+Math.min(collections.length,i*12+12));
+const bookPages=()=>{const n=shownSets().length;return Array.from({length:Math.ceil(n/12)},(_,i)=>'Sets '+(i*12+1)+' to '+Math.min(n,i*12+12));};
 const bookPageX=i=>500+(i-(bookPages().length-1)/2)*(250+SP.m);
+// The locked set's line under its button: a small bar and how far along ("You're Lv 18  /  42 more \u2605", "Stickers 97/115").
+function lockLine(c,x,y){
+  const k=lockInfo(c), s=totalStars();
+  let t;
+  if(c.prestige)t=k.text;
+  else if(s<setStars(c))t='You\'re Lv '+chefLevel()+'  /  '+(setStars(c)-s)+' more \u2605'+(c.gold?'  /  then every set':'');
+  else t='Then finish every other set';
+  rr(x-188,y-5,96,10,5);fs('#efdecb',0);rr(x-188,y-5,Math.max(10,96*k.f),10,5);fs(c.prestige||c.gold?c.edge:'#e6a23a',0);
+  fittedLabel(t,x+58,y,286,TY.min,'#825641');
+}
 function decorConfirm(c){
   const d=decorStore, cost=pieceCost(c,d.slot), w=pinnedPiece(), ready=save.coins>=cost;
   const pinned=w?.set===d.set && w.slot===d.slot && w.id===d.id;
@@ -493,20 +582,23 @@ screens.boutique={
     const price=pieceCost(c,slot), open=setOpen(c), label=owned?equipped?'Remove':'Use free':slot===10?'Collect all 10':!open?setNeedText(c):save.coins>=price?'Buy for '+price:'Pin goal  /  '+(price-save.coins)+' left';
     const goal=pinnedPiece(), pinned=goal?.set===set && goal.slot===slot && goal.id===id;
     cafeButton(248,509,331,d.full?n===10?'Use full set':open?'Choose a piece':setNeedText(c):pinned && price>save.coins?'Pinned  /  '+(price-save.coins)+' left':label,!open&&!owned?'#98705d':(!owned && slot!==10 && !d.full)?'#bf6727':'#258362',58);
-    fittedLabel(!open&&!owned?(c.gold?'Every other set and '+setStars(c)+' \u2605 to open':'Opens at '+setStars(c)+' \u2605  /  you have '+totalStars()):d.full?'Includes the bonus clock':owned?'Yours in every shop':slot===10?'Bonus for finishing this set':'Buy once for every shop',248,562,398,TY.min,'#825641');
+    if(!open&&!owned)lockLine(c,248,562);
+    else fittedLabel(d.full?'Includes the bonus clock':owned?'Yours in every shop':slot===10?'Bonus for finishing this set':'Buy once for every shop',248,562,398,TY.min,'#825641');
     boardPanel(482,186,485,405);
-    if(c.gold){rr(488,192,473,393,24);fs(null,6,goldMetal(192,585));rr(488,192,473,393,24);fs(null,1.5,'#7d4a06');goldTwinkle([[505,215,7],[945,300,6],[505,570,6]]);}
+    if(c.gold||c.prestige){rr(488,192,473,393,24);fs(null,6,c.gold?goldMetal(192,585):prestMetal(c,192,585));rr(488,192,473,393,24);fs(null,1.5,c.edge);goldTwinkle([[505,215,7],[945,300,6],[505,570,6]]);}
     cafeButton(532,238,66,'<','#9760ad',54);
     cafeButton(918,238,66,'>','#9760ad',54);
     fittedLabel(c.name,725,224,290,28,c.edge);
-    fittedLabel((c.rank?c.rank+' set':'Set '+(set+1)+' of '+collections.length)+'  /  '+n+' owned',725,255,283,TY.min,c.gold?'#8a5200':c.rank?'#6a3fa0':'#78513d');
+    fittedLabel((c.rank?c.rank+' set':'Set '+(set+1)+' of '+collections.length)+'  /  '+n+' owned',725,255,283,TY.min,c.gold?'#8a5200':c.prestige?shade(c.edge,-0.2):c.rank?'#6a3fa0':'#78513d');
     for(let i=0;i<10;i++){
       const x=544+(i%5)*90,y=i<5?323:435, got=hasPiece(c,i);
-      rr(x-41,y-51,82,103,14);fs(slot===i&&!d.full?c.pale:c.gold?'#fff6d6':'#fff1dc',slot===i&&!d.full?3.5:c.gold?2.5:1.5,slot===i&&!d.full?c.edge:c.gold?'#d9a414':'#e0b792');
+      rr(x-41,y-51,82,103,14);fs(slot===i&&!d.full?c.pale:c.gold?'#fff6d6':c.prestige?'#f8fbff':'#fff1dc',slot===i&&!d.full?3.5:c.sheen?2.5:1.5,slot===i&&!d.full?c.edge:c.gold?'#d9a414':c.prestige?shade(c.a,0.3):'#e0b792');
       // the piece's name is on the left panel when it's picked; the tile keeps its picture and a TY.min status line
       decorThumb(c,i,x,y-12);
-      fittedLabel(got?used[i]===c.id?'In use':'Yours':''+pieceCost(c,i),x+(got?0:10),y+32,got?78:54,TY.min,got?'#16754d':'#84420d');
-      if(!got)coinIcon(x-26,y+32,9);
+      // five-digit prices (the Legendary and Mythic sets) get a smaller coin so the number keeps TY.min
+      const big=!got&&pieceCost(c,i)>=10000;
+      if(!got)coinIcon(big?x-32:x-26,y+32,big?7:9);
+      fittedLabel(got?used[i]===c.id?'In use':'Yours':''+pieceCost(c,i),x+(got?0:big?7:10),y+32,got?78:big?66:54,TY.min,got?'#16754d':'#84420d');
     }
     cafeButton(573,539,158,'All sets','#9161b7',60);
     cafeButton(759,539,158,d.full?'One piece':'Try set','#318574',60);
@@ -534,8 +626,9 @@ screens.boutique={
       return true;
     }
     if(d.book){
-      for(let i=0;i<12;i++)if(inBox(s,sbPos(i).x,sbPos(i).y,216,132))
-        selectDecor({set:d.page*12+i,book:false,full:true,slot:0});
+      const list=shownSets();
+      for(let i=0;i<12;i++)if(list[d.page*12+i]&&inBox(s,sbPos(i).x,sbPos(i).y,216,132))
+        selectDecor({set:list[d.page*12+i].id-1,book:false,full:true,slot:0});
       bookPages().forEach((_,i)=>{if(inBox(s,bookPageX(i),SB_PAGEY,250,86))d.page=i;});
       return true;
     }
@@ -543,10 +636,11 @@ screens.boutique={
     s={x:s.x,y:s.y-DC_DY}; // the panels' taps, in the panels' own places
     if(inBox(s,248,331,402,170)){d.zoom=true;return true;}
     for(let i=0;i<10;i++)if(inBox(s,544+(i%5)*90,i<5?323:435,87,108))selectDecor({slot:i});
-    const N=collections.length;
-    if(inBox(s,532,238,86,86))selectDecor({set:(set+N-1)%N,full:d.full});
-    if(inBox(s,918,238,86,86))selectDecor({set:(set+1)%N,full:d.full});
-    if(inBox(s,573,539,166,86))selectDecor({book:true,page:Math.floor(set/12)});
+    // the arrows step through the sets this chef sees (Kids mode skips the prestige sets)
+    const list=shownSets(),N=list.length,at=Math.max(0,list.indexOf(c));
+    if(inBox(s,532,238,86,86))selectDecor({set:list[(at+N-1)%N].id-1,full:d.full});
+    if(inBox(s,918,238,86,86))selectDecor({set:list[(at+1)%N].id-1,full:d.full});
+    if(inBox(s,573,539,166,86))selectDecor({book:true,page:Math.floor(at/12)});
     if(inBox(s,759,539,166,86))selectDecor({full:!d.full});
     if(inBox(s,906,538,90,90))selectDecor({slot:10});
     if(inBox(s,248,509,348,86)){
