@@ -1061,7 +1061,8 @@ function drawPlayHud() {
   const ck = stS('coins').v; ctx.save(); ctx.translate(352, 37); ctx.scale(ck, ck); coinIcon(0, 0, 18); ctx.restore();
   fittedLabel(String(P.coins), 401, 38, 50, 28);
   const bx = 432, bw = 228;
-  if (relaxed()) {
+  if (P.beat) beatGoalBar(bx, bw); // a friend's run: the bar fills to their score, not to the 3 stars
+  else if (relaxed()) {
     const fr = Math.min(8, (bw - 18) / Math.max(1, P.sp.n - 1) / 2.3);
     for (let i = 0; i < P.sp.n; i++) { const x = bx + 9 + (i * (bw - 18)) / Math.max(1, P.sp.n - 1); miniFace(x, 37, fr, i < P.served ? 2 : -1); }
   } else {

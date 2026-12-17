@@ -68,7 +68,7 @@ try {
   await both('!held()');
   await a.touchscreen.tap(40, 35);
   await tap(a, 380, 386);
-  await a.waitForFunction("screenName === 'duo' && !ONLINE.ws && !BATTLE.on");
+  await a.waitForFunction("screenName === 'online' && !ONLINE.ws && !BATTLE.on");
   await b.waitForFunction("BATTLE.state === 'end' && BATTLE.winner === -2 && !ONLINE.ws");
   console.log('Stay and leave passed');
   if (process.argv.includes('--timeout')) {

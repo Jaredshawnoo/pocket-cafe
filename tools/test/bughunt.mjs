@@ -13,6 +13,13 @@
 // 11. A friend's Beat-a-score run gives no stickers or sticker coins (only the Friendly rival sticker for winning).
 // 12. Knockout's round and final cards have no Pause or Hint buttons over them.
 // 13. The online guest's end card shows the host's served count the host decided on.
+// 14. Leaving an online match goes back to the Online screen it was opened from (the title if online is off), not 2 Players.
+// 15. If the host's end message is lost, the online guest ends by itself about 8 s after the clock, from its own numbers,
+//     and says the result may differ; a late end message from the host still decides.
+// 16. A friend's Beat-a-score run shows the friend's score on the goal bar, not the 3-star goals.
+// 17. The Chefs screen shows every chef in their own outfit pieces (read from that chef's save), not only the playing chef.
+// 18. Storage full: a new recovery copy makes room by dropping the same chef's oldest copies first, not another chef's.
+// 19. A chef list that can't be read is rebuilt from the chef saves on the device, so chefs 2 to 4 aren't left behind.
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -75,6 +82,19 @@ try {
     } finally { Storage.prototype.setItem = set; }
   });
   assert.equal(r.res, false); assert.ok(r.same); assert.equal(r.coins, 555);
+  // 18. storage full: room for a new copy comes from the same chef's oldest copies first
+  r = await p.evaluate(() => {
+    const big = n => JSON.stringify({ coins: n, pad: 'x'.repeat(2000) });
+    localStorage.removeItem(BACKUP_KEY);
+    keepBackup('pocketcafe.v1.p2', big(1), 'update', 2); keepBackup(SAVE_KEY, big(2), 'update', 0); keepBackup(SAVE_KEY, big(3), 'update', 0);
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) { if (k === BACKUP_KEY && v.length > 6500) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); };
+    let kept; try { kept = keptCopy(SAVE_KEY, big(4), 'update', 0); } finally { Storage.prototype.setItem = set; }
+    const list = readBackups().map(b => b.key + ':' + JSON.parse(b.raw).coins);
+    localStorage.removeItem(BACKUP_KEY);
+    return { kept, list };
+  });
+  assert.equal(r.kept, true); assert.deepEqual(r.list, ['pocketcafe.v1.p2:1', 'pocketcafe.v1:3', 'pocketcafe.v1:4'], "the other chef's only copy stays");
   r = await p.evaluate(() => { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); o.coins = 2; save.coins = 1; const c2 = (() => { const s0 = save; save = o; try { return saveCodeOf(); } finally { save = s0; } })(); save.coins = 555; persist(); return c2; });
   await p.evaluate(code => { document.getElementById('saveCode').value = code; window.__set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === BACKUP_KEY) throw new DOMException('full', 'QuotaExceededError'); return window.__set.call(this, k, v); }; }, r);
   await click(p, 'loadCode'); await click(p, 'loadCode');
@@ -88,6 +108,12 @@ try {
   assert.equal(r.mode, 'relaxed'); assert.match(r.msg, /couldn't be opened/); assert.ok(r.copy);
   await p.close();
 
+  // 19. the chef list can't be read: every chef save on the device is still a chef
+  p = await page(() => { if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', 1); localStorage.setItem('pocketcafe.profiles', '{"cur":1,"list":[{"id":0'); for (const [k, c] of [['pocketcafe.v1', 10], ['pocketcafe.v1.p1', 11], ['pocketcafe.v1.p3', 13]]) localStorage.setItem(k, JSON.stringify({ coins: c, mode: 'normal' })); } });
+  r = await p.evaluate(() => ({ ids: PROF.list.map(q => q.id), kinds: new Set(PROF.list.map(q => q.kind)).size, coins: save.coins, other: PROF.list.length > 2 && switchChef(2) ? save.coins : null }));
+  assert.deepEqual(r, { ids: [0, 1, 3], kinds: 3, coins: 10, other: 13 }, 'chefs are rebuilt from their saves');
+  await p.close();
+
   // 2. another chef's save can't be opened: switching keeps a copy and starts them fresh (Relaxed for a kids chef)
   p = await page();
   r = await p.evaluate(() => {
@@ -98,6 +124,17 @@ try {
     return { ok, cur: PROF.cur, mode: save.mode, copy: readBackups().find(b => b.key === bearKey && b.why === 'unreadable')?.raw };
   });
   assert.deepEqual(r, { ok: true, cur: 1, mode: 'relaxed', copy: '{"coins":9' });
+  // 17. Chefs screen: another chef wears the outfit pieces in their own save
+  r = await p.evaluate(() => {
+    const other = PROF.list.find((q, i) => i !== PROF.cur), key = profKey(other.id);
+    const o = JSON.parse(localStorage.getItem(key) || '{}'); o.village = { ...(o.village || {}), wear: { 'fashion:5': 3, 'fashion:0': 2 }, hatSlot: 0 }; localStorage.setItem(key, JSON.stringify(o));
+    save.village = { ...(save.village || {}), wear: {} };
+    const before = localStorage.getItem(key);
+    let marks = 0; const e0 = emblem; emblem = function () { marks++; return e0.apply(this, arguments); };
+    try { trans = null; screenName = 'chefs'; screens.chefs.enter(); screens.chefs.draw(); screens.chefs.draw(); } finally { emblem = e0; }
+    return { marks, same: localStorage.getItem(key) === before };
+  });
+  assert.equal(r.marks, 4, "the other chef's outfit pieces are drawn"); assert.ok(r.same, 'reading the look changes nothing');
   await p.close();
   // 6. dish of the day: on in the chef's own level, off in Chef Challenge and Team Cook
   p = await page();
@@ -129,6 +166,15 @@ try {
     return shots ? 'photos drawn over the code' : 'ok';
   });
   assert.equal(r, 'ok');
+  // 16. Beat-a-score run: the goal bar shows the friend's target (a trophy), not the three stars
+  r = await p.evaluate(() => {
+    const count = () => { let stars = 0, cups = 0; const s0 = starIcon, t0 = trophyIcon; starIcon = function () { stars++; return s0.apply(this, arguments); }; trophyIcon = function () { cups++; return t0.apply(this, arguments); };
+      try { drawPlayHud(); } finally { starIcon = s0; trophyIcon = t0; } return [stars, cups]; };
+    trans = null; screenName = 'play'; save.mode = 'normal'; BEAT = { shop: 'pizza', lvl: 3, mode: 'normal', target: 160 }; startAny('pizza', 3); P.coins = 60;
+    const beat = count(); BEAT = null; startAny('pizza', 3); const own = count();
+    return { beat, own };
+  });
+  assert.deepEqual(r.beat, [0, 1], "a friend's run shows their target, not the 3-star goals"); assert.deepEqual(r.own, [3, 0], 'an ordinary level keeps its stars');
   await p.close();
 
   // 9-13: two players, on an iPad-size screen
@@ -175,7 +221,31 @@ try {
   });
   assert.ok(r.live, 'the online match is live'); assert.equal(r.holds, 1, 'one hold message, not one a frame'); assert.equal(r.paused, true); assert.equal(r.local, true);
   assert.deepEqual(r.end, ['end', 1, 46], "the guest's card shows the host's count the host decided on");
+  // 15. the host's end message is lost in sudden death: the guest ends by itself 8 s after the clock
+  r = await p.evaluate(() => {
+    const sent = []; onlineSend = m => sent.push(m);
+    ONLINE.host = false; ONLINE.ws = { readyState: 1, send() {}, close() {} }; ONLINE.token = null;
+    startOnlineBattle('bakery', false, null, false); screenName = 'play'; trans = null;
+    const B = BATTLE, h = ONLINE.half, out = {};
+    B.state = 'sudden'; h.hp = 1; ONLINE.remote.hp = 1; h.seenServed = 10; ONLINE.remote.served = 8;
+    B.t = BATTLE_TIME + SUDDEN_TIME + 3; screens.play.update(0.05); out.early = B.state;
+    B.t = BATTLE_TIME + SUDDEN_TIME + 8.1; screens.play.update(0.05); out.late = [B.state, B.winner, B.reason, !!B.guess];
+    B.endT = 1; screens.play.draw(); // the end card says the result may differ
+    onlineMsg({ t: 'msg', d: { k: 'end', served: 11, w: 'host', why: 'served' } }); out.host = [B.state, B.winner, !!B.guess, ONLINE.remote.served];
+    ONLINE.ws = null; BATTLE.on = false; ONLINE.half = null; P = null;
+    return out;
+  });
+  assert.equal(r.early, 'sudden', 'the guest waits a little for the host');
+  assert.deepEqual(r.late, ['end', 0, 'served', true], 'the guest ends from its own numbers when the end message is lost');
+  assert.deepEqual(r.host, ['end', 1, false, 11], "a late end message from the host still decides");
+  // 14. Done after an online match: back to the Online screen, or the title when online play is off
+  r = await p.evaluate(() => {
+    const out = [];
+    for (const on of [true, false]) { S().online = on; trans = null; screenName = 'play'; onlineQuit(); out.push(trans?.to); trans = null; }
+    return out;
+  });
+  assert.deepEqual(r, ['online', 'title'], 'leaving an online match goes back to Online (or the title), not 2 Players');
   await p.close();
   assert.deepEqual(errors, []);
-  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count');
+  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count, online Done goes back to Online, guest ends without the host\'s end message, Beat goal bar, other chefs\' outfits, full storage keeps other chefs\' copies, chef list rebuilt from saves');
 } finally { await browser.close(); }
