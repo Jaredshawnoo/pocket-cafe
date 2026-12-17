@@ -45,7 +45,10 @@
     font-family: Fredoka, ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif; }
   canvas { display:block; position:fixed; inset:0; touch-action:none; }
   .ov { position:fixed; inset:0; background:rgba(70,36,30,.55); display:flex; align-items:center; justify-content:center; z-index:10;
-    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    padding:max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+  /* (layout audit) a card never reaches past the overlay's padding: on a 430-tall phone the vh heights below filled
+     the screen top to bottom, the card's edge 0 px from the top */
+  .ov > .card { max-height:min(100%, 96vh) !important; }
   .hidden { display:none; }
   .card { background:#fff8f0; border-radius:28px; border:4px solid #5a3a33; color:#4a2e28; padding:20px 24px;
     max-width:92vw; max-height:88vh; overflow:auto; box-sizing:border-box; font-size:19px; box-shadow:0 12px 0 rgba(90,58,51,.25); }
@@ -445,19 +448,33 @@ const playMode = () => (BEAT ? BEAT.mode : save.mode);
 const relaxed = () => (typeof P !== 'undefined' && (P?.practice || P?.coop)) || (playMode() === 'relaxed' && !(typeof chalBoot !== 'undefined' && chalBoot) && !(typeof P !== 'undefined' && P && P.chal)) || FREE() || (typeof P !== 'undefined' && !!P && !!P.team) || (typeof teamBoot !== 'undefined' && teamBoot);
 // Difficulty: Relaxed (no timers) for little kids, then Easy / Normal / Hard (1-3 chili peppers) for grown-ups who want a challenge.
 // pat = patience, gap = time between customers, items = order size change, more = extra customers, burn = seconds before food burns,
-// coin = price of each order (goals scale with it too), tops = extra chance of each topping, maxTops = most toppings on one dish,
+// coin = what each order pays, star = the order's value for the star goals (the pre-Dec 17 coin values, so stars never moved),
+// tops = extra chance of each topping, maxTops = most toppings on one dish,
 // bonus = extra coins at the end of a level, on top of what was earned: the harder the setting, the bigger the bonus.
 // It doesn't move the star goals, so it is only ever a reward. Relaxed has no bonus (and no timers).
+// Coin balance (Jared, Dec 17 2026: coins came too fast, Hard about twice Normal's pay a minute): pay went down about
+// 35-40% and Hard pays about 1.35 times Normal a minute (docs/review/coin-balance). The star goals still count orders at
+// `star` (P.score), so the same play earns the same stars as before.
 const DIFFS = {
-  easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 1.05, tops: -0.08, maxTops: 2, bonus: 0.1 },
-  normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 1.2, tops: 0,     maxTops: 3, bonus: 0.25 },
-  hard:   { pat: 0.74, gap: 0.7,  items: 1,  more: 3, burn: 5,  coin: 1.3,  tops: 0.14,  maxTops: 4, bonus: 0.5 } };
+  easy:   { pat: 1.35, gap: 1.25, items: -1, more: 0, burn: 12, coin: 0.72, star: 1.05, tops: -0.08, maxTops: 2, bonus: 0.05 },
+  normal: { pat: 1,    gap: 1,    items: 0,  more: 0, burn: 7,  coin: 0.85, star: 1.2,  tops: 0,     maxTops: 3, bonus: 0.1 },
+  hard:   { pat: 0.74, gap: 0.7,  items: 1,  more: 3, burn: 5,  coin: [0.69, 1.1], star: 1.3,  tops: 0.14,  maxTops: 4, bonus: 0.25 } };
 // Order value per setting. Since v0.57 a customer orders at most 3 things (fitOrder), which cut the coins
-// a level can pay by about 4% on Easy, 16% on Normal and Relaxed and 27% on Hard; these put them back.
+// a level can pay by about 4% on Easy, 16% on Normal and Relaxed and 27% on Hard; the star values put them back.
 // The cap also took more work off Hard than off Normal, so since v0.59 Hard brings one more customer,
 // a bit sooner and a bit less patient, which puts it back at about 1.6 times Normal's pace.
-const RELAXED_COIN = 1.2;
-const coinK = () => (relaxed() ? RELAXED_COIN : D().coin);
+const RELAXED_COIN = 0.85, RELAXED_STAR = 1.2;
+// A [first, last] coin goes from level 1 to level 20. Hard's three extra customers are a big share of a short early
+// shift (7 guests to Normal's 4 at level 1, 20 to 17 at level 20), so its order value grows with the level to keep
+// Hard at about 1.35 times Normal's coins a minute all the way up.
+const coinAt = d => (Array.isArray(d.coin) ? d.coin[0] + (d.coin[1] - d.coin[0]) * clamp(((typeof P !== 'undefined' && P && +P.lvl) || 0) / (LEVEL_N - 1), 0, 1) : d.coin);
+const coinK = () => (relaxed() ? RELAXED_COIN : coinAt(D()));
+const starK = () => (relaxed() ? RELAXED_STAR : D().star);
+// Coins paid for each star point: a shift's coins are its star points (P.score) times this, rounded.
+const payK = () => coinK() / starK();
+// Replay pay: a level already 3-starred on this setting pays this share of its shift (and its bonus) again.
+// On Relaxed, a level already finished there pays it too. Kids mode, Free Kitchen and the 2-player modes keep full pay.
+const REPLAY_PAY = 0.5;
 const D = () => (typeof BATTLE !== 'undefined' && BATTLE.on ? DIFFS.normal : DIFFS[playMode()] || DIFFS.normal); // battles are always Normal, so it's fair
 // The end-of-level coin bonus for the chef's setting (none in Relaxed, practice, Team Cook or battles).
 const diffBonus = () => (relaxed() || (typeof BATTLE !== 'undefined' && BATTLE.on) ? 0 : D().bonus || 0);
@@ -1179,14 +1196,58 @@ function button(x, y, w, h, color, k = 1) {
   ctx.restore();
 }
 // The round corner buttons (radius r, centred at 0, 0): coloured ones, and the light ones (Settings, Leaderboard, Photo albums).
-function roundBtn(r, col) { shadowOn(7, 3, 0.2); circ(0, 3, r, shade(col, -0.22), 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, shade(col, 0.16), shade(col, -0.03)), 2, shade(col, -0.2)); }
-function roundLight(r) { shadowOn(7, 3, 0.16); circ(0, 0, r, vgrad(-r, r, '#ffffff', '#fff1e2'), 2, '#e2bfa6'); shadowOff(); }
+/* Shadow cache (smooth.mjs): a piece with a soft shadow (shadowBlur) is drawn once into a canvas lined up with the screen's
+   pixels (the same scale and the same part-pixel offset as the screen) and copied after that, so a steady frame paints no
+   soft shadow and looks the same. The key holds the transform, so a new size, density (DPR) or screen size makes a new
+   copy. While a piece is new or keeps changing place or size (it slides, pulses or bounces), its last copy is stretched into
+   place instead, and a new exact copy waits until it has stayed put for three frames, so an animation makes no canvases.
+   A second piece with the same look in one frame, not seen last frame, gets its own copy at once, so still pictures stay
+   exact. (x0, y0, w, h): the piece and its shadow, in the current units. Exact copies live in spriteCache, within its
+   memory budget. */
+const shadowLast = new Map(), shadowAny = new Map(), shadowFrame = { now: 0, prev: 0 };
+function shadowCached(key, x0, y0, w, h, draw) {
+  const m = ctx.getTransform();
+  if (m.b || m.c || m.a <= 0 || m.d <= 0 || GOLD_SHEEN) return draw();
+  const ax = m.a * x0 + m.e, ay = m.d * y0 + m.f, ix = Math.floor(ax), iy = Math.floor(ay), fx = ax - ix, fy = ay - iy;
+  const exact = `sh|${key}|${m.a.toFixed(4)}|${m.d.toFixed(4)}|${fx.toFixed(2)}|${fy.toFixed(2)}`;
+  if (shadowFrame.now !== last) { shadowFrame.prev = shadowFrame.now; shadowFrame.now = last; }
+  let c = spriteCache.get(exact);
+  const seen = shadowAny.get(key), again = !!seen && seen.t === last; // again: a second piece with this look in this frame
+  if (seen && !again) { seen.p = seen.t; seen.t = last; }
+  const lastFrame = !!seen && seen.p === shadowFrame.prev; // a piece with this look was drawn last frame too
+  if (c) keepRecent(spriteCache, exact, c);
+  else {
+    const prev = shadowLast.get(exact), any = seen, run = !prev ? 1 : prev.t === last ? prev.n : prev.t === shadowFrame.prev ? prev.n + 1 : 1;
+    if (shadowLast.size > 400) shadowLast.clear();
+    shadowLast.set(exact, { t: last, n: run });
+    if (any && run < 3 && (lastFrame || !again)) { // moving, sliding, bouncing or just appearing: stretch the last copy into place
+      ctx.drawImage(any.c, x0 - any.x0 - any.ox / any.a, y0 - any.y0 - any.oy / any.d, any.c.width / any.a, any.c.height / any.d); return; }
+    const font = ctx.font, align = ctx.textAlign, base = ctx.textBaseline, ox = m.e - ix, oy = m.f - iy;
+    c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * m.a + fx) + 1); c.height = Math.max(1, Math.ceil(h * m.d + fy) + 1);
+    const g = c.getContext('2d'); g.setTransform(m.a, 0, 0, m.d, m.e - ix, m.f - iy); g.font = font; g.textAlign = align; g.textBaseline = base; withCtx(g, draw);
+    spriteCache.set(exact, c); trimSprites();
+    if (shadowAny.size > 300) shadowAny.clear();
+    shadowAny.set(key, { c, k: exact, a: m.a, d: m.d, ox, oy, x0, y0, t: last, p: seen && seen.p });
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, ix, iy); ctx.restore();
+}
+function roundBtn(r, col) { const p = r * 0.5 + 8; shadowCached(`rb|${r}|${col}`, -r - p, -r - p, 2 * r + 2 * p, 2 * r + 2 * p + 3, () => roundBtn0(r, col)); }
+function roundLight(r) { const p = r * 0.5 + 8; shadowCached(`rl|${r}`, -r - p, -r - p, 2 * r + 2 * p, 2 * r + 2 * p + 3, () => roundLight0(r)); }
+function offPill(x, y, w, h, r) { const p = 14; shadowCached(`op|${x}|${y}|${w}|${h}|${r}`, x - p, y - p, w + 2 * p, h + 2 * p + 2, () => offPill0(x, y, w, h, r)); }
+function roundBtn0(r, col) { shadowOn(7, 3, 0.2); circ(0, 3, r, shade(col, -0.22), 0); shadowOff(); circ(0, 0, r, vgrad(-r, r, shade(col, 0.16), shade(col, -0.03)), 2, shade(col, -0.2)); }
+function roundLight0(r) { shadowOn(7, 3, 0.16); circ(0, 0, r, vgrad(-r, r, '#ffffff', '#fff1e2'), 2, '#e2bfa6'); shadowOff(); }
 // A plain white pill drawn in place (an unpicked difficulty), and the grey plate on a locked card.
-function offPill(x, y, w, h, r) { shadowOn(6, 2, 0.14); rr(x, y, w, h, r); fs('#ffffff', 1.5, '#e6cbb9'); shadowOff(); }
+function offPill0(x, y, w, h, r) { shadowOn(6, 2, 0.14); rr(x, y, w, h, r); fs('#ffffff', 1.5, '#e6cbb9'); shadowOff(); }
 function lockPlate(x, y, w, h, r) { rr(x, y, w, h, r); fs('#f2e8e0', 1.5, '#e2d2c6'); }
 // A white button label (white text that used to have a thick outline in the button's dark shade oc): a soft shadow in oc.
 function btnLabel(s, x, y, size, color, oc) {
-  ctx.save(); ctx.shadowColor = hexA(oc, 0.6); ctx.shadowBlur = size * 0.12 * RS; ctx.shadowOffsetY = size * 0.07 * RS; ctx.fillStyle = color; ctx.fillText(s, x, y); ctx.restore();
+  const tw = ctx.measureText(s).width, a = ctx.textAlign, p = size * 0.5, lx = a === 'center' ? x - tw / 2 : a === 'right' || a === 'end' ? x - tw : x;
+  // only the soft shadow is cached (text drawn on a spare canvas is smoothed differently); the letters are drawn on the screen
+  shadowCached(`lb|${s}|${ctx.font}|${oc}|${a}|${ctx.textBaseline}`, lx - p, y - size * 0.9 - p * 0.4, tw + 2 * p, size * 1.8 + p * 1.2, () => {
+    const k = ctx.getTransform().a, off = 4096; // the letters far off to the left, their shadow thrown back into place
+    ctx.save(); ctx.shadowColor = hexA(oc, 0.6); ctx.shadowBlur = size * 0.12 * RS; ctx.shadowOffsetY = size * 0.07 * RS; ctx.shadowOffsetX = off; ctx.fillStyle = '#000'; ctx.fillText(s, x - off / k, y); ctx.restore();
+  });
+  ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
 const hexA = (c, a) => { if (c[0] !== '#') return c; const n = c.length === 4 ? c.slice(1).split('').map(v => v + v).join('') : c.slice(1, 7); return `rgba(${parseInt(n.slice(0, 2), 16)},${parseInt(n.slice(2, 4), 16)},${parseInt(n.slice(4, 6), 16)},${a})`; };
 // An INK outline under a coloured stroke (the icons' white lines). In an icon of a/b/c the outline is ICON_LW wide each side, tinted.
@@ -2169,7 +2230,7 @@ const whisks = () => 3 - kitUp('mixer'), bowlServ = () => 3 + kitUp('bigBowl'), 
 const ING = ['flour', 'egg', 'sugar', 'milk', 'chips'];
 function startLevel(i) {
   const sp = levelSpec(i), q = genCustomers(sp), u = save.up;
-  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * coinK();
+  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + itemPrice(it), 0), 0) * 1.45 * starK(); // star goals count orders at the star value (P.score)
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
     oven: Array(2 + upLv('ovenSlot', 'bakery')).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
@@ -2415,19 +2476,22 @@ function payCustomer(c) {
     P.served=1; c.state='eat'; c.t=0; c.bite=-1; c.mood='giggle'; sfx.star();
     scheduleFinish(0.9); return;
   }
-  const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * coinK() * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
+  const base = Math.round(c.items.reduce((a, it) => a + itemPrice(it), 0) * starK() * (P.chal ? 0.5 : 1)), frac = relaxed() ? 1 : clamp(c.pat / c.patMax, 0, 1);
   const tip = Math.round(base * 0.5 * (relaxed() ? 1 : frac) * (1 + 0.25 * upLv('tips')) * (c.close ? 0.6 : 1) * (c.vip ? 2 : c.critic ? 3 : 1));
   let bonus = 0;
   if (!relaxed()) { P.combo = P.t - P.lastPay < comboWindow() ? P.combo + 1 : 0; P.lastPay = P.t; if (P.combo > 0) { bonus = P.combo * 3; later(0.25, () => { popup(500, 200, `Combo ×${P.combo + 1}!`, '#ffd23d', 44); sfx.combo(P.combo); }); } }
   let total = base + tip + bonus + serviceBonus(c);
   if (Math.random() < [0, 0.08, 0.15][perk('lucky')]) { total *= 2; later(0.55, () => { popup(c.x, c.y - 164, 'Lucky cat ×2!', '#ffd23d', 32); sfx.star(); }); }
-  P.coins += total; P.served++; { const st = save.stats; st.dish = st.dish || {}; const sk = P.shop || 'bakery'; st.dish[sk] = (st.dish[sk] || 0) + c.items.length; } if (P.chal) chalServed(); stickerCustomer(c); if (c.critic) award('critic'); if (c.twin) award('twins'); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');
+  // total is in star points (P.score, for the star goals); the shift's coins are its points × payK(), rounded once,
+  // so the coins shown always match the points and nothing is lost to rounding customer by customer.
+  const pts = total; P.score = (P.score || 0) + pts; { const was = P.coins; P.coins = Math.round(P.score * payK()); total = P.coins - was; }
+  P.served++; { const st = save.stats; st.dish = st.dish || {}; const sk = P.shop || 'bakery'; st.dish[sk] = (st.dish[sk] || 0) + c.items.length; } if (P.chal) chalServed(); stickerCustomer(c); if (c.critic) award('critic'); if (c.twin) award('twins'); if (P.combo >= 2) award('combo'); if (P.combo >= 4) award('combo5');
   c.state = 'eat'; c.t = 0; c.bite = -1; c.mood = 'giggle'; c.moodT = 9; c.sq.kick(4); later(1.0, () => sfx.giggle(critterPitch(c.kind) * (1 + (c.arr % 3) * 0.05)));
   popup(c.x, c.y - 60, `+${total}`, '#ffd23d', 42);
   const word = c.golden ? 'Golden tip +8!' : c.regular && !c.close ? c.thanks : c.perfect ? 'Perfect serve +2!' : c.close ? 'Thanks!' : c.critic ? 'Five stars!' : c.twin ? pick(['Yum yum!', 'Double yum!']) : c.vip ? 'Star tip!' : relaxed() ? pick(['Yum!', 'Yummy!', 'Thank you!']) : frac > 0.6 ? 'Perfect!' : frac > 0.3 ? 'Thanks!' : 'Phew!';
   later(0.35, () => popup(c.x, c.y - 112, word, c.vip ? '#ffd23d' : frac > 0.6 || relaxed() ? '#4fcf7a' : '#ffffff', 30));
   burst(c.x, c.y - 30, 10, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5', '#ffd23d'], speed: 260, g: -40, size: 13, life: 1 });
-  for (let k = 0; k < Math.min(8, 2 + (total / 6) | 0); k++) P.flyers.push({ kind: 'coin', x0: c.x + rnd(-30, 30), y0: c.y - 30, x1: 352, y1: 31, t: -k * 0.06, dur: 0.6, done: () => { stS('coins').kick(2); sfx.coin(k % 4); } });
+  for (let k = 0; k < Math.min(8, 2 + (pts / 6) | 0); k++) P.flyers.push({ kind: 'coin', x0: c.x + rnd(-30, 30), y0: c.y - 30, x1: 352, y1: 31, t: -k * 0.06, dur: 0.6, done: () => { stS('coins').kick(2); sfx.coin(k % 4); } });
 }
 function serveTo(r, fx, fy, drawFn, it) {
   if (r.free) { freeServe(r.c, fx, fy, drawFn, it || { t: 'cup' }); return; }
@@ -3122,7 +3186,7 @@ function genCustomersG(sp) {
 }
 function startLevelG(shop, i) {
   const sp = levelSpecG(shop, i), q = genCustomersG(sp), u = save.up;
-  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + (it.t === 'main' ? SHOPS[shop].price + 2 * it.tops.length : itemPrice(it)), 0), 0) * 1.45 * coinK();
+  const potential = q.reduce((a, c) => a + c.items.reduce((b, it) => b + (it.t === 'main' ? SHOPS[shop].price + 2 * it.tops.length : itemPrice(it)), 0), 0) * 1.45 * starK(); // star goals count orders at the star value (P.score)
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   P = { shop, g: SHOPS[shop], lvl: i, sp, queue: q, spawned: 0, t: 0, nextSpawn: 0.6, arrN: 0, slots: [null, null, null],
     oven: Array(2 + upLv('ovenSlot', shop)).fill(null), trays: Array(trayCount(i)).fill(null), sel: -1,
@@ -5239,7 +5303,7 @@ function playWindow(w,h,top,color) {
 const hudB = () => Math.min(H * 0.2, 96, SC * 110);
 
 // Keep fixed-size corner controls outside the central header, even on short screens.
-const headerY = 56, sectionY = 134; // headerY is HDR.y (the header row)
+const headerY = HDR.y, sectionY = 134; // headerY is HDR.y (the header row; the corner buttons centre on it, zo_layout.js)
 function selectionMark(x, y) {
   circ(x, y, 13, '#25855a', 2.5, '#fff');
   line(x - 6, y, x - 1, y + 5, 3.5, '#fff');
@@ -5255,14 +5319,26 @@ function fittedLabel(label, x, y, width, size, color = INK, weight = 700, outlin
    Stage units: on a 568x320 phone 1 unit is 0.512 CSS px, so TY.min 22 is 11.3 CSS px on screen. */
 // SP, TY, HDR and HUD_M live in b_core.js (next to the stage size), so every file can use them.
 // The coin pill's left edge (stage x): SP.m right of the round Back/Home button, the same on every menu of a device.
-const backBox = () => { const B = hudB(); return { r: (safe.l + HUD_M + B - OX) / SC, b: (safe.t + HUD_M + B - OY) / SC }; };
-const hdrCoinX = () => Math.round(backBox().r) + SP.m;
+// The round Back button's box in stage units: r and b are its tap area's right and bottom edges (rows keep clear of
+// them); face is its drawn right edge, which the coin pill sits SP.m from. On menus with a header row the button is
+// centred on that row (hdrFit in zo_layout.js), and can be drawn smaller than its tap area.
+const backBox = () => { const B = hudB(), f = typeof hdrFit === 'function' && screenName !== 'title' ? hdrFit() : null, r = (safe.l + HUD_M + B - OX) / SC;
+  if (!f) return { r, b: (safe.t + HUD_M + B - OY) / SC, face: r };
+  return { r, b: (Math.max(safe.t, f.cy - B / 2) + B - OY) / SC, face: (safe.l + HUD_M + B / 2 + f.v / 2 - OX) / SC }; };
+const hdrCoinX = () => Math.round(backBox().face) + SP.m;
 // The right edge of the header row (stage x): where the round top-right buttons end, HUD_M inside the safe area.
 // A screen's own top-right button (Recipe book, Break tie) ends here too.
 const hdrRight = () => Math.round((W - safe.r - HUD_M - OX) / SC);
 // The left edge of a row w wide whose taps start at stage y top: centred at 500, slid right only as far as it takes
 // to keep SP.m clear of the round Back button (on phones the Back button reaches below the header row).
 const rowLeft = (w, top) => { const k = backBox(); return Math.round(top < k.b + SP.m ? Math.max(500 - w / 2, k.r + SP.m) : 500 - w / 2); };
+// A row of n cells, gap apart, w wide where it fits, centred at 500 (layout audit, Dec 17). Where its taps start at
+// stage y top and that reaches the Back button's height on a phone, the row narrows instead of sliding right: the
+// cells shrink (the gaps stay), so it keeps SP.m clear of the Back button and stays centred over the panels under it.
+// Cells never get narrower than minC (their text would shrink): past that the row slides right only as far as it must.
+const rowFit = (n, w, gap, top, minC = 0) => { const k = backBox(), lim = top < k.b + SP.m ? k.r + SP.m : -1e9, x0 = Math.max(500 - w / 2, lim);
+  const c = Math.max(Math.min(minC, (w - (n - 1) * gap) / n), (2 * (500 - x0) - (n - 1) * gap) / n), W2 = n * c + (n - 1) * gap, x1 = Math.max(500 - W2 / 2, lim);
+  return { c, x: i => x1 + c / 2 + i * (c + gap) }; };
 function menuCoins() { coinPill(hdrCoinX(), HDR.top, HDR.coinW, HDR.h); }
 // The title pill, centred at x 500. Its width fits the label (between 256 and HDR.titleMax).
 // icon(x, y) draws a small picture left of the label; extra = [text, width] adds a second label on the right.
@@ -5522,13 +5598,16 @@ const screen = () => screens[screenName];
 let backTo = 'map';
 // townUps: the Food Street kitchen the upgrade screen is showing (null for the first five shops)
 let townUps = null, townNext = null;
+let shopPop = false; // the Shop opened My Café's Colours (its Colours button): coming back keeps the town kitchen
 function go(name, cx, cy) {
   if ((name === 'book' || name === 'shop') && (screenName === 'town' || screenName === 'map')) backTo = screenName;
   const next = townNext; townNext = null;
   if (trans || name === screenName) return;
-  // the upgrade screen keeps its town kitchen only while you pop into the studio or decor and back
-  if (name === 'shop' && screenName !== 'studio' && screenName !== 'boutique') townUps = next;
-  else if (screenName === 'shop' && name !== 'studio' && name !== 'boutique') townUps = null;
+  // the upgrade screen keeps its town kitchen only while you pop into the studio or decor (or My Café's Colours, from its
+  // Colours button: shopPop) and back
+  const pop = shopPop && (name === 'mycafe' || screenName === 'mycafe'); if (name === 'shop' && screenName === 'mycafe') shopPop = false;
+  if (name === 'shop' && screenName !== 'studio' && screenName !== 'boutique' && !pop) townUps = next;
+  else if (screenName === 'shop' && name !== 'studio' && name !== 'boutique' && !pop) townUps = null;
   cancelGestures();
   trans = { t: 0, to: name, cx: cx != null ? cx : W / 2, cy: cy != null ? cy : H / 2, switched: false }; sfx.whoosh();
 }
@@ -5657,7 +5736,7 @@ screens.map = {
     this.ribW = levelRibbon(curShop);
     // coins pill and mode switch
     menuCoins();
-    drawDiffButtons(headerY);
+    drawDiffButtons(HDR.y);
     for (let i = 0; i < LEVEL_N; i++) {
       const p = nodePos(i), open = unlocked(i), st = levelsOf(curShop)[i] || 0, isNext = open && !modeStarsAt(curShop, i, st), ex = i >= MAIN_N;
       drawLevelNode(curShop, i, p, open, st, isNext, ex);
@@ -5665,7 +5744,7 @@ screens.map = {
     drawParts();
   },
   down(p) {
-    if (diffDown(p, headerY)) return true;
+    if (diffDown(p, HDR.y)) return true;
     if (inBox(p.s, 500, sectionY, (this.ribW || 260) + 10, 52)) { bS('menuR').kick(-5); sfx.paper ? sfx.paper() : sfx.pop(); later(0.12, () => go('menu')); return true; }
     for (let i = 0; i < LEVEL_N; i++) { const n = nodePos(i); if (dist(p.s.x, p.s.y, n.x, n.y) < 51) { bS('n' + i).kick(-5); buzz(); if (unlocked(i)) { sfx.pop(1.1); later(0.15, () => { startAny(curShop, i); go('play', p.x, p.y); }); } else sfx.no(); return true; } }
     return false;
@@ -5893,7 +5972,7 @@ screens.shop = {
     menuCoins();
     SHOP_TABS.forEach(t => {
       const on = shopTab === t[0], k = bS('tab' + t[0]).v, w = shopTabW() - 8;
-      ctx.save(); ctx.translate(shopTabX(t), headerY); ctx.scale(k, k);
+      ctx.save(); ctx.translate(shopTabX(t), HDR.y); ctx.scale(k, k);
       if (on) button(0, 0, w, HDR.h, t[3]); else { pill(-w / 2, -HDR.h / 2, w, HDR.h, '#ffffff', '#e0c0b0'); }
       fittedLabel(t[2], 0, -2, w - 16, t[0] === 2 ? 24 : 26, on ? '#ffffff' : '#885344', 700, on ? shade(t[3], -0.5) : null);
       if (!on && UPS.some(u => u.tab === t[0] && inScope(u) && canBuy(u))) circ(w / 2 - 8, -HDR.h / 2 + 2, 9, '#ff5a5a', 3, '#ffffff');
@@ -5904,7 +5983,7 @@ screens.shop = {
     drawMkPills();
     const shut = !townUps && !isOpen(mkShop);
     if (shopTab === 1 && !shut) {
-      cafeButton(500 - SP.s - 177,563,344,'Shop studio','#268778',57);
+      cafeButton(500 - SP.s - 177,563,344,'Colours','#268778',57); // opens My Café's Decor, Colours: one place for the look
       cafeButton(500 + SP.s + 163,563,316,'Decor collections','#9855ad',57);
     }
     if (shopTab === 2) { this.drawCafeTab(); if (shut) drawLockNote(mkShop, MAKEOVER_BUY_Y); drawParts(); return; }
@@ -5986,8 +6065,8 @@ screens.shop = {
   down(p) {
     const shut = !townUps && !isOpen(mkShop);
     if (shopTab===1 && !shut && inBox(p.s,500 + SP.s + 163,563,326,86)) {navReturn='shop';go('boutique');return true;}
-    if (shopTab===1 && !shut && inBox(p.s,500 - SP.s - 177,563,354,86)) {navReturn='shop';go('studio');return true;}
-    for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), headerY, shopTabW(), 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
+    if (shopTab===1 && !shut && inBox(p.s,500 - SP.s - 177,563,354,86)) {if (!myCafeShops().includes(mkShop)) {navReturn='shop';go('studio');return true;} myCafe.shop = mkShop; myCafe.tab = 'decor'; myDeco.sec = 'colours'; myDeco.page = 0; myCafe.from = 'shop'; shopPop = true; go('mycafe');return true;} // a café not open yet (not in My Café) still gets the studio
+    for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), HDR.y, shopTabW(), 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
     if (shopTab === 4) return wardDown(p.s, 'shop');
     // A locked shop can be picked too: its cards show Locked and the note says how to open it.
     { const pi = mkPillAt(p.s); if (pi) { shopPage = 0; if (pi === 'more') { pillPage++; mkShop = pillRow()[0]; bS('pillmore').kick(-5); sfx.pop(); } else { mkShop = pi; bS('pill' + pi).kick(isOpen(pi) ? -5 : -4); if (isOpen(pi)) sfx.pop(); else sfx.no(); } return true; } }
@@ -6020,7 +6099,7 @@ screens.shop = {
     if (shopTab === 2 && canBuy(UPS.find(q => q.id === mkId(mkShop)))) { showHint({ type: 'tap', x: 500, y: MAKEOVER_BUY_Y }); return; }
     const list = tabUps(), i = list.findIndex(canBuy);
     if (i < 0 && !townUps) { const o = SHOP_LIST.findIndex(id => id !== mkShop && shopHasBuy(id, shopTab)); if (o >= 0) { showHint({ type: 'tap', x: mkPillX(o), y: SHOP_PILLY }); return; } }
-    if (i < 0 && UPS.some(u => inScope(u) && canBuy(u))) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && inScope(u) && canBuy(u))); showHint({ type: 'tap', x: shopTabX(t), y: headerY }); return; }
+    if (i < 0 && UPS.some(u => inScope(u) && canBuy(u))) { const t = SHOP_TABS.find(q => q[0] !== shopTab && UPS.some(u => u.tab === q[0] && inScope(u) && canBuy(u))); showHint({ type: 'tap', x: shopTabX(t), y: HDR.y }); return; }
     if (shopTab === 2) return; shopShow(Math.max(0, i)); const c = shopPos(Math.max(0, i)); showHint({ type: 'tap', x: c.x + 46 * c.k, y: c.y + 38 * c.k });
   }
 };
@@ -6644,9 +6723,9 @@ function drawPlayHud() {
     for (let i = 0; i < P.sp.n; i++) { const x = bx + 9 + (i * (bw - 18)) / Math.max(1, P.sp.n - 1); miniFace(x, 37, fr, i < P.served ? 2 : -1); }
   } else {
     rr(bx, 28, bw, 18, 9); fs('#f3e3d8', 3, '#c9a896');
-    const max = P.goals[2] * 1.08, f = clamp(P.coins / max, 0, 1);
+    const max = P.goals[2] * 1.08, f = clamp(starPoints() / max, 0, 1); // the bar and its stars follow the star points
     if (f > 0) { rr(bx, 28, Math.max(18, bw * f), 18, 9); fs(vgrad(28, 46, '#ffe066', '#ffb020'), 0); }
-    P.goals.forEach((g, i) => starIcon(bx + bw * (g / max), 37, 11, P.coins >= g));
+    P.goals.forEach((g, i) => starIcon(bx + bw * (g / max), 37, 11, starPoints() >= g));
   }
 }
 function drawCard(w, h) { blit(sprite('cardBig|' + w + '|' + h, w + 60, h + 60, (cx, cy) => { shadowOn(20, 10, 0.35); rr(cx - w / 2, cy - h / 2, w, h, 40); fs(vgrad(cy - h / 2, cy + h / 2, '#fffdf8', '#fff0e2'), 6, '#8a3a2e'); shadowOff(); stitch(cx - w / 2 + 12, cy - h / 2 + 12, w - 24, h - 24, 30, 'rgba(201,139,106,.45)', 3); rr(cx - w / 2 + 30, cy - h / 2 + 8, w - 60, 14, 7); fs('rgba(255,255,255,.8)', 0); }), 500, 320, w + 60, h + 60); }
@@ -6683,7 +6762,7 @@ function drawIntro() {
   const gy = recipe ? 11 : 0;
   // A friend's code run has one goal: more coins than the friend.
   if (P.beat) { ctx.font = `700 28px ${FONT}`; const label = `Beat ${P.beat.target} coins on ${beatModeName(P.beat.mode)}`, tw = ctx.measureText(label).width, x0 = 500 - (40 + tw) / 2; coinIcon(x0 + 16, 376 + gy, 16); txt(label, x0 + 40, 378 + gy, 28, INK, 'left', 700); }
-  else if (!relaxed()) P.goals.forEach((g, i) => { const x = 370 + i * 130; for (let s = 0; s <= i; s++) starIcon(x - i * 12 + s * 24, 360 + gy, 12, true); coinIcon(x - 29, 388 + gy, 12); fittedLabel(String(g), x + 12, 389 + gy, 50, 22); });
+  else if (!relaxed()) P.goals.forEach((g, i) => { const x = 370 + i * 130; for (let s = 0; s <= i; s++) starIcon(x - i * 12 + s * 24, 360 + gy, 12, true); coinIcon(x - 29, 388 + gy, 12); fittedLabel(String(goalCoins(g)), x + 12, 389 + gy, 50, 22); });
   ctx.save(); ctx.translate(500, 466); const gk = stS('go').v * (1 + Math.sin(T * 4) * 0.03); ctx.scale(gk, gk); button(0, 0, 230, 96, '#4fcf7a'); txt('Go!', 0, -4, 46, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore();
   ctx.restore();
 }
@@ -6716,14 +6795,32 @@ function scheduleFinish(delay) {
     if (P === shift && !shift.result && screenName === 'play') finishLevel();
   });
 }
+// A shift's star points: P.score counts each order at the setting's star value (DIFFS star, the coin values from
+// before Dec 17 2026), so coin balance never moves a star. A shift with no orders paid through payCustomer (old saves'
+// paths, tests) falls back to its coins.
+const starPoints = () => P.score || P.coins;
+// A star goal as the coins the chef sees: once its star lights, the shift's coins are at least this.
+const goalCoins = g => Math.round(g * payK());
+// Replay pay applies to a level this chef has already 3-starred on this same setting (save.ms), on Easy, Normal or Hard,
+// and on Relaxed to a level already finished on Relaxed with a guest served (its shift record, save.records, has coins;
+// Relaxed has no timers, so a finished shift is its 3 stars). Read before this shift's record and stars are written.
+// Levels not yet 3-starred there, and the first 3-star clear, pay in full. Never in Kids mode, Free Kitchen, Team Cook,
+// practice, challenges or battles.
+const replayPay = () => {
+  if (isKids() || P.free || P.online || P.practice || P.coop || P.team || P.chal || (typeof BATTLE !== 'undefined' && BATTLE.on)) return false;
+  const shop = P.shop || 'bakery';
+  if (save.mode === 'relaxed') return playMode() === 'relaxed' && !FREE() && (+save.records?.[shop + '/relaxed/' + P.lvl]?.coins || 0) > 0;
+  return BOARD_MODES.includes(save.mode) && !relaxed() && (+save.ms?.[save.mode]?.[shop]?.[P.lvl] || 0) >= 3;
+};
 function finishLevel() {
   if (P.practice) { P.result = {t:0,practice:true}; return; }
   if (P.beat) return finishBeat();
+  const replay = replayPay(); // read before this shift's record and stars are written
   recordShift();
   if (P.team) return finishTeam();
   if (P.chal) return finishChallenge();
   const rush = !relaxed();
-  let stars = 3; if (rush) stars = P.goals.filter(g => P.coins >= g).length;
+  let stars = 3; if (rush) { const pts = starPoints(); stars = P.goals.filter(g => pts >= g).length; }
   if (!rush && P.served === 0) stars = 0;
   const lv = levelsOf(P.shop || 'bakery'), prev = lv[P.lvl] || 0, prevHere = modeStarsAt(P.shop || 'bakery', P.lvl, prev); lv[P.lvl] = Math.max(prev, stars);
   if (save.mode === 'hard' && stars > 0) save.hard[(P.shop || 'bakery') + ':' + P.lvl] = 1;
@@ -6731,8 +6828,9 @@ function finishLevel() {
   if (BOARD_MODES.includes(save.mode) && !P.free && !(typeof BATTLE !== 'undefined' && BATTLE.on)) {
     const byShop = ((save.ms ||= {})[save.mode] ||= {}), lvm = (byShop[P.shop || 'bakery'] ||= {}); lvm[P.lvl] = Math.max(lvm[P.lvl] || 0, stars); }
   stickersAfterLevel(stars);
-  const bonus = Math.round(P.coins * diffBonus());
-  save.coins += P.coins + bonus; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();
+  // Replay pay: a level already 3-starred on this setting pays REPLAY_PAY of the shift and of its bonus.
+  const k = replay ? REPLAY_PAY : 1, coins = Math.round(P.coins * k), bonus = Math.round(Math.round(P.coins * diffBonus()) * k);
+  save.coins += coins + bonus; if (P.sp.newItem) save.seenNew[P.sp.newItem] = 1; if(persist()) goalNotice();
   boardSync(); // every setting's total, not only a new best across settings (a Hard win after an Easy one counts)
   if (rush && stars === 3) award('perfect'); if (Object.keys(save.levels).filter(k => k < MAIN_N && save.levels[k] > 0).length >= MAIN_N) award('all_levels'); if (P.served > 0) seasonSticker();
   // tell players when something new opens up
@@ -6741,7 +6839,7 @@ function finishLevel() {
     : fresh && P.lvl === CHAL_OPEN_AT ? 'Chef Challenge unlocked on Food Street!'
     : stars > 0 && !prevHere && P.lvl === MAIN_N - 1 ? 'Expert levels unlocked!' // first win of level 15 on this setting
     : nextShop ? `You can open ${SHOP_NAME(nextShop)}!` : null;
-  P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock, bonus, mode: save.mode };
+  P.result = { t: 0, stars, newBest: stars > prev, snd: [false, false, false], unlock, coins, bonus, replay, mode: save.mode };
   stickersExpert();
   if (stars > 0) { sfx.fanfare(); burst(500, 100, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); } else sfx.aww();
   if (stars === 3) celebrate3();
@@ -6756,7 +6854,10 @@ function resultButtons() {
 }
 // The results card: everything sits 12 higher than before, so the Shift report / Challenge a friend tab under the
 // card gets an 88-tall tap area SP.m clear of the buttons (and stays out of the home bar).
-const RESULT_BY = 460, RESULT_PILLY = 572;
+// (layout audit, Dec 17) The buttons sit SP.m under the unlock pill ("9 more stars to open ...", which overlapped
+// them on 568x320) and SP.xl above the card's bottom; their tap areas are 96 tall (the buttons are 92), so the tab
+// under the card keeps its 88-tall tap area SP.m clear of them.
+const RESULT_BY = 472, RESULT_PILLY = 580, RESULT_TAP_H = 96;
 function drawResult() {
   if (P.practice) return practiceEnd();
   if (P.result.details) { dim();drawShiftReport();return; }
@@ -6774,19 +6875,27 @@ function drawResult() {
     if (on && !r.snd[i]) { r.snd[i] = true; sfx.star(); burst(380 + i * 120, 246, 14, { shape: 'star', colors: ['#ffd23d', '#ffffff'], speed: 300, g: 300, size: 10 }); }
     ctx.save(); ctx.translate(380 + i * 120, 240 - (i === 1 ? 12 : 0)); ctx.scale(sk, sk); starIcon(0, 0, i === 1 ? 50 : 42, on); ctx.restore();
   }
-  { ctx.font = `700 40px ${FONT}`; const tw = ctx.measureText(`+${P.coins}`).width, bw = r.bonus ? diffBonusPillW(r) + 16 : 0, x0 = 500 - (52 + tw + bw) / 2; coinIcon(x0 + 22, 320, 22); txt(`+${P.coins}`, x0 + 52, 322, 40, INK, 'left', 700);
+  { const got = r.coins ?? P.coins; ctx.font = `700 40px ${FONT}`; const tw = ctx.measureText(`+${got}`).width, bw = r.bonus ? diffBonusPillW(r) + 16 : 0, x0 = 500 - (52 + tw + bw) / 2; coinIcon(x0 + 22, 320, 22); txt(`+${got}`, x0 + 52, 322, 40, INK, 'left', 700);
     // The difficulty bonus pops in beside the coins once the stars have landed.
     if (r.bonus && r.t > 1.3) { const bk = S().reduceMotion ? 1 : easeOutBack(Math.min(1, (r.t - 1.3) * 3)); if (!r.bonusSnd) { r.bonusSnd = true; sfx.cash(); } ctx.save(); ctx.translate(x0 + 52 + tw + 16, 321); ctx.scale(bk, bk); diffBonusPill(r, 0, 0); ctx.restore(); } }
-  const best = r.newBest && r.stars > 0;
-  const hx = 500 - ((P.lost ? 74 : 0) + (best ? 138 : 0) + 28) / 2;
+  const best = r.newBest && r.stars > 0, rpw = r.replay ? replayTagW() + 24 : 0;
+  const hx = 500 - ((P.lost ? 74 : 0) + (best ? 138 : 0) + rpw + 28) / 2;
   miniFace(hx, 362, 11, 2);
   txt(String(P.served), hx + 28, 363, 22, INK);
   if (P.lost) { miniFace(hx + 74, 362, 11, 0); txt(String(P.lost), hx + 102, 363, 22, INK); }
   if (best) txt('New best!', hx + (P.lost ? 74 : 0) + 112, 363, 22, '#237049');
+  if (r.replay) replayTag(hx + (P.lost ? 74 : 0) + (best ? 138 : 0) + 52, 362);
   if (r.unlock && r.t > 1.2) { const uk = easeOutBack(Math.min(1, (r.t - 1.2) * 3)); ctx.save(); ctx.translate(500, 402); ctx.scale(uk, uk); ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(r.unlock).width + 56; shadowOn(8, 3, 0.25); rr(-w / 2, -20, w, 40, 20); fs(glow(0, -6, w / 2, '#c3a2f2'), 3, '#4a2a8a'); shadowOff(); starPath(-w / 2 + 22, 0, 9, 5, 0.5); fs('#fff1a8', 0); txt(r.unlock, 12, 1, TY.min, '#ffffff', 'center', 700, true, '#4a2a8a'); ctx.restore(); }
   ctx.restore();
   resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, CARD_SQ, 92, b.c); cardIcon(b.id, 0, 0, b.c, { map: 'Map', retry: 'Again', next: 'Next', shop: 'Shop' }[b.id]); ctx.restore(); });
   ctx.restore();
+}
+// Results card: a soft gold "Replay pay" tag beside the guests served, when a 3-starred level is played again.
+const REPLAY_TXT = 'Replay pay';
+function replayTagW() { ctx.font = `700 ${TY.min}px ${FONT}`; return ctx.measureText(REPLAY_TXT).width + 44; }
+function replayTag(x, y) {
+  const w = replayTagW();
+  rr(x, y - 16, w, 32, 16); fs('#fff6c8', 2.5, '#b98a1a'); coinIcon(x + 16, y, 9); txt(REPLAY_TXT, x + 30, y + 1, TY.min, '#7a5208', 'left', 700);
 }
 // The icon and a short label inside a square card button (pause and results cards), label outlined like the menu buttons.
 function cardIcon(id, x, y, col, label) {
@@ -6804,7 +6913,7 @@ function resultDown(p) {
   }
   if (P.result.code) return beatCodeDown(p.s);
   for (const [x, w, , , id] of resultPills()) if (inBox(p.s, x, RESULT_PILLY, w + 14, 88)) { if (id === 'report') { P.result.details = true; sfx.paper(); } else beatOpenCode(); return true; }
-  for (const b of resultButtons()) if (inBox(p.s, b.x, b.y, 128, 104)) {
+  for (const b of resultButtons()) if (inBox(p.s, b.x, b.y, 128, RESULT_TAP_H)) {
     stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).kick(-5); sfx.pop(1.1); buzz();
     const result = P.result;
     result.chosen = true;
@@ -6928,9 +7037,10 @@ function shopIcon(x, y, col, k = 1) {
 function drawHud(dt) {
   for (const b of hudButtons()) {
     const sp = hudSpring(b.id); sp.update(dt);
-    ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+    // b.v: the drawn size when it's smaller than the tap area, centred on the header row (zo_layout.js)
+    const vw = b.v || b.w; ctx.save(); ctx.translate(b.x + b.w / 2, b.cyv ?? b.y + b.h / 2);
     const bounce = S().reduceMotion ? 1 : clamp(sp.v, 0.9, 1.1);
-    ctx.scale((2 - bounce) * b.w / 100, bounce * b.w / 100);
+    ctx.scale((2 - bounce) * vw / 100, bounce * vw / 100);
     if (b.draw) { b.draw(); ctx.restore(); continue; }
     // (STYLE-GUIDE 3) each corner button: a soft round face and its glyph at one visual size (HUD_GLYPH), optically centred
     if (b.id === 'board' || b.id === 'gear') { roundLight(45); glyph(b.id === 'board' ? 'trophy' : 'gear', 0, 0, HUD_GLYPH, '#c98b6a'); ctx.restore(); continue; }
@@ -7593,7 +7703,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.85', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.86', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -8877,10 +8987,11 @@ screens.online = {
       txt('Waiting for your friend' + '.'.repeat(1 + ((T * 2) | 0) % 3), 500, 402, TY.min, '#8a5a4a', 'center', 600);
       big('oCancel', 500, 520, 200, 72, '#c3a2f2', '#6a4aa8', 'Cancel');
     } else if (o.st === 'join') {
-      for (let i = 0; i < 4; i++) { const x = 500 + (i - 1.5) * 112; if (o.entry[i] != null) numTile(o.entry[i], x, 196, 96, 96, false); else { rr(x - 48, 148, 96, 96, 20); fs('rgba(255,255,255,.6)', 4, '#c98b6a'); txt(String(i + 1), x, 196, 30, '#c9a896', 'center', 700); } }
-      { const k = bS('oDel').v; ctx.save(); ctx.translate(780, 196); ctx.scale(k, k); button(0, 0, 90, 84, '#ffb3c6'); ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-6, -16); ctx.lineTo(24, -16); ctx.lineTo(24, 16); ctx.lineTo(-6, 16); ctx.closePath(); fs('#ffffff', 3.5, '#9a3a5a'); line(2, -7, 15, 7, 4, '#9a3a5a'); line(15, -7, 2, 7, 4, '#9a3a5a'); ctx.restore(); }
+      // (layout audit) the code boxes and the delete key sit on the keypad's five columns, so the two rows share edges
+      for (let i = 0; i < 4; i++) { const x = numX(i); if (o.entry[i] != null) numTile(o.entry[i], x, 196, 104, 96, false); else { rr(x - 52, 148, 104, 96, 20); fs('rgba(255,255,255,.6)', 4, '#c98b6a'); txt(String(i + 1), x, 196, 30, '#c9a896', 'center', 700); } }
+      { const k = bS('oDel').v; ctx.save(); ctx.translate(numX(4), 196); ctx.scale(k, k); button(0, 0, 104, 84, '#ffb3c6'); ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-6, -16); ctx.lineTo(24, -16); ctx.lineTo(24, 16); ctx.lineTo(-6, 16); ctx.closePath(); fs('#ffffff', 3.5, '#9a3a5a'); line(2, -7, 15, 7, 4, '#9a3a5a'); line(15, -7, 2, 7, 4, '#9a3a5a'); ctx.restore(); }
       for (let i = 0; i < 10; i++) { const k = bS('ok' + i).v; ctx.save(); ctx.translate(numX(i), numY(i)); ctx.scale(k, k); numTile(numKey(i), 0, 0, 104, 92, false); ctx.restore(); }
-      if (o.err) txt(o.err, 500, 112 + 16, TY.min, '#c0501a', 'center', 700);
+      if (o.err) txt(o.err, 500, 114, TY.min, '#c0501a', 'center', 700); // SP.l over the code boxes
       if (o.entry.length === 4) big('oGo', 500, 572, 220, 70, '#4fcf7a', '#1f7a3e', 'Join!');
     } else if (o.st === 'lobby') {
       const other = o.other || { kind: 'bear', col: '#c98a5a' };
@@ -8917,7 +9028,7 @@ screens.online = {
     if (o.st === 'waking' || o.st === 'hosting') { if (inBox(s, 500, 520, 216, 88)) { pressBtn('oCancel'); onlineClose(); o.st = 'menu'; o.err = ''; return true; } return false; }
     if (o.st === 'join') {
       for (let i = 0; i < 10; i++) if (inBox(s, numX(i), numY(i), 112, 100)) { bS('ok' + i).kick(-5); sfx.tap(i % 8); if (o.entry.length < 4) o.entry.push(numKey(i)); o.err = ''; return true; }
-      if (inBox(s, 780, 196, 100, 96)) { pressBtn('oDel'); o.entry.pop(); return true; }
+      if (inBox(s, numX(4), 196, 104, 96)) { pressBtn('oDel'); o.entry.pop(); return true; }
       if (o.entry.length === 4 && inBox(s, 500, 572, 236, 84)) { pressBtn('oGo'); onlineJoin(); return true; }
       return false;
     }
@@ -8942,12 +9053,12 @@ STICKERS.push({ id: 'online_play', name: 'Long-distance chef', how: 'Finish an O
 /* Pocket Café • recipe cards and guided practice */
 // A menu button: the glossy pill with a white label outlined in a darker shade of its colour (like the
 // title buttons). A tap squashes it, then it springs back.
-function cafeButton(x,y,w,label,col='#32996e',h=68) {
+function cafeButton(x,y,w,label,col='#32996e',h=68,pad=28) {
   const d=lastPress&&!S().reduceMotion?T-lastPress.t:9;
   const k=d<0.6&&inBox(lastPress,x,y,w+12,h+12)?1-0.1*Math.exp(-7*d)*Math.cos(12*d):1;
   ctx.save();ctx.translate(x,y);ctx.scale(2-k,k);
   BTN_DOWN=k<0.97; button(0,0,w,h,col); BTN_DOWN=false;
-  fittedLabel(label,0,-4,w-28,26,'#fff',700,shade(col,-0.5));
+  fittedLabel(label,0,-4,w-pad,26,'#fff',700,shade(col,-0.5));
   ctx.restore();
 }
 const recipeBook = { shop:'bakery', page:0, from:'menu' };
@@ -9648,8 +9759,11 @@ const boardTabs=['Campaign stars','Chef Challenge','Battle wins'];
 const boardColors=['#cb732d','#9160b8','#248e83'];
 // Easy, Normal and Hard chips: 140 wide, SP.m apart, centred over the right panel
 const chipX = i => 656+(i-1)*(140+SP.m), BOARD_CHIPY = 244;
-const boardTabX = i => rowLeft(3*278+2*SP.m,HDR.row2)+139+i*(278+SP.m), BOARD_ROW = HDR.row2+44;
-const breakTieX = () => hdrRight()-115, BOARD_PAGEY = 566;
+// the three tabs span the two panels' outer edges (57 to 943), narrowing where they'd reach the Back button (rowFit)
+const boardTabs3 = () => rowFit(3, 886, SP.m, HDR.row2), boardTabX = i => boardTabs3().x(i), BOARD_ROW = HDR.row2+44;
+// (layout audit) the page row (Prev, Page n of m, Next: 48 tall on a 4-unit base) sits 6 under the last row and 10
+// inside the panel's bottom edge (Next used to cross it); the rows are 56 apart for that
+const breakTieX = () => hdrRight()-115, BOARD_PAGEY = 546, BOARD_ROWS = 56;
 // Easy, Normal and Hard, with the same chilis as the difficulty buttons.
 function modeChips(color) {
   MODE_NAMES.forEach((name,i)=>{
@@ -9690,7 +9804,7 @@ screens.board={
     drawMapBg(false);
     const {tab,data:d,state}=ranks, color=boardColors[tab], pr=boardChef();
     menuTitle('World leaderboard','#b84e48',(x,y)=>trophyIcon(x+4,y,0.62));
-    boardTabs.forEach((name,i)=>cafeButton(boardTabX(i),BOARD_ROW,278,name,i===tab?color:'#876553',57));
+    boardTabs.forEach((name,i)=>cafeButton(boardTabX(i),BOARD_ROW,boardTabs3().c,name,i===tab?color:'#876553',57));
     if(d?.mine.tied && pr.ties && onlineOK())
       cafeButton(breakTieX(),HDR.y,224,'Break tie','#238773',HDR.h+8);
     boardPanel(57,194,290,390);
@@ -9708,7 +9822,7 @@ screens.board={
     if (state==='ready') {
       if (tab<2&&!ranks.legacy) modeChips(color);
       else fittedLabel(['Most stars across all 100 levels','Most served in one challenge','Online Clash wins'][tab],656,229,520,24,color);
-      d.rows.forEach((row,i)=>boardRow(row,BOARD_CHIPY+44+SP.s+26+i*58,row.id===d.mine.id));
+      d.rows.forEach((row,i)=>boardRow(row,BOARD_CHIPY+44+SP.s+26+i*BOARD_ROWS,row.id===d.mine.id));
       if (!d.total) {
         trophyIcon(656,344,1.7);
         fittedLabel(['Earn a star'+onMode+' to take first place!','Finish a challenge'+onMode+' to join in!','Win an online battle to join in!'][tab],656,430,497,26);
@@ -9718,10 +9832,10 @@ screens.board={
       if ((d.page+1)*4<d.total) cafeButton(851,BOARD_PAGEY,131,'Next',color,48);
       fittedLabel(d.total>4?'Page '+(d.page+1)+' of '+Math.ceil(d.total/4):d.total+' ranked',656,BOARD_PAGEY,218,TY.min);
     } else {
-      trophyIcon(656,292,1.85);
-      const off=state==='off', busy=state==='loading';
-      fittedLabel(busy?'Finding chefs...':off?'Sharing is off':'Could not connect',656,379,498,32,color);
-      fittedLabel(busy?'Your game stays saved here.':off?'Ask a grown-up to turn on global scores.':'Your scores are safe on this device.',656,427,503,23);
+      const off=state==='off', busy=state==='loading', dy=busy?52:0; // with no button, the message is centred in the panel
+      trophyIcon(656,292+dy,1.85);
+      fittedLabel(busy?'Finding chefs...':off?'Sharing is off':'Could not connect',656,379+dy,498,32,color);
+      fittedLabel(busy?'Your game stays saved here.':off?'Ask a grown-up to turn on global scores.':'Your scores are safe on this device.',656,427+dy,503,23);
       if (!busy) cafeButton(656,509,285,off?'Parent area':'Try again','#328c6a',62);
     }
   },
@@ -9730,8 +9844,8 @@ screens.board={
     if(d?.mine.tied && boardChef().ties && onlineOK() && inBox(s,breakTieX(),HDR.y,231,88)){
       go('rival');return true;
     }
-    if (inBox(s,656,509,285,86) && ranks.state==='off') openGate();
-    else if (inBox(s,656,509,285,86) && ranks.state==='offline') refreshBoard();
+    if (ranks.state==='off' && inBox(s,656,509,285,86)) openGate(); // (state first: the box is only there then)
+    else if (ranks.state==='offline' && inBox(s,656,509,285,86)) refreshBoard();
     else if (d?.page && inBox(s,460,BOARD_PAGEY,139,88)) refreshBoard(d.page-1);
     else if (d && (d.page+1)*4<d.total && inBox(s,851,BOARD_PAGEY,139,88)) refreshBoard(d.page+1);
     else if (ranks.tab<2 && !ranks.legacy && ranks.state!=='off' && MODE_NAMES.some((_,i)=>{
@@ -9740,7 +9854,7 @@ screens.board={
       return true;
     })) {}
     else boardTabs.forEach((_,i)=>{
-      if (inBox(s,boardTabX(i),BOARD_ROW,278,88) && (i!==ranks.tab || ranks.state!=='loading')) {
+      if (inBox(s,boardTabX(i),BOARD_ROW,boardTabs3().c,88) && (i!==ranks.tab || ranks.state!=='loading')) {
         ranks.tab=i; ranks.page=0; sfx.pop(); refreshBoard();
       }
     });
@@ -10411,7 +10525,10 @@ function decorThumb(c,i,x,y){
 function decorHeading(label){ menuTitle(label,'#b64a48'); menuCoins(); }
 // Decor collections' rows: the shop buttons under the header (88 tall, SP.m apart), then the two panels.
 const DC_ROW = HDR.row2 + 44, DC_TOP = DC_ROW + 44 + SP.s, DC_DY = DC_TOP - 186;
-const dcShopX = i => rowLeft(5 * 164 + 4 * SP.m, HDR.row2) + 82 + i * (164 + SP.m);
+const dcShopX = i => rowLeft(5 * 164 + 4 * SP.m, HDR.row2) + 82 + i * (164 + SP.m); // (the studio's row)
+// Decor collections' shop row spans its two panels' outer edges (33 to 967), narrowing where it would reach the Back
+// button (rowFit), so it stays centred over them
+const dcChips = () => rowFit(5, 934, SP.m, HDR.row2);
 // A small tag for the top sets: gold "Legendary" or purple "Premium". Short words a young reader knows from games.
 function rankTag(c,x,y,k=1){
   if(!c.rank)return;
@@ -10453,28 +10570,32 @@ function setBook(){
   const d=decorStore;
   decorHeading('Collections   '+collectionSize()+' / '+collections.length*10);
   shownSets().slice(d.page*12,d.page*12+12).forEach((c,i)=>{
-    const {x,y}=sbPos(i),n=setCount(c),open=setOpen(c),shiny=c.gold||c.prestige;
-    rr(x-106,y-63,212,126,21);fs(c.gold?goldMetal(y-63,y+63):c.prestige?prestMetal(c,y-63,y+63):open?'#fff9ed':'#efe4da',shiny?4.5:3,shiny?c.edge:open?c.edge:'#c9b2a2');
-    if(shiny){rr(x-99,y-56,198,112,16);fs(null,2,'rgba(255,250,220,.8)');goldSweep(x-106,y-63,212,126,21);}
+    const {x,y}=sbPos(i),n=setCount(c),open=setOpen(c),shiny=c.gold||c.prestige,h=sbW()/216,X=v=>x+v*h;
+    rr(X(-106),y-63,212*h,126,21);fs(c.gold?goldMetal(y-63,y+63):c.prestige?prestMetal(c,y-63,y+63):open?'#fff9ed':'#efe4da',shiny?4.5:3,shiny?c.edge:open?c.edge:'#c9b2a2');
+    if(shiny){rr(X(-99),y-56,198*h,112,16);fs(null,2,'rgba(255,250,220,.8)');goldSweep(X(-106),y-63,212*h,126,21);}
     ctx.save();if(!open)ctx.globalAlpha=0.5;circ(x,y-25,28,c.gold?'#fff6d0':c.prestige?'#ffffff':c.pale,2,shiny?c.edge:c.a);emblem(c,x,y-25,21);ctx.restore();
-    if(shiny)goldTwinkle([[x-70,y-38,7],[x+66,y-14,6],[x+44,y-48,5]]);
-    rankTag(c,x-52,y-58,0.8);
+    if(shiny)goldTwinkle([[X(-70),y-38,7],[X(66),y-14,6],[X(44),y-48,5]]);
+    rankTag(c,X(-52),y-58,0.8);
     if(!open){
       // locked: the rule ("Opens at Lv 23", "Stickers 97/115") and a thin bar of how far along
-      const k=lockInfo(c);fittedLabel(c.name,x,y+14,190,22,shiny?INK:'#8a7060');
-      lockIcon(x-80,y+37,0.45);fittedLabel(k.text,x+12,y+37,164,TY.min,shiny?INK:'#8a5a3a');
-      rr(x-86,y+51,172,6,3);fs(shiny?'rgba(255,255,255,.75)':'#e2d2c4',0);rr(x-86,y+51,Math.max(6,172*k.f),6,3);fs(shiny?c.edge:'#e6a23a',0);return;}
-    fittedLabel(c.name,x,y+19,190,22,INK);
-    rr(x-88,y+38,100,12,6);fs('#efdecb',0);
-    if(n){rr(x-88,y+38,n*10,12,6);fs('#259769',0);}
-    fittedLabel(n+'/10',x+56,y+44,72,TY.min,'#755037');
-    if(n===10)selectionMark(x+82,y-40);
+      const k=lockInfo(c);fittedLabel(c.name,x,y+14,190*h,22,shiny?INK:'#8a7060');
+      lockIcon(X(-80),y+37,0.45);fittedLabel(k.text,X(14),y+37,168*h,TY.min,shiny?INK:'#8a5a3a');
+      rr(X(-86),y+51,172*h,6,3);fs(shiny?'rgba(255,255,255,.75)':'#e2d2c4',0);rr(X(-86),y+51,Math.max(6,172*h*k.f),6,3);fs(shiny?c.edge:'#e6a23a',0);return;}
+    fittedLabel(c.name,x,y+19,190*h,22,INK);
+    rr(X(-88),y+38,100*h,12,6);fs('#efdecb',0);
+    if(n){rr(X(-88),y+38,n*10*h,12,6);fs('#259769',0);}
+    fittedLabel(n+'/10',X(56),y+44,72*h,TY.min,'#755037');
+    if(n===10)selectionMark(X(82),y-40);
   });
   bookPages().forEach((label,i)=>cafeButton(bookPageX(i),SB_PAGEY,236,label,d.page===i?'#24866c':'#99715a',57));
 }
 // The set book's grid (STYLE-GUIDE 4.1): 4 x 3 cards SP.m apart from the first row under the header,
-// slid right only as far as it takes to clear the Back button; the page buttons SP.m under it.
-const sbPos=i=>({x:rowLeft(4*216+3*SP.m,HDR.row2)+108+(i%4)*(216+SP.m),y:HDR.row2+66+Math.floor(i/4)*(132+SP.m)});
+// centred; the page buttons SP.m under it.
+// (layout audit) where the row would reach the Back button it narrows instead of sliding (rowFit): it slid off the
+// iPad's right edge. The cards narrow with it (sbW), their text keeps its size.
+// (cards stay 204 or wider where narrower would take their text under 11 px: a 568x320 phone; tablets have room)
+const sbRow=()=>rowFit(4,4*216+3*SP.m,SP.m,HDR.row2,Math.max(150,204*Math.min(1,11.5/(TY.min*SC)))),sbW=()=>sbRow().c;
+const sbPos=i=>({x:sbRow().x(i%4),y:HDR.row2+66+Math.floor(i/4)*(132+SP.m)});
 const SB_PAGEY=HDR.row2+3*132+3*SP.m+43;
 const bookPages=()=>{const n=shownSets().length;return Array.from({length:Math.ceil(n/12)},(_,i)=>'Sets '+(i*12+1)+' to '+Math.min(n,i*12+12));};
 const bookPageX=i=>500+(i-(bookPages().length-1)/2)*(250+SP.m);
@@ -10527,7 +10648,7 @@ screens.boutique={
     if(d.book)return setBook();
     decorHeading('Decor collections');
     if(SHOPS[id]?.district) fittedLabel(SHOP_NAME(id),500,DC_ROW,650,29);
-    else SHOP_LIST.forEach((shop,i)=>cafeButton(dcShopX(i),DC_ROW,159,SHOP_NAME(shop),shop===id?'#238773':'#98705d',54));
+    else SHOP_LIST.forEach((shop,i)=>cafeButton(dcChips().x(i),DC_ROW,dcChips().c-5,SHOP_NAME(shop),shop===id?'#238773':'#98705d',54,SP.s));
     ctx.save(); ctx.translate(0, DC_DY); // the panels sit SP.s under the shop buttons
     const room=shopRoom(id),used=fittedPieces(id),equipped=room[5+slot]===c.id,owned=hasPiece(c,slot);
     if(d.full) room.splice(5,11,...pieces.map(()=>c.id));
@@ -10586,12 +10707,12 @@ screens.boutique={
     }
     if(d.book){
       const list=shownSets();
-      for(let i=0;i<12;i++)if(list[d.page*12+i]&&inBox(s,sbPos(i).x,sbPos(i).y,216,132))
+      for(let i=0;i<12;i++)if(list[d.page*12+i]&&inBox(s,sbPos(i).x,sbPos(i).y,sbW(),132))
         selectDecor({set:list[d.page*12+i].id-1,book:false,full:true,slot:0});
       bookPages().forEach((_,i)=>{if(inBox(s,bookPageX(i),SB_PAGEY,250,86))d.page=i;});
       return true;
     }
-    if(!SHOPS[id]?.district)for(let i=0;i<5;i++)if(inBox(s,dcShopX(i),DC_ROW,164,88))selectDecor({id:SHOP_LIST[i],full:d.full});
+    if(!SHOPS[id]?.district)for(let i=0;i<5;i++)if(inBox(s,dcChips().x(i),DC_ROW,dcChips().c,88))selectDecor({id:SHOP_LIST[i],full:d.full});
     s={x:s.x,y:s.y-DC_DY}; // the panels' taps, in the panels' own places
     if(inBox(s,248,331,402,170)){d.zoom=true;return true;}
     for(let i=0;i<10;i++)if(inBox(s,544+(i%5)*90,i<5?323:435,87,108))selectDecor({slot:i});
@@ -10894,10 +11015,13 @@ function beginTownCook(mode,shop=0,level=0){
   shiftTown={mode:'stalls',shop,level,score:0,errors:0,seed:townDay()%stalls.length,target:3+Math.floor(level/2),paused:false};
   townOrder();townPage('cook');Snd.setMood('calm');
 }
+// Quick play pay. It has no clock, so a fast grown-up could earn faster here than in any kitchen: since the coin
+// balance (Dec 17 2026) an order pays 10 (was 24), a shift with no mistakes 20 more (was 50), a green turn 5 (was 10).
+const QUICK_EACH=10,QUICK_CLEAN=20,QUICK_TURN=5;
 function townFinish(){
   const p=shiftTown,v=village();
   if(p.ended)return;
-  p.ended=true;p.coins=(p.bonus||0)+p.score*24+(p.score&&!p.errors?50:0);
+  p.ended=true;p.coins=(p.bonus||0)+p.score*QUICK_EACH+(p.score&&!p.errors?QUICK_CLEAN:0);
   v.quickWins={...v.quickWins,[p.shop]:(v.quickWins?.[p.shop]||0)|(1<<p.level)};
   save.village=v;save.coins+=p.coins;persist();sfx.fanfare();
   burst(500,200,38,{shape:'star',colors:CONFETTI});
@@ -10954,7 +11078,7 @@ function simpleBin(shop,i,x,y,lit){
 function grillPosition(p){return S().reduceMotion?0.5:1-Math.abs(1-(p.heat*(0.75+0.05*p.level))%2);}
 function turnSkewers(p){
   const pos=grillPosition(p);
-  if(pos>=0.32&&pos<=0.68){p.bonus=(p.bonus||0)+10;townNote('Perfect turn! +10 coins');}
+  if(pos>=0.32&&pos<=0.68){p.bonus=(p.bonus||0)+QUICK_TURN;townNote('Perfect turn! +'+QUICK_TURN+' coins');}
   p.wait=0.8;
 }
 function drawTownCook(){
@@ -11070,7 +11194,7 @@ function drawTownCook(){
     rr(460,506,300,19,9);fs('#ffe4a4',2,'#80432b');
     rr(556,506,108,19,6);fs('#309165',0);
     circ(460+300*pos,515,11,'#fff',3,'#80432b');
-    townBtn(610,568,350,'Turn in green for +10',()=>turnSkewers(p),'#b55535',58);
+    townBtn(610,568,350,'Turn in green for +'+QUICK_TURN,()=>turnSkewers(p),'#b55535',58);
   }else if(ready)townBtn(610,553,325,g.verb+' & serve',()=>p.wait=0.8,'#24835b',74);
   else{
     const message=T<p.warnUntil?p.warning:help?'Tap '+g.foods[p.recipe[index]]:'Choose ingredients in order';
@@ -12010,13 +12134,13 @@ function districtLevels(){
   townAction(500,sectionY,w+10,68,()=>townPage('recipes',{shop,quick}));
   menuCoins();
   if(!quick){
-    drawDiffButtons(headerY);
-    for(const [id] of DIFF_UI)townAction(diffBtnX(id),headerY,DIFF_TW[id],88,()=>{
-      diffDown({s:{x:diffBtnX(id),y:headerY}},headerY);
+    drawDiffButtons(HDR.y);
+    for(const [id] of DIFF_UI)townAction(diffBtnX(id),HDR.y,DIFF_TW[id],88,()=>{
+      diffDown({s:{x:diffBtnX(id),y:HDR.y}},HDR.y);
     });
   }else{
     pill(diffLeft(),HDR.top,DIFF_GW,HDR.h,'#fff8ee');
-    fittedLabel('One order at a time',diffLeft()+DIFF_GW/2,headerY,DIFF_GW-SP.xl,24);
+    fittedLabel('One order at a time',diffLeft()+DIFF_GW/2,HDR.y,DIFF_GW-SP.xl,24);
   }
   // Kitchen and Quick play sit either side of the shop's ribbon, on the map's top edge.
   const tab=(x,label,on,col,fn)=>{townBtn(x,sectionY,176,label,fn,on?col:'#ac8570',50);};
@@ -13018,6 +13142,11 @@ function leaveAlbum() {
   b();
 }
 const albumSpot = i => ({ x: 500 + ((i % 4) - 1.5) * 200, y: 250 + ((i / 4) | 0) * 206, a: [-0.04, 0.03, -0.02, 0.05, 0.03, -0.05, 0.04, -0.03][i] });
+// The album's header (STYLE-GUIDE 4.1): the title on the header line, the Surprise me dice SP.m left of it and the
+// dish count (a word and four stars on one line) SP.m right of it, all on the Back button's centre line.
+const ALBUM_COUNT_W = 236;
+const albumTitleW = () => { ctx.font = `700 ${TY.head}px ${FONT}`; const tw = Math.min(ctx.measureText(SHOP_NAME(albumShop) + ' album').width, HDR.titleMax - 2 * SP.xl); return clamp(Math.ceil(tw + 2 * SP.xl), 256, HDR.titleMax); };
+const albumDiceX = tw => 500 - tw / 2 - SP.m - 38;
 screens.album = {
   enter() { Snd.setMood('menu'); },
   update(dt) { albumSlide *= Math.exp(-12 * dt); if (Math.abs(albumSlide) < 0.5) albumSlide = 0; },
@@ -13026,20 +13155,19 @@ screens.album = {
     const list = save.album?.[albumShop] || [], pages = Math.max(1, Math.ceil(list.length / ALBUM_PAGE));
     const slide = S().reduceMotion ? 0 : albumSlide + albumDrag * 0.6;
     albumPage = clamp(albumPage, 0, pages - 1);
-    pill(272, 66, 456, 58, '#fff8ee');
+    const tw = menuTitle(SHOP_NAME(albumShop) + ' album'), dx = albumDiceX(tw);
     // Surprise me: a random mystery dish to cook.
     if (albumMysteries(albumShop).length) {
       const k = bS('albDice').v, wob = S().reduceMotion ? 0 : Math.sin(T * 1.7) * 0.08;
-      ctx.save(); ctx.translate(196, 96); ctx.scale(k, k);
+      ctx.save(); ctx.translate(dx, HDR.y); ctx.scale(k, k);
       roundLight(38);
       ctx.rotate(0.22 + wob); shadowOn(4, 2, 0.2); rr(-19, -19, 38, 38, 9); fs('#ffffff', 3, '#c2456e'); shadowOff();
       for (const [u, v] of [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]]) circ(u, v, 3.6, '#ff5a7a', 0);
       ctx.restore();
     }
-    fittedLabel(SHOP_NAME(albumShop) + ' album', 500, 96, 420, 30, '#ff5a7a');
-    pill(772, 62, 170, 76, '#fff8ee');
-    fittedLabel(list.length === 1 ? '1 dish' : list.length + ' dishes', 857, 86, 140, 22, INK);
-    ALBUM_STARS.forEach((m, j) => starIcon(815 + j * 28, 116, 11, list.length >= m));
+    { const x0 = 500 + tw / 2 + SP.m; pill(x0, HDR.top, ALBUM_COUNT_W, HDR.h, '#fff8ee');
+      fittedLabel(list.length === 1 ? '1 dish' : list.length + ' dishes', x0 + SP.m + 48, HDR.y, 96, TY.min, INK);
+      ALBUM_STARS.forEach((m, j) => starIcon(x0 + 128 + j * 26, HDR.y, 11, list.length >= m)); }
     ctx.save(); ctx.globalAlpha *= clamp(1 - Math.abs(slide) / 500, 0.3, 1);
     for (let i = 0; i < ALBUM_PAGE; i++) {
       const n = albumPage * ALBUM_PAGE + i, s = albumSpot(i);
@@ -13052,7 +13180,7 @@ screens.album = {
         fittedLabel(a, 0, 62, 140, 17, '#c2456e', 700); fittedLabel(b, 0, 80, 140, 16, '#9a7262', 700);
       } else {
         const m = albumMysteries(albumShop)[n - list.length];
-        if (m) { polaroid(albumShop, m, 0, 0, 1, false, true); fittedLabel('Mystery dish', 0, 70, 140, 17, '#a07868', 700); }
+        if (m) { polaroid(albumShop, m, 0, 0, 1, false, true); fittedLabel('Mystery dish', 0, 70, 140, TY.min, '#a07868', 700); }
         else {
           rr(-78, -92, 156, 184, 10); ctx.setLineDash([10, 8]); fs('rgba(255,255,255,.35)', 3, '#d9b8a8'); ctx.setLineDash([]);
           txt('?', 0, -10, 56, '#e2c6b8', 'center', 700);
@@ -13063,7 +13191,7 @@ screens.album = {
     ctx.restore();
     if (!list.length) {
       pill(270, 574, 460, 40, '#fff8ee');
-      fittedLabel('Serve a dish to take its photo!', 500, 594, 430, 20, '#815244');
+      fittedLabel('Serve a dish to take its photo!', 500, 594, 430, TY.min, '#815244');
     } else if (pages > 1) {
       button(310, 586, 116, 56, '#9763ae'); txt('<', 310, 584, 34, '#ffffff', 'center', 700, true, '#55306a');
       button(690, 586, 116, 56, '#9763ae'); txt('>', 690, 584, 34, '#ffffff', 'center', 700, true, '#55306a');
@@ -13117,7 +13245,7 @@ screens.album = {
   },
   tap(s) {
     const list = save.album?.[albumShop] || [], pages = Math.max(1, Math.ceil(list.length / ALBUM_PAGE));
-    if (albumBig < 0 && Math.hypot(s.x - 196, s.y - 96) < 46) {
+    if (albumBig < 0 && Math.hypot(s.x - albumDiceX(albumTitleW()), s.y - HDR.y) < 46) {
       const m = albumMysteries(albumShop);
       if (m.length) { bS('albDice').kick(-6); sfx.pop(1.3); const pickM = m[(Math.random() * m.length) | 0]; Voice.say('Surprise!'); cookMystery(albumShop, pickM); return true; }
     }
@@ -13213,15 +13341,14 @@ function albumCover(shop, x, y) {
     else if (albumHasNew(shop)) newRibbon(-44, -54, 0.8);
   } else txt('?', 10, -2, 50, shade(wall, -0.3), 'center', 700);
   ctx.restore();
-  fittedLabel(SHOP_NAME(shop), x, y + 72, 172, 19, n ? INK : '#a58a7e');
+  fittedLabel(SHOP_NAME(shop), x, y + 72, 172, TY.min, n ? INK : '#a58a7e');
 }
 screens.albums = {
   enter() { Snd.setMood('menu'); },
   update() {},
   draw() {
     drawMapBg(false);
-    pill(300, 66, 400, 58, '#fff8ee');
-    fittedLabel('Dish albums', 500, 96, 360, 32, '#ff5a7a');
+    menuTitle('Dish albums');
     ALBUM_SHOPS().forEach((s, i) => { const p = shelfSpot(i); albumCover(s, p.x, p.y); });
     drawParts();
   },
@@ -13229,7 +13356,7 @@ screens.albums = {
     const shops = ALBUM_SHOPS();
     for (let i = 0; i < shops.length; i++) {
       const p = shelfSpot(i);
-      if (!inBox(s, p.x, p.y - 4, 170, 150)) continue;
+      if (!inBox(s, p.x, p.y, 168, 141)) continue; // SP.m apart on the 184 x 157 shelf
       if (albumCount(shops[i])) { bS('alb' + shops[i]).kick(5); openAlbum(shops[i], () => go('albums')); }
       else { bS('alb' + shops[i]).kick(-4); sfx.tap(i); }
       return true;
@@ -13323,13 +13450,13 @@ function friendsCover(x, y) {
   if (first) blit(friendPic(first.who, 120), 10, -4, 74, 81);
   else txt('?', 10, -4, 50, shade(col, -0.3), 'center', 700);
   heartIcon(-34, 34, 9, true); heartIcon(54, 30, 7, true);
-  circ(60, -54, 19, '#ffd23d', 3, '#a8740a'); fittedLabel(met + '/' + KINDS.length, 60, -53, 30, 15, '#7a4a00');
   if ((save.postcards || []).some(pc => pc.u)) { // new mail waits inside
     ctx.save(); ctx.translate(-50, -52); ctx.rotate(-0.12); rr(-22, -15, 44, 30, 5); fs('#ffffff', 3, '#e05a80');
     ctx.beginPath(); ctx.moveTo(-21, -13); ctx.lineTo(0, 3); ctx.lineTo(21, -13); ctx.lineWidth = 2.5; ctx.strokeStyle = '#e05a80'; ctx.stroke(); ctx.restore(); }
   if (bday && d[bday]) { ctx.save(); ctx.translate(-12, 38); ctx.rotate(-0.08); rr(-44, -13, 88, 26, 13); fs('#ff6f93', 3, '#9a2a5a'); fittedLabel('Birthday!', 0, 0, 76, 15, '#ffffff'); ctx.restore(); }
   ctx.restore();
-  fittedLabel('Critter friends', x, y + 72, 172, 19, met ? INK : '#a58a7e');
+  // the count sits in the label (a badge poking out of the cover's corner was too small to read on a small phone)
+  fittedLabel('Friends ' + met + '/' + KINDS.length, x, y + 72, 172, TY.min, met ? INK : '#a58a7e');
 }
 {
   // Make room for the friends book and draw it after the covers.
@@ -13341,7 +13468,7 @@ function friendsCover(x, y) {
   };
   screens.albums.down = function (e) {
     const p = shelfSpot(ALBUM_SHOPS().length);
-    if (inBox(e.s, p.x, p.y - 4, 170, 150)) {
+    if (inBox(e.s, p.x, p.y, 168, 141)) { // the same tap area as the album books
       const met = friendsMet(friendsMemo || (friendsMemo = friendsData()));
       if (met) { bS('albFriends').kick(5); sfx.pop(1.1); go('friends'); } else { bS('albFriends').kick(-4); sfx.tap(0); }
       return true;
@@ -13356,9 +13483,7 @@ screens.friends = {
   draw() {
     drawMapBg(false);
     const d = friendsMemo || (friendsMemo = friendsData()), met = friendsMet(d), mo = S().reduceMotion;
-    pill(280, 66, 440, 58, '#fff8ee');
-    fittedLabel('Critter friends', 460, 96, 280, 30, '#8a5ae0');
-    fittedLabel(met + '/' + KINDS.length, 650, 96, 70, 24, INK);
+    menuTitle('Critter friends', '#8a5ae0', null, [met + '/' + KINDS.length, 64]);
     KINDS.forEach((q, i) => {
       const p = friendSpot(i), f = d[q.kind], k = bS('fr' + q.kind).v, bob = mo ? 0 : Math.sin(T * 2 + i) * 2;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
@@ -13374,11 +13499,11 @@ screens.friends = {
       } else {
         blit(friendShadow(q.kind, 120), 0, -26, 120, 132);
         txt('?', 0, -22, 40, '#ffffff', 'center', 700, true, '#b9a092');
-        fittedLabel('Not met yet', 0, 66, 140, 18, '#a58a7e');
+        fittedLabel('Not met yet', 0, 66, 140, TY.min, '#a58a7e');
       }
       ctx.restore();
     });
-    if (!friendSing) fittedLabel('Each critter who tastes a new dish first becomes your friend!', 500, 592, 760, 20, '#8a6a5a');
+    if (!friendSing) fittedLabel('Each critter who tastes a new dish first becomes your friend!', 500, 592, 760, TY.min, '#8a6a5a');
     if (friendBig >= 0) this.drawBig(d);
     drawParts();
   },
@@ -14666,12 +14791,13 @@ screens.beat = {
 /* =====================================================================
    DISH OF THE DAY (v0.61)
    Each day one open shop features one flavour the chef already has. Customers there ask for it more often,
-   and each special dish served puts +5 coins straight in the coin jar. That's outside the level's own coins,
-   so stars, leaderboards and friends' score codes stay fair. Five in a day pays +25 more, and the sticker
+   and each special dish served puts +3 coins straight in the coin jar. That's outside the level's own coins,
+   so stars, leaderboards and friends' score codes stay fair. Five in a day pays +15 more, and the sticker
    comes after five such days (any days, never a streak). Offline, every mode including Relaxed and Kids,
    and no timers: the special just waits for whenever the chef plays.
    ===================================================================== */
-const DAILY_EACH = 5, DAILY_GOAL = 5, DAILY_DONE = 25, DAILY_DAYS = 5;
+// +3 and +15 since the coin balance (Dec 17 2026; were +5 and +25), the same share of a shift as before.
+const DAILY_EACH = 3, DAILY_GOAL = 5, DAILY_DONE = 15, DAILY_DAYS = 5;
 // Kids chefs only see the first five shops, so Food Street kitchens are never their special
 const dailyShopOpen = id => id === 'bakery' || (SHOPS[id]?.district ? !isKids() && townOpen(SHOPS[id].index + 5) : !!save.open[id]);
 // the flavours this chef can already make in a shop (those of the furthest level they can play)
@@ -14859,16 +14985,16 @@ function drawAdventButton() {
 
 /* ---------- the calendar ---------- */
 const advOpenT = {};
-const advPos = d => { const i = d - 1, row = (i / 7) | 0, inRow = row < 3 ? 7 : ADV_DAYS - 21, col = i - row * 7; return { x: 500 + (col - (inRow - 1) / 2) * 104, y: 196 + row * 106 }; };
+const advPos = d => { const i = d - 1, row = (i / 7) | 0, inRow = row < 3 ? 7 : ADV_DAYS - 21, col = i - row * 7; return { x: 500 + (col - (inRow - 1) / 2) * 114, y: 196 + row * 116 }; }; // tap areas (98 x 100) SP.m apart
 let advNote = null;
 screens.advent = {
   enter() { Snd.setMood('menu'); advNote = null; },
   update(dt) { for (let d = 1; d <= ADV_DAYS; d++) bS('adv' + d).update(dt); },
   draw() {
     drawMapBg(false); drawSnow(VX0, 0, VX1 - VX0, 640, 36, 3);
-    pill(300, 52, 400, 58, '#fff8ee'); txt('Advent calendar', 500, 82, 32, '#d8424f', 'center', 700);
+    menuTitle('Advent calendar', '#d8424f');
     const today = advToday(), st = advState(), after = advDate().getDate() > ADV_DAYS;
-    fittedLabel(advNote ? advNote.txt : after ? 'Merry Christmas! Open any doors you missed.' : 'A little present every day until Christmas', 500, 132, 720, 20, '#8a5a4a', 700);
+    fittedLabel(advNote ? advNote.txt : after ? 'Merry Christmas! Open any doors you missed.' : 'A little present every day until Christmas', 500, HDR.bot + SP.m + 12, 720, TY.min, '#8a5a4a', 700);
     for (let d = 1; d <= ADV_DAYS; d++) {
       const { x, y } = advPos(d), open = st.open.includes(d), can = !open && d <= today, big = d === ADV_DAYS;
       const k = bS('adv' + d).v * (can && d === today && !S().reduceMotion ? 1 + Math.sin(T * 4) * 0.04 : 1), w = 90, h = 94;
@@ -15177,7 +15303,7 @@ screens.newyear = {
     [['Party garland', 'For My Café'], ['Happy New Year', 'For the sticker book']].forEach(([name, note], i) => {
       const w = 344, x = 500 + (i ? 1 : -1) * (w / 2 + SP.s), y = 392, h = 150, got = owned[i];
       rr(x - w / 2, y - h / 2, w, h, 22); fs(got ? '#fff4c2' : '#ffffff', 3, got ? '#c88a10' : '#e0c0b0');
-      if (i === 0) partyIcon(x - 104, y + 6, 1.15);
+      if (i === 0) partyIcon(x - 100, y + 6, 0.95); // (layout audit) inside the card's border, like the sticker beside it
       else { circ(x - 104, y, 46, '#ece2ff', 2.5, '#b48be8'); ctx.save(); ctx.translate(x - 104, y); ctx.beginPath(); ctx.arc(0, 0, 44, 0, TAU); ctx.clip(); nySticker(44); ctx.restore(); }
       fittedLabel(name, x + 56, y - 36, 212, TY.body, got ? '#a06a00' : INK);
       fittedLabel(note, x + 56, y - 4, 212, TY.min, '#8a5a4a', 600);
@@ -15452,39 +15578,43 @@ function drawCrown(x, y, s) {
 }
 
 /* ---------- setting up: on the 2 Players menu ---------- */
+// The Knockout menu's rows (STYLE-GUIDE 4.1): shop cards, then Mix and the chef count on one centred row (Mix 300,
+// SP.l, the label, SP.s, four 96-wide chips SP.m apart), the line-up of faces and Start.
+const KO_ROW = 382, KO_FACES = 452, KO_GO = 540, KO_ROW_W = 300 + SP.l + 64 + SP.s + 4 * 96 + 3 * SP.m;
+const KO_MIX_X = 500 - KO_ROW_W / 2 + 150, KO_LABEL_X = KO_MIX_X + 150 + SP.l + 32, koSizeX = i => KO_LABEL_X + 32 + SP.s + 48 + i * (96 + SP.m);
 screens.knockout = {
   enter() { Snd.setMood('menu'); if (!SHOP_LIST.includes(duoShop)) duoShop = 'bakery'; },
   update(dt) { ['kGo', 'kMix', ...KO_SIZES.map(n => 'kn' + n), ...SHOP_LIST.map(s => 'ks' + s)].forEach(id => bS(id).update(dt)); },
   draw() {
     drawMapBg(false);
-    pill(300, 40, 400, 58, '#fff8ee'); txt('Knockout', 500, 70, 32, '#e0603a', 'center', 700);
-    fittedLabel('Serve the most each round. Lowest score is out. Last chef cooking wins!', 500, 118, 760, 19, '#8a5a4a', 700);
+    menuTitle('Knockout', '#e0603a');
+    fittedLabel('Serve the most each round. Lowest score is out. Last chef cooking wins!', 500, HDR.bot + SP.m + 12, 760, TY.min, '#8a5a4a', 700);
     SHOP_LIST.forEach((id, i) => { const x = 500 + (i - 2) * 170, sel = !koMix && id === duoShop, k = bS('ks' + id).v; ctx.save(); ctx.translate(x, 232); ctx.scale(k, k);
       shadowOn(10, 5, 0.22); rr(-76, -86, 152, 172, 22); fs(sel ? '#fff1a8' : '#ffffff', sel ? 6 : 4, sel ? '#ffb020' : '#c98b6a'); shadowOff();
-      blit(shopMini(id), 0, -26, 300, 230, 0.42); if (sel) selectionMark(60, -70); fittedLabel(SHOP_NAME(id), 0, 58, 136, 18, INK, 700); ctx.restore(); });
-    // Mix: a different shop every round
-    { const k = bS('kMix').v; ctx.save(); ctx.translate(500, 352); ctx.scale(k, k); rr(-150, -24, 300, 48, 24); fs(koMix ? '#fff1a8' : '#ffffff', koMix ? 5 : 3, koMix ? '#ffb020' : '#c98b6a');
-      txt(koMix ? '✓ New shop every round' : 'New shop every round', 0, 1, 20, '#77432d', 'center', 700); ctx.restore(); }
-    txt('Chefs', 230, 432, 22, '#8a5a4a', 'center', 700);
-    KO_SIZES.forEach((n, i) => { const x = 330 + i * 120, sel = n === koSize, k = bS('kn' + n).v; ctx.save(); ctx.translate(x, 432); ctx.scale(k, k);
-      rr(-50, -28, 100, 56, 28); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3, sel ? '#ffb020' : '#c98b6a'); txt(String(n), 0, 1, 28, INK, 'center', 700); ctx.restore(); });
+      blit(shopMini(id), 0, -26, 300, 230, 0.42); if (sel) selectionMark(60, -70); fittedLabel(SHOP_NAME(id), 0, 58, 136, TY.min, INK, 700); ctx.restore(); });
+    // Mix and the number of chefs share one row (layout audit, Dec 17), so each tap area is 88 tall
+    { const k = bS('kMix').v; ctx.save(); ctx.translate(KO_MIX_X, KO_ROW); ctx.scale(k, k); rr(-150, -28, 300, 56, 28); fs(koMix ? '#fff1a8' : '#ffffff', koMix ? 5 : 3, koMix ? '#ffb020' : '#c98b6a');
+      txt(koMix ? '✓ New shop every round' : 'New shop every round', 0, 1, TY.min, '#77432d', 'center', 700); ctx.restore(); }
+    txt('Chefs', KO_LABEL_X, KO_ROW, TY.min, '#8a5a4a', 'center', 700);
+    KO_SIZES.forEach((n, i) => { const x = koSizeX(i), sel = n === koSize, k = bS('kn' + n).v; ctx.save(); ctx.translate(x, KO_ROW); ctx.scale(k, k);
+      rr(-48, -28, 96, 56, 28); fs(sel ? '#fff1a8' : '#ffffff', sel ? 5 : 3, sel ? '#ffb020' : '#c98b6a'); txt(String(n), 0, 1, 28, INK, 'center', 700); ctx.restore(); });
     // the line-up: you and the critter chefs
     const faces = Math.min(koSize, 10), kinds = KINDS.filter(k => k.kind !== myLook().kind);
     for (let i = 0; i < faces; i++) { const x = 500 + (i - (faces - 1) / 2) * 44, lk = i === 0 ? myLook() : { kind: kinds[i - 1].kind, col: kinds[i - 1].cols[0] };
-      koFace({ look: lk, id: i }, x, 492, 15, i === 0 ? '#3f8fd8' : '#e0c8b8'); }
-    const gk = bS('kGo').v * (S().reduceMotion ? 1 : 1 + Math.sin(T * 3) * 0.03); ctx.save(); ctx.translate(500, 570); ctx.scale(gk, gk);
+      koFace({ look: lk, id: i }, x, KO_FACES, 15, i === 0 ? '#3f8fd8' : '#e0c8b8'); }
+    const gk = bS('kGo').v * (S().reduceMotion ? 1 : 1 + Math.sin(T * 3) * 0.03); ctx.save(); ctx.translate(500, KO_GO); ctx.scale(gk, gk);
     button(0, 0, 260, 76, '#e0603a'); txt('Start!', 0, -4, 36, '#ffffff', 'center', 700, true, '#8a2a0a'); ctx.restore();
     drawParts();
   },
   down(p) {
     const s = p.s;
-    for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(s, 500 + (i - 2) * 170, 232, 160, 180)) { bS('ks' + SHOP_LIST[i]).kick(-5); sfx.pop(1.1); duoShop = SHOP_LIST[i]; koMix = false; return true; }
-    if (inBox(s, 500, 352, 310, 58)) { pressBtn('kMix'); koMix = !koMix; return true; }
-    for (let i = 0; i < KO_SIZES.length; i++) if (inBox(s, 330 + i * 120, 432, 110, 64)) { bS('kn' + KO_SIZES[i]).kick(-5); sfx.pop(1.1); koSize = KO_SIZES[i]; return true; }
-    if (inBox(s, 500, 570, 276, 88)) { pressBtn('kGo'); later(0.15, () => koNewGame(duoShop, koSize, koMix)); return true; }
+    for (let i = 0; i < SHOP_LIST.length; i++) if (inBox(s, 500 + (i - 2) * 170, 232, 154, 180)) { bS('ks' + SHOP_LIST[i]).kick(-5); sfx.pop(1.1); duoShop = SHOP_LIST[i]; koMix = false; return true; }
+    if (inBox(s, KO_MIX_X, KO_ROW, 300, 88)) { pressBtn('kMix'); koMix = !koMix; return true; }
+    for (let i = 0; i < KO_SIZES.length; i++) if (inBox(s, koSizeX(i), KO_ROW, 96, 88)) { bS('kn' + KO_SIZES[i]).kick(-5); sfx.pop(1.1); koSize = KO_SIZES[i]; return true; }
+    if (inBox(s, 500, KO_GO, 276, 88)) { pressBtn('kGo'); later(0.15, () => koNewGame(duoShop, koSize, koMix)); return true; }
     return false;
   },
-  hint() { showHint({ type: 'tap', x: 500, y: 570 }); }
+  hint() { showHint({ type: 'tap', x: 500, y: KO_GO }); }
 };
 { const hud = hudButtons; hudButtons = function () {
   // between rounds the standings card has its own buttons, so pause and the hint bulb step aside
@@ -15938,7 +16068,8 @@ function playUpIcon(id, shop) {
    one next goal. Every new menu lists its taps as boxes in stage units (targets()), which
    tools/test/navigation.mjs checks for size, overlap and reach on phones and iPads.
    ===================================================================== */
-const navTap = (list, s) => { for (const t of list) if (inBox(s, t.x, t.y, t.w, t.h)) { if (t.press) bS(t.press).kick(-5); t.fn(); return true; } return false; };
+// (fn gets the tap's stage point, for a target that cares where in it the tap landed: My Café's colour tiles)
+const navTap = (list, s) => { for (const t of list) if (inBox(s, t.x, t.y, t.w, t.h)) { if (t.press) bS(t.press).kick(-5); t.fn(s); return true; } return false; };
 // A plain menu button from a target: the glossy pill with its label.
 const navBtn = t => cafeButton(t.x, t.y, t.w, t.label, t.col, t.h);
 
@@ -16014,8 +16145,8 @@ function navCardTargets() {
     { id: 'done', x: 500, y: cardBtnY(460), w: 240, h: 88, label: 'Done', col: '#4fcf7a', fn: close }];
   if (navCard === 'sync') return [{ id: 'done', x: 500, y: cardBtnY(460), w: 240, h: 88, label: 'OK', col: '#4fcf7a', fn: close }];
   if (navCard === 'online') return centreRow([
-    { id: 'ask', y: cardBtnY(460), w: 300, h: 88, label: 'Ask a grown-up', col: '#9a6ad8', fn: () => { navCard = null; navAfterGate = 'online'; sfx.pop(1.1); openGate(); } },
-    { id: 'notnow', y: cardBtnY(460), w: 220, h: 88, label: 'Not now', col: '#c3a2f2', fn: close }]);
+    { id: 'ask', y: cardBtnY(460), w: 260, h: 88, label: 'Ask a grown-up', col: '#9a6ad8', fn: () => { navCard = null; navAfterGate = 'online'; sfx.pop(1.1); openGate(); } },
+    { id: 'notnow', y: cardBtnY(460), w: 260, h: 88, label: 'Not now', col: '#c3a2f2', fn: close }]);
   return [];
 }
 const navCardW = () => (navCard === 'settings' && !isKids() ? 680 : 640); // the Settings toggles need a little more room than 640 (Kids mode's card is left as it is)
@@ -16048,13 +16179,14 @@ function drawNavCard() {
     fittedLabel('A grown-up can make a backup code in Family Settings.', 500, 376, 576, TY.min, '#8a5a4a', 600);
     T0.forEach(navBtn);
   } else if (navCard === 'online') {
-    [-1, 1].forEach(sg => { ctx.save(); ctx.translate(500 + sg * 80, 176); rr(-30, -46, 60, 92, 12); fs('#2f2a3a', 4, '#5a4a5a'); rr(-24, -38, 48, 74, 7); fs(vgrad(-38, 36, '#ffe8dc', '#ffd0bc'), 0); ctx.restore(); });
-    wifiIcon(500, 152, 0.9, '#9fd6ff'); lockIcon(500, 196, 0.8);
-    txt('Online play is off', 500, 250, 38, '#3fa0d8', 'center', 700, true, '#1f4a7a');
-    fittedLabel('A grown-up has to switch it on first.', 500, 294, 560, TY.body);
+    [-1, 1].forEach(sg => { ctx.save(); ctx.translate(500 + sg * 80, 164); rr(-30, -46, 60, 92, 12); fs('#2f2a3a', 4, '#5a4a5a'); rr(-24, -38, 48, 74, 7); fs(vgrad(-38, 36, '#ffe8dc', '#ffd0bc'), 0); ctx.restore(); });
+    // (layout audit) everything 12 higher, so the last note keeps about SP.l from the buttons (it was 3 px on 568x320)
+    wifiIcon(500, 140, 0.9, '#9fd6ff'); lockIcon(500, 184, 0.8);
+    txt('Online play is off', 500, 238, 38, '#3fa0d8', 'center', 700, true, '#1f4a7a');
+    fittedLabel('A grown-up has to switch it on first.', 500, 282, 560, TY.body);
     // the two notes wrap rather than shrink (TY.min)
-    wrapLabel('Ask a grown-up to open Family Settings and turn on Online play.', 500, 340, 560, TY.min, '#8a5a4a', 600, 2, 25);
-    wrapLabel('2 Players on this device works without the internet: it\'s in Play.', 500, 398, 560, TY.min, '#8a5a4a', 600, 2, 25);
+    wrapLabel('Ask a grown-up to open Family Settings and turn on Online play.', 500, 328, 560, TY.min, '#8a5a4a', 600, 2, 25);
+    wrapLabel('2 Players on this device works without the internet: it\'s in Play.', 500, 386, 560, TY.min, '#8a5a4a', 600, 2, 25);
     T0.forEach(navBtn);
   }
 }
@@ -16077,7 +16209,8 @@ let navBought = null; // the "It's yours!" card after buying something
     if (screenName === 'title' && navCard) return [];
     if (navBought && (screenName === 'shop' || screenName === 'boutique')) return [];
     const list = hud(), B = hudB(), m = 14, back = tap => ({ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap });
-    if (screenName === 'playhub' || screenName === 'mycafe') return [back(() => go('title'))];
+    if (screenName === 'playhub') return [back(() => go('title'))];
+    if (screenName === 'mycafe') return [back(() => { const r = myCafe.from; myCafe.from = null; go(r && screens[r] ? r : 'title'); })]; // back to the Shop when opened from it
     if (screenName === 'title' && list.length) {
       const gear = list.find(b => b.id === 'gear'), ch = list.find(b => b.id === 'chefs');
       if (gear) gear.tap = () => { navCard = 'settings'; sfx.pop(1.1); };
@@ -16089,7 +16222,10 @@ let navBought = null; // the "It's yours!" card after buying something
         // Two lines, each 24 units (about TY.min on a small phone): "Save & Sync" and the status on one line. The label
         // is as wide as the status and sits under the chef's row, so it clears the chef; it never passes the safe edge.
         ctx.font = `600 24px ${FONT}`; const st = syncLabel(), lw = Math.max(164, ctx.measureText(st).width + 2 * SP.m), k = gear.w / 100;
-        const dx = Math.max(0, (safe.l + HUD_M - (sx + gear.w / 2 - lw / 2 * k)) / k), top = 50 * ch.h / gear.w + 6;
+        // (layout audit) and it keeps SP.s clear of the sign's left edge (it ran 15-20 px under it on 568x320 and iPads):
+        // it slides left as far as that takes, but never past HUD_M inside the safe area
+        const cx = sx + gear.w / 2, sign = OX + 228 * SC - SP.s, minDx = (safe.l + HUD_M - (cx - lw / 2 * k)) / k;
+        const dx = Math.max(minDx, Math.min(Math.max(0, minDx), (sign - (cx + lw / 2 * k)) / k)), top = 50 * ch.h / gear.w + 6;
         rr(dx - lw / 2, top, lw, 58, 18); fs('#fff8ee', 3, '#ac6f51');
         fittedLabel('Save & Sync', dx, top + 16, lw - 2 * SP.s, 24); fittedLabel(st, dx, top + 41, lw - 2 * SP.s, 24, '#8a5a4a', 600); } }); }
     }
@@ -16151,6 +16287,7 @@ const myCafe = { shop: 'bakery', tab: 'decor', page: 0 };
 // Rows (STYLE-GUIDE 4.1): the café picker under the header, the tabs, then the panel, SP.m apart.
 const MY_ROW = HDR.row2 + 46, MY_TABY = MY_ROW + 46 + SP.m + 44, MY_TOP = MY_TABY + 44 + SP.s, MY_BOT = 606;
 const MY_IN = MY_TOP + SP.s; // the first tap row inside the panel
+const MY_PL = 18, MY_PR = 982; // the panel's left and right edges (the café row and tabs line up with them); 18 keeps it 16 px inside the screen on a 4:3 iPad, where the stage fills the width
 const MY_EQ_N = 6; // Equipment tiles a page
 const myCafeShops = () => streetIds().filter(id => id === 'bakery' || isOpen(id));
 const myEquip = shop => UPS.filter(u => u.shop === shop && u.tab !== 1 && u.tab !== 2 && upNow(u) > 0);
@@ -16169,8 +16306,7 @@ const MYCAFE_TABS = [
   { id: 'decor', label: 'Decor', col: '#ff8fb3',
     targets: shop => [
       { id: 'dPreview', x: 281, y: 432, w: 430, h: 184, fn: () => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); } },
-      { id: 'dSets', x: 742, y: 428, w: 380, h: 88, label: 'Pick decor', col: '#9855ad', fn: () => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); } },
-      { id: 'dPaint', x: 742, y: 534, w: 380, h: 88, label: 'Paint colours', col: '#268778', fn: () => { mkShop = shop; navReturn = 'mycafe'; go('studio'); } }],
+      { id: 'dSets', x: 742, y: 428, w: 380, h: 88, label: 'Pick decor', col: '#9855ad', fn: () => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); } }], // (zl_mycafe.js replaces this tab)
     draw(shop, T0) {
       roomPreview(shop, shopRoom(shop), 66, 340, 430);
       const used = fittedPieces(shop).filter(Boolean).length, ups = DECOR_UPS.filter(k => upLv(k, shop)).length;
@@ -16220,19 +16356,24 @@ const MYCAFE_TABS = [
         .forEach(([icon, big, small], i) => myTile(200 + (i % 3) * 300, [372, 466][(i / 3) | 0], 280, 84, (x, y) => icon({ x, y }), big, small));
       T0.forEach(navBtn);
     } }];
-const myTab = () => MYCAFE_TABS.find(t => t.id === myCafe.tab) || MYCAFE_TABS[0];
+// the tabs on show (a tab can hide itself with off())
+const myTabs = () => MYCAFE_TABS.filter(t => !t.off?.());
+const myTab = () => myTabs().find(t => t.id === myCafe.tab) || myTabs()[0];
 screens.mycafe = {
   enter() { Snd.setMood('menu'); const L = myCafeShops(); if (!L.includes(myCafe.shop)) myCafe.shop = L.includes(curShop) ? curShop : 'bakery'; },
   update(dt) { ['myPrev', 'myNext', 'myShop', ...MYCAFE_TABS.map(t => 'tab_' + t.id)].forEach(id => bS(id).update(dt)); UPS.forEach(u => bS('e' + u.id).update(dt)); },
   targets() {
     const L = myCafeShops(), i = Math.max(0, L.indexOf(myCafe.shop)), turn = d => { myCafe.shop = L[(i + d + L.length) % L.length]; myCafe.page = 0; if (L.length > 1) sfx.pop(); else { sfx.no(); buzz(8); } };
-    // one row: < picker > Customize, SP.m apart, centred unless it has to clear the Back button
-    const x0 = rowLeft(90 + 440 + 90 + 250 + 3 * SP.m, MY_ROW - 46);
+    // The café row (STYLE-GUIDE 4.1): the café card alone, centred on the panel; with more than one café, an arrow
+    // each side, SP.m apart. The whole row slides right only if it has to clear the Back button. The look is changed in
+    // one place, the Decor tab (the Shop studio's colours live there now), so there's no Customize button.
+    const many = L.length > 1, rw = many ? 90 + 440 + 90 + 2 * SP.m : 440, x0 = rowLeft(rw, MY_ROW - 46), cardX = x0 + (many ? 90 + SP.m : 0) + 220;
+    // the tabs fill the panel's width exactly: the same left and right edges as the panel (MY_PL to MY_PR)
+    const tabs = myTabs(), tw = (MY_PR - MY_PL - (tabs.length - 1) * SP.m) / tabs.length;
     return [
-      ...(L.length > 1 ? [{ id: 'myPrev', press: 'myPrev', x: x0 + 45, y: MY_ROW, w: 90, h: 90, fn: () => turn(-1) }, { id: 'myNext', press: 'myNext', x: x0 + 90 + 440 + 2 * SP.m + 45, y: MY_ROW, w: 90, h: 90, fn: () => turn(1) }] : []),
-      { id: 'myShop', press: 'myShop', x: x0 + 90 + SP.m + 220, y: MY_ROW, w: 440, h: 92, fn: () => turn(1) },
-      { id: 'myCustom', x: x0 + 90 + 440 + 90 + 3 * SP.m + 125, y: MY_ROW, w: 250, h: 92, label: 'Customize', col: '#268778', fn: () => { mkShop = myCafe.shop; navReturn = 'mycafe'; go('studio'); } },
-      ...MYCAFE_TABS.map((t, j) => ({ id: 'tab_' + t.id, press: 'tab_' + t.id, x: 500 + (j - (MYCAFE_TABS.length - 1) / 2) * (226 + SP.m), y: MY_TABY, w: 226, h: 88, fn: () => { myCafe.tab = t.id; myCafe.page = 0; sfx.pop(1.1); } })),
+      ...(many ? [{ id: 'myPrev', press: 'myPrev', x: x0 + 45, y: MY_ROW, w: 90, h: 92, fn: () => turn(-1) }, { id: 'myNext', press: 'myNext', x: cardX + 220 + SP.m + 45, y: MY_ROW, w: 90, h: 92, fn: () => turn(1) }] : []),
+      { id: 'myShop', press: 'myShop', x: cardX, y: MY_ROW, w: 440, h: 92, fn: () => turn(1) },
+      ...tabs.map((t, j) => ({ id: 'tab_' + t.id, press: 'tab_' + t.id, x: MY_PL + tw / 2 + j * (tw + SP.m), y: MY_TABY, w: tw, h: 88, fn: () => { myCafe.tab = t.id; myCafe.page = 0; sfx.pop(1.1); } })),
       ...myTab().targets(myCafe.shop)];
   },
   draw() {
@@ -16246,16 +16387,15 @@ screens.mycafe = {
       fittedLabel(SHOP_NAME(id), 56, -14, t.w - 160, 28); fittedLabel(`Café ${i + 1} of ${L.length}`, 56, 20, t.w - 160, TY.min, '#8a5a4a', 600);
       { const lx = luxeCafe(id); if (lx) { if (lx.gold) { rr(-t.w / 2, -t.h / 2, t.w, t.h, 26); fs(null, 4, lxGold(-t.h / 2, t.h / 2)); } rankTag(lx, t.w / 2 - 74, -t.h / 2 + 2, 0.75); } }
       ctx.restore(); }
-    navBtn(at('myCustom'));
-    MYCAFE_TABS.forEach(t => { const b = at('tab_' + t.id), on = t.id === myTab().id, k = bS(b.id).v; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k);
+    myTabs().forEach(t => { const b = at('tab_' + t.id), on = t.id === myTab().id, k = bS(b.id).v; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k);
       if (on) button(0, 0, b.w - 8, b.h - 6, t.col); else pill(-(b.w - 8) / 2, -(b.h - 14) / 2, b.w - 8, b.h - 14, '#ffffff', '#e0c0b0');
       fittedLabel(t.label, 0, -3, b.w - 40, 28, on ? '#ffffff' : '#885344', 700, on ? shade(t.col, -0.5) : null); ctx.restore(); });
-    if (myTab().id === 'decor' || myTab().id === 'equipment' || myTab().id === 'inventory') boardPanel(14, MY_TOP, 972, MY_BOT - MY_TOP); else boardPanel(30, MY_TOP, 940, MY_BOT - MY_TOP); // Decor's panel is wider (see MY_DL)
+    boardPanel(MY_PL, MY_TOP, MY_PR - MY_PL, MY_BOT - MY_TOP); // one panel width on every tab, lined up with the tabs
     myTab().draw(id, myTab().targets(id));
     drawParts();
   },
   down(p) { return navTap(this.targets(), p.s); },
-  hint() { const t = this.targets().find(q => q.id === 'myCustom'); showHint({ type: 'tap', x: t.x, y: t.y }); }
+  hint() { const t = this.targets().find(q => q.id === 'tab_decor'); showHint({ type: 'tap', x: t.x, y: t.y }); }
 };
 // The studio and decor screens go back to where they were opened from (My Café or the Shop).
 { const sb = studioBack; studioBack = function () { const r = navReturn; navReturn = null; if (r) return go(r); sb(); }; }
@@ -16361,7 +16501,7 @@ function navResultGo(id, r) {
   resultDown = function (p) {
     const r = P.result;
     if (r && !r.chosen && r.t >= 0.5 && !r.details && !r.code && !P.practice)
-      for (const b of resultButtons()) if ((b.id === 'try' || b.id === 'get') && inBox(p.s, b.x, b.y, 124, 104)) {
+      for (const b of resultButtons()) if ((b.id === 'try' || b.id === 'get') && inBox(p.s, b.x, b.y, 128, RESULT_TAP_H)) { // the same tap area as the other card buttons
         stS('b-1').kick(-5); sfx.pop(1.1); buzz(); r.chosen = true;
         later(0.15, () => { if (P?.result !== r || trans) return; navResultGo(b.id, r); });
         return true;
@@ -16383,10 +16523,10 @@ function navResultGo(id, r) {
     if (!r || P.practice || r.details || r.code || r.chal || r.team || r.beat || r.unlock || !r.goal || r.t < 1.2) return;
     const k = easeOutBack(Math.min(1, r.t * 3)), gk = S().reduceMotion ? 1 : easeOutBack(Math.min(1, (r.t - 1.2) * 3)), t = goalText(r.goal);
     ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(0, 82); ctx.scale(gk, gk);
-    ctx.font = `700 20px ${FONT}`; const w = Math.min(540, ctx.measureText(t).width + 70);
+    ctx.font = `700 ${TY.min}px ${FONT}`; const w = Math.min(540, ctx.measureText(t).width + 70); // TY.min: 11 CSS px on a 568x320 phone
     rr(-w / 2, -20, w, 40, 20); fs(r.goal.ready ? '#fff1a8' : '#fff8ee', 3, r.goal.ready ? '#c88a10' : '#c98b6a');
     if (r.goal.kind === 'stars') starIcon(-w / 2 + 24, 0, 12, true); else coinIcon(-w / 2 + 24, 0, 12);
-    fittedLabel(t, 14, 1, w - 66, 20, r.goal.ready ? '#7a4a00' : INK);
+    fittedLabel(t, 14, 1, w - 66, TY.min, r.goal.ready ? '#7a4a00' : INK);
     ctx.restore();
   };
 }
@@ -16914,7 +17054,8 @@ function askDelete() {
 }
 // The main page's buttons and the note under them make one group, centred on the chef card (158 to 558).
 // (STYLE-GUIDE 4.1) Tap areas are 88 tall and SP.m apart; the note is TY.min on two lines.
-const KEY_Y = [256, 360, 464];
+// (layout audit) the first button SP.l under the text above it, rows 104 apart; the Account page uses the same rows
+const KEY_Y = [272, 376, 480];
 const syBtnY = (i, n) => Math.max(146, 358 - (n * 88 + (n - 1) * SP.m + SP.m + 50) / 2) + 44 + i * (88 + SP.m), syNoteY = n => syBtnY(n - 1, n) + 44 + SP.m + 25;
 screens.sync = {
   enter() { Snd.setMood('menu'); SY.page = 'main'; SY.ask = null; SY.cf = null; SY.adult = false; SY.note = ''; if (SY.meta.acct && chefLink()) syncCheck(); },
@@ -16981,9 +17122,9 @@ screens.sync = {
   drawKey() {
     const a = SY.meta.acct; if (!a) { SY.page = 'main'; return; }
     fittedLabel('Family key', 500, 172, 760, 26, '#923853', 700);
-    syWrap('It opens this backup on any phone or tablet. Keep it written down somewhere safe.', 500, 202, 760, TY.min);
+    fittedLabel('It opens this backup on any phone or tablet. Keep it written down somewhere safe.', 500, 204, 900, TY.min, '#8a5a4a', 600); // one line, like the Account page
     KEY_BTNS.forEach(([label, col], i) => { const k = bS('syK' + i).v; ctx.save(); ctx.translate(500, KEY_Y[i]); ctx.scale(k, k); cafeButton(0, 0, 460, label, col, 68); ctx.restore(); });
-    fittedLabel('Forgetting keeps the backup. Deleting removes it from the cloud.', 500, 540, 800, TY.min, '#8a5a4a', 600);
+    fittedLabel('Forgetting keeps the backup. Deleting removes it from the cloud.', 500, 548, 800, TY.min, '#8a5a4a', 600);
   },
   drawCopies() {
     const list = chefCopies().slice(0, 3);
@@ -17383,11 +17524,14 @@ acIn('acClose').addEventListener('click', acClose);
 acEl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); acGo(); } });
 
 /* ---- the Account page on Save & Sync (signed in) ---- */
+// (layout audit) one column 460 wide: the pair under the two big buttons shares their edges (2 x 222, SP.m apart),
+// the first button SP.l under the text, rows 104 apart (tap areas SP.m apart)
+const ACC_Y = KEY_Y[0];
 const ACC_BTNS = () => [
-  ['Change password', '#3b8fd0', () => acctCard('change'), 500, 256, 460],
-  SY.meta.acct ? ['Show recovery key', '#c96a5a', () => keyCard('recovery'), 500, 360, 460] : ['Unlock with recovery key', '#c96a5a', () => acctCard('unlock'), 500, 360, 460],
-  ['Sign out', '#9a8070', () => acctSignOut(), 330, 464, 300],
-  ['Delete account', '#c0504a', () => acctCard('delete'), 670, 464, 300]];
+  ['Change password', '#3b8fd0', () => acctCard('change'), 500, ACC_Y, 460],
+  SY.meta.acct ? ['Show recovery key', '#c96a5a', () => keyCard('recovery'), 500, ACC_Y + 104, 460] : ['Unlock with recovery key', '#c96a5a', () => acctCard('unlock'), 500, ACC_Y + 104, 460],
+  ['Sign out', '#9a8070', () => acctSignOut(), 500 - 119, ACC_Y + 208, 222],
+  ['Delete account', '#c0504a', () => acctCard('delete'), 500 + 119, ACC_Y + 208, 222]];
 screens.sync.drawAccount = function () {
   if (!ACC.meta) { SY.page = 'main'; return; }
   fittedLabel('Grown-up account', 500, 172, 760, 26, '#923853', 700);
@@ -17397,7 +17541,7 @@ screens.sync.drawAccount = function () {
 };
 function acctDown(s) {
   const bs = ACC_BTNS();
-  for (let i = 0; i < bs.length; i++) if (inBox(s, bs[i][3], bs[i][4], bs[i][5] + 12, 88)) { pressBtn('syK' + i); bs[i][2](); return true; }
+  for (let i = 0; i < bs.length; i++) if (inBox(s, bs[i][3], bs[i][4], bs[i][5], 88)) { pressBtn('syK' + i); bs[i][2](); return true; }
   return false;
 }
 function acctSignOut() {
@@ -17791,55 +17935,122 @@ function drawMyMsg(x, y, w) {
   rr(x - tw / 2, y - h / 2, tw, h, Math.min(19, h / 2)); fs('rgba(74,42,34,.86)', 0); L.forEach((l, i) => fittedLabel(l, x, y + 1 + (i - (L.length - 1) / 2) * 26, tw - 26, TY.min, '#ffffff', 700)); ctx.restore();
 }
 
-/* ---------- the Decor tab: live preview, themed sets, spots to mix, Reset and Apply ---------- */
-// The Decor tab (STYLE-GUIDE 4.1): the picture with Reset and Apply on the left; on the right three rows SP.m apart,
-// the themed sets (146 x 88, as before), then the spots in a 3 x 2 grid of 146 x 86 tiles (labels stay TY.min),
-// five to a page and More. The panel is wider on this tab so nothing had to get smaller.
-const MY_DL = 28, MY_DW = 456, MY_DR = MY_DL + MY_DW + SP.m, MY_TW = 146, MY_PER = 5;
-const MY_COLS = [0, 1, 2].map(i => MY_DR + MY_TW / 2 + i * (MY_TW + SP.m)), MY_ROWS = [MY_IN + 88 + SP.m + 43, MY_IN + 88 + 86 + 2 * SP.m + 43];
-// The party garland's spot shows once it's won, or while the New Year party is on (zh_newyear.js). Either way the
-// list fits the same three pages.
+/* ---------- the Decor tab: live preview, themed sets, colours, spots to mix, Reset and Apply ---------- */
+// One place for the café's look (Jared, Dec 17: "the decor selection could be better as it has two options for changing
+// the theme"): the Shop studio's three colours (walls, curtains & lamps, counter) are part of the Decor tab now, with the
+// same live preview, Apply and Reset as the sets and pieces. Same data as the studio: save.rooms[shop] (cleanRoom), which
+// is also what guests see when you host.
+// Layout (STYLE-GUIDE 4.1, 8-point grid), inside the panel (MY_PL to MY_PR) with SP.m padding:
+//   left: the picture (404 wide), a line under it, then Reset and Apply on the bottom row;
+//   right: three rows of 160 x 86 tiles, SP.m apart, 8 from the panel's top and bottom.
+//   the top row picks a section (Sets, Colours, Pieces, Jared's pick of two options); the two rows under it show it.
+const MY_CL = MY_PL + SP.m, MY_CR = MY_PR - SP.m, MY_TW = 160, MY_RW = 3 * MY_TW + 2 * SP.m, MY_RL = MY_CR - MY_RW, MY_LW = MY_RL - SP.l - MY_CL;
+const MY_COLS = [0, 1, 2].map(i => MY_RL + MY_TW / 2 + i * (MY_TW + SP.m)), MY_ROWS3 = [0, 1, 2].map(i => MY_IN + 43 + i * (86 + SP.m)), MY_ROWS = MY_ROWS3.slice(1);
+const MY_PV_H = Math.round(MY_LW * 0.426), MY_PER = 5;
+// the paint names, by swatch (u_studio.js: wallPaint, fabrics, tops). 0 is the café's own colour.
+// (the curtains share their colour with the lamps)
+const PAINT_ROWS = [['Walls', wallPaint], ['Curtains', fabrics], ['Counter', tops]], PAINT_NAMES = ['Original', 'Pink', 'Green', 'Purple', 'Blue', 'Orange'];
+// the pieces that cover each colour (wallpaper; curtains and lamps; the counter): choosing a colour takes them down, as in
+// the studio. They stay owned.
+const PAINT_COVER = [[5], [3, 4], [8]];
+const paintCovered = (L, row) => PAINT_COVER[row].some(i => L.fit[i]);
+// The dots on a colour tile, in the tile's own units: six, 24 apart, on the second line.
+const PAINT_DX = 24, paintDotX = i => (i - 2.5) * PAINT_DX;
+// Tap a colour tile: a tap on (or near) one of its dots picks that colour; anywhere else tries the next one.
+function cyclePaint(shop, row, pick) {
+  const L = draftOf(shop), was = paintCovered(L, row);
+  L.paint[row] = pick != null ? pick : was ? (L.paint[row] || 1) : (L.paint[row] + 1) % wallPaint.length;
+  const off = PAINT_COVER[row].filter(i => L.fit[i]); off.forEach(i => L.fit[i] = 0);
+  sfx.pop(1.2); bS('dPaint' + row).kick(4);
+  myMsg(PAINT_ROWS[row][0] + ': ' + PAINT_NAMES[L.paint[row]].toLowerCase() + (off.length ? '. ' + off.map(i => pieces[i].toLowerCase()).join(' and ') + ' taken down' : ''));
+}
+function resetPaint(shop) { const L = draftOf(shop); L.paint = [0, 0, 0]; sfx.pop(0.9); myMsg('Original colours. Apply to keep them'); }
+const MY_SECS = [['sets', 'Sets'], ['colours', 'Colours'], ['pieces', 'Pieces']];
+const mySection = () => MY_SECS.some(q => q[0] === myDeco.sec) ? myDeco.sec : 'sets';
+// The party garland's spot shows once it's won, or while the New Year party is on (zh_newyear.js).
 const decorList = () => [...pieces.map((_, s) => ({ slot: s })), { bit: MY_NEON, id: 'dNeon' }, { bit: MY_PLATES, id: 'dPlates' }, ...(partyOwned() || nyOn() ? [{ bit: MY_PARTY, id: 'dParty' }] : []), { id: 'dSets' }];
 const MY_PAGES = Math.ceil((pieces.length + 4) / MY_PER);
 // the page a spot (slot number) or a reward (MY_NEON / MY_PLATES) is on
 const decorPageOf = (slot, bit) => Math.floor(decorList().findIndex(c => bit ? c.bit === bit : c.slot === slot) / MY_PER);
+const getDecor = shop => () => leaveMy(() => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); });
 function decorCells(shop) {
   myDeco.page = Math.min(myDeco.page, MY_PAGES - 1);
   const cells = decorList().slice(myDeco.page * MY_PER, myDeco.page * MY_PER + MY_PER);
   while (cells.length < MY_PER) cells.push(null);
   cells.push({ id: 'dMore' });
   return cells.map((c, i) => c && ({ ...c, id: c.id || 'dSlot' + c.slot, press: c.id || 'dSlot' + c.slot, x: MY_COLS[i % 3], y: MY_ROWS[(i / 3) | 0], w: MY_TW, h: 86,
-    fn: c.slot != null ? () => cycleSlot(shop, c.slot) : c.bit ? () => toggleExtra(shop, c.bit) : c.id === 'dSets' ? () => leaveMy(() => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); }) : () => { myDeco.page = (myDeco.page + 1) % MY_PAGES; sfx.pop(); } })).filter(Boolean);
+    fn: c.slot != null ? () => cycleSlot(shop, c.slot) : c.bit ? () => toggleExtra(shop, c.bit) : c.id === 'dSets' ? getDecor(shop) : () => { myDeco.page = (myDeco.page + 1) % MY_PAGES; sfx.pop(); } })).filter(Boolean);
+}
+const themeCells = (shop, y) => [0, 1, 2].map(i => ({ id: 'dTheme' + i, press: 'dTheme' + i, x: MY_COLS[i], y, w: MY_TW, h: 86, fn: () => useTheme(shop, i) }));
+const paintCells = (shop, y) => [0, 1, 2].map(i => ({ id: 'dPaint' + i, press: 'dPaint' + i, paint: i, x: MY_COLS[i], y, w: MY_TW, h: 86,
+  fn: s => { const dx = s ? s.x - MY_COLS[i] : 1e9, dy = s ? s.y - (y + 16) : 1e9; // on the dot row: the nearest dot
+    cyclePaint(shop, i, Math.abs(dy) <= 18 && Math.abs(dx) <= 3 * PAINT_DX ? clamp(Math.round(dx / PAINT_DX + 2.5), 0, 5) : null); } }));
+// the left column: the picture, Reset and Apply (the same on the Decor tab and, in option B, the Colours tab)
+const lookTargets = shop => [
+  { id: 'dPreview', x: MY_CL + MY_LW / 2, y: MY_IN + MY_PV_H / 2, w: MY_LW, h: MY_PV_H, fn: () => { myDeco.zoom = true; sfx.pop(1.1); } },
+  { id: 'dReset', press: 'dReset', x: MY_CL + (MY_LW - SP.m) / 4, y: MY_ROWS3[2], w: (MY_LW - SP.m) / 2, h: 86, label: 'Reset', col: '#ac7459', fn: () => resetLook(shop) },
+  { id: 'dApply', press: 'dApply', x: MY_CR - MY_RW - SP.l - (MY_LW - SP.m) / 4, y: MY_ROWS3[2], w: (MY_LW - SP.m) / 2, h: 86, label: 'Apply', col: '#4fcf7a', fn: () => { if (myDirty(shop)) applyLook(shop); else { sfx.no(); buzz(8); myMsg('This look is already on'); } } }];
+function decorTargets(shop) {
+  const out = lookTargets(shop);
+  out.push(...MY_SECS.map(([id, label], i) => ({ id: 'dSec' + id, press: 'dSec' + id, sec: id, label, x: MY_COLS[i], y: MY_ROWS3[0], w: MY_TW, h: 86, fn: () => { myDeco.sec = id; myDeco.page = 0; sfx.pop(1.1); } })));
+  const sec = mySection();
+  if (sec === 'sets') out.push(...themeCells(shop, MY_ROWS3[1]), { id: 'dGet', press: 'dGet', x: MY_RL + MY_RW / 2, y: MY_ROWS3[2], w: MY_RW, h: 86, label: 'Get more decor', col: '#9855ad', fn: getDecor(shop) });
+  else if (sec === 'colours') out.push(...paintCells(shop, MY_ROWS3[1]));
+  else out.push(...decorCells(shop));
+  return out;
+}
+// a tile's two lines: the name on top (the tile's whole inside width), the note under it
+function tileLines(t, top, note, noteCol) { fittedLabel(top, 0, -14, t.w - 2 * SP.m, TY.min); fittedLabel(note, 0, 16, t.w - 2 * SP.m, TY.min, noteCol, 700); }
+function drawLookColumn(shop, L, T0) {
+  const dirty = myDirty(shop), px = MY_CL, py = MY_IN; lookPreview(shop, L, px, py, MY_LW);
+  // a tag on the picture: is this the café now, or a preview? and the magnifier: tap for a big view
+  { const tag = dirty ? 'Preview' : 'Your café now', tw = dirty ? 124 : 176; rr(px + SP.s + 4, py + SP.s + 2, tw, 34, 17); fs(dirty ? '#ff8fb3' : '#4fcf7a', 2.5, '#ffffff'); fittedLabel(tag, px + SP.s + 4 + tw / 2, py + SP.s + 19, tw - 20, TY.min, '#ffffff', 700, dirty ? '#a03a5a' : '#1f7a3e'); }
+  { const gx = px + MY_LW - 24, gy = py + 24; circ(gx, gy, 16, '#fffdf3', 2, '#794830'); circ(gx - 3, gy - 3, 6, null, 2.5, INK); line(gx + 1, gy + 1, gx + 7, gy + 7, 3, INK); }
+  const used = L.fit.filter(Boolean).length;
+  fittedLabel(`${used} of ${pieces.length} decor spots used`, px + MY_LW / 2, (py + MY_PV_H + MY_ROWS3[2] - 43) / 2, MY_LW, TY.min, '#8a5a4a', 600);
+  for (const t of T0) if (t.id === 'dReset' || t.id === 'dApply') { const k = bS(t.id).v, off = t.id === 'dApply' && !dirty; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); button(0, 0, t.w - 6, t.h - 6, off ? '#b9d8c2' : t.col); fittedLabel(t.label, 0, -4, t.w - 40, 26, '#ffffff', 700, shade(off ? '#8aa894' : t.col, -0.5)); ctx.restore(); }
+}
+function drawDecorTile(t, shop, L) {
+  if (t.id === 'dPreview' || t.id === 'dReset' || t.id === 'dApply') return;
+  const k = bS(t.press || t.id).v;
+  if (t.label && !t.sec) { ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); button(0, 0, t.w - 6, t.h - 6, t.col); fittedLabel(t.label, 0, -4, t.w - 40, 26, '#ffffff', 700, shade(t.col, -0.5)); ctx.restore(); return; }
+  if (t.sec) { // the section picker: like the tabs, smaller
+    const on = mySection() === t.sec; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k);
+    if (on) button(0, 0, t.w - 6, t.h - 6, '#ff8fb3'); else { rr(-(t.w - 6) / 2, -(t.h - 14) / 2, t.w - 6, t.h - 14, (t.h - 14) / 2); fs('#ffffff', 3, '#e0c0b0'); }
+    fittedLabel(t.label, 0, -3, t.w - 2 * SP.m, TY.label, on ? '#ffffff' : '#885344', 700, on ? shade('#ff8fb3', -0.5) : null); ctx.restore(); return;
+  }
+  if (/^dTheme/.test(t.id)) {
+    const th = themeOf(shop, +t.id.slice(6)), on = themeOn(th, L), n = themeOwned(th), all = Object.keys(th.fit).length;
+    ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 4, t.h - 4, on);
+    // the name across the top; the set's emblem sits inside the tile, on the second line, before "3/7 yours"
+    fittedLabel(th.name, 0, -14, t.w - 2 * SP.m, TY.min);
+    const note = `${n}/${all} yours`; ctx.font = `700 ${TY.min}px ${FONT}`; const nw = Math.min(t.w - 2 * SP.m - 32, ctx.measureText(note).width), x0 = -(24 + SP.s + nw) / 2;
+    circ(x0 + 12, 16, 12, th.main.pale, 2, th.main.a); emblem(th.main, x0 + 12, 16, 8.5);
+    fittedLabel(note, x0 + 24 + SP.s + nw / 2, 16, nw, TY.min, n ? '#257449' : '#9a7a6a', 700);
+    if (on) selectionMark(t.w / 2 - 16, -t.h / 2 + 14);
+    ctx.restore(); return;
+  }
+  if (t.paint != null) {
+    const row = t.paint, cov = paintCovered(L, row), v = L.paint[row];
+    ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 4, t.h - 4, !cov && v > 0);
+    // the name on top; under it the six colours as dots (the one on show ringed), or which piece covers this colour
+    fittedLabel(PAINT_ROWS[row][0], 0, -14, t.w - 2 * SP.m, TY.min);
+    if (cov) fittedLabel(PAINT_COVER[row].filter(i => L.fit[i]).map(i => pieces[i]).join(' & ') + ' up', 0, 16, t.w - 2 * SP.m, TY.min, '#9a7a6a', 700);
+    else PAINT_ROWS[row][1].forEach((col, i) => { const x = paintDotX(i), on = i === v; circ(x, 16, on ? 11 : 9, col || '#ffffff', on ? 3 : 1.5, on ? '#216854' : '#af8066'); if (!i) line(x - 5, 21, x + 5, 11, 1.5, '#d8b8a8'); });
+    ctx.restore(); return;
+  }
+  slotTile(t, shop, L);
 }
 const decorTab = MYCAFE_TABS.find(t => t.id === 'decor');
 Object.assign(decorTab, {
-  targets: shop => [
-    { id: 'dPreview', x: MY_DL + MY_DW / 2, y: MY_IN + 92, w: 430, h: 184, fn: () => { myDeco.zoom = true; sfx.pop(1.1); } },
-    { id: 'dReset', press: 'dReset', x: MY_DL + 110, y: MY_ROWS[1], w: 220, h: 86, label: 'Reset', col: '#ac7459', fn: () => resetLook(shop) },
-    { id: 'dApply', press: 'dApply', x: MY_DL + MY_DW - 110, y: MY_ROWS[1], w: 220, h: 86, label: 'Apply', col: '#4fcf7a', fn: () => { if (myDirty(shop)) applyLook(shop); else { sfx.no(); buzz(8); myMsg('This look is already on'); } } },
-    ...[0, 1, 2].map(i => ({ id: 'dTheme' + i, press: 'dTheme' + i, x: MY_COLS[i], y: MY_IN + 44, w: MY_TW, h: 88, fn: () => useTheme(shop, i) })),
-    ...decorCells(shop)],
+  targets: decorTargets,
   draw(shop, T0) {
-    const L = draftOf(shop), dirty = myDirty(shop);
-    const px = MY_DL + (MY_DW - 430) / 2, py = MY_IN; lookPreview(shop, L, px, py, 430);
-    // a tag on the picture: is this the café now, or a preview?
-    { const tag = dirty ? 'Preview' : 'Your café now', tw = dirty ? 124 : 176; rr(px + 12, py + 10, tw, 34, 17); fs(dirty ? '#ff8fb3' : '#4fcf7a', 2.5, '#ffffff'); fittedLabel(tag, px + 12 + tw / 2, py + 28, tw - 20, TY.min, '#ffffff', 700, dirty ? '#a03a5a' : '#1f7a3e'); }
-    circ(px + 408, py + 22, 16, '#fffdf3', 2, '#794830'); circ(px + 405, py + 19, 6, null, 2.5, INK); line(px + 409, py + 23, px + 415, py + 29, 3, INK);
-    T0.forEach(t => {
-      if (t.id === 'dPreview') return;
-      if (t.id === 'dReset' || t.id === 'dApply') { const k = bS(t.id).v; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); button(0, 0, t.w - 6, t.h - 6, t.id === 'dApply' && !dirty ? '#b9d8c2' : t.col); fittedLabel(t.label, 0, -4, t.w - 40, 26, '#ffffff', 700, shade(t.id === 'dApply' && !dirty ? '#8aa894' : t.col, -0.5)); ctx.restore(); return; }
-      if (/^dTheme/.test(t.id)) {
-        const th = themeOf(shop, +t.id.slice(6)), on = themeOn(th, L), k = bS(t.id).v, n = themeOwned(th), all = Object.keys(th.fit).length;
-        ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 6, t.h - 6, on);
-        // the set's emblem is a badge on the top-left corner, so both lines keep the card's width
-        circ(-t.w / 2 + 12, -t.h / 2 + 12, 17, th.main.pale, 2.5, th.main.a); emblem(th.main, -t.w / 2 + 12, -t.h / 2 + 12, 12);
-        fittedLabel(th.name, 6, -13, t.w - 30, TY.min); fittedLabel(`${n}/${all} yours`, 0, 15, t.w - 16, TY.min, n ? '#257449' : '#9a7a6a', 700);
-        if (on) selectionMark(t.w / 2 - 10, -t.h / 2 + 8);
-        ctx.restore(); return;
-      }
-      slotTile(t, shop, L);
-    });
-    drawMyMsg(MY_DL + MY_DW / 2, MY_IN + 100, 420);
+    const L = draftOf(shop);
+    drawLookColumn(shop, L, T0);
+    T0.forEach(t => drawDecorTile(t, shop, L));
+    // Colours: a note on the bottom row (no button: "Original" is the first colour in each tile's turn)
+    if (mySection() === 'colours') wrapLabel('Tap a dot to pick a colour, or the tile for the next one. Apply keeps it.', MY_RL + MY_RW / 2, MY_ROWS3[2], MY_RW - 2 * SP.m, TY.min, '#8a5a4a', 600, 2, 26);
+    drawMyMsg(MY_CL + MY_LW / 2, MY_IN + MY_PV_H / 2, MY_LW - SP.m);
   } });
 
 /* ---------- the Inventory tab: New / Equipped / All ---------- */
@@ -17874,8 +18085,10 @@ Object.assign(inventoryTab, {
       const k = bS(t.press || t.id).v;
       if (/^iF/.test(t.id)) { const on = myDeco.inv === t.id.slice(2); ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k);
         if (on) button(0, 0, t.w - 6, t.h - 10, '#7fd6c2'); else pill(-(t.w - 6) / 2, -(t.h - 18) / 2, t.w - 6, t.h - 18, '#ffffff', '#e0c0b0');
-        fittedLabel(t.label, 0, -3, t.w - 30, 24, on ? '#ffffff' : '#885344', 700, on ? '#2c6f62' : null);
-        const n = t.id === 'iFnew' ? all.filter(i => i.isNew).length : 0; if (n) { circ(t.w / 2 - 14, -t.h / 2 + 14, 15, '#ff5a7a', 2.5, '#ffffff'); fittedLabel(String(n), t.w / 2 - 14, -t.h / 2 + 15, 24, TY.min, '#ffffff'); }
+        // New's count sits inside the pill, after the word (nothing pokes out over the pill's edge)
+        const n = t.id === 'iFnew' ? all.filter(i => i.isNew).length : 0, bx = n ? 30 : 0;
+        fittedLabel(t.label, -bx / 2 - (n ? 6 : 0), -3, t.w - 30 - (n ? 40 : 0), 24, on ? '#ffffff' : '#885344', 700, on ? '#2c6f62' : null);
+        if (n) { circ(bx, -3, 15, '#ff5a7a', 2, '#ffffff'); fittedLabel(String(n), bx, -2, 24, TY.min, '#ffffff'); }
         ctx.restore(); return; }
       if (t.it) {
         const it = t.it; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k); myPanelCard(0, 0, t.w - 6, t.h - 6, it.on);
@@ -17934,8 +18147,9 @@ MYCAFE_TABS.push({ id: 'rewards', label: 'Rewards', col: '#b48be8',
     const d = myData(shop), R = cafeRecipes(shop), done = recipesDone(shop);
     [MY_NEON, MY_PLATES].forEach((bit, i) => {
       const x = 275 + i * 450, got = !!(d.got & bit);
-      // the card fills the panel above its button (SP.m gap); every line is TY.min or more
-      const top = MY_IN, h = MY_RW_BTN - 43 - SP.m - top, cy = top + h / 2;
+      // the card fills the panel above its button; every line is TY.min or more. (layout audit) It starts SP.m under the
+      // panel's top edge (it was SP.s and read as touching it) and keeps SP.s above its button, the same height as before.
+      const top = MY_IN + SP.s, h = MY_RW_BTN - 43 - SP.s - top, cy = top + h / 2;
       rr(x - 210, top, 420, h, 22); fs(got ? '#fff4c2' : '#ffffff', 3, got ? '#c88a10' : '#e0c0b0');
       if (bit === MY_NEON) neonBoard(shop, x - 136, cy, 104, 88); else plateIcon(shop, x - 136, cy + 2, 1.35, true);
       if (!got) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - 196, cy - 52, 124, 104); lockIcon(x - 136, cy + 2, 0.8); }
@@ -17956,7 +18170,7 @@ MYCAFE_TABS.push({ id: 'rewards', label: 'Rewards', col: '#b48be8',
 /* ---------- My Café: new drafts every visit, the zoomed picture, the "keep your new look?" card ---------- */
 { const sc = screens.mycafe, en = sc.enter, up = sc.update, tg = sc.targets, dr = sc.draw;
   sc.enter = function () { en.call(this); myDeco.drafts = {}; myDeco.zoom = false; myDeco.ask = null; myDeco.msg = null; myBackfill(); mySeen(); };
-  sc.update = function (dt) { up.call(this, dt); for (const id of ['dReset', 'dApply', 'dTheme0', 'dTheme1', 'dTheme2', 'dNeon', 'dPlates', 'dParty', 'dSets', 'dMore', 'iPrev', 'iNext', ...pieces.map((_, s) => 'dSlot' + s), ...MY_FILTERS.map(f => 'iF' + f[0]), ...Array.from({ length: MY_INV_N }, (_, i) => 'iItem' + i)]) bS(id).update(dt); };
+  sc.update = function (dt) { up.call(this, dt); for (const id of ['dReset', 'dApply', 'dTheme0', 'dTheme1', 'dTheme2', 'dPaint0', 'dPaint1', 'dPaint2', 'dPaintReset', 'dGet', ...MY_SECS.map(q => 'dSec' + q[0]), 'dNeon', 'dPlates', 'dParty', 'dSets', 'dMore', 'iPrev', 'iNext', ...pieces.map((_, s) => 'dSlot' + s), ...MY_FILTERS.map(f => 'iF' + f[0]), ...Array.from({ length: MY_INV_N }, (_, i) => 'iItem' + i)]) bS(id).update(dt); };
   sc.targets = function () {
     if (myDeco.ask && !myDeco.under) return askTargets();
     if (myDeco.zoom && !myDeco.under) return [{ id: 'zoomClose', x: 500, y: (VY0 + VY1) / 2, w: VX1 - VX0 - 4, h: VY1 - VY0 - 4, fn: () => { myDeco.zoom = false; sfx.pop(0.9); } }];
@@ -18608,6 +18822,24 @@ const modeTipTap = () => { if (!modeTip || modeTip.t < 0.3) return false; modeTi
    neon sign) is placed clear of the corner buttons, so a lower button would move kitchen art. The Kids title keeps
    its own 14/10 spacing, as it was.
    ===================================================================== */
+/* The header row and the corner buttons share one centre line on every menu (Jared, Dec 17: the coins and title didn't
+   line up with the Back button). The header row stays at HDR.y (stage 56) on every screen; hdrFit() moves the buttons:
+   - where the header row sits lower than a corner button 16 px inside the safe area (tablets), the buttons come down
+     to it, at their full size;
+   - on phones the drawn button gets smaller and may come up to SP.s (8) px from the top of the safe area, so its centre
+     meets the header row's. It is never drawn under 40 px, and its tap area keeps its full size (44 px or more),
+     centred on it and inside the safe area, so no tap gets smaller.
+   The sides keep HUD_M (16), so the notch stays clear. The title (no header row), the Kids title and the in-game HUD
+   keep their own places. */
+let hdrMemo = null;
+function hdrFit() {
+  const key = [W, H, safe.t, SC, OY].join();
+  if (hdrMemo && hdrMemo.key === key) return hdrMemo;
+  const B = hudB(), t = safe.t, cy = OY + HDR.y * SC;
+  const v = cy >= t + HUD_M + B / 2 ? B : Math.max(40, Math.min(B, 2 * (cy - t - SP.s)));
+  return (hdrMemo = { key, v, cy: Math.max(cy, t + SP.s + v / 2), B });
+}
+const headerMenu = () => screenName !== 'title' && !gameHud();
 const gameHud = () => screenName === 'play' || screenName === 'battle' || screenName === 'snack' || (screenName === 'plaza' && plaza.page === 'cook');
 const menuHud = () => !(screenName === 'title' && isKids());
 { const hb = hudButtons;
@@ -18617,8 +18849,12 @@ const menuHud = () => !(screenName === 'title' && isKids());
     const L0 = safe.l + 14, R0 = W - safe.r - 14;
     return list.map(b => {
       const q = { ...b };
+      const top = Math.abs(b.y - (safe.t + 10)) < 0.5 || (headerMenu() && Math.abs(b.y - (safe.t + HUD_M)) < 0.5);
       if (gameHud()) { /* the top stays 10 (see above) */ }
-      else if (Math.abs(b.y - (safe.t + 10)) < 0.5) q.y = safe.t + HUD_M;
+      else if (top && headerMenu()) { // on the header row's centre line (hdrFit): the drawn size v, the tap area its full size
+        const f = hdrFit(); q.v = Math.min(b.w, f.v); q.y = Math.max(safe.t, f.cy - b.h / 2); q.cyv = f.cy;
+      }
+      else if (top) q.y = safe.t + HUD_M;
       else if (b.y > safe.t + 10 && b.y < safe.t + 10 + b.h) q.y = b.y + HUD_M - 10; // the smaller title buttons, centred on the row
       if (b.x + b.w / 2 < W / 2) { if (b.x >= L0 - 0.5) q.x = b.x + HUD_M - 14; }
       else if (b.x + b.w <= R0 + 0.5) q.x = b.x - (HUD_M - 14);
@@ -18933,6 +19169,11 @@ const goalsKey = () => (isKids() ? 'goalsK' : 'goals');
 const r5 = v => Math.max(5, Math.round(v / 5) * 5);
 // Coins grow gently with the Chef Level: x1 at Lv 1, x2 at the top (late shifts pay about 6 times early ones).
 const goalK = () => (isKids() ? 1 : 1 + (chefLevel() - 1) / (LV_MAX - 1));
+// Coin balance (Dec 17 2026): shifts pay about 0.62 of what they did, so grown-ups' goal rewards and the
+// "Earn N coins" targets shrink by the same share and stay the same part of a shift. Kids mode's pay didn't change.
+// Goals already picked keep the reward they showed.
+const GOAL_PAY_K = 0.62;
+const goalPayK = () => (isKids() ? 1 : GOAL_PAY_K);
 const GOAL_MODES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 // the shops this chef has open (Kids mode plays none of them)
 function goalShops() {
@@ -18942,7 +19183,7 @@ function goalShops() {
 function goalCan() {
   const L = chefLevel(), shops = goalShops(), relax = save.mode === 'relaxed';
   return { L, shops, relax, hard: !relax && Object.keys(save.hard || {}).length > 0, chal: !relax && shops.some(id => chalOpen(id)),
-    dish: typeof dailyToday === 'function' && !!dailyToday(), coinN: Math.round((150 + L * 15) / 50) * 50 };
+    dish: typeof dailyToday === 'function' && !!dailyToday(), coinN: Math.max(50, Math.round((150 + L * 15) * GOAL_PAY_K / 50) * 50) };
 }
 // Each pool entry: [kind, can(c), make(c, r)] -> { n, pay, ... }. Pays are before goalK().
 const GOALS_DAY = [
@@ -18971,12 +19212,12 @@ const GOALS_KIDS_WEEK = [
   ['kSnack', () => true, () => ({ n: 40, pay: 60 })], ['kFull', () => true, () => ({ n: 5, pay: 70 })],
   ['kFree', () => true, () => ({ n: 30, pay: 60 })], ['kTeam', () => true, () => ({ n: 15, pay: 70 })]];
 const GOAL_BONUS = 100, GOAL_BONUS_KIDS = 60;
-const goalBonus = () => r5((isKids() ? GOAL_BONUS_KIDS : GOAL_BONUS) * goalK());
+const goalBonus = () => r5((isKids() ? GOAL_BONUS_KIDS : GOAL_BONUS) * goalK() * goalPayK());
 // Three different kinds from the pool, seeded by the date and the chef.
 function goalPick(pool, seed) {
   const c = isKids() ? {} : goalCan(), r = mulberry32(seed), k = goalK(), out = [];
   const ok = pool.filter(([, can]) => can(c));
-  while (out.length < 3 && ok.length) { const [kind, , make] = ok.splice((r() * ok.length) | 0, 1)[0]; const q = make(c, r); out.push({ k: kind, got: 0, paid: 0, ...q, pay: r5(q.pay * k) }); }
+  while (out.length < 3 && ok.length) { const [kind, , make] = ok.splice((r() * ok.length) | 0, 1)[0]; const q = make(c, r); out.push({ k: kind, got: 0, paid: 0, ...q, pay: r5(q.pay * k * goalPayK()) }); }
   return out;
 }
 const goalChef = () => (PROF.list[PROF.cur] || {}).id | 0;
@@ -19093,7 +19334,7 @@ const goalShift = () => !!P && !isKids() && !P.practice && !P.team && !P.coop &&
   if (r.chal) { goalBump('chal'); goalBump('coins', P.coins); return; }
   if (r.team || r.beat || r.practice) return;
   if (r.stars > 0) goalBump('win', 1, { shop, mode, stars: r.stars });
-  goalBump('coins', P.coins + (r.bonus | 0));
+  goalBump('coins', (r.coins ?? P.coins) + (r.bonus | 0)); // what was banked (after Replay pay)
 }; }
 { const ds = dailyServed; dailyServed = function (c) {
   const st = dailyState(), n0 = st.n, d0 = st.done; ds(c);
@@ -19133,7 +19374,7 @@ const GOAL_COL = '#4fbf9f';
 let goalsFrom = 'title';
 function openGoals() { goalsFrom = screenName; goalsTab = goalsReady() && !goalsState().d.some(q => goalDone(q) && !q.paid) ? 'week' : 'day'; go('goals'); }
 { const hud = hudButtons; hudButtons = function () {
-  if (screenName === 'goals') { const B = hudB(); return [{ id: 'back', x: safe.l + HUD_M, y: safe.t + HUD_M, w: B, h: B, tap: () => go(goalsFrom && screens[goalsFrom] && goalsFrom !== 'goals' ? goalsFrom : 'title') }]; }
+  if (screenName === 'goals') { const B = hudB(), f = hdrFit(); return [{ id: 'back', x: safe.l + HUD_M, y: Math.max(safe.t, f.cy - B / 2), w: B, h: B, v: Math.min(B, f.v), cyv: f.cy, tap: () => go(goalsFrom && screens[goalsFrom] && goalsFrom !== 'goals' ? goalsFrom : 'title') }]; }
   const list = hud();
   if (screenName !== 'title') return list;
   const gear = list.find(b => b.id === 'gear'); if (!gear) return list;
@@ -19150,6 +19391,8 @@ function openGoals() { goalsFrom = screenName; goalsTab = goalsReady() && !goals
 let goalsTab = 'day';
 const GOAL_TABS = [['day', 'Today'], ['week', 'This week']], GOAL_TAB_W = 208;
 const goalTabX = id => { const w = 2 * GOAL_TAB_W + SP.m, x0 = Math.max(500 - w / 2, hdrCoinX() + HDR.coinW + SP.m); return x0 + GOAL_TABS.findIndex(t => t[0] === id) * (GOAL_TAB_W + SP.m) + GOAL_TAB_W / 2; };
+// Collect and Not yet are drawn the same height in their column (layout audit); Collect's tap area stays 88
+const GOAL_BTN_H = 56;
 const GP = { x: 60, w: 880, top: HDR.row2, bot: HDR.row2 + 480, row0: HDR.row2 + SP.l + 48, rowH: 96, btnW: 176 }; // 24 inside, top and bottom
 const goalRowY = i => GP.row0 + i * (GP.rowH + SP.m);
 const GOAL_FOOT = goalRowY(3); // the weekly bonus row / the note under the daily goals
@@ -19171,8 +19414,9 @@ screens.goals = {
     for (const [id, label] of GOAL_TABS) {
       const x = goalTabX(id), on = goalsTab === id, k = bS('gt' + id).v;
       ctx.save(); ctx.translate(x, HDR.y); ctx.scale(k, k);
-      if (on) { button(0, 0, GOAL_TAB_W, 64, GOAL_COL); fittedLabel(label, 0, -4, GOAL_TAB_W - 40, TY.label, '#ffffff', 700, shade(GOAL_COL, -0.5)); }
-      else { offPill(-GOAL_TAB_W / 2, -30, GOAL_TAB_W, 60, 30); fittedLabel(label, 0, 0, GOAL_TAB_W - 40, TY.label, '#8a5a4a', 700); }
+      // both tabs HDR.h + 8 tall (they were 64 and 60, and 8 from the panel under them)
+      if (on) { button(0, 0, GOAL_TAB_W, HDR.h + 8, GOAL_COL); fittedLabel(label, 0, -4, GOAL_TAB_W - 40, TY.label, '#ffffff', 700, shade(GOAL_COL, -0.5)); }
+      else { offPill(-GOAL_TAB_W / 2, -(HDR.h + 8) / 2, GOAL_TAB_W, HDR.h + 8, (HDR.h + 8) / 2); fittedLabel(label, 0, -2, GOAL_TAB_W - 40, TY.label, '#8a5a4a', 700); }
       if (ready[id]) { circ(GOAL_TAB_W / 2 - 14, -24, 12, '#ff5a5a', 3, '#ffffff'); }
       ctx.restore();
     }
@@ -19210,8 +19454,8 @@ function drawGoalRow(q, y, i) {
   // Collect, or a tick
   const bx = x0 + w - SP.m - GP.btnW / 2;
   if (q.paid) { const kx = bx - 62; circ(kx, y, 18, '#4fcf7a', 0); soft(() => { line(kx - 8, y, kx - 2, y + 6, 4.5, '#ffffff'); line(kx - 2, y + 6, kx + 9, y - 6, 4.5, '#ffffff'); }, '#4fcf7a'); txt('Collected', bx + 16, y + 1, TY.min, '#207355', 'center', 700); }
-  else if (done) cafeButton(bx, y, GP.btnW, 'Collect', '#4fcf7a', 80);
-  else { offPill(bx - GP.btnW / 2, y - 26, GP.btnW, 52, 26); txt('Not yet', bx, y + 1, TY.min, '#a08070', 'center', 700); }
+  else if (done) cafeButton(bx, y, GP.btnW, 'Collect', '#4fcf7a', GOAL_BTN_H);
+  else { offPill(bx - GP.btnW / 2, y - GOAL_BTN_H / 2, GP.btnW, GOAL_BTN_H, GOAL_BTN_H / 2); txt('Not yet', bx, y - 2, TY.min, '#a08070', 'center', 700); }
 }
 // the weekly bonus: three ticks, the reward and Collect
 function drawGoalBonus(y) {
@@ -19223,8 +19467,8 @@ function drawGoalBonus(y) {
   const lines = g.wb ? ['Week bonus collected!', 'New goals on Monday.'] : ['Finish all three this week', '+' + (g.wbPay || goalBonus()) + ' coins' + (first ? ' and a sticker' : '')];
   fittedLabel(lines[0], tx + tw / 2, y - 14, tw, TY.body, INK, 700); fittedLabel(lines[1], tx + tw / 2, y + 18, tw, TY.body, g.wb ? '#207355' : '#9a6a0a', 700);
   if (g.wb) { circ(bx, y, 22, '#4fcf7a', 0); soft(() => { line(bx - 9, y, bx - 3, y + 7, 5, '#ffffff'); line(bx - 3, y + 7, bx + 10, y - 7, 5, '#ffffff'); }, '#4fcf7a'); }
-  else if (goalBonusReady()) cafeButton(bx, y, GP.btnW, 'Collect', '#4fcf7a', 80);
-  else { offPill(bx - GP.btnW / 2, y - 26, GP.btnW, 52, 26); txt('Not yet', bx, y + 1, TY.min, '#a08070', 'center', 700); }
+  else if (goalBonusReady()) cafeButton(bx, y, GP.btnW, 'Collect', '#4fcf7a', GOAL_BTN_H);
+  else { offPill(bx - GP.btnW / 2, y - GOAL_BTN_H / 2, GP.btnW, GOAL_BTN_H, GOAL_BTN_H / 2); txt('Not yet', bx, y - 2, TY.min, '#a08070', 'center', 700); }
 }
 
 /* ---------- "Goal done!" notes: on the results card or the next menu, never during play ---------- */

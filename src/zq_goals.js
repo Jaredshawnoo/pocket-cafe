@@ -18,6 +18,11 @@ const goalsKey = () => (isKids() ? 'goalsK' : 'goals');
 const r5 = v => Math.max(5, Math.round(v / 5) * 5);
 // Coins grow gently with the Chef Level: x1 at Lv 1, x2 at the top (late shifts pay about 6 times early ones).
 const goalK = () => (isKids() ? 1 : 1 + (chefLevel() - 1) / (LV_MAX - 1));
+// Coin balance (Dec 17 2026): shifts pay about 0.62 of what they did, so grown-ups' goal rewards and the
+// "Earn N coins" targets shrink by the same share and stay the same part of a shift. Kids mode's pay didn't change.
+// Goals already picked keep the reward they showed.
+const GOAL_PAY_K = 0.62;
+const goalPayK = () => (isKids() ? 1 : GOAL_PAY_K);
 const GOAL_MODES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 // the shops this chef has open (Kids mode plays none of them)
 function goalShops() {
@@ -27,7 +32,7 @@ function goalShops() {
 function goalCan() {
   const L = chefLevel(), shops = goalShops(), relax = save.mode === 'relaxed';
   return { L, shops, relax, hard: !relax && Object.keys(save.hard || {}).length > 0, chal: !relax && shops.some(id => chalOpen(id)),
-    dish: typeof dailyToday === 'function' && !!dailyToday(), coinN: Math.round((150 + L * 15) / 50) * 50 };
+    dish: typeof dailyToday === 'function' && !!dailyToday(), coinN: Math.max(50, Math.round((150 + L * 15) * GOAL_PAY_K / 50) * 50) };
 }
 // Each pool entry: [kind, can(c), make(c, r)] -> { n, pay, ... }. Pays are before goalK().
 const GOALS_DAY = [
@@ -56,12 +61,12 @@ const GOALS_KIDS_WEEK = [
   ['kSnack', () => true, () => ({ n: 40, pay: 60 })], ['kFull', () => true, () => ({ n: 5, pay: 70 })],
   ['kFree', () => true, () => ({ n: 30, pay: 60 })], ['kTeam', () => true, () => ({ n: 15, pay: 70 })]];
 const GOAL_BONUS = 100, GOAL_BONUS_KIDS = 60;
-const goalBonus = () => r5((isKids() ? GOAL_BONUS_KIDS : GOAL_BONUS) * goalK());
+const goalBonus = () => r5((isKids() ? GOAL_BONUS_KIDS : GOAL_BONUS) * goalK() * goalPayK());
 // Three different kinds from the pool, seeded by the date and the chef.
 function goalPick(pool, seed) {
   const c = isKids() ? {} : goalCan(), r = mulberry32(seed), k = goalK(), out = [];
   const ok = pool.filter(([, can]) => can(c));
-  while (out.length < 3 && ok.length) { const [kind, , make] = ok.splice((r() * ok.length) | 0, 1)[0]; const q = make(c, r); out.push({ k: kind, got: 0, paid: 0, ...q, pay: r5(q.pay * k) }); }
+  while (out.length < 3 && ok.length) { const [kind, , make] = ok.splice((r() * ok.length) | 0, 1)[0]; const q = make(c, r); out.push({ k: kind, got: 0, paid: 0, ...q, pay: r5(q.pay * k * goalPayK()) }); }
   return out;
 }
 const goalChef = () => (PROF.list[PROF.cur] || {}).id | 0;
@@ -178,7 +183,7 @@ const goalShift = () => !!P && !isKids() && !P.practice && !P.team && !P.coop &&
   if (r.chal) { goalBump('chal'); goalBump('coins', P.coins); return; }
   if (r.team || r.beat || r.practice) return;
   if (r.stars > 0) goalBump('win', 1, { shop, mode, stars: r.stars });
-  goalBump('coins', P.coins + (r.bonus | 0));
+  goalBump('coins', (r.coins ?? P.coins) + (r.bonus | 0)); // what was banked (after Replay pay)
 }; }
 { const ds = dailyServed; dailyServed = function (c) {
   const st = dailyState(), n0 = st.n, d0 = st.done; ds(c);
@@ -218,7 +223,7 @@ const GOAL_COL = '#4fbf9f';
 let goalsFrom = 'title';
 function openGoals() { goalsFrom = screenName; goalsTab = goalsReady() && !goalsState().d.some(q => goalDone(q) && !q.paid) ? 'week' : 'day'; go('goals'); }
 { const hud = hudButtons; hudButtons = function () {
-  if (screenName === 'goals') { const B = hudB(); return [{ id: 'back', x: safe.l + HUD_M, y: safe.t + HUD_M, w: B, h: B, tap: () => go(goalsFrom && screens[goalsFrom] && goalsFrom !== 'goals' ? goalsFrom : 'title') }]; }
+  if (screenName === 'goals') { const B = hudB(), f = hdrFit(); return [{ id: 'back', x: safe.l + HUD_M, y: Math.max(safe.t, f.cy - B / 2), w: B, h: B, v: Math.min(B, f.v), cyv: f.cy, tap: () => go(goalsFrom && screens[goalsFrom] && goalsFrom !== 'goals' ? goalsFrom : 'title') }]; }
   const list = hud();
   if (screenName !== 'title') return list;
   const gear = list.find(b => b.id === 'gear'); if (!gear) return list;
@@ -235,6 +240,8 @@ function openGoals() { goalsFrom = screenName; goalsTab = goalsReady() && !goals
 let goalsTab = 'day';
 const GOAL_TABS = [['day', 'Today'], ['week', 'This week']], GOAL_TAB_W = 208;
 const goalTabX = id => { const w = 2 * GOAL_TAB_W + SP.m, x0 = Math.max(500 - w / 2, hdrCoinX() + HDR.coinW + SP.m); return x0 + GOAL_TABS.findIndex(t => t[0] === id) * (GOAL_TAB_W + SP.m) + GOAL_TAB_W / 2; };
+// Collect and Not yet are drawn the same height in their column (layout audit); Collect's tap area stays 88
+const GOAL_BTN_H = 56;
 const GP = { x: 60, w: 880, top: HDR.row2, bot: HDR.row2 + 480, row0: HDR.row2 + SP.l + 48, rowH: 96, btnW: 176 }; // 24 inside, top and bottom
 const goalRowY = i => GP.row0 + i * (GP.rowH + SP.m);
 const GOAL_FOOT = goalRowY(3); // the weekly bonus row / the note under the daily goals
@@ -256,8 +263,9 @@ screens.goals = {
     for (const [id, label] of GOAL_TABS) {
       const x = goalTabX(id), on = goalsTab === id, k = bS('gt' + id).v;
       ctx.save(); ctx.translate(x, HDR.y); ctx.scale(k, k);
-      if (on) { button(0, 0, GOAL_TAB_W, 64, GOAL_COL); fittedLabel(label, 0, -4, GOAL_TAB_W - 40, TY.label, '#ffffff', 700, shade(GOAL_COL, -0.5)); }
-      else { offPill(-GOAL_TAB_W / 2, -30, GOAL_TAB_W, 60, 30); fittedLabel(label, 0, 0, GOAL_TAB_W - 40, TY.label, '#8a5a4a', 700); }
+      // both tabs HDR.h + 8 tall (they were 64 and 60, and 8 from the panel under them)
+      if (on) { button(0, 0, GOAL_TAB_W, HDR.h + 8, GOAL_COL); fittedLabel(label, 0, -4, GOAL_TAB_W - 40, TY.label, '#ffffff', 700, shade(GOAL_COL, -0.5)); }
+      else { offPill(-GOAL_TAB_W / 2, -(HDR.h + 8) / 2, GOAL_TAB_W, HDR.h + 8, (HDR.h + 8) / 2); fittedLabel(label, 0, -2, GOAL_TAB_W - 40, TY.label, '#8a5a4a', 700); }
       if (ready[id]) { circ(GOAL_TAB_W / 2 - 14, -24, 12, '#ff5a5a', 3, '#ffffff'); }
       ctx.restore();
     }
@@ -295,8 +303,8 @@ function drawGoalRow(q, y, i) {
   // Collect, or a tick
   const bx = x0 + w - SP.m - GP.btnW / 2;
   if (q.paid) { const kx = bx - 62; circ(kx, y, 18, '#4fcf7a', 0); soft(() => { line(kx - 8, y, kx - 2, y + 6, 4.5, '#ffffff'); line(kx - 2, y + 6, kx + 9, y - 6, 4.5, '#ffffff'); }, '#4fcf7a'); txt('Collected', bx + 16, y + 1, TY.min, '#207355', 'center', 700); }
-  else if (done) cafeButton(bx, y, GP.btnW, 'Collect', '#4fcf7a', 80);
-  else { offPill(bx - GP.btnW / 2, y - 26, GP.btnW, 52, 26); txt('Not yet', bx, y + 1, TY.min, '#a08070', 'center', 700); }
+  else if (done) cafeButton(bx, y, GP.btnW, 'Collect', '#4fcf7a', GOAL_BTN_H);
+  else { offPill(bx - GP.btnW / 2, y - GOAL_BTN_H / 2, GP.btnW, GOAL_BTN_H, GOAL_BTN_H / 2); txt('Not yet', bx, y - 2, TY.min, '#a08070', 'center', 700); }
 }
 // the weekly bonus: three ticks, the reward and Collect
 function drawGoalBonus(y) {
@@ -308,8 +316,8 @@ function drawGoalBonus(y) {
   const lines = g.wb ? ['Week bonus collected!', 'New goals on Monday.'] : ['Finish all three this week', '+' + (g.wbPay || goalBonus()) + ' coins' + (first ? ' and a sticker' : '')];
   fittedLabel(lines[0], tx + tw / 2, y - 14, tw, TY.body, INK, 700); fittedLabel(lines[1], tx + tw / 2, y + 18, tw, TY.body, g.wb ? '#207355' : '#9a6a0a', 700);
   if (g.wb) { circ(bx, y, 22, '#4fcf7a', 0); soft(() => { line(bx - 9, y, bx - 3, y + 7, 5, '#ffffff'); line(bx - 3, y + 7, bx + 10, y - 7, 5, '#ffffff'); }, '#4fcf7a'); }
-  else if (goalBonusReady()) cafeButton(bx, y, GP.btnW, 'Collect', '#4fcf7a', 80);
-  else { offPill(bx - GP.btnW / 2, y - 26, GP.btnW, 52, 26); txt('Not yet', bx, y + 1, TY.min, '#a08070', 'center', 700); }
+  else if (goalBonusReady()) cafeButton(bx, y, GP.btnW, 'Collect', '#4fcf7a', GOAL_BTN_H);
+  else { offPill(bx - GP.btnW / 2, y - GOAL_BTN_H / 2, GP.btnW, GOAL_BTN_H, GOAL_BTN_H / 2); txt('Not yet', bx, y - 2, TY.min, '#a08070', 'center', 700); }
 }
 
 /* ---------- "Goal done!" notes: on the results card or the next menu, never during play ---------- */

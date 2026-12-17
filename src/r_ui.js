@@ -67,7 +67,7 @@ function playWindow(w,h,top,color) {
 const hudB = () => Math.min(H * 0.2, 96, SC * 110);
 
 // Keep fixed-size corner controls outside the central header, even on short screens.
-const headerY = 56, sectionY = 134; // headerY is HDR.y (the header row)
+const headerY = HDR.y, sectionY = 134; // headerY is HDR.y (the header row; the corner buttons centre on it, zo_layout.js)
 function selectionMark(x, y) {
   circ(x, y, 13, '#25855a', 2.5, '#fff');
   line(x - 6, y, x - 1, y + 5, 3.5, '#fff');
@@ -83,14 +83,26 @@ function fittedLabel(label, x, y, width, size, color = INK, weight = 700, outlin
    Stage units: on a 568x320 phone 1 unit is 0.512 CSS px, so TY.min 22 is 11.3 CSS px on screen. */
 // SP, TY, HDR and HUD_M live in b_core.js (next to the stage size), so every file can use them.
 // The coin pill's left edge (stage x): SP.m right of the round Back/Home button, the same on every menu of a device.
-const backBox = () => { const B = hudB(); return { r: (safe.l + HUD_M + B - OX) / SC, b: (safe.t + HUD_M + B - OY) / SC }; };
-const hdrCoinX = () => Math.round(backBox().r) + SP.m;
+// The round Back button's box in stage units: r and b are its tap area's right and bottom edges (rows keep clear of
+// them); face is its drawn right edge, which the coin pill sits SP.m from. On menus with a header row the button is
+// centred on that row (hdrFit in zo_layout.js), and can be drawn smaller than its tap area.
+const backBox = () => { const B = hudB(), f = typeof hdrFit === 'function' && screenName !== 'title' ? hdrFit() : null, r = (safe.l + HUD_M + B - OX) / SC;
+  if (!f) return { r, b: (safe.t + HUD_M + B - OY) / SC, face: r };
+  return { r, b: (Math.max(safe.t, f.cy - B / 2) + B - OY) / SC, face: (safe.l + HUD_M + B / 2 + f.v / 2 - OX) / SC }; };
+const hdrCoinX = () => Math.round(backBox().face) + SP.m;
 // The right edge of the header row (stage x): where the round top-right buttons end, HUD_M inside the safe area.
 // A screen's own top-right button (Recipe book, Break tie) ends here too.
 const hdrRight = () => Math.round((W - safe.r - HUD_M - OX) / SC);
 // The left edge of a row w wide whose taps start at stage y top: centred at 500, slid right only as far as it takes
 // to keep SP.m clear of the round Back button (on phones the Back button reaches below the header row).
 const rowLeft = (w, top) => { const k = backBox(); return Math.round(top < k.b + SP.m ? Math.max(500 - w / 2, k.r + SP.m) : 500 - w / 2); };
+// A row of n cells, gap apart, w wide where it fits, centred at 500 (layout audit, Dec 17). Where its taps start at
+// stage y top and that reaches the Back button's height on a phone, the row narrows instead of sliding right: the
+// cells shrink (the gaps stay), so it keeps SP.m clear of the Back button and stays centred over the panels under it.
+// Cells never get narrower than minC (their text would shrink): past that the row slides right only as far as it must.
+const rowFit = (n, w, gap, top, minC = 0) => { const k = backBox(), lim = top < k.b + SP.m ? k.r + SP.m : -1e9, x0 = Math.max(500 - w / 2, lim);
+  const c = Math.max(Math.min(minC, (w - (n - 1) * gap) / n), (2 * (500 - x0) - (n - 1) * gap) / n), W2 = n * c + (n - 1) * gap, x1 = Math.max(500 - W2 / 2, lim);
+  return { c, x: i => x1 + c / 2 + i * (c + gap) }; };
 function menuCoins() { coinPill(hdrCoinX(), HDR.top, HDR.coinW, HDR.h); }
 // The title pill, centred at x 500. Its width fits the label (between 256 and HDR.titleMax).
 // icon(x, y) draws a small picture left of the label; extra = [text, width] adds a second label on the right.

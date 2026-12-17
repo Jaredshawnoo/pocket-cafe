@@ -1,12 +1,13 @@
 /* =====================================================================
    DISH OF THE DAY (v0.61)
    Each day one open shop features one flavour the chef already has. Customers there ask for it more often,
-   and each special dish served puts +5 coins straight in the coin jar. That's outside the level's own coins,
-   so stars, leaderboards and friends' score codes stay fair. Five in a day pays +25 more, and the sticker
+   and each special dish served puts +3 coins straight in the coin jar. That's outside the level's own coins,
+   so stars, leaderboards and friends' score codes stay fair. Five in a day pays +15 more, and the sticker
    comes after five such days (any days, never a streak). Offline, every mode including Relaxed and Kids,
    and no timers: the special just waits for whenever the chef plays.
    ===================================================================== */
-const DAILY_EACH = 5, DAILY_GOAL = 5, DAILY_DONE = 25, DAILY_DAYS = 5;
+// +3 and +15 since the coin balance (Dec 17 2026; were +5 and +25), the same share of a shift as before.
+const DAILY_EACH = 3, DAILY_GOAL = 5, DAILY_DONE = 15, DAILY_DAYS = 5;
 // Kids chefs only see the first five shops, so Food Street kitchens are never their special
 const dailyShopOpen = id => id === 'bakery' || (SHOPS[id]?.district ? !isKids() && townOpen(SHOPS[id].index + 5) : !!save.open[id]);
 // the flavours this chef can already make in a shop (those of the furthest level they can play)

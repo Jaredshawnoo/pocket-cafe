@@ -14,7 +14,42 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - The outfit shows on the title's chef button (head, hat, face and neck pieces), the door window, the chef screen and picker, and in kitchens on Team Cook's and Kitchen Clash's bars (a cached sprite, no soft shadows; only the animal still goes through the relay). Pieces hang off anchor points (head centre and radius, eye line, cheeks, neck, hand), so they fit the redrawn animals.
 - Tests: `wardrobe.mjs` (54 checks), the new screens in `layout-lint.mjs` (3 sizes, plus the 8 Chef Level screens, both hands, Kids), `progression.mjs` dresses through the new wardrobe. Pictures: `docs/review/chef-wardrobe/` (`wardrobe-shots.mjs`).
 
-## Name changes reach the board (not released yet)
+## v0.86 release
+
+- Coins come a little slower: less per order (Hard still pays the most, about 1.35× Normal a minute), half pay for replaying a level already 3-starred on that setting, or already finished on Relaxed, with a "Replay pay" tag on the results card. Smaller goal rewards for grown-ups. Stars are earned exactly as before
+- My Café tidy: one place for the café's look (Sets, Colours or Pieces), even spacing, and the menus' corner buttons, title and coin pill on one header line
+- Name changes reach the leaderboard: a "Grown-up: say yes" shortcut on the name card
+- Layout audit: titles on the header line on the album, advent and Knockout screens; leaderboard tabs and Next inside their panels; even button rows on Goals, Save & Sync and the decor chips; the results card's unlock pill clear of the buttons
+- Smoother menus: corner-button shadows are drawn once and reused
+
+## Layout audit (v0.86)
+
+- Jared (Dec 17): "Check for spacing errors and layout errors." Every screen was shot at iPhone 14 Pro Max (camera cutout on the left), 568x320 and iPad and looked at by eye: `tools/test/audit-shots.mjs` (97 screens) and `tools/test/contact-sheet.py`. Findings, ranked, with before crops and before/after sheets: `docs/review/layout-audit/FINDINGS.md`.
+- Album, Dish albums, Critter friends, Advent calendar and Knockout titles sit on the header line (`menuTitle()`), 8–25 px higher on the iPhone. Their text is 11 px or more on 568x320, Knockout's Mix and chef count share one row with 88-tall taps, and the advent doors, album books and Knockout cards keep 8 px between taps.
+- Leaderboard: the tabs span the panels (centred where they'd reach the Back button), Next sits inside the right panel (rows 56 apart), the loading message is centred. The YOUR CHEF panel is left to claude/chef-wardrobe.
+- Decor collections: the shop chips span the panels; the set book stays centred and on the iPad's screen. New `rowFit()` (r_ui.js) narrows a row instead of sliding it off centre.
+- Grown-up cards keep 8 px from the screen's edge (Family Settings and sign-up touched the top). Goals: Collect and Not yet one height, the two tabs one height. Save & Sync's Account and Family key pages: one column, shared edges, even gaps. The title's Save & Sync label clears the sign. The New Year garland sits inside its card, the join keypad's code row is on the keypad's columns, the Online-is-off card's notes clear its buttons.
+- `layout-lint.mjs` checks rows and columns of buttons now (one height, even gaps, nothing poking out of its panel, rows centred over their panels) and measures the five screens above, a leaderboard page and the Family key page.
+- Results card: the unlock pill ("9 more stars to open ...") keeps SP.m above the buttons on every size (it overlapped them on 568x320). - My Café Rewards: the cards keep SP.m from the panel's top. Not changed (other builders' screens, reported in FINDINGS): the studio's chip row, the results card's tab.
+
+## Coin balance (v0.86)
+
+- Jared (Dec 17): "fix the issue of coins being earned too fast. My wife is almost at 100k coins already and it's only been a day." Prices are unchanged, so saving up now takes longer. No save loses coins, and star goals and stars are unchanged.
+- **Less per order:** Easy 0.72, Normal 0.85, Relaxed 0.85; Hard goes from 0.69 at level 1 to 1.1 at level 20 (its 3 extra guests matter most in short early shifts). End bonus +5% / +10% / +25%. A perfect shift pays about 35–40% less (Relaxed 29%), and Hard pays about 1.35× Normal a minute at every level (it was 1.9× at level 1).
+- **Replay pay:** a level already 3-starred on the same setting pays half its shift and bonus. The results card says so with a soft gold "Replay pay" tag. First clears and levels not yet 3-starred pay in full. Relaxed too (Jared, Dec 17: "Make Relaxed replays pay half too"): a level already finished on Relaxed with a guest served pays half, so a Relaxed replay (about 76 a minute) no longer out-earns a Hard one (134). Not in Kids mode, Free Kitchen, Team Cook or the 2-player and online modes.
+- **Stars didn't move:** orders still count their old value in a star tally (`P.score`, DIFFS `star`), and the star goals, kitchen star bar and results stars use it. The level card shows goals in coins.
+- Goal rewards, the weekly bonus and "Earn N coins" targets ×0.62 for grown-ups (Kids mode unchanged; goals already picked keep their reward). Dish of the day +3 a dish and +15 at five. Café Town Quick play 10 an order, +20 with no mistakes, +5 a green turn.
+- Tests: `coin-balance.mjs` (new: replay pay, first clears, 234 seeded shifts with the same stars under old and new pay, goal scaling, no negative or NaN coins); `coin-income.mjs` prints a summary per level with coins a minute and takes `--replay`; `layout-lint.mjs` adds the results card with Replay pay. Numbers and pictures: `docs/review/coin-balance/`.
+
+## My Café tidy: one place for the look, and one header line (v0.86)
+
+- Jared (Dec 17, iPhone screenshot of My Café): "Also fix the spacing here too and maybe the decor selection could be better as it has two options for changing the theme." He picked option A of two (`docs/review/mycafe-tidy/`).
+- **One place:** Customize (the Shop studio) is gone from My Café. Decor's top row picks Sets, Colours or Pieces. Colours are the studio's walls, curtains & lamps and counter, with the same picture, Reset and Apply; tap a dot to pick a colour, or the tile to try the next. Same data as before (`save.rooms`), so old saves keep their colours and guests see the same look. The Shop's Decor tab button is now "Colours" and opens this section; Back returns to the Shop.
+- **Spacing:** the café card alone, centred (arrows with more than one café); tabs, café row and panel share left and right edges; the Decor tab on the 8-point grid; badges inside their tiles (sets, the Inventory's New count). The panel is 16 px inside the screen on a 4:3 iPad too.
+- **Header line, every menu:** the corner buttons, title and coin pill share one centre line (`hdrFit`). Phones draw the buttons smaller, with the same tap areas.
+- Tests: `my-cafe.mjs` (colours: direct pick, next, covering pieces, Apply/Reset, the Shop's button, old colours), `navigation.mjs`, `town-ups.mjs`, and `layout-lint.mjs` (every My Café tab and Decor section on 8 screens, both hands; Kids mode has no My Café).
+
+## Name changes reach the board (v0.86)
 
 - Jared (Dec 17): "when you change the name it doesn't change on the leaderboards." The relay and the game were right (a changed name shows once a grown-up approves it), but the approval step in Family Settings was easy to miss.
 - After a chef saves a new name, the name card stays open with "Saved! It shows on the leaderboard once a grown-up says yes." and a **Grown-up: say yes** button: the parent gate, then Family Settings opened at the name, where Approve name puts it on the board. "Later" closes the card.

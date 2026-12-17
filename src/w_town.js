@@ -279,10 +279,13 @@ function beginTownCook(mode,shop=0,level=0){
   shiftTown={mode:'stalls',shop,level,score:0,errors:0,seed:townDay()%stalls.length,target:3+Math.floor(level/2),paused:false};
   townOrder();townPage('cook');Snd.setMood('calm');
 }
+// Quick play pay. It has no clock, so a fast grown-up could earn faster here than in any kitchen: since the coin
+// balance (Dec 17 2026) an order pays 10 (was 24), a shift with no mistakes 20 more (was 50), a green turn 5 (was 10).
+const QUICK_EACH=10,QUICK_CLEAN=20,QUICK_TURN=5;
 function townFinish(){
   const p=shiftTown,v=village();
   if(p.ended)return;
-  p.ended=true;p.coins=(p.bonus||0)+p.score*24+(p.score&&!p.errors?50:0);
+  p.ended=true;p.coins=(p.bonus||0)+p.score*QUICK_EACH+(p.score&&!p.errors?QUICK_CLEAN:0);
   v.quickWins={...v.quickWins,[p.shop]:(v.quickWins?.[p.shop]||0)|(1<<p.level)};
   save.village=v;save.coins+=p.coins;persist();sfx.fanfare();
   burst(500,200,38,{shape:'star',colors:CONFETTI});
@@ -339,7 +342,7 @@ function simpleBin(shop,i,x,y,lit){
 function grillPosition(p){return S().reduceMotion?0.5:1-Math.abs(1-(p.heat*(0.75+0.05*p.level))%2);}
 function turnSkewers(p){
   const pos=grillPosition(p);
-  if(pos>=0.32&&pos<=0.68){p.bonus=(p.bonus||0)+10;townNote('Perfect turn! +10 coins');}
+  if(pos>=0.32&&pos<=0.68){p.bonus=(p.bonus||0)+QUICK_TURN;townNote('Perfect turn! +'+QUICK_TURN+' coins');}
   p.wait=0.8;
 }
 function drawTownCook(){
@@ -455,7 +458,7 @@ function drawTownCook(){
     rr(460,506,300,19,9);fs('#ffe4a4',2,'#80432b');
     rr(556,506,108,19,6);fs('#309165',0);
     circ(460+300*pos,515,11,'#fff',3,'#80432b');
-    townBtn(610,568,350,'Turn in green for +10',()=>turnSkewers(p),'#b55535',58);
+    townBtn(610,568,350,'Turn in green for +'+QUICK_TURN,()=>turnSkewers(p),'#b55535',58);
   }else if(ready)townBtn(610,553,325,g.verb+' & serve',()=>p.wait=0.8,'#24835b',74);
   else{
     const message=T<p.warnUntil?p.warning:help?'Tap '+g.foods[p.recipe[index]]:'Choose ingredients in order';
