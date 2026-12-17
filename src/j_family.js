@@ -10,7 +10,14 @@ function switchChef(i, list = PROF.list) {
   const key = profKey(list[i].id);
   let next;
   try { next = readChef(key); }
-  catch (e) { saveNotice(false, 'Could not load that chef. Staying here.'); return false; }
+  catch (e) {
+    // That chef's save can't be opened: keep it as a recovery copy, then start them fresh (as loadSave does at start-up).
+    let raw = null; try { raw = localStorage.getItem(key); } catch (e2) {}
+    const kept = raw != null && keptCopy(key, raw, 'unreadable', list[i].id);
+    if (!kept) { saveNotice(false, 'Could not load that chef. Staying here.'); return false; }
+    next = freshSave(); saveNotice(false, UNREADABLE_MSG);
+  }
+  kidsSafe(next, list[i]);
   next.settings = save.settings;
   const profiles = { cur: i, list };
   if (!writeVerified(key, next) || !saveProfiles(profiles)) {
@@ -158,7 +165,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.74', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.75', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);

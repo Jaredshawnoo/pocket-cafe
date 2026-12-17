@@ -1508,7 +1508,7 @@ document.getElementById('loadCode').addEventListener('click', () => {
     return;
   }
   clearRestore();
-  const next = normalizeSave(o);
+  const next = kidsSafe(normalizeSave(o));
   next.settings = save.settings;
   // keep this chef's progress as a recovery copy first (Save & Sync > Recovery copies brings it back)
   // If the copy can't be kept (storage full or refused), stop: nothing is replaced.
@@ -1531,9 +1531,12 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     return;
   }
   clearReset();
-  const next = freshSave();
+  const next = kidsSafe(freshSave());
   next.settings = save.settings;
   const msg = document.getElementById('resetMsg');
+  // a mistaken erase can be undone: the progress before it stays as a recovery copy (Save & Sync)
+  let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (!keptCopy(SAVE_KEY, raw, 'reset', PROF.list[PROF.cur].id)) { msg.textContent = NO_COPY_MSG; return; }
   if (!writeVerified(SAVE_KEY, next)) {
     msg.textContent = 'Could not verify the reset. Check device storage.';
     return;
@@ -1563,7 +1566,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   SPR_COLS = xmas() ? SPR_XMAS : SPR_NORMAL;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if (portrait()) { drawRotate(); requestAnimationFrame(frame); return; }
+  if (portrait()) { if (typeof liveMatch === 'function' && liveMatch() && !link.local) holdLocal(true); drawRotate(); requestAnimationFrame(frame); return; } // an online match pauses for both, as when the app is hidden
   const overlay = !gateEl.classList.contains('hidden') || !parentEl.classList.contains('hidden');
   if (!overlay && !document.hidden) playTime += dt;
   if (!nudged && S().sleepyMin > 0 && playTime > S().sleepyMin * 60 && screenName === 'map') { nudged = true; popup(500, 320, 'Time for a little break?', '#ffffff', 40); }

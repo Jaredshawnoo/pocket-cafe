@@ -184,7 +184,8 @@ function onlineMsg(m) {
   if (d.k === 'rush' && typeof d.a==='string' && Object.hasOwn(ATTACKS,d.a) && B.state !== 'end' && B.state !== 'count') { if (h.shield) { h.shield = false; banner(h, 'Blocked!', '#7fd6c2'); sfx.boing(0.8); onlineSend({ t: 'msg', d: { k: 'blocked' } }); } else startAttack(h, d.a); return; }
   if (d.k === 'blocked') { banner(h, 'Your rush was blocked!', '#7fd6c2'); return; }
   if (d.k === 'sudden' && !ONLINE.host && B.state === 'play') { goSudden(); return; }
-  if (d.k === 'end' && !ONLINE.host && B.state !== 'end') { onlineSend({t:'msg',d:{k:'confirm',w:d.w}}); const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1; endOnline(w, ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts'); }
+  if (d.k === 'end' && !ONLINE.host && B.state !== 'end') { onlineSend({t:'msg',d:{k:'confirm',w:d.w}}); if (Number.isFinite(d.served)) ONLINE.remote.served = num(d.served, 0, 999) | 0; // the host's count it decided on, not the last status (up to 0.35 s old)
+    const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1; endOnline(w, ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts'); }
 }
 function showHostShop() {
   onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:shopRoom(duoShop),ups:clashUpsOn()}});
@@ -202,7 +203,7 @@ const onlinePages = () => ONLINE.kitchens ? [SHOP_LIST, TOWN_IDS.slice(0, 4), TO
 const onlineCards = () => { const p = onlinePages(), ids = p[Math.min(onlinePage, p.length - 1)]; return ids.map((id, i) => ({ id, x: 500 + (i - (ids.length - 1) / 2) * 150 })); };
 function startOnlineBattle(shop,coop=false,room,ups=false) {
   clearRecovery(); link.nextPing = 0; leaveMatch = null;
-  Object.assign(BATTLE, { on: true, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', shop, lastBeep: 4 });
+  Object.assign(BATTLE, { on: true, picked: false, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', shop, lastBeep: 4 });
   P=null;
   chalBoot = true; teamBoot=coop;
   // Battles use clash kitchens (each side its own, Equal unless the host picked Upgraded); Team Cook keeps the whole shop.
@@ -352,8 +353,9 @@ function onlineToLobby(tell) {
 }
 function onlineEndDown(p) {
   if(ONLINE.ws&&BATTLE.winner!==-2)for(let i=0;i<4;i++)if(inBox(p.s,212+192*i,537,182,67)){reactOnline(i);return true;}
+  if (BATTLE.picked) return true; // a double tap on Play again used to restart the host's match
   for (const b of endBtns()) if (inBox(p.s, b.x, 404, b.w + 10, 84)) {
-    pressBtn(b.id);
+    BATTLE.picked = true; pressBtn(b.id);
     later(0.15, () => { if (b.id === 'bRe') startOnlineBattle(BATTLE.shop,P.coop,null,clashUpsOn()); else if (b.id === 'bLobby') onlineToLobby(true); else onlineQuit(); });
     return true;
   }

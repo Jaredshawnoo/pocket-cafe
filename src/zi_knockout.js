@@ -289,6 +289,7 @@ screens.knockout = {
   hint() { showHint({ type: 'tap', x: 500, y: 570 }); }
 };
 { const hud = hudButtons; hudButtons = function () {
+  if (screenName === 'play' && koLive() && (KO.state === 'roundEnd' || KO.state === 'final')) return []; // nothing to pause or hint on the round cards
   if (screenName !== 'knockout') return hud();
   const B = hudB(), m = 14;
   return [{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => go('duo') }];
