@@ -3,6 +3,13 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Menu redesign mockups (test only, not released)
+
+- Jared (Dec 17): "I want to redesign the menu and where we can see the decor and upgrades for shops", with mockups for a new Home Screen and the decor, upgrade and other menus. This round is mockups to choose from.
+- Audit of today's menus, three directions (A Café hub, B Tab bar, C Food Street home) built as real screens, and a recommendation (A): `docs/review/menu-redesign/README.md`.
+- Behind a test flag only: `localStorage['pocketcafe.menutest'] = 'A' | 'B' | 'C'` (`src/zn_menutest.js`). With the flag off nothing is hooked in. Kids mode keeps its own title. Nothing buys or changes the save.
+- Test and pictures: `tools/test/menu-shots.mjs <html> <outdir> <before|A|B|C> [small]` (tap areas on 3 screens, both hands, tap-through, Kids mode), `tools/test/menu-png.py`.
+
 ## Save & Sync: family key (not released yet)
 
 - Jared picked the family key (Dec 17): no email and no accounts. This is stage 2 of Save & Sync: a real cloud on our own relay.
