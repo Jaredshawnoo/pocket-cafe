@@ -341,8 +341,12 @@ function cafeCard(x, y, side, title, btn, id) {
   ctx.restore();
 }
 // buttons on the main page: [label, colour, action]
+// Until the real family-key cloud is built, the released game shows only recovery copies (the pretend
+// cloud can be tried with localStorage['pocketcafe.synctest'] = '1', which savesync.mjs sets).
+const syncCloudOn = () => !SY.cloud.test || localStorage.getItem('pocketcafe.synctest') === '1';
 function syncMainButtons() {
   const a = SY.meta.acct, st = syncState(), out = [];
+  if (!syncCloudOn()) return [['Recovery copies', '#9a7ad0', () => syncAdult(() => { SY.page = 'copies'; SY.copyArm = null; })]];
   if (a && a.expired) out.push(['Sign in again', '#e8843a', () => syncAdult(() => syncSignIn())]);
   else if (st === 'conflict') out.push(['Choose a save', '#e8843a', () => syncAdult(() => syncOpenConflict().then(r => { if (r === 'choose') SY.page = 'conflict'; else syncNote("Can't reach the cloud. Try again soon."); }))]);
   else if (a && chefLink()) out.push(['Sync now', '#32996e', () => syncAdult(() => syncCheck().then(r => syncNote(r === 'conflict' ? 'Both changed. Pick which café to keep.' : syncState() === 'synced' ? 'Synced!' : "Can't reach the cloud. It will keep trying.")))]);
@@ -376,7 +380,8 @@ screens.sync = {
       fittedLabel(SY.cf.why === 'continue' ? 'All 4 chef spots are taken, so pick one café for ' + chefLabel() + '.' : 'Both changed since the last sync. Pick the café to keep.', 500, 166, 800, 21, INK, 700);
       fittedLabel('The other one is kept as a recovery copy, so nothing is lost.', 500, 584, 800, 20, '#8a5a4a', 600);
     } else if (SY.page === 'copies') this.drawCopies();
-    if (SY.cloud.test) fittedLabel('Test mode: the cloud is pretend. Nothing leaves this device yet.', 500, 610, 700, 16, '#a07a6a', 600);
+    if (!syncCloudOn()) fittedLabel('Backing up to another device is coming soon.', 500, 610, 700, 18, '#a07a6a', 600);
+    else if (SY.cloud.test) fittedLabel('Test mode: the cloud is pretend. Nothing leaves this device yet.', 500, 610, 700, 16, '#a07a6a', 600);
     if (SY.ask) {
       ctx.fillStyle = 'rgba(70,36,30,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
       drawCard(600, 330); fittedLabel(SY.ask.title, 500, 205, 520, 32, '#923853');

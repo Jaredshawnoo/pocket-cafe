@@ -158,7 +158,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.63', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.64', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -169,10 +169,10 @@ const wnBack = (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 0.5);
 // [title, line, picture, shown in Kids mode]. Kids mode only has the first five shops, so news about
 // Food Street, Online Clash or the leaderboard is left off its card; with nothing left, it skips the card.
 const WN_ITEMS = [
-  ['Knockout', 'Up to 10 chefs, one winner', (x, y) => drawCrown(x, y + 4, 0.42), false],
-  ['Easier mixing', 'Fill it, then stir 3 times', (x, y) => drawBowl(x, y + 12, { add: {}, whisk: 3, kind: 'cup', serv: 3, max: 3, spin: 0 }, 0.42), true],
-  ['Team Cook together', "Drag a dish to your pal's face", (x, y) => { drawCupcake({ frost: 'straw', state: 'baked' }, x - 6, y + 14, 0.42); heartIcon(x + 16, y - 14, 10, true); }, false, () => typeof onlineOK === 'function' && onlineOK()],
-  ['Sharper on big phones', 'Crisp on every iPhone', (x, y) => { rr(x - 14, y - 24, 28, 48, 7); fs('#ffffff', 3, INK); rr(x - 9, y - 18, 18, 34, 3); fs('#bfe6ff', 0); starPath(x + 14, y - 18, 9, 4, 0.45); fs('#ffd23d', 2, '#9a6a0a'); }, true]
+  ['Easier to find your way', 'Play, My Café, Shop, Online', (x, y) => { [['#5fc66a', -11, -11], ['#ff8fb3', 11, -11], ['#ffc84a', -11, 11], ['#7fb2ee', 11, 11]].forEach(([c, dx, dy]) => { rr(x + dx - 9, y + dy - 9, 18, 18, 5); fs(c, 2.5, INK); }); }, false],
+  ['Extra prep tray', 'One more plate, up to 5', wnUp('prepTray'), false],
+  ['Holding shelf', 'Keep a finished dish ready', wnUp('holdShelf'), false],
+  ['Ticket rail', 'Pin a guest to help first', wnUp('ticketRail'), false]
 ];
 // an optional 5th entry says whether the news is in this chef's game right now (the Christmas look can be off)
 const wnList = () => WN_ITEMS.filter(it => (!isKids() || it[3]) && (!it[4] || it[4]()));

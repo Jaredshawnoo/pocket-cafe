@@ -7170,7 +7170,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.63', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.64', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);
@@ -7181,10 +7181,10 @@ const wnBack = (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 0.5);
 // [title, line, picture, shown in Kids mode]. Kids mode only has the first five shops, so news about
 // Food Street, Online Clash or the leaderboard is left off its card; with nothing left, it skips the card.
 const WN_ITEMS = [
-  ['Knockout', 'Up to 10 chefs, one winner', (x, y) => drawCrown(x, y + 4, 0.42), false],
-  ['Easier mixing', 'Fill it, then stir 3 times', (x, y) => drawBowl(x, y + 12, { add: {}, whisk: 3, kind: 'cup', serv: 3, max: 3, spin: 0 }, 0.42), true],
-  ['Team Cook together', "Drag a dish to your pal's face", (x, y) => { drawCupcake({ frost: 'straw', state: 'baked' }, x - 6, y + 14, 0.42); heartIcon(x + 16, y - 14, 10, true); }, false, () => typeof onlineOK === 'function' && onlineOK()],
-  ['Sharper on big phones', 'Crisp on every iPhone', (x, y) => { rr(x - 14, y - 24, 28, 48, 7); fs('#ffffff', 3, INK); rr(x - 9, y - 18, 18, 34, 3); fs('#bfe6ff', 0); starPath(x + 14, y - 18, 9, 4, 0.45); fs('#ffd23d', 2, '#9a6a0a'); }, true]
+  ['Easier to find your way', 'Play, My Café, Shop, Online', (x, y) => { [['#5fc66a', -11, -11], ['#ff8fb3', 11, -11], ['#ffc84a', -11, 11], ['#7fb2ee', 11, 11]].forEach(([c, dx, dy]) => { rr(x + dx - 9, y + dy - 9, 18, 18, 5); fs(c, 2.5, INK); }); }, false],
+  ['Extra prep tray', 'One more plate, up to 5', wnUp('prepTray'), false],
+  ['Holding shelf', 'Keep a finished dish ready', wnUp('holdShelf'), false],
+  ['Ticket rail', 'Pin a guest to help first', wnUp('ticketRail'), false]
 ];
 // an optional 5th entry says whether the news is in this chef's game right now (the Christmas look can be off)
 const wnList = () => WN_ITEMS.filter(it => (!isKids() || it[3]) && (!it[4] || it[4]()));
@@ -15525,8 +15525,12 @@ function cafeCard(x, y, side, title, btn, id) {
   ctx.restore();
 }
 // buttons on the main page: [label, colour, action]
+// Until the real family-key cloud is built, the released game shows only recovery copies (the pretend
+// cloud can be tried with localStorage['pocketcafe.synctest'] = '1', which savesync.mjs sets).
+const syncCloudOn = () => !SY.cloud.test || localStorage.getItem('pocketcafe.synctest') === '1';
 function syncMainButtons() {
   const a = SY.meta.acct, st = syncState(), out = [];
+  if (!syncCloudOn()) return [['Recovery copies', '#9a7ad0', () => syncAdult(() => { SY.page = 'copies'; SY.copyArm = null; })]];
   if (a && a.expired) out.push(['Sign in again', '#e8843a', () => syncAdult(() => syncSignIn())]);
   else if (st === 'conflict') out.push(['Choose a save', '#e8843a', () => syncAdult(() => syncOpenConflict().then(r => { if (r === 'choose') SY.page = 'conflict'; else syncNote("Can't reach the cloud. Try again soon."); }))]);
   else if (a && chefLink()) out.push(['Sync now', '#32996e', () => syncAdult(() => syncCheck().then(r => syncNote(r === 'conflict' ? 'Both changed. Pick which café to keep.' : syncState() === 'synced' ? 'Synced!' : "Can't reach the cloud. It will keep trying.")))]);
@@ -15560,7 +15564,8 @@ screens.sync = {
       fittedLabel(SY.cf.why === 'continue' ? 'All 4 chef spots are taken, so pick one café for ' + chefLabel() + '.' : 'Both changed since the last sync. Pick the café to keep.', 500, 166, 800, 21, INK, 700);
       fittedLabel('The other one is kept as a recovery copy, so nothing is lost.', 500, 584, 800, 20, '#8a5a4a', 600);
     } else if (SY.page === 'copies') this.drawCopies();
-    if (SY.cloud.test) fittedLabel('Test mode: the cloud is pretend. Nothing leaves this device yet.', 500, 610, 700, 16, '#a07a6a', 600);
+    if (!syncCloudOn()) fittedLabel('Backing up to another device is coming soon.', 500, 610, 700, 18, '#a07a6a', 600);
+    else if (SY.cloud.test) fittedLabel('Test mode: the cloud is pretend. Nothing leaves this device yet.', 500, 610, 700, 16, '#a07a6a', 600);
     if (SY.ask) {
       ctx.fillStyle = 'rgba(70,36,30,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
       drawCard(600, 330); fittedLabel(SY.ask.title, 500, 205, 520, 32, '#923853');

@@ -3,7 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Easier to find your way around (not released yet)
+## v0.64 release
+
+Released Dec 17 (Jared: "Publish"). The work of three builder chats, combined and tested together: finding your way around (title, Play, My Café, Shop states, next goal), the Extra prep tray, Holding shelf and Ticket rail, and the first part of Save & Sync. Jared picked the family key for Save & Sync (no email, no accounts), so the pretend cloud is hidden in this release: the Save & Sync screen shows the café's status and Recovery copies, and says backing up to another device is coming soon. What's new card `WN_VER` v0.64: Easier to find your way, Extra prep tray, Holding shelf, Ticket rail (grown-up chefs only). `CACHE` is `pocket-cafe-v0.64`.
+
+## Easier to find your way around (v0.64)
 
 - Jared asked (Phase 2): make the game easy to find your way around, using the screens, coins and saves the game already has.
 - **Title:** four big buttons: Play, My Café, Shop and Online. A small "Save & Sync" button sits next to the chef face at the top left. The gear at the top right now opens Settings.
@@ -19,7 +23,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Not changed: the cooking screens. Kids mode's title (Snack Time, Free Kitchen, Team Cook) is the same.
 - Test: `navigation.mjs`, including every new button on a small phone, iPhone 14 Pro Max and iPads, both hands.
 
-## Upgrades that change how you play (not released yet)
+## Upgrades that change how you play (v0.64)
 
 - Jared asked for upgrades that change how you play, not just make things faster. Each one is bought with coins from playing, in the same upgrade shop, and each shop buys its own. Kitchens without them play exactly as before.
 - I checked whether each idea fits before building it:
@@ -36,10 +40,10 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Later, with My Café: the mastery rewards (a neon sign for three clean rushes, a plate set for serving every recipe in a café) are decor and aren't built yet.
 - Test: `play-upgrades.mjs`. `audit7.mjs` now also checks every kitchen with these upgrades on all 7 screen sizes, both hands.
 
-## Save & Sync (not released yet)
+## Save & Sync (v0.64)
 
 - Jared (Dec 17): make progress portable. Guest stays the default, nothing needs an account or internet, and a grown-up can back up a café and continue it on a new phone or iPad.
-- Stage 1 is built and waiting for your decision on a real cloud. Right now the "cloud" is pretend: it lives only in the open game, so nothing leaves the device. The screen says "Test mode" at the bottom.
+- Stage 1 is built. Its "cloud" is pretend (it lives only in the open game), so the released game hides Back up and Continue and shows only Recovery copies, with "Backing up to another device is coming soon." Testers can try the pretend cloud with `localStorage['pocketcafe.synctest'] = '1'`. Jared picked the family key (Dec 17); that is being built next.
 - The plan for a real cloud, its cost, and what you'd need to set up is in `docs/SAVE-SYNC-PROPOSAL.md`. Nothing paid or new is switched on until you say yes. It also changes the "no accounts" rule, so it's your call.
 - Where it is: the "Save & Sync" button next to the chef face on the title (not in Kids mode). It shows the café's status under it ("Saved on this device", "Sync pending", "Synced").
 - What a family sees:

@@ -16,7 +16,8 @@ const OLD = { settings: { music: 0.2, sfx: 0.5, reduceMotion: false, leftHand: t
 async function device(seed) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 625 } });
   const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message));
-  if (seed) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('pocketcafe.v1', s); sessionStorage.setItem('seeded', 1); } }, JSON.stringify(seed));
+  if (seed !== 'released') await page.addInitScript(() => localStorage.setItem('pocketcafe.synctest', '1'));
+  if (seed && seed !== 'released') await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('pocketcafe.v1', s); sessionStorage.setItem('seeded', 1); } }, JSON.stringify(seed));
   await page.goto(url);
   await page.waitForFunction("typeof screens!=='undefined' && screens.sync && typeof syncStatus==='function'", null, { polling: 50 });
   return page;
@@ -32,6 +33,10 @@ const signIn = (page, email) => page.evaluate(async e => { await SY.cloud.reques
 const shareCloud = async (from, to) => { const j = await from.evaluate(() => SY.cloud.export()); await to.evaluate(j => SY.cloud.import(j), j); };
 const settle = page => page.evaluate(() => syncQ);
 try {
+  /* 0. The released game, before the family-key cloud exists: only recovery copies, no pretend backup. */
+  { const R = await device('released');
+    const r = await R.evaluate(() => { go('sync'); return syncMainButtons().map(b => b[0]).join(','); });
+    assert.equal(r, 'Recovery copies', 'no pretend backup in the released game'); await R.context().close(); }
   /* 1. An old guest save loads, keeps its progress, and was copied before the fixes ran. */
   const A = await device(OLD);
   let r = await A.evaluate(() => ({ coins: save.coins, taco: !!save.open.taco, left: S().leftHand, stars: cafeSum(save).stars, sum: cafeSum(save), status: syncStatus(),
