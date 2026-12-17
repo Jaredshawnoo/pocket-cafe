@@ -14,7 +14,7 @@ HEAD = {
   'bunny-happy': (.1, .76, .27, .42, .58), 'bunny-upset': (.02, .75, .27, .43, .58), 'bunny-wait': (.02, .76, .27, .43, .58),
   'cat-happy': (.1, .92, .1, .34, .5), 'cat-upset': (.02, .93, .1, .36, .52), 'cat-wait': (.02, .93, .1, .35, .52),
   'chef-bear': (.05, .95, .3, .45, .58), 'chef-bunny': (.05, .95, .34, .5, .62), 'chef-cat': (.05, .9, .3, .44, .57),
-  'chef-chick': (.0, .98, .08, .37, .53), 'chef-cloud': (.0, 1.0, .22, .43, .6), 'chef-fox': (.07, .88, .24, .44, .56),
+  'chef-chick': (.18, .99, .28, .45, .59), 'chef-cloud': (.0, 1.0, .22, .43, .6), 'chef-fox': (.07, .88, .24, .44, .56),
   'chef-frog': (.03, .97, .22, .33, .55), 'chef-hedgehog': (.08, .9, .3, .48, .6), 'chef-panda': (.05, .95, .23, .44, .58),
   'chef-penguin': (.02, .95, .23, .42, .58),
   'chefb-bear': (.04, .97, .08, .33, .48), 'chefb-bunny': (.05, .97, .27, .45, .58), 'chefb-cat': (.0, .92, .12, .35, .5),
@@ -35,7 +35,7 @@ HAND = {
   'bear-happy': (.78, .75), 'bear-upset': (.66, .6), 'bear-wait': (.54, .55), 'biscuit': (.6, .62),
   'bunny-happy': (.72, .7), 'bunny-upset': (.6, .65), 'bunny-wait': (.52, .62),
   'cat-happy': (.62, .72), 'cat-upset': (.58, .62), 'cat-wait': (.52, .6),
-  'chef-bear': (.88, .74), 'chef-bunny': (.8, .73), 'chef-cat': (.88, .75), 'chef-chick': (.88, .64), 'chef-cloud': (.7, .7),
+  'chef-bear': (.88, .74), 'chef-bunny': (.8, .73), 'chef-cat': (.88, .75), 'chef-chick': (.92, .76), 'chef-cloud': (.7, .7),
   'chef-fox': (.78, .68), 'chef-frog': (.85, .75), 'chef-hedgehog': (.68, .78), 'chef-panda': (.88, .75), 'chef-penguin': (.88, .77),
   'chefb-bear': (.92, .72), 'chefb-bunny': (.9, .78), 'chefb-cat': (.86, .68), 'chefb-chick': (.88, .73), 'chefb-cloud': (.88, .62),
   'chefb-fox': (.62, .73), 'chefb-frog': (.92, .68), 'chefb-hedgehog': (.84, .71), 'chefb-panda': (.88, .73), 'chefb-penguin': (.92, .7),
@@ -47,7 +47,7 @@ HAND = {
   'panda-happy': (.82, .72), 'panda-upset': (.55, .6), 'panda-wait': (.47, .58),
   'penguin-happy': (.55, .72), 'penguin-upset': (.5, .62), 'penguin-wait': (.5, .6),
 }
-TIDY = {'chef-chick', 'chef-panda'}  # tiny edge scraps from the cut sheets
+TIDY = {'chef-panda'}  # tiny edge scraps from the cut sheets
 def tidy(im):
     """Drops stray bits left from cutting the sheets: every separate piece of the picture smaller than 5% of the biggest
     one becomes see-through. Only for the pictures in TIDY (others, like Biscuit's tail-wag lines, keep their small pieces)."""
