@@ -10,7 +10,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - **Play:** three cards: Food Street (levels and stars), Free Kitchen (no timer) and 2 Players. I put Free Kitchen and 2 Players inside Play because they are both ways to play, and the title stays at four clear choices. 2 Players is only for two people on this device now; playing over the internet is only under Online, so the two never get mixed up.
 - **Online:** if a grown-up hasn't switched on online play, the button has a little lock and opens a card: "Online play is off. A grown-up has to switch it on first." "Ask a grown-up" opens the grown-up number lock, then Family Settings. Once they switch it on and press Done, the game goes straight to Online. If our server can't be reached, the Online screen already says so and suggests trying again. Kids mode never shows Online.
 - **Settings:** Music, Sounds and Left hand switches anyone can use, and a purple "Family Settings, for grown-ups" button behind the number lock. The grown-up page is now called Family Settings.
-- **Save & Sync:** shows "Saved on this device" for now. When the Save & Sync screen from the other builder arrives, this button opens it and shows its status under the button. Not shown in Kids mode.
+- **Save & Sync:** opens the Save & Sync screen and shows its status under the button. Not shown in Kids mode.
 - **Standard mode first:** a new chef starts in the normal game, with Online on the title (still locked until a grown-up switches it on). A grown-up turns on Kids mode in Family Settings, and the number lock still guards turning it off. Old saves keep their Kids mode exactly as it was: Kids mode was always something a parent switched on, so there was nothing to guess.
 - **My Café:** for using what you own. Pick a café with the arrows (every open shop, Food Street kitchens too), or tap Customize to change its colours. Three tabs: Decor (a picture of the café, Pick decor, Paint colours), Equipment (the upgrades it owns, and their level) and Inventory (coins, stars, stickers, decor pieces, café look, photos, and the sticker book). Each tab is its own piece, so live previews and themed decor sets can be added later without changing the rest.
 - **Shop:** for getting new things. Each card now says Owned (part-way upgraded), Equipped (all done and working) or Locked. A shop that isn't open yet can be picked: its cards say Locked and a note says how to open it ("earn 9 more stars in Pizza Place, then open Taco Town on Food Street"). Open Food Street kitchens have their own pills (a "More" pill turns the page). Any new upgrade added to the game's upgrade list shows up by itself; with more than nine on a tab, the cards get a little smaller to fit.
@@ -35,6 +35,23 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Balance: all three together cost about 570 coins in each shop. A 3-star shift pays about 45 coins at level 1, 90 to 185 at level 5 and 200 or more from level 10, so the prep tray is affordable while it still helps (levels 1 to 9), and the other two come within a few shifts. That adds about a tenth to what a shop's kitchen and guest upgrades cost.
 - Later, with My Café: the mastery rewards (a neon sign for three clean rushes, a plate set for serving every recipe in a café) are decor and aren't built yet.
 - Test: `play-upgrades.mjs`. `audit7.mjs` now also checks every kitchen with these upgrades on all 7 screen sizes, both hands.
+
+## Save & Sync (not released yet)
+
+- Jared (Dec 17): make progress portable. Guest stays the default, nothing needs an account or internet, and a grown-up can back up a café and continue it on a new phone or iPad.
+- Stage 1 is built and waiting for your decision on a real cloud. Right now the "cloud" is pretend: it lives only in the open game, so nothing leaves the device. The screen says "Test mode" at the bottom.
+- The plan for a real cloud, its cost, and what you'd need to set up is in `docs/SAVE-SYNC-PROPOSAL.md`. Nothing paid or new is switched on until you say yes. It also changes the "no accounts" rule, so it's your call.
+- Where it is: the "Save & Sync" button next to the chef face on the title (not in Kids mode). It shows the café's status under it ("Saved on this device", "Sync pending", "Synced").
+- What a family sees:
+  - Guests: "Saved on this device", and a plain note that the café won't follow them to a new device unless a grown-up backs it up.
+  - "Back up this café" and "Continue my café" both ask the grown-up number first (every visit, Kids mode too), then a grown-up's email and a 6-digit code. No password, and nothing about the child.
+  - On a new device, "Continue my café" shows the backed-up cafés with the café and level reached, stars, coins and when it was last played. The café arrives as a new chef, so nothing on that device is written over.
+  - Playing offline keeps saving here and shows "Sync pending". It keeps trying and only says "Synced" once the cloud confirms.
+  - If this device and the backup both changed, it shows both side by side and the grown-up picks one. The other is kept as a recovery copy. Coins and unlocks are never mixed together, and an older device can't write over a newer backup.
+  - Signing out keeps every café on the device, warns first if something hasn't backed up yet, and the next grown-up who signs in sees none of the last one's cafés.
+  - What syncs: coins, stars, open shops, upgrades, decor and each café's look, plus the chef's animal and outfit. Sound, controls, left-hand layout, Kids mode and leaderboard settings stay on each device.
+- Recovery copies: before a game update changes an old save, before a backup comes in, and when a sync choice is made, the game keeps a copy on the device (3 per chef). "Recovery copies" on the Save & Sync screen brings one back.
+- Test: `savesync.mjs`.
 
 ## v0.63 release
 

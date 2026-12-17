@@ -178,6 +178,23 @@
   </div>
 </div>
 
+<div id="syncSign" class="ov hidden" role="dialog" aria-label="Grown-up sign-in">
+  <div class="card" style="width:460px">
+    <h2 style="text-align:center">Grown-up sign-in</h2>
+    <p class="fine" id="signWhy">Sign in with a grown-up's email. We send a 6-digit code, so there's no password to remember. Nothing about your child is asked for.</p>
+    <div id="signStep1">
+      <input id="signEmail" type="email" autocomplete="email" inputmode="email" placeholder="Grown-up's email" aria-label="Grown-up's email" style="width:100%;box-sizing:border-box;font:inherit;border:3px solid #945339;border-radius:14px;padding:10px">
+      <div class="btns"><button class="btn primary" id="signSend">Send code</button></div>
+    </div>
+    <div id="signStep2" class="hidden">
+      <input id="signCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="6-digit code" style="width:100%;box-sizing:border-box;font:inherit;font-size:26px;letter-spacing:6px;text-align:center;border:3px solid #945339;border-radius:14px;padding:8px">
+      <div class="btns"><button class="btn primary" id="signGo">Sign in</button></div>
+    </div>
+    <p class="fine" id="signMsg" aria-live="polite"></p>
+    <button class="link" id="signClose">Cancel</button>
+  </div>
+</div>
+
 <script>window.REAL_SCREEN = window.screen; // the game's own screen() replaces window.screen
 </script>
 <script>
