@@ -3,6 +3,19 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.80 release
+
+- Leaderboard stars: every opted-in chef's real totals now reach the leaderboard (Hard stars after Easy wins, stars from before opting in, retries when offline).
+
+## Leaderboard stars fixed (v0.80)
+
+- Jared (Dec 17): "Some of the stars still aren't showing up for some of the users... Just make sure the leaderboards work properly." Five causes were found and fixed in the game (`docs/review/board-stars/README.md`). No relay change.
+- Every opted-in chef's true current totals are sent at start-up and whenever a save changes them, not only when the board opens or after a new best across all settings. Before, Hard stars on levels already won on Easy never reached the relay, nor did stars won before opting in or before the v0.67 save fix.
+- Pocket Café's Chef Challenge best counts on the Chef Challenge boards.
+- A send that fails is tried again: after 30 s (doubling up to 10 min), when the device comes back online and when the game comes back to the front.
+- One refused answer no longer swaps the Easy, Normal and Hard boards for the old all-setting board for the rest of the visit.
+- Nothing is sent for a Kids chef, or while a Kids chef is playing. Nothing new is stored. Test: `tools/test/board-stars.mjs` (local relay).
+
 ## v0.79 release
 
 - One menu layout system from the usual design standards: 8-point spacing, one header on every menu, readable text sizes and well-spaced buttons.
