@@ -10,7 +10,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 const [src = 'index.html', out = 'btn-review', st = 'now,a,b,c', sz = 'iphone', only = 'all'] = process.argv.slice(2);
 const base = pathToFileURL(resolve(src)).href;
 await mkdir(out, { recursive: true });
-const ALL = { iphone: [932, 430, '0px 59px 21px 59px', 2], ipad: [1180, 820, '24px 0px 20px 0px', 2], small: [568, 320, null, 2] };
+const ALL = { iphone: [932, 430, '0px 59px 21px 59px', 2], iphone3: [932, 430, '0px 59px 21px 59px', 3], ipad: [1180, 820, '24px 0px 20px 0px', 2], small: [568, 320, null, 2] };
 const HELPERS = `
   var step = (n = 30) => { for (let i = 0; i < n; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); } };
   var at = id => { trans = null; navCard = null; navBought = null; screenName = id; screen().enter?.(); step(2); };
@@ -37,7 +37,13 @@ const LIST = [
   ['pause', `startAny('bakery', 3); at('play'); P.intro = false; P.paused = true`],
   ['settings', `at('title'); navCard = 'settings'`],
   ['kids-title', `PROF.list[PROF.cur].kids = true; at('title')`],
-  ['kitchen', `PROF.list[PROF.cur].kids = false; startAny('bakery', 3); at('play'); P.intro = false; step(90); hint = null; screen().hint(); step(4)`],
+  ['kitchen', `PROF.list[PROF.cur].kids = false; startAny('bakery', 3); at('play'); P.intro = false; step(90); for (let i = 0; i < 3; i++) spawnCustomer(); step(30); hint = null; screen().hint(); step(4)`],
+  ['kitchen-street', `PROF.list[PROF.cur].kids = false; startAny(districtId(2), 3); at('play'); P.intro = false; step(60); for (let i = 0; i < 3; i++) spawnCustomer(); step(30); hint = null`],
+  ['chef-picker', `PROF.list[PROF.cur].kids = false; chefPick = false; at('chefs')`],
+  ['kitchen-moods', `PROF.list[PROF.cur].kids = false; startAny('bakery', 3); at('play'); P.intro = false; step(90); for (let i = 0; i < 3; i++) spawnCustomer(); step(30); hint = null; P.slots.filter(Boolean).forEach((c, i) => { c.mood = ['giggle', 'idle', 'sad'][i % 3]; c.moodT = 99; }); step(2)`],
+  ['pick-face', `PROF.list[PROF.cur].kids = false; at('chefs'); chefPick = true; step(2)`],
+  ['teamcook', `PROF.list[PROF.cur].kids = false; trans = null; screenName = 'play'; startTeam('bakery', 'small'); step(90); for (let i = 0; i < 3; i++) spawnCustomer(); step(30); hint = null`],
+  ['knockout', `PROF.list[PROF.cur].kids = false; at('knockout')`],
 ];
 // The close-up sheet: every button kind, normal / pressed / disabled, drawn with the game's own helpers.
 const SHEET = `(() => {
