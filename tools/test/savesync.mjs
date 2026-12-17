@@ -36,7 +36,18 @@ try {
   /* 0. The released game, before the family-key cloud exists: only recovery copies, no pretend backup. */
   { const R = await device('released');
     const r = await R.evaluate(() => { go('sync'); return syncMainButtons().map(b => b[0]).join(','); });
-    assert.equal(r, 'Recovery copies', 'no pretend backup in the released game'); await R.context().close(); }
+    assert.equal(r, 'Recovery copies', 'no pretend backup in the released game');
+    // Restore from code replaces this chef's progress, but keeps it as a recovery copy that brings it back
+    const c = await R.evaluate(() => {
+      save.coins = 777; localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      const o = JSON.parse(JSON.stringify(save)); o.coins = 42;
+      openParent(); document.getElementById('saveCode').value = 'PC1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+      const btn = document.getElementById('loadCode'); btn.click(); btn.click();
+      const after = save.coins, copy = readBackups().find(b => b.why === 'code'); if (!copy) return { after };
+      restoreCopy(copy); return { after, kept: JSON.parse(copy.raw).coins, back: save.coins };
+    });
+    assert.deepEqual(c, { after: 42, kept: 777, back: 777 }, 'restore from code keeps a recovery copy');
+    await R.context().close(); }
   /* 1. An old guest save loads, keeps its progress, and was copied before the fixes ran. */
   const A = await device(OLD);
   let r = await A.evaluate(() => ({ coins: save.coins, taco: !!save.open.taco, left: S().leftHand, stars: cafeSum(save).stars, sum: cafeSum(save), status: syncStatus(),

@@ -3,6 +3,12 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Restore from code keeps a recovery copy (not released yet)
+
+- Jared (Dec 17): Restore from code replaces the selected chef's progress, so on a new device pick an unused chef slot, or copy the current chef's save code first.
+- Restore now keeps the chef's current progress as a recovery copy first ("Before a save code" in Save & Sync > Recovery copies, on this device only), so a mistaken restore can be undone. The Family Settings text and the confirm message say so, and tell you to pick an unused chef on a new device.
+- Test: `savesync.mjs`.
+
 ## v0.64 release
 
 Released Dec 17 (Jared: "Publish"). The work of three builder chats, combined and tested together: finding your way around (title, Play, My Café, Shop states, next goal), the Extra prep tray, Holding shelf and Ticket rail, and the first part of Save & Sync. Jared picked the family key for Save & Sync (no email, no accounts), so the pretend cloud is hidden in this release: the Save & Sync screen shows the café's status and Recovery copies, and says backing up to another device is coming soon. What's new card `WN_VER` v0.64: Easier to find your way, Extra prep tray, Holding shelf, Ticket rail (grown-up chefs only). `CACHE` is `pocket-cafe-v0.64`. Family Settings now shows a small line at the bottom, "Version v0.64 · drawing at 3x (screen 3x)", so we can check on a phone that an update arrived and how sharply it draws (Jared said the v0.63 sharpness didn't show on his iPhone).

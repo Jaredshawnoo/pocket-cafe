@@ -289,7 +289,7 @@ function restoreCopy(b) {
   save = next; bgCache.clear(); curShop = 'bakery';
   return true;
 }
-const COPY_WHY = { update: 'Before a game update', cloud: 'Before a backup came in', choice: 'The save not picked', restore: 'Before bringing a copy back' };
+const COPY_WHY = { update: 'Before a game update', cloud: 'Before a backup came in', choice: 'The save not picked', restore: 'Before bringing a copy back', code: 'Before a save code' };
 
 /* ---- keep trying while signed in ---- */
 setInterval(() => { if (SY.meta.acct && chefLink() && !SY.busy && syncState() === 'pending') syncPush(); }, 30000);

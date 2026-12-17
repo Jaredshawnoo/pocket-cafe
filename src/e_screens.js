@@ -1496,12 +1496,14 @@ document.getElementById('loadCode').addEventListener('click', () => {
   if (!o) { clearRestore(); codeMsg.textContent = "That code doesn't look right. Paste the whole code, starting with PC1: or PC2:"; return; }
   if (restoreCode !== code) {
     restoreCode = code;
-    codeMsg.textContent = `This code has ${o.coins} coins. Tap Restore again to replace progress for ${chefLabel()}.`;
+    codeMsg.textContent = `This code has ${o.coins} coins. Tap Restore again to replace progress for ${chefLabel()}. Their current progress is kept as a recovery copy.`;
     return;
   }
   clearRestore();
   const next = normalizeSave(o);
   next.settings = save.settings;
+  // keep this chef's progress as a recovery copy first (Save & Sync > Recovery copies brings it back)
+  try { keepBackup(SAVE_KEY, localStorage.getItem(SAVE_KEY), 'code', PROF.list[PROF.cur].id); } catch (e) {}
   if (!writeVerified(SAVE_KEY, next)) {
     codeMsg.textContent = "Couldn't verify the save. Keep your code and check device storage.";
     return;

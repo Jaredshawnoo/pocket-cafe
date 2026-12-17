@@ -165,7 +165,7 @@
     <div class="row"><label for="optSleepy">Play-time reminder</label>
       <select id="optSleepy"><option value="0">Off</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option></select></div>
     <h3 id="backupHeading">Back up progress</h3>
-    <p class="fine">Save code: copy it somewhere safe, like the Notes app. To bring progress back (even on another device), paste a code here and tap Restore.</p>
+    <p class="fine">Save code: copy it somewhere safe, like the Notes app. To bring progress back (even on another device), paste a code here and tap Restore. Restore replaces the progress of the chef who is playing now, so on a new device pick an unused chef first (tap the face on the title). The replaced progress is kept as a recovery copy, on this device only (Save &amp; Sync &gt; Recovery copies).</p>
     <textarea id="saveCode" rows="3" spellcheck="false" autocomplete="off" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;border:3px solid #5a3a33;border-radius:12px;padding:8px;resize:none"></textarea>
     <div class="btns"><button class="btn" id="copyCode">Copy save code</button><button class="btn" id="loadCode">Restore from code</button></div>
     <p class="fine" id="codeMsg" aria-live="polite"></p>
@@ -6686,12 +6686,14 @@ document.getElementById('loadCode').addEventListener('click', () => {
   if (!o) { clearRestore(); codeMsg.textContent = "That code doesn't look right. Paste the whole code, starting with PC1: or PC2:"; return; }
   if (restoreCode !== code) {
     restoreCode = code;
-    codeMsg.textContent = `This code has ${o.coins} coins. Tap Restore again to replace progress for ${chefLabel()}.`;
+    codeMsg.textContent = `This code has ${o.coins} coins. Tap Restore again to replace progress for ${chefLabel()}. Their current progress is kept as a recovery copy.`;
     return;
   }
   clearRestore();
   const next = normalizeSave(o);
   next.settings = save.settings;
+  // keep this chef's progress as a recovery copy first (Save & Sync > Recovery copies brings it back)
+  try { keepBackup(SAVE_KEY, localStorage.getItem(SAVE_KEY), 'code', PROF.list[PROF.cur].id); } catch (e) {}
   if (!writeVerified(SAVE_KEY, next)) {
     codeMsg.textContent = "Couldn't verify the save. Keep your code and check device storage.";
     return;
@@ -15478,7 +15480,7 @@ function restoreCopy(b) {
   save = next; bgCache.clear(); curShop = 'bakery';
   return true;
 }
-const COPY_WHY = { update: 'Before a game update', cloud: 'Before a backup came in', choice: 'The save not picked', restore: 'Before bringing a copy back' };
+const COPY_WHY = { update: 'Before a game update', cloud: 'Before a backup came in', choice: 'The save not picked', restore: 'Before bringing a copy back', code: 'Before a save code' };
 
 /* ---- keep trying while signed in ---- */
 setInterval(() => { if (SY.meta.acct && chefLink() && !SY.busy && syncState() === 'pending') syncPush(); }, 30000);
