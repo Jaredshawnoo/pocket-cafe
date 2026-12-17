@@ -96,7 +96,7 @@ try {
     decorCommit('toggle'); step(10); out.equipNow = navBoughtTargets()[0].id; tapT(navBoughtTargets(), 'bEquip'); out.equipped = navBought.equipped();
     screen().draw(); navBought = null;
     // --- end of a shift: one next goal, Get it opens that exact item
-    save.coins = 0; save.up = {}; save.decorGoal = null; startAny('bakery', 1); at('play'); P.intro = false; P.served = 6; P.coins = 40; P.lost = 0; finishLevel(); P.result.t = 2;
+    save.coins = 0; save.up = {}; save.decorGoal = null; save.mode = 'relaxed'; startAny('bakery', 1); at('play'); P.intro = false; P.served = 6; P.coins = 40; P.lost = 0; finishLevel(); P.result.t = 2;
     out.goal = goalText(P.result.goal); screen().draw();
     out.btns = resultButtons().map(b => b.id).join(',');
     save.coins = 0; startAny('bakery', 1); at('play'); P.intro = false; P.served = 6; P.coins = 80; P.lost = 0; finishLevel(); P.result.t = 2;
