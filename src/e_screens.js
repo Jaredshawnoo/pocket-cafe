@@ -1567,7 +1567,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   SPR_COLS = xmas() ? SPR_XMAS : SPR_NORMAL;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if (portrait()) { drawRotate(); requestAnimationFrame(frame); return; }
+  if (portrait()) { if (typeof liveMatch === 'function' && liveMatch() && !link.local) holdLocal(true); drawRotate(); requestAnimationFrame(frame); return; } // an online match pauses for both, as when the app is hidden
   const overlay = !gateEl.classList.contains('hidden') || !parentEl.classList.contains('hidden');
   if (!overlay && !document.hidden) playTime += dt;
   if (!nudged && S().sleepyMin > 0 && playTime > S().sleepyMin * 60 && screenName === 'map') { nudged = true; popup(500, 320, 'Time for a little break?', '#ffffff', 40); }

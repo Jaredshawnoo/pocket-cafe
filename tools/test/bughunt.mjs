@@ -168,6 +168,23 @@ check('Clash double tap', async () => {
   await p.close();
 });
 
+// 10. Turning a phone upright in an online match pauses it for both chefs (one hold message), as hiding the app does.
+//     Before, only that kitchen froze while the other clock ran on.
+check('upright phone pauses an online match', async () => {
+  const p = await page(() => { window.requestAnimationFrame = () => 0; });
+  const r = await p.evaluate(() => {
+    const sent = []; onlineSend = m => sent.push(m);
+    startOnlineBattle('bakery', false, null, false); ONLINE.host = false; BATTLE.state = 'play'; screenName = 'battle';
+    const live = liveMatch();
+    window.REAL_SCREEN = { orientation: { type: 'portrait-primary' } }; W = 430; H = 932;
+    frame(last + 16); frame(last + 32);
+    const holds = sent.filter(m => m.d?.k === 'hold');
+    return { live, holds: holds.length, paused: holds[0]?.d.paused, local: link.local };
+  });
+  assert.deepEqual(r, { live: true, holds: 1, paused: true, local: true });
+  await p.close();
+});
+
 // ---- end of checks ----
 
 const passed = [];
