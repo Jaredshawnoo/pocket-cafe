@@ -88,7 +88,12 @@ function keepBackup(key, raw, why, chefId) {
   list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, chef: chefId, at: Date.now(), why, fmt: SAVE_FLAGS.length, raw });
   // Keep the newest 3 copies of each chef, and 12 in all.
   const per = {}; list = list.reverse().filter(b => (per[b.key] = (per[b.key] || 0) + 1) <= 3).slice(0, BACKUP_MAX).reverse();
-  while (list.length) { try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: BACKUP_V, list })); return true; } catch (e) { list.shift(); } }
+  // Storage full: make room by dropping this chef's own oldest copies first, then other chefs' oldest. The new copy goes last.
+  const fresh = list[list.length - 1];
+  while (list.length) {
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ v: BACKUP_V, list })); return true; }
+    catch (e) { let i = list.findIndex(b => b !== fresh && b.key === key); if (i < 0) i = list.findIndex(b => b !== fresh); if (i < 0) return false; list.splice(i, 1); }
+  }
   return false;
 }
 // Keep a recovery copy before something writes over a save, and check it is really there. True when there is

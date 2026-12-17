@@ -17,6 +17,7 @@
 //     and says the result may differ; a late end message from the host still decides.
 // 16. A friend's Beat-a-score run shows the friend's score on the goal bar, not the 3-star goals.
 // 17. The Chefs screen shows every chef in their own outfit pieces (read from that chef's save), not only the playing chef.
+// 18. Storage full: a new recovery copy makes room by dropping the same chef's oldest copies first, not another chef's.
 // 14. Leaving an online match goes back to the Online screen it was opened from (the title if online is off), not 2 Players.
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
@@ -80,6 +81,19 @@ try {
     } finally { Storage.prototype.setItem = set; }
   });
   assert.equal(r.res, false); assert.ok(r.same); assert.equal(r.coins, 555);
+  // 18. storage full: room for a new copy comes from the same chef's oldest copies first
+  r = await p.evaluate(() => {
+    const big = n => JSON.stringify({ coins: n, pad: 'x'.repeat(2000) });
+    localStorage.removeItem(BACKUP_KEY);
+    keepBackup('pocketcafe.v1.p2', big(1), 'update', 2); keepBackup(SAVE_KEY, big(2), 'update', 0); keepBackup(SAVE_KEY, big(3), 'update', 0);
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) { if (k === BACKUP_KEY && v.length > 6500) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); };
+    let kept; try { kept = keptCopy(SAVE_KEY, big(4), 'update', 0); } finally { Storage.prototype.setItem = set; }
+    const list = readBackups().map(b => b.key + ':' + JSON.parse(b.raw).coins);
+    localStorage.removeItem(BACKUP_KEY);
+    return { kept, list };
+  });
+  assert.equal(r.kept, true); assert.deepEqual(r.list, ['pocketcafe.v1.p2:1', 'pocketcafe.v1:3', 'pocketcafe.v1:4'], "the other chef's only copy stays");
   r = await p.evaluate(() => { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); o.coins = 2; save.coins = 1; const c2 = (() => { const s0 = save; save = o; try { return saveCodeOf(); } finally { save = s0; } })(); save.coins = 555; persist(); return c2; });
   await p.evaluate(code => { document.getElementById('saveCode').value = code; window.__set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === BACKUP_KEY) throw new DOMException('full', 'QuotaExceededError'); return window.__set.call(this, k, v); }; }, r);
   await click(p, 'loadCode'); await click(p, 'loadCode');
@@ -226,5 +240,5 @@ try {
   assert.deepEqual(r, ['online', 'title'], 'leaving an online match goes back to Online (or the title), not 2 Players');
   await p.close();
   assert.deepEqual(errors, []);
-  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count, online Done goes back to Online, guest ends without the host\'s end message, Beat goal bar, other chefs\' outfits');
+  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count, online Done goes back to Online, guest ends without the host\'s end message, Beat goal bar, other chefs\' outfits, full storage keeps other chefs\' copies');
 } finally { await browser.close(); }
