@@ -69,7 +69,7 @@ try {
     out.equip = myEquip('bakery').map(u => u.id).join(',');
     save.up.testtray = 1; out.equip2 = myEquip('bakery').some(u => u.id === 'testtray'); screen().draw();
     tapT(screen().targets(), 'tab_inventory'); screen().draw(); tapT(screen().targets(), 'iBook'); out.book = screenName; hud('back'); out.bookBack = screenName;
-    tapT(screen().targets(), 'tab_decor'); tapT(screen().targets(), 'dSets'); out.decor = screenName; hud('back'); out.decorBack = screenName;
+    tapT(screen().targets(), 'tab_decor'); myDeco.page = 1; tapT(screen().targets(), 'dSets'); out.decor = screenName; hud('back'); out.decorBack = screenName;
     // --- Shop: Owned / Equipped / Locked, every UPS entry listed, the card after buying
     save.open.taco = false; save.open.pasta = false; save.open.burger = false;
     at('title'); tapT(navTitleTargets(), 'mShop'); shopTab = 0; mkShop = 'bakery'; step(2);
