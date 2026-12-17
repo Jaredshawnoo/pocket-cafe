@@ -16,6 +16,15 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Fixed a flaky check in `savesync.mjs` (about 1 run in 4 here, the whole save gone after a reload): the test's Playwright init script touched localStorage at the very start of the reloaded file:// page, which sometimes swapped in a fresh, empty storage area. The game wasn't at fault. The init script now only runs on the first load.
 - Save & Sync's buttons and note are centred on the chef card (layout pass, commit d5e1fc2), and the screen joins the menu layout system (commit f0ae35b); both ship with the family key.
 - Test: `savesync.mjs` (pretend cloud and a local relay), `backup-server.mjs`.
+## Leaderboard stars (not released yet)
+
+- Jared (Dec 17): "Some of the stars still aren't showing up for some of the users... Just make sure the leaderboards work properly." Five causes were found and fixed in the game (`docs/review/board-stars/README.md`). No relay change.
+- Every opted-in chef's true current totals are sent at start-up and whenever a save changes them, not only when the board opens or after a new best across all settings. Before, Hard stars on levels already won on Easy never reached the relay, nor did stars won before opting in or before the v0.67 save fix.
+- Pocket Café's Chef Challenge best counts on the Chef Challenge boards.
+- A send that fails is tried again: after 30 s (doubling up to 10 min), when the device comes back online and when the game comes back to the front.
+- One refused answer no longer swaps the Easy, Normal and Hard boards for the old all-setting board for the rest of the visit.
+- Nothing is sent for a Kids chef, or while a Kids chef is playing. Nothing new is stored. Test: `tools/test/board-stars.mjs` (local relay).
+
 ## v0.79 release
 
 - One menu layout system from the usual design standards: 8-point spacing, one header on every menu, readable text sizes and well-spaced buttons.
