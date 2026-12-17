@@ -86,9 +86,30 @@ const ICON_GEO = {
 };
 const ICON_BROWN = '#8a5a4a', ICON_CREAM = '#fff3e8';
 const ICON_LIGHT = '#c98b6a'; // the tint the light round buttons (Settings, Leaderboard) pass: their icons are drawn as off a button
+/* B · Bold cartoon (?icons=b, for comparison): the same shapes with thick dark INK outlines, chunky stronger colours,
+   dark lines on the details and one shine. A colour 'T' (or 'T:#hex') is the button behind, a shade darker. */
+const ICON_SHINE = { coin: [-8, -10], star: [-5, -6], heart: [-8, -6], trophy: [-7, -13], shield: [-7, -12], cloud: [-5, -8], hint: [-6, -11], book: [-1, -16], lock: [-8, 1], gear: [-8, -9], plus: [-8, -10] };
+function iconCol(c, onBtn) {
+  if (typeof c !== 'string' || c[0] !== 'T') return c;
+  return onBtn && /^#[0-9a-f]{6}$/i.test(ICON_TINT || '') ? shade(ICON_TINT, -0.28) : c.split(':')[1] || ICON_BROWN;
+}
+function iconPaintBold(id) {
+  const ic = ICON_GEO[id], onBtn = !!ICON_TINT && ICON_TINT !== ICON_LIGHT, g = ctx, P = ic.parts;
+  const bold = c => /^#[0-9a-f]{6}$/i.test(c) && hexRGB(c).reduce((a, v) => a + v, 0) < 700 ? mixHex(c, shade(c, -0.12), 0.5) : c;
+  const path = pt => pt.p(), cap = () => { g.lineCap = 'round'; g.lineJoin = 'round'; };
+  const stroke = (pt, col, w) => { path(pt); g.lineWidth = w; g.strokeStyle = col; cap(); g.stroke(); };
+  const fill = (pt, col) => { path(pt); g.fillStyle = col; g.fill(); if (ic.round) { g.lineWidth = 5; g.strokeStyle = col; cap(); g.stroke(); } };
+  g.save();
+  P.forEach(pt => stroke(pt, INK, pt.k === 'line' ? pt.w + 6 : 7)); // the outline under everything
+  P.forEach(pt => { const c = bold(iconCol(pt.c, onBtn)); pt.k === 'line' ? stroke(pt, c, pt.w) : fill(pt, c); });
+  P.forEach(pt => { if (pt.k === 'detail') stroke(pt, INK, 2.2); });
+  const sh = ICON_SHINE[id]; if (sh) { g.globalAlpha *= 0.8; g.beginPath(); g.ellipse(sh[0], sh[1], 4.6, 2.6, -0.5, 0, TAU); g.fillStyle = '#ffffff'; g.fill(); }
+  g.restore();
+}
 // Paint icon id at the current transform (its 48-unit box centred on 0, 0).
 function iconPaint(id) {
   const ic = ICON_GEO[id]; if (!ic) return;
+  if (ICON_STYLE === 'b') return iconPaintBold(id);
   const onBtn = !!ICON_TINT && ICON_TINT !== ICON_LIGHT, g = ctx;
   const ink = onBtn ? '#ffffff' : ICON_BROWN, hole = onBtn ? ICON_TINT : ICON_CREAM;
   const fill = (pt, col) => { pt.p(); g.fillStyle = col; g.fill(); if (ic.round) { g.lineWidth = 5; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); } };
