@@ -13,6 +13,8 @@
 // 11. A friend's Beat-a-score run gives no stickers or sticker coins (only the Friendly rival sticker for winning).
 // 12. Knockout's round and final cards have no Pause or Hint buttons over them.
 // 13. The online guest's end card shows the host's served count the host decided on.
+// 15. If the host's end message is lost, the online guest ends by itself about 8 s after the clock, from its own numbers,
+//     and says the result may differ; a late end message from the host still decides.
 // 14. Leaving an online match goes back to the Online screen it was opened from (the title if online is off), not 2 Players.
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
@@ -176,6 +178,23 @@ try {
   });
   assert.ok(r.live, 'the online match is live'); assert.equal(r.holds, 1, 'one hold message, not one a frame'); assert.equal(r.paused, true); assert.equal(r.local, true);
   assert.deepEqual(r.end, ['end', 1, 46], "the guest's card shows the host's count the host decided on");
+  // 15. the host's end message is lost in sudden death: the guest ends by itself 8 s after the clock
+  r = await p.evaluate(() => {
+    const sent = []; onlineSend = m => sent.push(m);
+    ONLINE.host = false; ONLINE.ws = { readyState: 1, send() {}, close() {} }; ONLINE.token = null;
+    startOnlineBattle('bakery', false, null, false); screenName = 'play'; trans = null;
+    const B = BATTLE, h = ONLINE.half, out = {};
+    B.state = 'sudden'; h.hp = 1; ONLINE.remote.hp = 1; h.seenServed = 10; ONLINE.remote.served = 8;
+    B.t = BATTLE_TIME + SUDDEN_TIME + 3; screens.play.update(0.05); out.early = B.state;
+    B.t = BATTLE_TIME + SUDDEN_TIME + 8.1; screens.play.update(0.05); out.late = [B.state, B.winner, B.reason, !!B.guess];
+    B.endT = 1; screens.play.draw(); // the end card says the result may differ
+    onlineMsg({ t: 'msg', d: { k: 'end', served: 11, w: 'host', why: 'served' } }); out.host = [B.state, B.winner, !!B.guess, ONLINE.remote.served];
+    ONLINE.ws = null; BATTLE.on = false; ONLINE.half = null; P = null;
+    return out;
+  });
+  assert.equal(r.early, 'sudden', 'the guest waits a little for the host');
+  assert.deepEqual(r.late, ['end', 0, 'served', true], 'the guest ends from its own numbers when the end message is lost');
+  assert.deepEqual(r.host, ['end', 1, false, 11], "a late end message from the host still decides");
   // 14. Done after an online match: back to the Online screen, or the title when online play is off
   r = await p.evaluate(() => {
     const out = [];
@@ -185,5 +204,5 @@ try {
   assert.deepEqual(r, ['online', 'title'], 'leaving an online match goes back to Online (or the title), not 2 Players');
   await p.close();
   assert.deepEqual(errors, []);
-  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count, online Done goes back to Online');
+  console.log('bughunt passed: kids chefs on Relaxed, unreadable saves and copies, no copy no change, erase copy, dish of the day, Beat pad and stickers, photos off the code, Clash double tap, upright online pause, Knockout cards, guest end count, online Done goes back to Online, guest ends without the host\'s end message');
 } finally { await browser.close(); }

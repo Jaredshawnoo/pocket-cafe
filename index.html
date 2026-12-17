@@ -8293,8 +8293,21 @@ function onlineMsg(m) {
   if (d.k === 'rush' && typeof d.a==='string' && Object.hasOwn(ATTACKS,d.a) && B.state !== 'end' && B.state !== 'count') { if (h.shield) { h.shield = false; banner(h, 'Blocked!', '#7fd6c2'); sfx.boing(0.8); onlineSend({ t: 'msg', d: { k: 'blocked' } }); } else startAttack(h, d.a); return; }
   if (d.k === 'blocked') { banner(h, 'Your rush was blocked!', '#7fd6c2'); return; }
   if (d.k === 'sudden' && !ONLINE.host && B.state === 'play') { goSudden(); return; }
-  if (d.k === 'end' && !ONLINE.host && B.state !== 'end') { onlineSend({t:'msg',d:{k:'confirm',w:d.w}}); if (Number.isFinite(d.served)) ONLINE.remote.served = num(d.served, 0, 999) | 0; // the host's count it decided on, not the last status (up to 0.35 s old)
-    const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1; endOnline(w, ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts'); }
+  if (d.k === 'end' && !ONLINE.host && (B.state !== 'end' || B.guess)) { onlineSend({t:'msg',d:{k:'confirm',w:d.w}}); if (Number.isFinite(d.served)) ONLINE.remote.served = num(d.served, 0, 999) | 0; // the host's count it decided on, not the last status (up to 0.35 s old)
+    const w = d.w === 'tie' ? -1 : (d.w === 'guest') ? 0 : 1, why = ['hearts', 'time', 'served'].includes(d.why) ? d.why : 'hearts';
+    if (B.state === 'end') Object.assign(B, { winner: w, reason: why, guess: false }); // the host's word arrived late: it decides
+    else endOnline(w, why); }
+}
+// The host decides the end. If its 'end' message is lost, the guest would sit at 0:00 until it reconnects, so after
+// END_WAIT seconds past the clock with no word it ends from its own numbers and says the result may differ.
+const END_WAIT = 8;
+function guestFallback() {
+  const B = BATTLE, h = ONLINE.half, r = ONLINE.remote; if (P.coop || B.state === 'end') return;
+  const byServed = () => h.seenServed === r.served ? -1 : h.seenServed > r.served ? 0 : 1;
+  if (B.state === 'play' && B.t >= BATTLE_TIME + END_WAIT) { if (h.hp === r.hp) { goSudden(); return; } endOnline(h.hp > r.hp ? 0 : 1, 'time'); }
+  else if (B.state === 'sudden' && B.t >= BATTLE_TIME + SUDDEN_TIME + END_WAIT) endOnline(byServed(), 'served');
+  else return;
+  B.guess = true;
 }
 function showHostShop() {
   onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:shopRoom(duoShop),ups:clashUpsOn()}});
@@ -8312,7 +8325,7 @@ const onlinePages = () => ONLINE.kitchens ? [SHOP_LIST, TOWN_IDS.slice(0, 4), TO
 const onlineCards = () => { const p = onlinePages(), ids = p[Math.min(onlinePage, p.length - 1)]; return ids.map((id, i) => ({ id, x: 500 + (i - (ids.length - 1) / 2) * 150 })); };
 function startOnlineBattle(shop,coop=false,room,ups=false) {
   clearRecovery(); link.nextPing = 0; leaveMatch = null;
-  Object.assign(BATTLE, { on: true, picked: false, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', shop, lastBeep: 4 });
+  Object.assign(BATTLE, { on: true, picked: false, bo3: false, halves: [], t: 0, state: 'count', count: 4.4, paused: false, winner: -1, endT: 0, reason: '', guess: false, shop, lastBeep: 4 });
   P=null;
   chalBoot = true; teamBoot=coop;
   // Battles use clash kitchens (each side its own, Equal unless the host picked Upgraded); Team Cook keeps the whole shop.
@@ -8363,7 +8376,7 @@ function onlineQuit() {
     ONLINE.sendT -= dt; ONLINE.pingT -= dt;
     if (ONLINE.sendT <= 0 || h.hp !== h.lastHp) { ONLINE.sendT = 0.35; h.lastHp = h.hp; onlineSend({ t: 'msg', d: { k: 'st', hp: h.hp, served: h.seenServed, rush: +h.rush.toFixed(2), best: h.best, sent: h.sent } }); }
     if (!ONLINE.ws) { endOnline(-2, 'left'); return; }
-    if (!ONLINE.host) return;
+    if (!ONLINE.host) { guestFallback(); return; }
     // the host is the referee
     const r = ONLINE.remote;
     if (P.coop) {
@@ -8440,7 +8453,7 @@ function drawOnlineEnd() {
   shadowOn(20, 8, 0.3); rr(200, 130, 600, 340, 34); fs('#fff8f0', 6, '#c98b6a'); shadowOff();
   const gone = B.winner === -2, tie = B.winner === -1;
   txt(gone ? (B.reason === 'connection' ? 'Connection lost' : 'Your friend left') : P.coop ? 'Great teamwork!' : tie ? "It's a tie!" : B.winner === 0 ? 'You win!' : `${capName(other.kind)} wins!`, 500, 176, 40, '#ff8a3a', 'center', 700, true, '#8a3a2e');
-  if (!gone) txt(P.coop ? 'You served '+(h.seenServed+r.served)+' together!' : B.reason === 'time' ? 'More hearts when time ran out' : B.reason === 'served' ? 'Most customers served' : 'Last chef standing', 500, 214, 18, '#8a5a4a', 'center', 600);
+  if (!gone) txt(P.coop ? 'You served '+(h.seenServed+r.served)+' together!' : B.guess ? "No word from your friend's game, so this may differ" : B.reason === 'time' ? 'More hearts when time ran out' : B.reason === 'served' ? 'Most customers served' : 'Last chef standing', 500, 214, 18, '#8a5a4a', 'center', 600);
   [[h.chef, 'You', h.seenServed, h.best, h.sent, h.hp, 0], [other, 'Friend', r.served, r.best, r.sent, r.hp, 1]].forEach(([look, lab, sv, best, sent, hp, i]) => {
     const x = 350 + i * 300; circ(x - 90, 284, 34, '#ffffff', 4, i ? '#ff7a3a' : '#3f8fd8'); drawCritter({ ...look, acc: 'none', mood: B.winner === i ? 'giggle' : 'happy', blink: 0, arr: i, vip: B.winner === i }, x - 90, 288, 24);
     txt(lab, x - 44, 266, 18, i ? '#ff7a3a' : '#3f8fd8', 'left', 700); if(P.coop){txt(sv+' served',x-44,300,22,INK,'left',700);return;} txt(`${sv} served · combo ×${Math.max(1, best)}`, x - 44, 290, 16, INK, 'left', 600); txt(`${sent} rush${sent === 1 ? '' : 'es'} · ${Math.max(0, hp)} heart${hp === 1 ? '' : 's'}`, x - 44, 312, 16, INK, 'left', 600); });
