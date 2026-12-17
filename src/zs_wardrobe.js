@@ -287,11 +287,11 @@ const wardTabX = i => wardTop().x0 + i * (WT_W + SP.m) + WT_W / 2;
 const wardTabY = () => wardTop().top + 44;
 // below the tabs: the preview card on the left, the item grid on the right, down to 16 CSS px inside the safe area
 const wardBot = () => Math.min(608, Math.floor((H - safe.b - HUD_M - OY) / SC));
-const wardBox = () => { const t = wardTop().top + 88 + SP.s, b = wardBot(); return { t, b, px: 500 - WT_ROW / 2, pw: 272, gx: 500 - WT_ROW / 2 + 272 + SP.m, gw: WT_ROW - 272 - SP.m }; };
+const wardBox = () => { const t = wardTop().top + 88 + SP.m, b = wardBot(); return { t, b, px: 500 - WT_ROW / 2, pw: 272, gx: 500 - WT_ROW / 2 + 272 + SP.m, gw: WT_ROW - 272 - SP.m }; };
 const WG_COLS = 4, WG_ROWS = 3;
 function wardItems(mode) {
   const tab = WARD_TABS[WD.tab], list = WARD.filter(it => tab.slots.includes(it.slot) && wardShown(it) && (mode === 'shop' || wardOwns(it)));
-  return mode === 'shop' ? list : [...list, { id: 'toShop', slot: '', name: 'More in the Shop' }];
+  return mode === 'shop' ? list : [...list, { id: 'toShop', slot: '', name: 'Get more' }];
 }
 function wardGrid(mode) {
   const items = wardItems(mode), per = WG_COLS * WG_ROWS, B = wardBox();
@@ -368,7 +368,8 @@ function wardDraw(mode) {
   else if (act.kind === 'locked' || act.kind === 'short') { if (act.kind === 'locked') lockIcon(-act.w / 2 + 24, -4, 0.5); wrapLabel(act.label, act.kind === 'locked' ? 14 : 0, -4, act.w - 64, TY.min, '#6a5a54', 700, 2, 24); }
   else fittedLabel(act.label, 0, -4, act.w - 28, 26, '#ffffff', 700, shade(act.col, -0.5));
   ctx.restore();
-  // the grid
+  // the grid, on a soft tray as wide as a full page however many items the tab has
+  rr(B.gx, B.t, B.gw, B.b - B.t, 22); fs('rgba(255,255,255,.4)', 0);
   const G = wardGrid(mode);
   G.tiles.forEach(t => wardTile(t, G.tw, G.th, mode));
   if (G.more) { const m = G.more, d = m.last ? -1 : 1; ctx.save(); ctx.translate(m.x, m.y); rr(-G.tw / 2, -G.th / 2, G.tw, G.th, 18); fs('#f3e8ff', 2, '#c8a8f0');
@@ -463,9 +464,9 @@ function chefPanel() {
   // Chef Level: the medal, the level and title, and the bar to the next level
   const g = lvProgress(), x0 = CP_COL.x, w = CP_COL.w;
   let y = CP_CARD.y + 40;
-  lvMedal(x0 + 30, y, 24, g.L);
-  txt('Lv ' + g.L, x0 + 66, y - 12, TY.label, INK, 'left', 700);
-  ctx.font = `700 ${TY.body}px ${FONT}`; fittedLabel(lvTitle(g.L), x0 + 66 + Math.min(w - 66, ctx.measureText(lvTitle(g.L)).width) / 2, y + 16, w - 66, TY.body, lvHat(g.L) === '#ffd23d' ? '#9a6a0a' : shade(lvHat(g.L), -0.35), 700);
+  lvMedal(x0 + 35, y, 28, g.L); // (r 28: the number is TY.min or more on a 568x320 phone)
+  txt('Lv ' + g.L, x0 + 80, y - 12, TY.label, INK, 'left', 700);
+  ctx.font = `700 ${TY.body}px ${FONT}`; fittedLabel(lvTitle(g.L), x0 + 80 + Math.min(w - 80, ctx.measureText(lvTitle(g.L)).width) / 2, y + 16, w - 80, TY.body, lvHat(g.L) === '#ffd23d' ? '#9a6a0a' : shade(lvHat(g.L), -0.35), 700);
   y += 24 + 32 + 8;
   rr(x0, y, w, 16, 8); fs('#f3e4d8', 1.5, '#d8bca8'); if (g.f > 0) { rr(x0, y, Math.max(16, w * g.f), 16, 8); fs('#ff9a2a', 0); }
   y += 16 + SP.m + 11;
@@ -517,8 +518,8 @@ function chefPanel() {
     if (chefPick || chefPending) return dn0.call(this, p);
     const s = p.s;
     if (!isKids() && inBox(s, hdrRight() - 120, HDR.y, 240, 88)) { openBoard('chefs'); return true; }
-    const d = cpDress(); if (inBox(s, d.x, d.y, d.w + 8, 88)) { sfx.pop(1.1); go('wardrobe'); return true; }
-    const n = cpName(); if (!isKids() && inBox(s, n.x, n.y, n.w + 8, 88)) { sfx.pop(); unameCard(); return true; }
+    const d = cpDress(); if (inBox(s, d.x, d.y, d.w, 88)) { sfx.pop(1.1); go('wardrobe'); return true; }
+    const n = cpName(); if (!isKids() && inBox(s, n.x, n.y, n.w, 88)) { sfx.pop(); unameCard(); return true; }
     for (let i = 0; i < MAX_CHEFS; i++) {
       const q = chefPos2(i); if (!inBox(s, q.x, q.y, CF_W, CF_H)) continue;
       bS('ch' + i).kick(-5);
