@@ -452,7 +452,9 @@ function districtMachine(g,n,oven){
 function drawDistrictCooker(L){
   const {g,oven}=P,{x,y}=L.oven;
   ctx.save();ctx.translate(x,y);ctx.scale(L.KS,L.KS);
-  districtMachine(g,oven.length,oven);
+  // The machine only changes when a slot's state does, so each look is painted once (paintOnce() in c_art.js).
+  if(g.index===7)districtMachine(g,oven.length,oven);
+  else paintOnce('dmach|'+g.id+'|'+oven.map(o=>o?o.st:'-').join(),-150,-140,180,130,()=>districtMachine(g,oven.length,oven));
   ctx.restore();
   oven.forEach((o,i)=>{
     if(!o||o.st==='fly')return;
