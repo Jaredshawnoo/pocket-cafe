@@ -511,8 +511,8 @@ function chefPanel() {
    chPicHead(c, x, y, r) gives the head centre, its width, the top of the head, the eye line, the chin and the hand in stage
    units. The pieces keep their head-radius drawings: the head frame is centred half a head-width under the top, so a hat
    sits on the top of the head; face pieces go on the eye line, blush on the cheeks, pins at the chin, held items at the
-   hand (the pictures have their own hands, so no paw). The chef wears the chef picture (its toque and neckerchief are
-   painted on) with the toque, and the animal's own picture with any other hat. Guests' hats, glasses and bows (their acc)
+   hand (the pictures have their own hands, so no paw). The chef is always a chef: the chef picture (its toque painted
+   on) with the toque, the hatless chef picture (chefb-<kind>) with any other hat or none. Guests' hats, glasses and bows (their acc)
    go on their mood pictures the same way. Everything moves with the picture's breathing, sway and squash. */
 const wardPics = () => typeof CH_PICS !== 'undefined' && !!CH_PICS && typeof chPicHead === 'function';
 // sprites with a character in them (thumbnails, the kitchens' chef face) are kept apart until every picture has loaded
@@ -543,7 +543,10 @@ function picPieces(L, H, o = {}) {
 }
 function picChefLook(L, x, y, r, o = {}) {
   const toque = L.hat === 'toque' && !o.noHat, full = o.full !== false;
-  const c = { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: toque, full, window: full && screenName === 'title' };
+  // Always a chef (Jared, Dec 17): the chef picture with the toque; with any other hat or none, the hatless chef picture
+  // (chefb-<kind>, c.hatless) with the hat drawn on. Until a hatless picture is in the table, the animal's own picture.
+  const hatless = !toque && typeof CHAR_SRC === 'object' && !!CHAR_SRC['chefb-' + L.kind];
+  const c = { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: toque || hatless, hatless, full, window: full && screenName === 'title' };
   WARD_PIC_RAW(c, x, y, r);
   const H = chPicHead(c, x, y, r); if (!H) return;
   ctx.save(); picFrame(c, x, y, r, 1, H); picPieces({ ...L, hat: toque ? 'nohat' : L.hat }, H, o); ctx.restore();
