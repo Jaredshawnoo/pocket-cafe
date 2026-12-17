@@ -204,8 +204,25 @@ function drawWhatsNew() {
 // Sharpness test (Family Settings): draws on the game's own screen, in its real conditions, the same marks
 // three ways (straight onto the screen's pixels, through the game's stage, and from a saved copy) so a
 // screenshot shows which kind of drawing a device softens. Tap anywhere to go back.
+// Part 2 of the test: the same 1-pixel lines in a small separate canvas, in a picture, and in a small
+// canvas in pixel mode, laid over the game. If these stay sharp while the big game picture goes grey,
+// the phone is softening only the big canvas.
+function sharpOverlay(on) {
+  document.getElementById('sharpBox')?.remove();
+  if (!on) return;
+  const u = devicePixelRatio || 1, w = 220, h = 36, x0 = Math.round(safe.l + 16);
+  const stripes = () => { const c = document.createElement('canvas'); c.width = Math.round(w * u); c.height = Math.round(h * u);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    for (let x = 0; x < c.width; x += 2) g.fillRect(x, 0, 1, c.height); c.style.cssText = `display:block;position:absolute;left:0;width:${w}px;height:${h}px`; return c; };
+  const box = document.createElement('div'); box.id = 'sharpBox';
+  box.style.cssText = `position:fixed;left:${x0}px;top:250px;width:${w}px;height:150px;z-index:5;pointer-events:none`;
+  const a = stripes(); a.style.top = '0px';
+  const b = new Image(); b.src = a.toDataURL(); b.style.cssText = `display:block;position:absolute;left:0;top:50px;width:${w}px;height:${h}px`;
+  const c = stripes(); c.style.top = '100px'; c.style.imageRendering = 'pixelated';
+  box.append(a, b, c); document.body.append(box);
+}
 screens.sharptest = {
-  enter() { this.t = 0; },
+  enter() { this.t = 0; sharpOverlay(true); },
   update(dt) { this.t += dt; },
   draw() {
     const g = ctx; g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
@@ -218,6 +235,8 @@ screens.sharptest = {
     // 2. text straight onto the screen's pixels
     g.font = `800 ${Math.round(40 * u)}px Fredoka, sans-serif`; g.textBaseline = 'alphabetic'; g.fillStyle = '#ff5a7a';
     g.fillText('Straight text', x0, Math.round(206 * u));
+    g.font = `700 ${Math.round(16 * u)}px sans-serif`; g.textBaseline = 'middle'; g.fillStyle = '#000';
+    ['small canvas', 'picture', 'pixel mode'].forEach((t, i) => g.fillText('1 px lines, ' + t, x0 + Math.round(234 * u), Math.round((268 + i * 50) * u)));
     g.restore();
     // 3. text and art through the game's stage (how every screen draws)
     txt('Stage text', 690, 120, 54, '#ffffff', 'center', 800, true);
@@ -225,6 +244,6 @@ screens.sharptest = {
     if (typeof pic === 'function') pic('bin_cheese', 800, 300, 150);
     fittedLabel(cv.width + '×' + cv.height + ' · ' + DPR + 'x · tap to go back', 500, 590, 900, 22, '#8a5a4a', 600);
   },
-  down() { go('title'); }
+  down() { sharpOverlay(false); go('title'); }
 };
 document.getElementById('sharpTest').addEventListener('click', () => { parentEl.classList.add('hidden'); go('sharptest'); });
