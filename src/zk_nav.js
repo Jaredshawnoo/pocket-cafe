@@ -219,6 +219,7 @@ const myCafe = { shop: 'bakery', tab: 'decor', page: 0 };
 // Rows (STYLE-GUIDE 4.1): the café picker under the header, the tabs, then the panel, SP.m apart.
 const MY_ROW = HDR.row2 + 46, MY_TABY = MY_ROW + 46 + SP.m + 44, MY_TOP = MY_TABY + 44 + SP.s, MY_BOT = 606;
 const MY_IN = MY_TOP + SP.s; // the first tap row inside the panel
+const MY_PL = 14, MY_PR = 986; // the panel's left and right edges (the café row and tabs line up with them)
 const MY_EQ_N = 6; // Equipment tiles a page
 const myCafeShops = () => streetIds().filter(id => id === 'bakery' || isOpen(id));
 const myEquip = shop => UPS.filter(u => u.shop === shop && u.tab !== 1 && u.tab !== 2 && upNow(u) > 0);
@@ -288,19 +289,24 @@ const MYCAFE_TABS = [
         .forEach(([icon, big, small], i) => myTile(200 + (i % 3) * 300, [372, 466][(i / 3) | 0], 280, 84, (x, y) => icon({ x, y }), big, small));
       T0.forEach(navBtn);
     } }];
-const myTab = () => MYCAFE_TABS.find(t => t.id === myCafe.tab) || MYCAFE_TABS[0];
+// the tabs on show (a tab can hide itself with off())
+const myTabs = () => MYCAFE_TABS.filter(t => !t.off?.());
+const myTab = () => myTabs().find(t => t.id === myCafe.tab) || myTabs()[0];
 screens.mycafe = {
   enter() { Snd.setMood('menu'); const L = myCafeShops(); if (!L.includes(myCafe.shop)) myCafe.shop = L.includes(curShop) ? curShop : 'bakery'; },
   update(dt) { ['myPrev', 'myNext', 'myShop', ...MYCAFE_TABS.map(t => 'tab_' + t.id)].forEach(id => bS(id).update(dt)); UPS.forEach(u => bS('e' + u.id).update(dt)); },
   targets() {
     const L = myCafeShops(), i = Math.max(0, L.indexOf(myCafe.shop)), turn = d => { myCafe.shop = L[(i + d + L.length) % L.length]; myCafe.page = 0; if (L.length > 1) sfx.pop(); else { sfx.no(); buzz(8); } };
-    // one row: < picker > Customize, SP.m apart, centred unless it has to clear the Back button
-    const x0 = rowLeft(90 + 440 + 90 + 250 + 3 * SP.m, MY_ROW - 46);
+    // The café row (STYLE-GUIDE 4.1): the café card alone, centred on the panel; with more than one café, an arrow
+    // each side, SP.m apart. The whole row slides right only if it has to clear the Back button. The look is changed in
+    // one place, the Decor tab (the Shop studio's colours live there now), so there's no Customize button.
+    const many = L.length > 1, rw = many ? 90 + 440 + 90 + 2 * SP.m : 440, x0 = rowLeft(rw, MY_ROW - 46), cardX = x0 + (many ? 90 + SP.m : 0) + 220;
+    // the tabs fill the panel's width exactly: the same left and right edges as the panel (MY_PL to MY_PR)
+    const tabs = myTabs(), tw = (MY_PR - MY_PL - (tabs.length - 1) * SP.m) / tabs.length;
     return [
-      ...(L.length > 1 ? [{ id: 'myPrev', press: 'myPrev', x: x0 + 45, y: MY_ROW, w: 90, h: 90, fn: () => turn(-1) }, { id: 'myNext', press: 'myNext', x: x0 + 90 + 440 + 2 * SP.m + 45, y: MY_ROW, w: 90, h: 90, fn: () => turn(1) }] : []),
-      { id: 'myShop', press: 'myShop', x: x0 + 90 + SP.m + 220, y: MY_ROW, w: 440, h: 92, fn: () => turn(1) },
-      { id: 'myCustom', x: x0 + 90 + 440 + 90 + 3 * SP.m + 125, y: MY_ROW, w: 250, h: 92, label: 'Customize', col: '#268778', fn: () => { mkShop = myCafe.shop; navReturn = 'mycafe'; go('studio'); } },
-      ...MYCAFE_TABS.map((t, j) => ({ id: 'tab_' + t.id, press: 'tab_' + t.id, x: 500 + (j - (MYCAFE_TABS.length - 1) / 2) * (226 + SP.m), y: MY_TABY, w: 226, h: 88, fn: () => { myCafe.tab = t.id; myCafe.page = 0; sfx.pop(1.1); } })),
+      ...(many ? [{ id: 'myPrev', press: 'myPrev', x: x0 + 45, y: MY_ROW, w: 90, h: 92, fn: () => turn(-1) }, { id: 'myNext', press: 'myNext', x: cardX + 220 + SP.m + 45, y: MY_ROW, w: 90, h: 92, fn: () => turn(1) }] : []),
+      { id: 'myShop', press: 'myShop', x: cardX, y: MY_ROW, w: 440, h: 92, fn: () => turn(1) },
+      ...tabs.map((t, j) => ({ id: 'tab_' + t.id, press: 'tab_' + t.id, x: MY_PL + tw / 2 + j * (tw + SP.m), y: MY_TABY, w: tw, h: 88, fn: () => { myCafe.tab = t.id; myCafe.page = 0; sfx.pop(1.1); } })),
       ...myTab().targets(myCafe.shop)];
   },
   draw() {
@@ -314,16 +320,15 @@ screens.mycafe = {
       fittedLabel(SHOP_NAME(id), 56, -14, t.w - 160, 28); fittedLabel(`Café ${i + 1} of ${L.length}`, 56, 20, t.w - 160, TY.min, '#8a5a4a', 600);
       { const lx = luxeCafe(id); if (lx) { if (lx.gold) { rr(-t.w / 2, -t.h / 2, t.w, t.h, 26); fs(null, 4, lxGold(-t.h / 2, t.h / 2)); } rankTag(lx, t.w / 2 - 74, -t.h / 2 + 2, 0.75); } }
       ctx.restore(); }
-    navBtn(at('myCustom'));
-    MYCAFE_TABS.forEach(t => { const b = at('tab_' + t.id), on = t.id === myTab().id, k = bS(b.id).v; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k);
+    myTabs().forEach(t => { const b = at('tab_' + t.id), on = t.id === myTab().id, k = bS(b.id).v; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k);
       if (on) button(0, 0, b.w - 8, b.h - 6, t.col); else pill(-(b.w - 8) / 2, -(b.h - 14) / 2, b.w - 8, b.h - 14, '#ffffff', '#e0c0b0');
       fittedLabel(t.label, 0, -3, b.w - 40, 28, on ? '#ffffff' : '#885344', 700, on ? shade(t.col, -0.5) : null); ctx.restore(); });
-    if (myTab().id === 'decor' || myTab().id === 'equipment' || myTab().id === 'inventory') boardPanel(14, MY_TOP, 972, MY_BOT - MY_TOP); else boardPanel(30, MY_TOP, 940, MY_BOT - MY_TOP); // Decor's panel is wider (see MY_DL)
+    boardPanel(MY_PL, MY_TOP, MY_PR - MY_PL, MY_BOT - MY_TOP); // one panel width on every tab, lined up with the tabs
     myTab().draw(id, myTab().targets(id));
     drawParts();
   },
   down(p) { return navTap(this.targets(), p.s); },
-  hint() { const t = this.targets().find(q => q.id === 'myCustom'); showHint({ type: 'tap', x: t.x, y: t.y }); }
+  hint() { const t = this.targets().find(q => q.id === 'tab_decor'); showHint({ type: 'tap', x: t.x, y: t.y }); }
 };
 // The studio and decor screens go back to where they were opened from (My Café or the Shop).
 { const sb = studioBack; studioBack = function () { const r = navReturn; navReturn = null; if (r) return go(r); sb(); }; }
