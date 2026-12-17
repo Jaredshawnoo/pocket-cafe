@@ -497,14 +497,15 @@ function askDelete() {
     'Delete it', () => syncDelete().then(r => { if (r === 'deleted') { SY.page = 'main'; syncNote('Backup deleted. Every café is still on this device.'); } else syncNote("Can't reach the cloud, so nothing was deleted. Try again soon."); }));
 }
 // The main page's buttons and the note under them make one group, centred on the chef card (158 to 558).
-const KEY_Y = [262, 362, 462];
-const syBtnY = (i, n) => 358 - ((n - 1) * 86 + 105) / 2 + 34 + i * 86, syNoteY = n => syBtnY(n - 1, n) + 62;
+// (STYLE-GUIDE 4.1) Tap areas are 88 tall and SP.m apart; the note is TY.min on two lines.
+const KEY_Y = [256, 360, 464];
+const syBtnY = (i, n) => Math.max(146, 358 - (n * 88 + (n - 1) * SP.m + SP.m + 50) / 2) + 44 + i * (88 + SP.m), syNoteY = n => syBtnY(n - 1, n) + 44 + SP.m + 25;
 screens.sync = {
   enter() { Snd.setMood('menu'); SY.page = 'main'; SY.ask = null; SY.cf = null; SY.adult = false; SY.note = ''; if (SY.meta.acct && chefLink()) syncCheck(); },
   update(dt) { for (const id of ['sy0', 'sy1', 'sy2', 'sy3', 'syK0', 'syK1', 'syK2', 'syL', 'syR', 'syY', 'syN', 'syC0', 'syC1', 'syC2', 'syC3']) bS(id).update(dt); },
   draw() {
     drawMapBg(false);
-    pill(320, 40, 360, 58); txt('Save & Sync', 500, 70, 32, '#ff5a7a', 'center', 700);
+    menuTitle('Save & Sync');
     const a = SY.meta.acct, noteOn = SY.note && T - SY.noteT < 5;
     fittedLabel(noteOn ? SY.note : a ? 'Family key on this device: ' + fkLabel(a.key) : 'Playing as a guest', 500, 128, 760, 22, noteOn ? '#2f7d58' : '#8a5a4a', 700);
     if (SY.page === 'main') this.drawMain();
@@ -512,19 +513,19 @@ screens.sync = {
     else if (SY.page === 'conflict' && SY.cf) {
       cafeCard(290, 374, SY.cf.local, 'On this device', 'Keep this one', 'syL');
       cafeCard(710, 374, SY.cf.cloud, 'In the backup', 'Keep this one', 'syR');
-      fittedLabel(SY.cf.why === 'continue' ? 'All 4 chef spots are taken, so pick one café for ' + chefLabel() + '.' : 'Both changed since the last sync. Pick the café to keep.', 500, 166, 800, 21, INK, 700);
-      fittedLabel('The other one is kept as a recovery copy, so nothing is lost.', 500, 584, 800, 20, '#8a5a4a', 600);
+      fittedLabel(SY.cf.why === 'continue' ? 'All 4 chef spots are taken, so pick one café for ' + chefLabel() + '.' : 'Both changed since the last sync. Pick the café to keep.', 500, 166, 860, TY.min, INK, 700);
+      fittedLabel('The other one is kept as a recovery copy, so nothing is lost.', 500, 584, 860, TY.min, '#8a5a4a', 600);
     } else if (SY.page === 'copies') this.drawCopies();
     else if (SY.page === 'key') this.drawKey();
-    if (!syncCloudOn()) fittedLabel('Backing up to another device is coming soon.', 500, 610, 700, 18, '#a07a6a', 600);
-    else if (SY.cloud.test) fittedLabel('Test mode: the cloud is pretend. Nothing leaves this device.', 500, 610, 700, 16, '#a07a6a', 600);
-    else if (SY.page === 'main' && !SY.ask) fittedLabel("Backups are locked with your family key. We can't read them.", 500, 610, 700, 16, '#a07a6a', 600);
+    if (!syncCloudOn()) fittedLabel('Backing up to another device is coming soon.', 500, 584, 800, TY.min, '#a07a6a', 600);
+    else if (SY.cloud.test) fittedLabel('Test mode: the cloud is pretend. Nothing leaves this device.', 500, 584, 800, TY.min, '#a07a6a', 600);
+    else if (SY.page === 'main' && !SY.ask) fittedLabel("Backups are locked with your family key. We can't read them.", 500, 584, 800, TY.min, '#a07a6a', 600);
     if (SY.ask) {
       ctx.fillStyle = 'rgba(70,36,30,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
       drawCard(600, 330); fittedLabel(SY.ask.title, 500, 205, 520, 32, '#923853');
-      syWrap(SY.ask.text, 500, 258, 500, 21, INK);
-      ctx.save(); ctx.translate(380, 430); ctx.scale(bS('syN').v, bS('syN').v); cafeButton(0, 0, 220, SY.ask.no, '#9a8070', 62); ctx.restore();
-      ctx.save(); ctx.translate(620, 430); ctx.scale(bS('syY').v, bS('syY').v); cafeButton(0, 0, 220, SY.ask.yes, '#c96a5a', 62); ctx.restore();
+      syWrap(SY.ask.text, 500, 258, 520, TY.min, INK);
+      ctx.save(); ctx.translate(374, 430); ctx.scale(bS('syN').v, bS('syN').v); cafeButton(0, 0, 220, SY.ask.no, '#9a8070', 62); ctx.restore();
+      ctx.save(); ctx.translate(626, 430); ctx.scale(bS('syY').v, bS('syY').v); cafeButton(0, 0, 220, SY.ask.yes, '#c96a5a', 62); ctx.restore();
     }
     drawParts();
   },
@@ -537,9 +538,9 @@ screens.sync = {
     const why = { guest: SY.meta.acct ? "This café isn't backed up yet. A grown-up can back it up to continue on another device." : "This café is saved on this phone or tablet. It won't follow you to a new device unless a grown-up backs it up.",
       pending: "Saved here. It will reach the cloud when there's internet.",
       conflict: 'This device and the backup both changed. A grown-up picks which café to keep.', synced: 'Saved here and backed up. It can continue on another device.' }[st];
-    syWrap(why, 275, 446, 360, 19);
+    syWrap(why, 275, 446, 370, TY.min);
     syncMainButtons().forEach(([label, col], i, a) => { const y = syBtnY(i, a.length), k = bS('sy' + i).v; ctx.save(); ctx.translate(735, y); ctx.scale(k, k); cafeButton(0, 0, i === 3 ? 260 : 380, label, col, i === 3 ? 60 : 68); ctx.restore(); });
-    fittedLabel('Sound, controls and left-hand layout stay on each device.', 735, syNoteY(syncMainButtons().length), 420, 17, '#8a5a4a', 600);
+    wrapLabel('Sound, controls and left-hand layout stay on each device.', 735, syNoteY(syncMainButtons().length), 420, TY.min, '#8a5a4a', 600, 2, 25);
   },
   drawList() {
     fittedLabel('Pick a café to continue on this device', 500, 166, 760, 22, INK, 700);
@@ -550,9 +551,9 @@ screens.sync = {
       ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
       shadowOn(10, 5, 0.22); rr(-102, -160, 204, 320, 26); fs(here === PROF.cur ? '#fff1c8' : '#fffaf2', 4, here === PROF.cur ? '#ffb020' : '#c98b6a'); shadowOff();
       dressedChef({ kind: 'bunny', col: '#fff3f6', ...c.chef }, 0, -92, 38);
-      fittedLabel(SHOP_NAME(c.sum.cafe) || 'Bakery', 0, -12, 186, 21, INK); fittedLabel('Level ' + c.sum.level, 0, 16, 186, 20, INK, 600);
-      starIcon(-48, 50, 13, true); fittedLabel(String(c.sum.stars), -18, 51, 44, 20, INK); coinIcon(26, 50, 13); fittedLabel(String(c.sum.coins), 64, 51, 60, 20, INK);
-      fittedLabel(syncWhen(c.at), 0, 86, 186, 17, '#8a5a4a', 600);
+      fittedLabel(SHOP_NAME(c.sum.cafe) || 'Bakery', 0, -12, 186, TY.min, INK); fittedLabel('Level ' + c.sum.level, 0, 16, 186, TY.min, INK, 600);
+      starIcon(-52, 50, 13, true); fittedLabel(String(c.sum.stars), -20, 51, 48, TY.min, INK); coinIcon(24, 50, 13); fittedLabel(String(c.sum.coins), 64, 51, 66, TY.min, INK);
+      fittedLabel(syncWhen(c.at), 0, 86, 186, TY.min, '#8a5a4a', 600);
       fittedLabel(here >= 0 ? 'On this device' : 'Continue', 0, 128, 170, 22, here >= 0 ? '#8a5a4a' : '#2f7d58', 700);
       ctx.restore();
     });
@@ -560,9 +561,9 @@ screens.sync = {
   drawKey() {
     const a = SY.meta.acct; if (!a) { SY.page = 'main'; return; }
     fittedLabel('Family key', 500, 172, 760, 26, '#923853', 700);
-    syWrap('It opens this backup on any phone or tablet. Keep it written down somewhere safe.', 500, 206, 700, 19);
+    syWrap('It opens this backup on any phone or tablet. Keep it written down somewhere safe.', 500, 202, 760, TY.min);
     KEY_BTNS.forEach(([label, col], i) => { const k = bS('syK' + i).v; ctx.save(); ctx.translate(500, KEY_Y[i]); ctx.scale(k, k); cafeButton(0, 0, 460, label, col, 68); ctx.restore(); });
-    fittedLabel('Forgetting keeps the backup. Deleting removes it from the cloud.', 500, 540, 760, 17, '#8a5a4a', 600);
+    fittedLabel('Forgetting keeps the backup. Deleting removes it from the cloud.', 500, 540, 800, TY.min, '#8a5a4a', 600);
   },
   drawCopies() {
     const list = chefCopies().slice(0, 3);
@@ -572,24 +573,24 @@ screens.sync = {
       let sum; try { sum = cafeSum(JSON.parse(b.raw)); } catch (e) { sum = { stars: 0, coins: 0, cafe: 'bakery', level: 1 }; }
       const y = 240 + i * 120, k = bS('syC' + i).v; ctx.save(); ctx.translate(500, y); ctx.scale(k, k);
       shadowOn(8, 4, 0.2); rr(-400, -50, 800, 100, 26); fs('#fffaf2', 4, '#c98b6a'); shadowOff();
-      fittedLabel(COPY_WHY[b.why] || 'A copy', -200, -16, 360, 22, INK); fittedLabel(syncWhen(b.at), -200, 16, 360, 18, '#8a5a4a', 600);
-      fittedLabel(sumLine(sum), 70, -14, 220, 19, INK, 600); starIcon(14, 18, 12, true); fittedLabel(String(sum.stars), 44, 19, 40, 18, INK); coinIcon(84, 18, 12); fittedLabel(String(sum.coins), 124, 19, 60, 18, INK);
+      fittedLabel(COPY_WHY[b.why] || 'A copy', -200, -16, 360, TY.min, INK); fittedLabel(syncWhen(b.at), -200, 16, 360, TY.min, '#8a5a4a', 600);
+      fittedLabel(sumLine(sum), 70, -14, 220, TY.min, INK, 600); starIcon(14, 18, 12, true); fittedLabel(String(sum.stars), 46, 19, 44, TY.min, INK); coinIcon(88, 18, 12); fittedLabel(String(sum.coins), 128, 19, 64, TY.min, INK);
       cafeButton(290, -2, 190, SY.copyArm === b.id ? 'Tap again' : 'Bring back', SY.copyArm === b.id ? '#e8843a' : '#32996e', 58);
       ctx.restore();
     });
-    fittedLabel("Bringing a copy back keeps the chef's current café as a copy too.", 500, 590, 760, 17, '#8a5a4a', 600);
+    fittedLabel("Bringing a copy back keeps the chef's current café as a copy too.", 500, 584, 800, TY.min, '#8a5a4a', 600);
   },
   down(p) {
     const s = p.s;
     if (SY.ask) {
-      if (inBox(s, 380, 430, 236, 80)) { pressBtn('syN'); SY.ask = null; }
-      else if (inBox(s, 620, 430, 236, 80)) { pressBtn('syY'); const f = SY.ask.fn; SY.ask = null; f(); }
+      if (inBox(s, 374, 430, 236, 88)) { pressBtn('syN'); SY.ask = null; }
+      else if (inBox(s, 626, 430, 236, 88)) { pressBtn('syY'); const f = SY.ask.fn; SY.ask = null; f(); }
       else sfx.tap(1);
       return true;
     }
     if (SY.page === 'main') {
       const bs = syncMainButtons();
-      for (let i = 0; i < bs.length; i++) if (inBox(s, 735, syBtnY(i, bs.length), (i === 3 ? 260 : 380) + 12, 80)) { pressBtn('sy' + i); bs[i][2](); return true; }
+      for (let i = 0; i < bs.length; i++) if (inBox(s, 735, syBtnY(i, bs.length), (i === 3 ? 260 : 380) + 12, 88)) { pressBtn('sy' + i); bs[i][2](); return true; }
       return false;
     }
     if (SY.page === 'list') {
@@ -607,19 +608,19 @@ screens.sync = {
       return false;
     }
     if (SY.page === 'conflict' && SY.cf) {
-      for (const [x, keep, id] of [[290, 'device', 'syL'], [710, 'cloud', 'syR']]) if (inBox(s, x, 374 + 138, 274, 76)) {
+      for (const [x, keep, id] of [[290, 'device', 'syL'], [710, 'cloud', 'syR']]) if (inBox(s, x, 374 + 138, 274, 88)) {
         pressBtn(id); syncResolve(keep).then(r => { SY.page = 'main'; syncNote(r === 'error' ? "Couldn't save. Check device storage." : r === 'kept' ? "Kept this chef's café. Nothing changed." : r === 'synced' || r === 'cloud' ? 'Done! The other café is a recovery copy.' : 'Kept. It will back up when the cloud is reachable.'); });
         return true;
       }
       return false;
     }
     if (SY.page === 'key') {
-      for (let i = 0; i < KEY_BTNS.length; i++) if (inBox(s, 500, KEY_Y[i], 472, 80)) { pressBtn('syK' + i); KEY_BTNS[i][2](); return true; }
+      for (let i = 0; i < KEY_BTNS.length; i++) if (inBox(s, 500, KEY_Y[i], 472, 88)) { pressBtn('syK' + i); KEY_BTNS[i][2](); return true; }
       return false;
     }
     if (SY.page === 'copies') {
       const list = chefCopies().slice(0, 3);
-      for (let i = 0; i < list.length; i++) if (inBox(s, 790, 238 + i * 120, 204, 72)) {
+      for (let i = 0; i < list.length; i++) if (inBox(s, 790, 238 + i * 120, 204, 88)) {
         pressBtn('syC' + i);
         if (SY.copyArm !== list[i].id) { SY.copyArm = list[i].id; return true; }
         SY.copyArm = null; const r = restoreCopy(list[i]); syncNote(r === 'unreadable' ? "That copy can't be opened, so nothing was changed." : r ? 'Brought back. The café from before is a copy now.' : "Couldn't bring it back, so nothing changed. Check device storage."); SY.page = 'main';
