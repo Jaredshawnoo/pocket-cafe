@@ -6,7 +6,8 @@
    one next goal. Every new menu lists its taps as boxes in stage units (targets()), which
    tools/test/navigation.mjs checks for size, overlap and reach on phones and iPads.
    ===================================================================== */
-const navTap = (list, s) => { for (const t of list) if (inBox(s, t.x, t.y, t.w, t.h)) { if (t.press) bS(t.press).kick(-5); t.fn(); return true; } return false; };
+// (fn gets the tap's stage point, for a target that cares where in it the tap landed: My Café's colour tiles)
+const navTap = (list, s) => { for (const t of list) if (inBox(s, t.x, t.y, t.w, t.h)) { if (t.press) bS(t.press).kick(-5); t.fn(s); return true; } return false; };
 // A plain menu button from a target: the glossy pill with its label.
 const navBtn = t => cafeButton(t.x, t.y, t.w, t.label, t.col, t.h);
 
@@ -146,7 +147,8 @@ let navBought = null; // the "It's yours!" card after buying something
     if (screenName === 'title' && navCard) return [];
     if (navBought && (screenName === 'shop' || screenName === 'boutique')) return [];
     const list = hud(), B = hudB(), m = 14, back = tap => ({ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap });
-    if (screenName === 'playhub' || screenName === 'mycafe') return [back(() => go('title'))];
+    if (screenName === 'playhub') return [back(() => go('title'))];
+    if (screenName === 'mycafe') return [back(() => { const r = myCafe.from; myCafe.from = null; go(r && screens[r] ? r : 'title'); })]; // back to the Shop when opened from it
     if (screenName === 'title' && list.length) {
       const gear = list.find(b => b.id === 'gear'), ch = list.find(b => b.id === 'chefs');
       if (gear) gear.tap = () => { navCard = 'settings'; sfx.pop(1.1); };
@@ -223,7 +225,7 @@ const myCafe = { shop: 'bakery', tab: 'decor', page: 0 };
 // Rows (STYLE-GUIDE 4.1): the café picker under the header, the tabs, then the panel, SP.m apart.
 const MY_ROW = HDR.row2 + 46, MY_TABY = MY_ROW + 46 + SP.m + 44, MY_TOP = MY_TABY + 44 + SP.s, MY_BOT = 606;
 const MY_IN = MY_TOP + SP.s; // the first tap row inside the panel
-const MY_PL = 14, MY_PR = 986; // the panel's left and right edges (the café row and tabs line up with them)
+const MY_PL = 18, MY_PR = 982; // the panel's left and right edges (the café row and tabs line up with them); 18 keeps it 16 px inside the screen on a 4:3 iPad, where the stage fills the width
 const MY_EQ_N = 6; // Equipment tiles a page
 const myCafeShops = () => streetIds().filter(id => id === 'bakery' || isOpen(id));
 const myEquip = shop => UPS.filter(u => u.shop === shop && u.tab !== 1 && u.tab !== 2 && upNow(u) > 0);
@@ -242,8 +244,7 @@ const MYCAFE_TABS = [
   { id: 'decor', label: 'Decor', col: '#ff8fb3',
     targets: shop => [
       { id: 'dPreview', x: 281, y: 432, w: 430, h: 184, fn: () => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); } },
-      { id: 'dSets', x: 742, y: 428, w: 380, h: 88, label: 'Pick decor', col: '#9855ad', fn: () => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); } },
-      { id: 'dPaint', x: 742, y: 534, w: 380, h: 88, label: 'Paint colours', col: '#268778', fn: () => { mkShop = shop; navReturn = 'mycafe'; go('studio'); } }],
+      { id: 'dSets', x: 742, y: 428, w: 380, h: 88, label: 'Pick decor', col: '#9855ad', fn: () => { mkShop = shop; navReturn = 'mycafe'; go('boutique'); } }], // (zl_mycafe.js replaces this tab)
     draw(shop, T0) {
       roomPreview(shop, shopRoom(shop), 66, 340, 430);
       const used = fittedPieces(shop).filter(Boolean).length, ups = DECOR_UPS.filter(k => upLv(k, shop)).length;
@@ -460,10 +461,10 @@ function navResultGo(id, r) {
     if (!r || P.practice || r.details || r.code || r.chal || r.team || r.beat || r.unlock || !r.goal || r.t < 1.2) return;
     const k = easeOutBack(Math.min(1, r.t * 3)), gk = S().reduceMotion ? 1 : easeOutBack(Math.min(1, (r.t - 1.2) * 3)), t = goalText(r.goal);
     ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(0, 82); ctx.scale(gk, gk);
-    ctx.font = `700 20px ${FONT}`; const w = Math.min(540, ctx.measureText(t).width + 70);
+    ctx.font = `700 ${TY.min}px ${FONT}`; const w = Math.min(540, ctx.measureText(t).width + 70); // TY.min: 11 CSS px on a 568x320 phone
     rr(-w / 2, -20, w, 40, 20); fs(r.goal.ready ? '#fff1a8' : '#fff8ee', 3, r.goal.ready ? '#c88a10' : '#c98b6a');
     if (r.goal.kind === 'stars') starIcon(-w / 2 + 24, 0, 12, true); else coinIcon(-w / 2 + 24, 0, 12);
-    fittedLabel(t, 14, 1, w - 66, 20, r.goal.ready ? '#7a4a00' : INK);
+    fittedLabel(t, 14, 1, w - 66, TY.min, r.goal.ready ? '#7a4a00' : INK);
     ctx.restore();
   };
 }
