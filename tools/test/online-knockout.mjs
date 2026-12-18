@@ -30,6 +30,7 @@ async function chef(kind, col, w = 852, h = 393) {
   const p = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true });
   p.on('pageerror', e => errors.push(kind + ': ' + e.message));
   p.setDefaultTimeout(15000);
+  await p.addInitScript(() => { window.relayV90Test = true; }); // the new relay's features (t_board.js RELAY_V90)
   await p.goto(url);
   await p.evaluate(([port, kind, col]) => {
     localStorage.clear();

@@ -20,7 +20,12 @@ const boardShop = shop => shop==='bakery' || !!SHOPS[shop];
 // The Easy, Normal and Hard boards count every shop with a level map: the first five and the Food Street
 // kitchens, the same shops as the stars the game shows (totalStars). (Jared, Dec 18: a chef with 480 stars,
 // 180 of them in Food Street, read 300 on the Hard board.) Relaxed stars still never count.
-const boardStarShops = () => [...SHOP_LIST, ...Object.keys(SHOPS).filter(id => SHOPS[id].district)];
+// RELAY_V90: the relay on Fly.io takes Food Street stars (up to 1200 a board) and Knockout parties only from its
+// Dec 18 update. Until Jared deploys it, the live relay throws out a whole score over 300 stars, so the game keeps
+// the first five shops and hides the Knockout party button. Turn on in the release after the deploy.
+// (window.relayV90Test: the tests that run their own copy of the new relay turn it on before the game starts.)
+let RELAY_V90 = !!window.relayV90Test;
+const boardStarShops = () => RELAY_V90 ? [...SHOP_LIST, ...Object.keys(SHOPS).filter(id => SHOPS[id].district)] : SHOP_LIST;
 function modeStars(m, s=save) {
   let n=0;
   for (const shop of boardStarShops()) {

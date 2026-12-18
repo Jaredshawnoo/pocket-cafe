@@ -68,6 +68,7 @@ try {
   await startRelay();
   const page = await browser.newPage({ viewport: { width: 932, height: 430 } });
   page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => { window.relayV90Test = true; }); // the new relay's features (t_board.js RELAY_V90)
   await page.goto(url);
   // Two grown-up chefs who opted in on an older version (or before winning these stars), and a Kids chef.
   await page.evaluate(([port, SEED, A, B, KID]) => {
