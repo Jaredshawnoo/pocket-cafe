@@ -20116,23 +20116,43 @@ function picPieces(L, H, o = {}) {
   if (L.clip) wardClip(L.clip, F, R);
   if (L.held && H.layout === 'stand') wardHeld(L.held, H, R);
 }
-// how far each hat reaches above the top of the head, in head widths (for drawChefIn's room)
-const WARD_HAT_UP = { toque: 0, nohat: 0, witch: 1.0, partyhat: 0.85, santa: 0.5, nightcap: 0.5, hearts: 0.75, bunnyband: 0.75, crown: 0.35, tiara: 0.3, starcrown: 0.25, beanie: 0.45, cap: 0.35, sunhat: 0.35 };
-// The whole standing chef (ears, a painted toque, a drawn hat and a balloon included) fitted into a box: the picture's own
-// size and points give how tall and wide it is per unit of r, with room above the head for a drawn hat or a balloon.
-function drawChefIn(L, x0, y0, bw, bh) {
-  const c = picChefCritter(L, {}), n = picName(c), A = n && CHAR_ANCH[n]; if (!A) return;
-  const [w, h] = CHAR_SRC[n], k = 2.45 / ((A.foot - A.top) * h), hw = A.hw * w * k; // (k: picture pixels to stage units, per r)
-  const hat = hw * (WARD_HAT_UP[L.hat] ?? 0.25); let room = Math.max(0, hat - A.top * h * k);
-  let bal = 0;
-  if (L.held !== 'nohold' && WARD_HELD_UP[L.held] && A.gp) { // a held item above the head or beside the picture
-    const up = A.gp[1] * h * k - WARD_HELD_UP[L.held] * hw / 2; room = Math.max(room, -up);
-    if (L.held === 'balloon') bal = Math.max(0, (A.gp[0] * w * k + (Math.sin(A.gp[2] * Math.PI / 180) * 1.4 + 0.7 + 0.42) * hw / 2) - w * k);
-  }
-  const tall = A.foot * h * k + room, wide = w * k + bal;
-  const r = Math.min(bh / tall, bw / wide), imgTop = y0 + (bh - tall * r) / 2 + room * r;
-  drawChefLook(L, x0 + bw / 2 - (0.5 - A.hx) * w * k * r - bal * r / 2, imgTop + r + A.top * h * k * r, r);
+// The outline each hat reaches, in its seat frame (stage units: x left/right of the seat's middle, y up is negative), from
+// the same sizes wardHat and wardHatBack draw with, so drawChefIn makes exactly the room a worn hat needs.
+function wardHatBox(id, S) {
+  const u = S.u, d = S.d * u, Dh = (S.d + 0.14) * u, B = WARD_BACK[id] && wardArc(S), arcTop = B ? B.cy - B.ry : 0, ex = B ? [S.el.x * u - u * 0.35, S.er.x * u + u * 0.35] : null;
+  const box = {
+    toque: [-0.86, 0.86, -Dh - u * 0.8], beanie: [-1.1, 1.1, -u * 0.34 - Dh], santa: [-1.12, 1.45, -u * 0.1 - Dh * 1.25], nightcap: [-1.12, 1.55, -u * 0.1 - Dh * 1.42],
+    cap: [-1.04, 1.24, -u * 0.16 - Dh], visor: [-1.06, 1.24, -u * 0.28], headband: [-1.08, 1.38, -u * 0.3], sunhat: [-1.64, 1.64, -u * 0.12 - Dh * 1.06],
+    witch: [-1.52, 1.52, -Dh - u * 1.28], partyhat: [S.tx - 0.5, S.tx + 0.55, -d * 0.82 - u * 1.33], crown: [-0.55, 0.55, -d * 0.8 - u * 0.6], tiara: [-0.55, 0.55, -d * 0.8 - u * 0.6],
+    starcrown: [-1.16, 1.16, -d * 1.06 - u * 0.27], flowercrown: [-1.1, 1.1, -d * 0.92 - u * 0.18], beret: [-1.2, 0.95, -d * 0.78 - u * 0.42],
+    bow: [0.4, 1.15, -d * 0.62 - u * 0.3], flower: [-1.15, -0.4, -d * 0.62 - u * 0.28],
+    phones: [0, 0, arcTop - u * 0.14], earmuffs: [0, 0, arcTop - u * 0.1], hearts: [0, 0, arcTop - u * 0.95], bunnyband: [0, 0, arcTop - u * 1.02]
+  }[id];
+  if (!box) return null;
+  const [l, r, t] = box;
+  return ex ? { l: ex[0], r: ex[1], t, b: Math.max(S.el.y, S.er.y) * u + u * 0.3 } : { l: l * u, r: r * u, t, b: u * 0.32 };
 }
+// how far a held item reaches from the paw, in its own frame (units of R, half the head's width): x left/right, y up
+const WARD_HELD_BOX = { whisk: [-0.3, 0.3, -0.95], goldwhisk: [-0.3, 0.3, -0.95], spoon: [-0.2, 0.2, -0.85], lollipop: [-0.3, 0.3, -0.98], flowerheld: [-0.3, 0.3, -0.9], balloon: [-0.1, 1.15, -1.92] };
+// The box a dressed chef fills when drawn with drawChefLook(L, x, y, r): the picture, the hat's outline (turned with the
+// head) and anything held (turned with the paw). { l, t, r, b } in stage units.
+function wardLookBox(L, x, y, r, o = {}) {
+  const toque = L.hat === 'toque' && !o.noHat, c = picChefCritter(L, o), H = chPicHead(c, x, y, r); if (!H) return null;
+  const I = H.img, out = { l: I.ox, r: I.ox + I.w, t: I.oy, b: H.layout === 'counter' ? Math.min(H.base, y + r * 1.3) : H.base };
+  const add = (bx, ox, oy, a) => { const c0 = Math.cos(a), s0 = Math.sin(a); for (const [px, py] of [[bx.l, bx.t], [bx.r, bx.t], [bx.l, bx.b], [bx.r, bx.b]]) { const X = ox + px * c0 - py * s0, Y = oy + px * s0 + py * c0; out.l = Math.min(out.l, X); out.r = Math.max(out.r, X); out.t = Math.min(out.t, Y); out.b = Math.max(out.b, Y); } };
+  if (H.fit && !toque && L.hat && !o.noHat) { const S = wardSeat(H.fit), bx = wardHatBox(L.hat, S); if (bx) add(bx, S.x, S.y, S.a); }
+  if (H.fit && H.layout === 'stand' && WARD_HELD_BOX[L.held]) { const R = H.w / 2, [l, rr0, t] = WARD_HELD_BOX[L.held]; add({ l: l * R, r: rr0 * R, t: t * R, b: R * 0.3 }, H.fit.gp.x, H.fit.gp.y, H.fit.gp.a); }
+  return out;
+}
+// The whole standing chef (ears, a painted toque, a drawn hat and a balloon included) fitted into a box, from its real
+// outline (wardLookBox), with a little room for the breathing and sway.
+function drawChefIn(L, x0, y0, bw, bh) {
+  const B = wardLookBox(L, 0, 0, 1); if (!B) return;
+  const pad = 0.025, w = (B.r - B.l) * (1 + pad * 2), h = (B.b - B.t) * (1 + pad * 2), r = Math.min(bw / w, bh / h);
+  drawChefLook(L, x0 + bw / 2 - (B.l + B.r) / 2 * r, y0 + bh / 2 - (B.t + B.b) / 2 * r, r);
+}
+// how far each hat reaches above the top of the head, in head widths (the wardrobe tiles make room for the tall ones)
+const WARD_HAT_UP = { toque: 0, nohat: 0, witch: 1.0, partyhat: 0.85, santa: 0.5, nightcap: 0.5, hearts: 0.75, bunnyband: 0.75, crown: 0.35, tiara: 0.3, starcrown: 0.25, beanie: 0.45, cap: 0.35, sunhat: 0.35 };
 function picChefCritter(L, o) {
   const toque = L.hat === 'toque' && !o.noHat, full = o.full !== false, hatless = !toque && !!CHAR_SRC['chefb-' + L.kind];
   return { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: toque || hatless, hatless, full, window: full && screenName === 'title' };

@@ -3,7 +3,8 @@
 // animal, drawn by the game's own functions. Chef sheets: each hat, clip, face piece, blush, pin and held item on all ten
 // chefs, standing (drawChefIn, as the chef card and the Shop draw them) and as the kitchen's chef face (chefFace). Guest
 // sheet: each guest accessory on all ten animals in their three mood pictures, as they stand at the counter.
-// (Drawn off the title screen: there the chef stands in the window, a bust.) Fails on any page error.
+// (Drawn off the title screen: there the chef stands in the window, a bust.) Fails on any page error, and on any
+// standing chef that draws outside its box (the box check at the end).
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve, join } from 'node:path';
@@ -70,6 +71,27 @@ for (const [file, title, rows, mode] of SHEETS) {
   await writeFile(join(out, file + '.jpg'), Buffer.from(data.split(',')[1], 'base64'));
   console.log('wrote', file);
 }
+// Box check: every standing chef (every hat, clip, face piece, blush, pin and held item, and the full looks, on all ten
+// animals) drawn by drawChefIn into boxes the size of the sheet's cells, the chef card and the wardrobe preview, on a clear
+// canvas with room around the box; any drawn pixel outside the box fails (Dec 17: tall hats left the box on the hedgehog).
+const outside = await page.evaluate(`((rows) => {
+  const kinds = KINDS.map(k => k.kind), boxes = [[130, 190], [176, 248], [240, 300], [120, 120]], k = 2, m = 60, bad = [];
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+  const rs = RS, sn = screenName; RS = k; screenName = '__fit'; spriteCache.clear(); S().reduceMotion = true; T = 10;
+  for (const [bw, bh] of boxes) {
+    c.width = (bw + 2 * m) * k; c.height = (bh + 2 * m) * k;
+    for (const [label, patch] of rows) for (const kind of kinds) {
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+      withCtx(g, () => { g.scale(k, k); drawChefIn({ ...lookOf({ kind }), ...patch }, m, m, bw, bh); });
+      const D = g.getImageData(0, 0, c.width, c.height).data, x0 = m * k - 1, y0 = m * k - 1, x1 = (m + bw) * k + 1, y1 = (m + bh) * k + 1; let n = 0;
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if ((x < x0 || x >= x1 || y < y0 || y >= y1) && D[(y * c.width + x) * 4 + 3] > 24) n++;
+      if (n) bad.push(kind + ' ' + label + ' in ' + bw + 'x' + bh + ': ' + n + ' px outside');
+    }
+  }
+  RS = rs; screenName = sn; spriteCache.clear();
+  return bad;
+})(${JSON.stringify([...items.filter(([, s]) => s !== 'card').map(([id, s, name]) => [name, { [s]: id }]), ...SHEETS.find(q => q[0] === 'chef-full-looks')[2]])})`);
+console.log('box check:', outside.length ? outside.length + ' outside\n  ' + outside.join('\n  ') : 'every standing chef inside its box');
 await browser.close();
 console.log('page errors', JSON.stringify(errors));
-process.exit(errors.length ? 1 : 0);
+process.exit(errors.length || outside.length ? 1 : 0);
