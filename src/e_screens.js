@@ -476,7 +476,7 @@ screens.shop = {
     if (shopTab===1 && !shut && inBox(p.s,500 + SP.s + 163,563,326,86)) {navReturn='shop';go('boutique');return true;}
     if (shopTab===1 && !shut && inBox(p.s,500 - SP.s - 177,563,354,86)) {if (!myCafeShops().includes(mkShop)) {navReturn='shop';go('studio');return true;} myCafe.shop = mkShop; myCafe.tab = 'decor'; myDeco.sec = 'colours'; myDeco.page = 0; myCafe.from = 'shop'; shopPop = true; go('mycafe');return true;} // a café not open yet (not in My Café) still gets the studio
     for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), HDR.y, shopTabW(), 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
-    if (shopTab === 4) return wardDown(p.s, 'shop');
+    if (shopTab === 4) return wardDown(p.s, 'shop', p);
     // A locked shop can be picked too: its cards show Locked and the note says how to open it.
     { const pi = mkPillAt(p.s); if (pi) { shopPage = 0; if (pi === 'more') { pillPage++; mkShop = pillRow()[0]; bS('pillmore').kick(-5); sfx.pop(); } else { mkShop = pi; bS('pill' + pi).kick(isOpen(pi) ? -5 : -4); if (isOpen(pi)) sfx.pop(); else sfx.no(); } return true; } }
     if (shopTab === 2) {

@@ -46,7 +46,7 @@ try {
     reset('chefs');
     tap(cpDress());advance(16);
     check(screenName==='wardrobe','Wardrobe entry');
-    const wtile=(tab,id)=>{tap({x:wardTabX(tab),y:wardTabY()});const t=wardGrid('wardrobe').tiles.find(q=>q.it.id===id);tap(t);};
+    const wtile=(tab,id)=>{tap({x:wardTabX(tab),y:wardTabY()});const t=wardScrollTo('wardrobe',id);tap(t);};
     wtile(0,'beanie');wtile(1,'glasses');wtile(2,'whisk');
     tap(wardAction('wardrobe'));advance(16);
     const look=loadProfiles().list[3];

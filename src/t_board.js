@@ -243,8 +243,11 @@ function boardPanel(x,y,w,h) {
   rr(x,y+6,w,h,29); fs('#b57755',4,'#784334');
   rr(x,y,w,h,29); fs('#fff8e9',4,'#8c503a');
 }
-// a face for a row, from its chef number (the same face every time)
-function boardFace(n,x,y,r) {
+// a face for a row, from its chef number (the same face every time). Your own chef (the panel and your row) is drawn
+// from your look, the same chef as on your other screens (Jared, Dec 18: "your character isn't the same as the one you
+// have on your screen"); the relay keeps no look, so other chefs keep the face from their number.
+function boardFace(n,x,y,r,me) {
+  const pr=me&&boardChef(); if (pr) { chefFace(pr,x,y,r); return; }
   const animal=[2,7,5,0,3,6,4,8,2,9,6,1];
   const kd=KINDS[animal[(n|0)%12]];
   drawCritter({kind:kd.kind,col:kd.cols[0],acc:'none',mood:'happy',blink:0,arr:n|0},x,y,r);
@@ -255,7 +258,7 @@ function boardRow(row,y,me) {
   rr(389,y-26,535,52,18); fs(me?'#cef5dd':'#ffecd1',me?3:0,'#318760');
   if (medal) circ(428,y,21,glow(422,y-8,23,medal),3,shade(medal,-0.35));
   fittedLabel(''+row.place,428,y,50,24);
-  boardFace(row.id,489,y+4,16);
+  boardFace(row.id,489,y+4,16,me);
   fittedLabel(boardName(row),627,y,211,24);
   fittedLabel(me?'YOU':'#'+row.id,776,y,76,TY.min,me?'#16704b':'#93634c');
   const won=boardNumber(row.breaks) && row.breaks>0;
@@ -278,7 +281,7 @@ screens.board={
     // (Jared, Dec 17: the name is picked and changed on the chef screen only, zs_wardrobe.js; this panel just shows it)
     fittedLabel('YOUR CHEF',202,236,225,TY.min,'#996447');
     circ(202,324,60,'#ffdf9f',4,'#edaf58');
-    boardFace(d?d.mine.id:0,202,338,40);
+    boardFace(d?d.mine.id:0,202,338,40,true);
     fittedLabel(d?boardName(d.mine):u.name||'Your chef',202,424,259,28);
     fittedLabel(u.want?u.want+' waits for a grown-up':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'',202,462,246,TY.min,u.want?'#8958aa':'#90624a');
     const onMode=tab<2&&!ranks.legacy?' on '+MODE_NAMES[ranks.diff]:'';

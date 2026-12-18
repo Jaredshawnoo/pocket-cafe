@@ -24,7 +24,7 @@ const HELPERS = `
   var step = (n = 30) => { for (let i = 0; i < n; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); } };
   var at = id => { trans = null; navCard = null; navBought = null; if (typeof lvCard !== 'undefined') lvCard = null; popups.length = 0; screenName = id; screen().enter?.(); step(2); };
   var wear = look => { const pr = PROF.list[PROF.cur]; Object.assign(pr, lookFields({ ...lookOf(pr), ...look })); saveProfiles(); spriteCache.clear(); };
-  var pageWith = (mode, id) => { for (let pg = 0; pg < 12; pg++) { WD.page = pg; if (wardGrid(mode).tiles.some(t => t.it.id === id)) return; } };
+  var pageWith = (mode, id) => { wardScrollTo(mode, id); };
 `;
 // a chef part-way through (Chef Level 13-ish), a bear, with a few things bought
 const SEED = `(() => {
@@ -37,7 +37,7 @@ const SEED = `(() => {
 const STRESS = `{ hat: 'starcrown', clip: 'cherryclip', face: 'monocle', held: 'goldwhisk', cheek: 'nocheek' }`;
 const LIST = [
   ['shop-tiles', `wear({ hat: 'santa', face: 'noface', cheek: 'nocheek', held: 'nohold', clip: 'noclip' }); backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; pageWith('shop', 'crown'); wardTap(WARD_BY.witch, 'shop', 0, 0)`],
-  ['ward-face', `wear({ hat: 'santa', face: 'glasses', cheek: 'starcheek' }); at('wardrobe'); WD.tab = 1; WD.page = 0; wardTap(WARD_BY.shades, 'wardrobe', 0, 0)`],
+  ['ward-face', `wear({ hat: 'santa', face: 'glasses', cheek: 'starcheek' }); at('wardrobe'); WD.tab = 1; WD.scroll = 0; wardTap(WARD_BY.shades, 'wardrobe', 0, 0)`],
   ['chef-card', `wear(${STRESS}); chefPick = false; at('chefs')`],
   ['badge', `wear(${STRESS}); ONLINE.host = true; ONLINE.other = { kind: 'cat', col: '#cfcfd8' }; ONLINE.ws = { readyState: 0, send() {}, close() {} }; startOnlineBattle('bakery', true); step(120); P.intro = false; step(2)`],
   ['busy-moods', `wear(${STRESS}); P = null; startAny('bakery', 8); trans = null; screenName = 'play'; step(5); P.intro = false;

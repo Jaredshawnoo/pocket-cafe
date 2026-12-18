@@ -6040,7 +6040,7 @@ screens.shop = {
     if (shopTab===1 && !shut && inBox(p.s,500 + SP.s + 163,563,326,86)) {navReturn='shop';go('boutique');return true;}
     if (shopTab===1 && !shut && inBox(p.s,500 - SP.s - 177,563,354,86)) {if (!myCafeShops().includes(mkShop)) {navReturn='shop';go('studio');return true;} myCafe.shop = mkShop; myCafe.tab = 'decor'; myDeco.sec = 'colours'; myDeco.page = 0; myCafe.from = 'shop'; shopPop = true; go('mycafe');return true;} // a café not open yet (not in My Café) still gets the studio
     for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), HDR.y, shopTabW(), 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
-    if (shopTab === 4) return wardDown(p.s, 'shop');
+    if (shopTab === 4) return wardDown(p.s, 'shop', p);
     // A locked shop can be picked too: its cards show Locked and the note says how to open it.
     { const pi = mkPillAt(p.s); if (pi) { shopPage = 0; if (pi === 'more') { pillPage++; mkShop = pillRow()[0]; bS('pillmore').kick(-5); sfx.pop(); } else { mkShop = pi; bS('pill' + pi).kick(isOpen(pi) ? -5 : -4); if (isOpen(pi)) sfx.pop(); else sfx.no(); } return true; } }
     if (shopTab === 2) {
@@ -9709,8 +9709,11 @@ function boardPanel(x,y,w,h) {
   rr(x,y+6,w,h,29); fs('#b57755',4,'#784334');
   rr(x,y,w,h,29); fs('#fff8e9',4,'#8c503a');
 }
-// a face for a row, from its chef number (the same face every time)
-function boardFace(n,x,y,r) {
+// a face for a row, from its chef number (the same face every time). Your own chef (the panel and your row) is drawn
+// from your look, the same chef as on your other screens (Jared, Dec 18: "your character isn't the same as the one you
+// have on your screen"); the relay keeps no look, so other chefs keep the face from their number.
+function boardFace(n,x,y,r,me) {
+  const pr=me&&boardChef(); if (pr) { chefFace(pr,x,y,r); return; }
   const animal=[2,7,5,0,3,6,4,8,2,9,6,1];
   const kd=KINDS[animal[(n|0)%12]];
   drawCritter({kind:kd.kind,col:kd.cols[0],acc:'none',mood:'happy',blink:0,arr:n|0},x,y,r);
@@ -9721,7 +9724,7 @@ function boardRow(row,y,me) {
   rr(389,y-26,535,52,18); fs(me?'#cef5dd':'#ffecd1',me?3:0,'#318760');
   if (medal) circ(428,y,21,glow(422,y-8,23,medal),3,shade(medal,-0.35));
   fittedLabel(''+row.place,428,y,50,24);
-  boardFace(row.id,489,y+4,16);
+  boardFace(row.id,489,y+4,16,me);
   fittedLabel(boardName(row),627,y,211,24);
   fittedLabel(me?'YOU':'#'+row.id,776,y,76,TY.min,me?'#16704b':'#93634c');
   const won=boardNumber(row.breaks) && row.breaks>0;
@@ -9744,7 +9747,7 @@ screens.board={
     // (Jared, Dec 17: the name is picked and changed on the chef screen only, zs_wardrobe.js; this panel just shows it)
     fittedLabel('YOUR CHEF',202,236,225,TY.min,'#996447');
     circ(202,324,60,'#ffdf9f',4,'#edaf58');
-    boardFace(d?d.mine.id:0,202,338,40);
+    boardFace(d?d.mine.id:0,202,338,40,true);
     fittedLabel(d?boardName(d.mine):u.name||'Your chef',202,424,259,28);
     fittedLabel(u.want?u.want+' waits for a grown-up':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'',202,462,246,TY.min,u.want?'#8958aa':'#90624a');
     const onMode=tab<2&&!ranks.legacy?' on '+MODE_NAMES[ranks.diff]:'';
@@ -20917,8 +20920,8 @@ function wardCard(id, x, y, w, h, rad = 24) {
 }
 
 /* ---- the grid: shared by the wardrobe and the Shop's Chef tab ---- */
-const WD = { tab: 0, page: 0, draft: null, sel: null, mode: '', chef: -1, boughtAt: 0 };
-function wardReset(mode) { Object.assign(WD, { page: 0, draft: lookOf(PROF.list[PROF.cur]), sel: null, mode, chef: PROF.cur, boughtAt: 0 }); wardKeepEarned(); }
+const WD = { tab: 0, scroll: 0, v: 0, drag: null, draft: null, sel: null, mode: '', chef: -1, boughtAt: 0 };
+function wardReset(mode) { Object.assign(WD, { scroll: 0, v: 0, drag: null, draft: lookOf(PROF.list[PROF.cur]), sel: null, mode, chef: PROF.cur, boughtAt: 0 }); wardKeepEarned(); }
 const wardEnsure = mode => { if (WD.mode !== mode || WD.chef !== PROF.cur || !WD.draft) wardReset(mode); };
 // The tabs: 4 across, 222 wide (the row is as wide as the preview and grid), SP.m apart, under the header (and under the Back button where it reaches lower).
 const WT_W = 222, WT_N = WARD_TABS.length, WT_ROW = WT_N * WT_W + (WT_N - 1) * SP.m;
@@ -20928,23 +20931,76 @@ const wardTabY = () => wardTop().top + 44;
 // below the tabs: the preview card on the left, the item grid on the right, down to 16 CSS px inside the safe area
 const wardBot = () => Math.min(608, Math.floor((H - safe.b - HUD_M - OY) / SC));
 const wardBox = () => { const t = wardTop().top + 88 + SP.m, b = wardBot(); return { t, b, px: 500 - WT_ROW / 2, pw: 272, gx: 500 - WT_ROW / 2 + 272 + SP.m, gw: WT_ROW - 272 - SP.m }; };
-// 3 tiles across (Dec 18: room for a big close-up, the name and its price or rule at full size), 3 rows where they're
-// at least 128 tall, else 2 (phones)
-const WG_COLS = 3, wgRows = () => { const B = wardBox(); return (B.b - B.t - 2 * SP.m) / 3 >= 128 ? 3 : 2; };
+// One list that scrolls (Jared, Dec 18: "the accessories page so it looks better and is easier to navigate"; it was
+// five tiles a page and a More tile that only went forward, 9 pages of hats). 3 tiles across (room for a big close-up,
+// the name and its price or rule at full size), a heading for each kind of piece with how many are owned, and the
+// next row always peeking out under the last full one, so it's plain there's more: drag up and down (or a mouse
+// wheel). A tap is a tap only when the finger didn't move.
+const WG_COLS = 3, WG_HEAD = 50, WARD_NONE = new Set(['nohat', 'noclip', 'noface', 'nocheek', 'noneck', 'nohold']);
+const WARD_SEC = { hat: 'Hats', clip: 'Hair clips', face: 'Glasses', cheek: 'Stickers', blush: 'Blush', held: 'Things to hold', neck: 'Pins', card: 'Card backgrounds' };
 function wardItems(mode) {
   const tab = WARD_TABS[WD.tab], list = WARD.filter(it => tab.slots.includes(it.slot) && wardShown(it) && (mode === 'shop' || wardOwns(it)))
     .map((it, i) => [it, i]).sort((p, q) => tab.slots.indexOf(p[0].slot) - tab.slots.indexOf(q[0].slot) || p[1] - q[1]).map(p => p[0]); // (slot by slot)
   return mode === 'shop' ? list : [...list, { id: 'toShop', slot: '', name: 'Get more' }];
 }
+// the whole list laid out: { view (the tray), tw, th, all (every tile, on screen with the scroll), heads, max (scroll) }
 function wardGrid(mode) {
-  const rows = wgRows(), items = wardItems(mode), per = WG_COLS * rows, B = wardBox();
-  const tw = Math.floor((B.gw - (WG_COLS - 1) * SP.m) / WG_COLS), th = Math.floor((B.b - B.t - (rows - 1) * SP.m) / rows);
-  const paged = items.length > per, each = paged ? per - 1 : per, pages = Math.max(1, Math.ceil(items.length / each));
-  WD.page = clamp(WD.page, 0, pages - 1);
-  const show = items.slice(WD.page * each, WD.page * each + each);
-  const at = j => ({ x: B.gx + (j % WG_COLS) * (tw + SP.m) + tw / 2, y: B.t + ((j / WG_COLS) | 0) * (th + SP.m) + th / 2 });
-  return { tiles: show.map((it, j) => ({ it, ...at(j) })), more: paged ? { ...at(per - 1), last: WD.page === pages - 1 } : null, tw, th, pages };
+  const B = wardBox(), view = { x: B.gx, y: B.t, w: B.gw, h: B.b - B.t }, items = wardItems(mode), tab = WARD_TABS[WD.tab];
+  const tw = Math.floor((B.gw - (WG_COLS - 1) * SP.m) / WG_COLS), th = Math.round(clamp((view.h - SP.m) / 2.3, 140, 200));
+  const secs = tab.slots.length > 1; let y = 0, col = 0, cur = null; const all = [], heads = [];
+  for (const it of items) {
+    const sec = it.slot || cur;
+    if (secs && sec !== cur) { if (col) { y += th + SP.m; col = 0; } const mine = WARD.filter(q => q.slot === sec && wardShown(q) && !WARD_NONE.has(q.id)); // (the None choices aren't counted)
+      heads.push({ label: WARD_SEC[sec] || sec, y: y + WG_HEAD / 2, own: mine.filter(wardOwns).length, n: mine.length }); y += WG_HEAD; }
+    cur = sec;
+    all.push({ it, x: view.x + col * (tw + SP.m) + tw / 2, y: y + th / 2 });
+    if (++col === WG_COLS) { col = 0; y += th + SP.m; }
+  }
+  if (col) y += th + SP.m;
+  const max = Math.max(0, y - SP.m - view.h);
+  WD.scroll = WD.drag ? WD.scroll : clamp(WD.scroll, -40, max + 40);
+  const off = view.y - WD.scroll;
+  for (const t of all) t.y += off; for (const h of heads) h.y += off;
+  const seen = t => t.y + th / 2 > view.y && t.y - th / 2 < view.y + view.h;
+  return { view, tw, th, all, heads, max, tiles: all.filter(t => t.y - th / 2 >= view.y - 1 && t.y + th / 2 <= view.y + view.h + 1), seen };
 }
+// scroll so an item's tile is fully in view (tests and the hint use it)
+function wardScrollTo(mode, id) {
+  const G = wardGrid(mode), t = G.all.find(q => q.it.id === id); if (!t) return null;
+  const top = t.y - G.th / 2 - G.view.y + WD.scroll, bot = top + G.th;
+  if (top < WD.scroll) WD.scroll = Math.max(0, top - (top > WG_HEAD ? 0 : WG_HEAD)); else if (bot > WD.scroll + G.view.h) WD.scroll = Math.min(G.max, bot - G.view.h);
+  WD.v = 0; return wardGrid(mode).tiles.find(q => q.it.id === id) || null;
+}
+function wardScrollUpdate(dt) {
+  if (WD.drag || !WD.mode) return;
+  const G = wardGrid(WD.mode);
+  if (Math.abs(WD.v) > 5) { WD.scroll += WD.v * dt; WD.v *= Math.exp(-4.5 * dt); } else WD.v = 0;
+  const out = WD.scroll < 0 ? WD.scroll : WD.scroll > G.max ? WD.scroll - G.max : 0; // past an end: spring back
+  if (out) { WD.scroll -= out * Math.min(1, dt * 14); WD.v *= 0.5; if (Math.abs(out) < 0.5) WD.scroll -= out; }
+}
+// the grid's own part of a press: start a drag in the tray (taps are told apart on release)
+function wardGridDown(p, mode) {
+  const G = wardGrid(mode), v = G.view; if (!p || !inBox(p.s, v.x + v.w / 2, v.y + v.h / 2, v.w, v.h)) return false;
+  WD.drag = { id: p.id, s0: WD.scroll, moved: false, base: 0 }; WD.v = 0; return true;
+}
+function wardMove(p) {
+  const d = WD.drag; if (!d || d.id !== p.id) return;
+  const dy = p.s.y - p.s0.y;
+  if (!d.moved && Math.abs(dy) > 12) { d.moved = true; d.base = dy; }
+  if (!d.moved) return;
+  const max = wardGrid(WD.mode).max; let y = d.s0 - (dy - d.base);
+  if (y < 0) y *= 0.35; else if (y > max) y = max + (y - max) * 0.35; // a soft stretch past either end
+  WD.scroll = y;
+}
+function wardUp(p, mode) {
+  const d = WD.drag; if (!d || d.id !== p.id) return false; WD.drag = null;
+  if (d.moved) { WD.v = clamp(-p.vy / SC, -3000, 3000); return true; }
+  const G = wardGrid(mode);
+  for (const t of G.all) if (G.seen(t) && inBox(p.s0, t.x, t.y, G.tw, G.th) && inBox(p.s0, G.view.x + G.view.w / 2, G.view.y + G.view.h / 2, G.view.w, G.view.h)) { wardTap(t.it, mode, t.x, t.y); return true; }
+  return true;
+}
+addEventListener('wheel', e => { if (!WD.mode || !['wardrobe', 'shop'].includes(screenName) || (screenName === 'shop' && shopTab !== 4)) return;
+  WD.scroll += (e.deltaMode ? e.deltaY * 40 : e.deltaY) / SC; WD.v = 0; WD.scroll = clamp(WD.scroll, 0, wardGrid(WD.mode).max); }, { passive: true });
 /* ---- a tile's close-up (Dec 18: the item itself, big, instead of the whole small chef) ----
    The item is shown worn by the chef's own animal, zoomed to the part of the picture it sits on: a hat with the top of the
    head, glasses on the eyes, a sticker on the cheek, a clip beside the ear, a pin on the knot, a held item in the paw. A
@@ -21048,8 +21104,8 @@ function wardAction(mode) {
 // Browsing species changes just the draft. Keep the same profile, wallet,
 // unlocks and selected shop item. Only Wear it commits the new portrait.
 function wardSpeciesButtons() {
-  const B=wardBox(), y=B.t+36;
-  return [{x:B.px+39,y,d:-1}, {x:B.px+B.pw-39,y,d:1}];
+  const B=wardBox(), y=B.t+52; // (the 88 tap boxes keep 8 CSS px from the tabs and the grid on the smallest phone)
+  return [{x:B.px+44,y,d:-1}, {x:B.px+B.pw-44,y,d:1}];
 }
 function wardChooseKind(dir) {
   const i = KINDS.findIndex(k => k.kind === WD.draft.kind);
@@ -21062,10 +21118,10 @@ function wardSpecies() {
   const B=wardBox(), name=WD.draft.kind;
   const label=name[0].toUpperCase()+name.slice(1);
   const mid=B.px+B.pw/2;
-  pill(B.px+16,B.t+13,B.pw-32,46,'#fffaf2','#edc9ac');
-  fittedLabel(label,mid,B.t+35,B.pw-142,24,'#64352c',700);
+  pill(B.px+16,B.t+29,B.pw-32,46,'#fffaf2','#edc9ac');
+  fittedLabel(label,mid,B.t+51,B.pw-142,24,'#64352c',700);
   for(const {x,y,d} of wardSpeciesButtons()) {
-    circ(x,y,24,'#bd8bea',2.5,'#8659be');
+    circ(x,y,26,'#bd8bea',2.5,'#8659be');
     ctx.beginPath();
     ctx.moveTo(x-d*4,y-9);ctx.lineTo(x+d*5,y);ctx.lineTo(x-d*4,y+9);
     ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.stroke();
@@ -21085,7 +21141,7 @@ function wardDraw(mode) {
   const ph = B.b - B.t, act = wardAction(mode);
   wardCard(WD.draft.card, B.px, B.t, B.pw, ph);
   wardSpecies();
-  const topOfPortrait = B.t + 59, bottomOfPortrait = act.y - 36;
+  const topOfPortrait = B.t + 79, bottomOfPortrait = act.y - 36;
   drawChefIn(WD.draft, B.px + SP.m, topOfPortrait, B.pw - 2 * SP.m, bottomOfPortrait - topOfPortrait);
   ctx.save(); ctx.translate(act.x, act.y); const kb = bS('wact').v; ctx.scale(kb, kb);
   button(0, 0, act.w, 72, act.col);
@@ -21093,14 +21149,21 @@ function wardDraw(mode) {
   else if (act.kind === 'locked' || act.kind === 'short') { if (act.kind === 'locked') lockIcon(-act.w / 2 + 24, -4, 0.5); else coinIcon(-act.w / 2 + 26, -4, 13); wrapLabel(act.label, 14, -4, act.w - 64, TY.min, '#6a5a54', 700, 2, 24); }
   else fittedLabel(act.label, 0, -4, act.w - 28, 26, '#ffffff', 700, shade(act.col, -0.5));
   ctx.restore();
-  // the grid, on a soft tray as wide as a full page
-  // (as tall as the rows shown, and never under 150 so the preview and grid stay one centred group)
-  const G = wardGrid(mode), rows = G.more ? wgRows() : Math.ceil(G.tiles.length / WG_COLS), trayH = Math.max(150, rows * G.th + (rows - 1) * SP.m);
-  rr(B.gx, B.t, B.gw, Math.min(B.b - B.t, trayH), 22); fs('rgba(255,255,255,.4)', 0);
-  G.tiles.forEach(t => wardTile(t, G.tw, G.th, mode));
-  if (G.more) { const m = G.more, d = m.last ? -1 : 1; ctx.save(); ctx.translate(m.x, m.y); rr(-G.tw / 2, -G.th / 2, G.tw, G.th, 18); fs('#f3e8ff', 2, '#c8a8f0');
-    circ(0, -12, 22, glow(0, -12, 22, '#c3a2f2'), 3, '#6a4aa8'); ctx.beginPath(); ctx.moveTo(-5 * d, -21); ctx.lineTo(7 * d, -12); ctx.lineTo(-5 * d, -3); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    fittedLabel((m.last ? 'Back' : 'More') + '  ' + (WD.page + 1) + '/' + G.pages, 0, G.th / 2 - 8 - TY.min / 2, G.tw - 16, TY.min, '#6a4aa8'); ctx.restore(); }
+  // the grid: a soft tray the list scrolls in, a heading for each kind of piece, and a scroll bar
+  const G = wardGrid(mode), v = G.view;
+  rr(v.x, v.y, v.w, v.h, 22); fs('rgba(255,255,255,.4)', 0);
+  ctx.save(); rr(v.x, v.y, v.w, v.h, 22); ctx.clip();
+  for (const h of G.heads) if (h.y > v.y - WG_HEAD && h.y < v.y + v.h + WG_HEAD) {
+    ctx.save(); ctx.textAlign = 'left'; txt(h.label, v.x + 14, h.y, TY.label, '#8a4a36', 'left', 700); ctx.font = `700 ${TY.label}px ${FONT}`;
+    const lw = ctx.measureText(h.label).width, cnt = mode === 'shop' ? h.own + ' of ' + h.n + ' owned' : h.n > 1 ? h.own + ' owned' : '';
+    if (cnt) { ctx.font = `700 ${TY.min}px ${FONT}`; const cw = ctx.measureText(cnt).width; txt(cnt, v.x + v.w - 14 - cw, h.y + 1, TY.min, '#9a6a56', 'left', 700); line(v.x + 24 + lw, h.y + 2, v.x + v.w - 26 - cw, h.y + 2, 2, 'rgba(201,139,106,.35)'); }
+    else line(v.x + 24 + lw, h.y + 2, v.x + v.w - 14, h.y + 2, 2, 'rgba(201,139,106,.35)');
+    ctx.restore(); }
+  for (const t of G.all) if (G.seen(t)) wardTile(t, G.tw, G.th, mode);
+  ctx.restore();
+  if (G.max > 0) { // the bar: where in the list you are, and how much more there is
+    const bx = v.x + v.w + 9, trackT = v.y + 16, trackH = v.h - 32, k = v.h / (v.h + G.max), bh = Math.max(44, trackH * k), by = trackT + (trackH - bh) * clamp(WD.scroll / G.max, 0, 1);
+    rr(bx - 4, trackT, 8, trackH, 4); fs('rgba(160,110,90,.18)', 0); rr(bx - 4, by, 8, bh, 4); fs('#c98b6a', 0); }
 }
 function wardTap(it, mode, x, y) {
   // Get more: the Shop's Chef tab on the same tab (Hats, Face, ...), and the Shop's Back comes back here
@@ -21119,13 +21182,13 @@ function wardWear(next) {
   save.look = { kind:next.kind, col:next.col, ...lookFields(next) }; persist();
   return true;
 }
-function wardDown(s, mode) {
+function wardDown(s, mode, p) {
   wardEnsure(mode);
   for (const {x,y,d} of wardSpeciesButtons()) {
-    if (inBox(s,x,y,76,70)) { wardChooseKind(d); sfx.pop(); return true; }
+    if (inBox(s,x,y,88,88)) { wardChooseKind(d); sfx.pop(); return true; } // (88: 44 CSS px on the smallest phone)
   }
   const top = wardTop().top;
-  for (let i = 0; i < WT_N; i++) if (inBox(s, wardTabX(i), top + 44, WT_W, 88)) { bS('wtab' + i).kick(-5); if (WD.tab !== i) { WD.tab = i; WD.page = 0; } sfx.pop(); return true; }
+  for (let i = 0; i < WT_N; i++) if (inBox(s, wardTabX(i), top + 44, WT_W, 88)) { bS('wtab' + i).kick(-5); if (WD.tab !== i) { WD.tab = i; WD.scroll = 0; WD.v = 0; } sfx.pop(); return true; }
   const act = wardAction(mode);
   if (inBox(s, act.x, act.y, act.w + 8, 88)) {
     if (act.kind === 'buy') {
@@ -21145,10 +21208,7 @@ function wardDown(s, mode) {
     else { bS('wact').kick(-4); if (act.kind !== 'bought') sfx.no(); }
     return true;
   }
-  const G = wardGrid(mode);
-  if (G.more && inBox(s, G.more.x, G.more.y, G.tw, G.th)) { WD.page = G.more.last ? 0 : WD.page + 1; sfx.pop(); return true; }
-  for (const t of G.tiles) if (inBox(s, t.x, t.y, G.tw, G.th)) { wardTap(t.it, mode, t.x, t.y); return true; }
-  return false;
+  return wardGridDown(p, mode);
 }
 function wardHint(mode) {
   wardEnsure(mode);
@@ -21157,9 +21217,11 @@ function wardHint(mode) {
 }
 screens.wardrobe = {
   enter() { Snd.setMood('menu'); wardReset('wardrobe'); },
-  update(dt) { for (let i = 0; i < WT_N; i++) bS('wtab' + i).update(dt); bS('wact').update(dt); },
+  update(dt) { for (let i = 0; i < WT_N; i++) bS('wtab' + i).update(dt); bS('wact').update(dt); wardScrollUpdate(dt); },
   draw() { drawMapBg(false); menuTitle('Dress up', '#b63858'); wardDraw('wardrobe'); drawParts(); },
-  down({ s }) { return wardDown(s, 'wardrobe'); },
+  down(p) { return wardDown(p.s, 'wardrobe', p); },
+  move(p) { wardMove(p); },
+  up(p) { wardUp(p, 'wardrobe'); },
   hint() { wardHint('wardrobe'); }
 };
 // Older code opens the wardrobe through dressStart().
@@ -21168,9 +21230,11 @@ function dressStart() { go('wardrobe'); }
 /* ---- the Shop's Chef tab (drawn and tapped from screens.shop in e_screens.js when shopTab is 4) ---- */
 SHOP_TABS.push([4, 0, 'Chef', '#b07ae0']);
 {
-  const sh = screens.shop, e0 = sh.enter, u0 = sh.update;
+  const sh = screens.shop, e0 = sh.enter, u0 = sh.update, m0 = sh.move, up0 = sh.up;
+  sh.move = function (p) { if (shopTab === 4) wardMove(p); else m0?.call(this, p); };
+  sh.up = function (p) { if (shopTab === 4 && WD.drag) wardUp(p, 'shop'); else up0?.call(this, p); };
   sh.enter = function () { e0.call(this); WD.mode = ''; }; // a fresh try-on each visit
-  sh.update = function (dt) { u0.call(this, dt); if (shopTab !== 4 && WD.mode === 'shop') WD.mode = ''; for (let i = 0; i < WT_N; i++) bS('wtab' + i).update(dt); bS('wact').update(dt); }; // (another Shop tab drops the try-on)
+  sh.update = function (dt) { u0.call(this, dt); if (shopTab !== 4 && WD.mode === 'shop') WD.mode = ''; for (let i = 0; i < WT_N; i++) bS('wtab' + i).update(dt); bS('wact').update(dt); if (shopTab === 4) wardScrollUpdate(dt); }; // (another Shop tab drops the try-on)
 }
 
 /* ---- the chef screen: the playing chef's own place, and the family's chefs to switch to ---- */

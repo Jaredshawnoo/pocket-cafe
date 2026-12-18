@@ -53,11 +53,7 @@ const action = (page, mode) => page.evaluate(mode => wardAction(mode), mode);
 // find an item's tile, turning the grid's pages if it isn't on this one
 async function findTile(page, mode, tab, id) {
   await tabTo(page, tab);
-  for (let n = 0; n < 12; n++) {
-    const t = await tile(page, mode, id); if (t) return t;
-    const more = await page.evaluate(mode => wardGrid(mode).more, mode); if (!more) return null; await tap(page, more);
-  }
-  return null;
+  return page.evaluate(([mode, id]) => { const t = wardScrollTo(mode, id); return t ? { x: t.x, y: t.y } : null; }, [mode, id]);
 }
 try {
   /* 1. the table */
@@ -254,9 +250,9 @@ try {
   // every tile names its item, then its price, its lock and rule, Owned or Equipped
   await D.evaluate(() => { backTo = 'title'; shopTab = 4; }); await go(D, 'shop');
   const tilesSaid = () => D.evaluate(() => { const out = [];
-    for (let t = 0; t < WARD_TABS.length; t++) { WD.tab = t; for (let pg = 0; pg < wardGrid('shop').pages; pg++) { WD.page = pg; const G = wardGrid('shop'); if (WD.page !== pg) break;
-      for (const q of G.tiles) { const got = []; const f0 = fittedLabel; fittedLabel = function (s) { got.push(String(s)); return f0.apply(this, arguments); }; try { wardTile(q, G.tw, G.th, 'shop'); } finally { fittedLabel = f0; } out.push([q.it.id, ...got]); } } }
-    WD.tab = 0; WD.page = 0; return out; });
+    for (let t = 0; t < WARD_TABS.length; t++) { WD.tab = t; { WD.scroll = 0; const G = wardGrid('shop');
+      for (const q of G.all) { const got = []; const f0 = fittedLabel; fittedLabel = function (s) { got.push(String(s)); return f0.apply(this, arguments); }; try { wardTile(q, G.tw, G.th, 'shop'); } finally { fittedLabel = f0; } out.push([q.it.id, ...got]); } } }
+    WD.tab = 0; WD.scroll = 0; return out; });
   { const said = await tilesSaid(), by = Object.fromEntries(said.map(([id, ...s]) => [id, s]));
     const names = await D.evaluate(() => Object.fromEntries(WARD.filter(wardShown).map(i => [i.id, i.name])));
     eq(said.length, Object.keys(names).length, 'every item has a tile in the Shop');
@@ -272,7 +268,7 @@ try {
     const tw = await D.evaluate(() => { ctx.font = `700 ${TY.min}px ${FONT}`; const G = wardGrid('shop'); return { tw: G.tw, w: Math.max(...WARD.map(i => Math.max(ctx.measureText(i.name).width, ctx.measureText(wardLockTip(i) || '').width + 22))) }; });
     ok(tw.w <= tw.tw - 12, 'every name and rule fits its tile at full size'); }
   // the states are shapes, not only colours: the tried-on tile gets a dashed outline, the worn one a tick
-  { const r = await D.evaluate(() => { WD.tab = 0; WD.page = 0; wardTap(WARD_BY.partyhat, 'shop', 0, 0); const G = wardGrid('shop'), dash = [], marks = [];
+  { const r = await D.evaluate(() => { WD.tab = 0; WD.scroll = 0; wardTap(WARD_BY.partyhat, 'shop', 0, 0); const G = wardGrid('shop'), dash = [], marks = [];
       const sd = ctx.setLineDash.bind(ctx), sm = selectionMark; ctx.setLineDash = a => { if (a.length) dash.push(1); sd(a); }; selectionMark = function () { marks.push(1); return sm.apply(this, arguments); };
       const one = id => { dash.length = 0; marks.length = 0; wardTile({ it: WARD_BY[id], x: 500, y: 300 }, G.tw, G.th, 'shop'); return [dash.length > 0, marks.length > 0]; };
       try { return { party: one('partyhat'), beanie: one('beanie'), flower: one('flower') }; } finally { ctx.setLineDash = sd; selectionMark = sm; } });
@@ -331,6 +327,26 @@ try {
     eq(await D.evaluate(() => [screenName, shopTab, WD.tab]), ['shop', 4, 1], 'Get more on the Face tab opens the Shop\'s Chef tab at Face');
     await D.evaluate(() => hudButtons().find(b => b.id === 'back').tap()); await D.waitForTimeout(700);
     eq(await D.evaluate(() => [screenName, WD.tab]), ['wardrobe', 1], 'and Back returns to the wardrobe'); }
+  // Dec 18: the list scrolls. A drag moves it and picks nothing; a tap after it picks the tile under the finger; the
+  // wheel scrolls; past either end it springs back; each kind of piece has its heading; a new tab starts at the top.
+  await D.evaluate(() => { backTo = 'title'; shopTab = 4; }); await go(D, 'shop');
+  await tabTo(D, 0);
+  { const G0 = await D.evaluate(() => { const G = wardGrid('shop'); return { max: G.max, heads: G.heads.map(h => h.label), v: G.view, sel: WD.sel, n: G.tiles.length, rows: G.th }; });
+    ok(G0.max > 0, 'Hats is longer than the tray, so it scrolls');
+    eq(G0.heads, ['Hats', 'Hair clips'], 'Hats has a heading for hats and one for clips');
+    ok(G0.n >= 3, 'a full row shows'); 
+    const from = await D.evaluate(v => toScreen(v.x + v.w / 2, v.y + v.h - 30), G0.v), to = await D.evaluate(v => toScreen(v.x + v.w / 2, v.y + 40), G0.v);
+    await D.mouse.move(from.x, from.y); await D.mouse.down(); await D.mouse.move(from.x, (from.y + to.y) / 2, { steps: 4 }); await D.mouse.move(to.x, to.y, { steps: 4 }); await D.mouse.up(); await D.waitForTimeout(400);
+    const r = await D.evaluate(() => ({ scroll: WD.scroll, sel: WD.sel, draft: WD.draft.hat }));
+    ok(r.scroll > 100, 'a drag up scrolls the list (' + Math.round(r.scroll) + ')'); eq(r.sel, G0.sel, 'and picks nothing');
+    const t = await D.evaluate(() => { const G = wardGrid('shop'), t = G.tiles.find(q => q.it.slot === 'hat' && !wearsIt(WD.draft, q.it)); return { x: t.x, y: t.y, id: t.it.id }; });
+    await tap(D, t); eq(await D.evaluate(() => [WD.sel, WD.draft.hat]), [t.id, t.id], 'a tap after scrolling tries on the tile under the finger');
+    await D.evaluate(() => { WD.scroll = 0; }); const mid = await D.evaluate(v => toScreen(v.x + v.w / 2, v.y + v.h / 2), G0.v); await D.mouse.move(mid.x, mid.y);
+    await D.mouse.wheel(0, 300); await D.waitForTimeout(100); ok(await D.evaluate(() => WD.scroll > 0), 'the mouse wheel scrolls it');
+    await D.evaluate(() => { WD.scroll = -60; WD.v = 0; for (let i = 0; i < 40; i++) screen().update(0.05); }); ok(await D.evaluate(() => Math.abs(WD.scroll) < 1), 'pulled past the top, it springs back');
+    await D.evaluate(() => { WD.scroll = wardGrid('shop').max + 60; for (let i = 0; i < 40; i++) screen().update(0.05); }); ok(await D.evaluate(() => Math.abs(WD.scroll - wardGrid('shop').max) < 1), 'and past the end');
+    await tabTo(D, 1); eq(await D.evaluate(() => [WD.scroll, wardGrid('shop').heads.map(h => h.label)]), [0, ['Glasses', 'Stickers', 'Blush']], 'a new tab starts at the top, with its headings');
+    eq(await D.evaluate(() => wardGrid('shop').heads[0].n), 6, 'a heading counts the pieces, not the None choice'); }
   // switching chefs and a reload: each chef keeps their own items and look
   { await D.evaluate(() => { PROF.cur = 0; saveProfiles(); });
     const r0 = await D.evaluate(() => switchChef(1));
@@ -379,4 +395,4 @@ try {
 await browser.close();
 console.log(errors.length ? 'page errors ' + JSON.stringify(errors) : 'page errors []');
 if (errors.length) process.exitCode = 1;
-if (!process.exitCode) console.log(`wardrobe: ${checks} checks passed (table, old save, wardrobe and Wear it, Shop buying and locks, prestige earned, Kids mode, Save & Sync, Change name from the chef screen, a v0.86 save, tiles, Lv 29/30, try-on and Back, double-tap Buy, not enough coins, failed saves, Get more, the sticker slot and old looks, chef switching and reload)`);
+if (!process.exitCode) console.log(`wardrobe: ${checks} checks passed (table, old save, wardrobe and Wear it, Shop buying and locks, prestige earned, Kids mode, Save & Sync, Change name from the chef screen, a v0.86 save, tiles, Lv 29/30, try-on and Back, double-tap Buy, not enough coins, failed saves, Get more, scrolling, the sticker slot and old looks, chef switching and reload)`);

@@ -50,9 +50,9 @@ const LIST = [
     ['chef-page-' + kind, `{ const pr = PROF.list[PROF.cur], k0 = pr.kind; pr.kind = '${kind}'; Object.assign(pr, lookFields({ ...lookOf(pr), ...${JSON.stringify(w)} })); chefPick = false; at('chefs'); }`]),
   // each tab of the Shop's Chef section, an item tried on
   ...[['hats', 0, 'starcrown'], ['face', 1, 'monocle'], ['hold', 2, 'balloon'], ['card', 3, 'cardRainbow']].map(([t, i, id]) =>
-    ['shop-chef-' + t, `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = ${i}; WD.page = 0; wardTap(WARD_BY.${id}, 'shop', 0, 0)`]),
+    ['shop-chef-' + t, `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = ${i}; WD.scroll = 0; wardScrollTo('shop', '${id}'); wardTap(WARD_BY.${id}, 'shop', 0, 0)`]),
   ['shop-chef', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; wardTap(WARD_BY.witch, 'shop', 0, 0)`],
-  ['shop-chef-locked', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; for (let pg = 0; pg < 12; pg++) { WD.page = pg; if (wardGrid('shop').tiles.some(t => t.it.id === 'crown')) break; } wardTap(WARD_BY.crown, 'shop', 0, 0)`],
+  ['shop-chef-locked', `backTo = 'title'; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; wardScrollTo('shop', 'crown'); wardTap(WARD_BY.crown, 'shop', 0, 0)`],
   ['kitchen-team-cook', `PROF.list[PROF.cur].kind = 'bunny'; Object.assign(PROF.list[PROF.cur], lookFields({ ...lookOf(PROF.list[PROF.cur]), hat: 'sunhat', cheek: 'starcheek', neck: 'bowtie', held: 'lollipop' })); spriteCache.clear(); ONLINE.host = true; ONLINE.other = { kind: 'bear', col: '#c98a5a' }; ONLINE.ws = { readyState: 0, send() {}, close() {} }; startOnlineBattle('bakery', true); step(120); P.intro = false`],
   ['title', `at('title')`],
   ['leaderboard', `ranks.from = 'title'; at('board')`], // no name button: the name is changed on the chef screen
