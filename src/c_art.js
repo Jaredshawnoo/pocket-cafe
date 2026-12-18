@@ -496,6 +496,8 @@ function drawPantryShelf(x, shop, left, stall, hold = false) {
   }
   if (hold) { ctx.restore(); return; }
   ctx.translate(-sign * 1.4, 0);
+  // A mastered shop's gold trophy stands here instead of the little plant or jar (zv_mastery.js).
+  if (typeof masterShelf === 'function' && masterShelf(left, stall)) { ctx.restore(); return; }
   if (id === 'burger') {
     for (const dx of [-12, 12]) {
       const h = dx < 0 ? -39 : -33;
@@ -589,7 +591,7 @@ function drawWallBg(stall) {
   // The Free Kitchen follows the real clock instead, so an evening cook sees the moon.
   const hr = new Date().getHours(), clockTod = hr >= 6 && hr < 11 ? 0 : hr >= 11 && hr < 16 ? 1 : hr >= 16 && hr < 19 ? 2 : 3;
   const tod = stall!=null?1:typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : typeof P !== 'undefined' && P && P.free && screenName === 'play' ? clockTod : 1;
-  const shot = stall==null ? (typeof wallPhotoKey==='function' ? wallPhotoKey(gp ? P.shop : 'bakery') : '') + (typeof myWallKey==='function' ? myWallKey() : '') : ''; // the album photo and the neon sign (zl_mycafe.js)
+  const shot = stall==null ? (typeof wallPhotoKey==='function' ? wallPhotoKey(gp ? P.shop : 'bakery') : '') + (typeof myWallKey==='function' ? myWallKey() : '') + (typeof masterWallKey==='function' ? masterWallKey() : '') : ''; // the album photo, the neon sign and the master's trophy (zl_mycafe.js)
   bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : season() === 'newyear' ? 'ny' : '') + (gp ? P.g.id : '') + 't' + tod + shot + (stall == null && !previewRoom && holdOn() ? 'h' : ''), () => {
     cafeWall(stall!=null?['pizza','burger','taco','pasta'][stall%4]:gp ? P.g.pattern || P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
     if(wall) boutiqueWall(wall);

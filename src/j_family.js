@@ -114,7 +114,7 @@ function drawRecords() {
     if (!open) { txt('Not open yet', 262, y + 14, 16, '#b8a49a', 'left', 600); return; }
     let stars = 0, ex = 0, hard = 0; for (let k = 0; k < LEVEL_N; k++) { stars += lv[k] || 0; if (k >= MAIN_N && (lv[k] || 0) > 0) ex++; if (save.hard[id + ':' + k]) hard++; }
     txt(`${dish[id] || 0} dishes`, 262, y + 14, 16, '#8a5a4a', 'left', 600);
-    starIcon(470, y, 13, stars > 0); txt(`${stars}/${LEVEL_N * 3}`, 512, y + 1, 18, INK, 'center', 700);
+    if (mastered(id)) drawCrown(470, y, 0.24); else starIcon(470, y, 13, stars > 0); txt(`${stars}/${LEVEL_N * 3}`, 512, y + 1, 18, INK, 'center', 700);
     starPath(574, y, 12, 5, 0.5); fs(ex ? '#c3a2f2' : '#e8dcf0', 2.5, ex ? '#4a2a8a' : '#c8b8d8'); txt(`${ex}/5`, 606, y + 1, 18, INK, 'center', 700);
     drawChili(664, y, 0.7, hard ? '#ff4a3a' : '#f0c0b8'); txt(String(hard), 690, y + 1, 18, INK, 'center', 700);
     trophyIcon(744, y, 0.5); txt(String((save.chal || {})[id] || 0), 778, y + 1, 18, INK, 'center', 700);

@@ -566,7 +566,7 @@ function updateCooking(dt) {
   P.oven.forEach((o, i) => {
     if (!o || o.st === 'fly') return; o.t += dt;
     if (o.st === 'bake' && o.t >= P.bakeTime) { o.st = 'done'; o.t = 0; sfx.ding(); const sp = ovenSlotPos(L, i, n); burst(sp.x, sp.y - 34, 8, { shape: 'star', color: '#fff3a8', speed: 160, g: 100, size: 9, life: 0.6 }); }
-    else if (o.st === 'done' && !relaxed() && !P.g?.cold && o.t >= BURN()) { o.st = 'burnt'; o.t = 0; sfx.burn(); }
+    else if (o.st === 'done' && !relaxed() && !P.g?.cold && o.t >= BURN()) { o.st = 'burnt'; o.t = 0; P.burnt = (P.burnt || 0) + 1; sfx.burn(); } // P.burnt: a crown needs none (zv_mastery.js)
     if (o.st === 'burnt' && !S().reduceMotion && Math.random() < dt * 4) { const sp = ovenSlotPos(L, i, n); burst(sp.x, sp.y - 44, 1, { shape: 'smoke', color: '#6a6a6a', speed: 30, g: -80, size: 18, life: 1.2, angle: -Math.PI / 2, spread: 0.6 }); }
   });
   if (P.bowl.spin > 0) P.bowl.spin = Math.max(0, P.bowl.spin - dt * 2.5);

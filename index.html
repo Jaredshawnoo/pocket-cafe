@@ -1247,6 +1247,8 @@ function drawPantryShelf(x, shop, left, stall, hold = false) {
   }
   if (hold) { ctx.restore(); return; }
   ctx.translate(-sign * 1.4, 0);
+  // A mastered shop's gold trophy stands here instead of the little plant or jar (zv_mastery.js).
+  if (typeof masterShelf === 'function' && masterShelf(left, stall)) { ctx.restore(); return; }
   if (id === 'burger') {
     for (const dx of [-12, 12]) {
       const h = dx < 0 ? -39 : -33;
@@ -1340,7 +1342,7 @@ function drawWallBg(stall) {
   // The Free Kitchen follows the real clock instead, so an evening cook sees the moon.
   const hr = new Date().getHours(), clockTod = hr >= 6 && hr < 11 ? 0 : hr >= 11 && hr < 16 ? 1 : hr >= 16 && hr < 19 ? 2 : 3;
   const tod = stall!=null?1:typeof P !== 'undefined' && P && !P.free && P.lvl != null ? (P.lvl < 5 ? 0 : P.lvl < 10 ? 1 : P.lvl < 15 ? 2 : 3) : typeof P !== 'undefined' && P && P.free && screenName === 'play' ? clockTod : 1;
-  const shot = stall==null ? (typeof wallPhotoKey==='function' ? wallPhotoKey(gp ? P.shop : 'bakery') : '') + (typeof myWallKey==='function' ? myWallKey() : '') : ''; // the album photo and the neon sign (zl_mycafe.js)
+  const shot = stall==null ? (typeof wallPhotoKey==='function' ? wallPhotoKey(gp ? P.shop : 'bakery') : '') + (typeof myWallKey==='function' ? myWallKey() : '') + (typeof masterWallKey==='function' ? masterWallKey() : '') : ''; // the album photo, the neon sign and the master's trophy (zl_mycafe.js)
   bgLayer('wall' + (stall==null?'':'stall'+stall+'|') + room.join('-') + (xm ? 'x' : season() === 'newyear' ? 'ny' : '') + (gp ? P.g.id : '') + 't' + tod + shot + (stall == null && !previewRoom && holdOn() ? 'h' : ''), () => {
     cafeWall(stall!=null?['pizza','burger','taco','pasta'][stall%4]:gp ? P.g.pattern || P.g.id : 'bakery', paint ? [shade(paint,0.45),paint] : mint ? ['#e6f7f0','#cdeee2'] : gp ? gp.wall : ['#fde6d6','#f9d8c4']);
     if(wall) boutiqueWall(wall);
@@ -2616,7 +2618,7 @@ function updateCooking(dt) {
   P.oven.forEach((o, i) => {
     if (!o || o.st === 'fly') return; o.t += dt;
     if (o.st === 'bake' && o.t >= P.bakeTime) { o.st = 'done'; o.t = 0; sfx.ding(); const sp = ovenSlotPos(L, i, n); burst(sp.x, sp.y - 34, 8, { shape: 'star', color: '#fff3a8', speed: 160, g: 100, size: 9, life: 0.6 }); }
-    else if (o.st === 'done' && !relaxed() && !P.g?.cold && o.t >= BURN()) { o.st = 'burnt'; o.t = 0; sfx.burn(); }
+    else if (o.st === 'done' && !relaxed() && !P.g?.cold && o.t >= BURN()) { o.st = 'burnt'; o.t = 0; P.burnt = (P.burnt || 0) + 1; sfx.burn(); } // P.burnt: a crown needs none (zv_mastery.js)
     if (o.st === 'burnt' && !S().reduceMotion && Math.random() < dt * 4) { const sp = ovenSlotPos(L, i, n); burst(sp.x, sp.y - 44, 1, { shape: 'smoke', color: '#6a6a6a', speed: 30, g: -80, size: 18, life: 1.2, angle: -Math.PI / 2, spread: 0.6 }); }
   });
   if (P.bowl.spin > 0) P.bowl.spin = Math.max(0, P.bowl.spin - dt * 2.5);
@@ -5696,6 +5698,7 @@ function drawLevelNode(curShop, i, p, open, st, isNext, ex, quick = false) {
     for (let s = 0; s < 3; s++) { const x = -30 + s * 30, y = 65 - (s === 1 ? 2 : 0);
       if (open && s >= shown && s < st) { ctx.globalAlpha = 0.35; starIcon(x, y, 12, true); ctx.globalAlpha = 1; } else starIcon(x, y, 12, s < shown); } }
   if (!quick && save.hard[curShop + ':' + i]) drawChili(34, -36, 0.8);
+  if (!quick && typeof hasCrown === 'function' && hasCrown(curShop, i)) drawCrown(-32, -40, 0.42); // a crown day (zv_mastery.js)
   ctx.restore();
 }
 screens.map = {
@@ -6184,6 +6187,8 @@ function chalTap(id, q) {
 // "★ 45/60" under a card, centred as one group
 // (y 80 keeps the line clear of the card's stitching)
 function cardStars(st, total) { const t = st + '/' + total; ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(t).width; starIcon(-w / 2 - 6, 79, 12, st > 0); txt(t, 10, 80, TY.min, INK, 'center', 700); }
+// a mastered shop (zv_mastery.js): a gold "Master" pill where its stars were
+function masterPill() { rr(-62, 66, 124, 28, 14); fs(vgrad(66, 94, '#fff0a0', '#f0b830'), 2.5, '#9a6a0a'); drawCrown(-38, 80, 0.2); txt('Master', 12, 81, TY.min, '#7a4a00', 'center', 700); }
 function drawStreetCard(id, i) {
   const p = townPos(i);
   if (p.x < VX0 - 100 || p.x > VX1 + 100) return;
@@ -6193,7 +6198,7 @@ function drawStreetCard(id, i) {
     const n = SHOPS[id].index, open = townOpen(n + 5);
     streetCard(id, open);
     if (open) {
-      const st = shopStars(id); cardStars(st, districtCount * 3);
+      const st = shopStars(id); if (mastered(id)) masterPill(); else cardStars(st, districtCount * 3);
       button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
       chalButton(id);
     } else if (starGate(id).prevOpen && !starGate(id).need) { const cost = shopCost(id), can = save.coins >= cost; txt('Open for', 0, 80, TY.min, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(cost), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
@@ -6210,7 +6215,7 @@ function drawStreetCard(id, i) {
     else if (d) { const saved = P; P = { g }; try { g.draw({k:'g',choice:g.choices[0].id,tops:g.tops.slice(0,2).map(t=>t.id),cooked:true},0,92,0.38); } finally { P = saved; } }
     else g.draw({k:'g',choice:g.choices[0].id,tops:g.tops.slice(0,2).map(t=>t.id),cooked:true},0,id==='pizza'?79:id==='pasta'?84:89,id==='pizza'?0.43:0.33);
     button(0, 128, 150, 64, '#ff8fb3'); heartPath(-40, 128, 12); fs('#ffffff', 0); txt('Play!', 12, 125, 28, '#ffffff', 'center', 700, true, '#9a2a4a'); }
-  else if (open) { const st = shopStars(id); cardStars(st, LEVEL_N * 3); button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
+  else if (open) { const st = shopStars(id); if (mastered(id)) masterPill(); else cardStars(st, LEVEL_N * 3); button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
     chalButton(id); }
   else if (prevOpen && !starGate(id).need) { const can = save.coins >= SHOP_COST[id]; txt('Open for', 0, 80, TY.min, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(SHOP_COST[id]), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
   else lockedCard(id, starGate(id));
@@ -6837,7 +6842,7 @@ function drawResult() {
   drawCard(600, 466);
   if (r.chal || r.team || r.beat) { if (r.team) drawTeamResult(); else if (r.beat) drawBeatResult(); else drawChalResult(); resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, CARD_SQ, 92, b.c); cardIcon(b.id, 0, 0, b.c, b.id === 'map' ? (r.team || r.beat ? 'Done' : 'Map') : 'Again'); ctx.restore(); }); ctx.restore(); return; }
   // the title keeps the level card's top padding (48 from the card's edge); what's under it sits 12 higher
-  txt(r.stars > 0 ? (r.stars === 3 ? 'Perfect day!' : 'Day complete!') : 'So close!', 500, 135, 42, r.stars > 0 ? '#ff5a7a' : '#ff9a3a', 'center', 700, true, '#8a3a2e');
+  txt(r.stars > 0 ? (r.stars === 3 ? (r.crown ? 'Crown day!' : 'Perfect day!') : 'Day complete!') : 'So close!', 500, 135, 42, r.stars > 0 ? '#ff5a7a' : '#ff9a3a', 'center', 700, true, '#8a3a2e');
   ctx.save(); ctx.translate(0, -12);
   for (let i = 0; i < 3; i++) {
     const on = i < r.stars && r.t > 0.45 + i * 0.35, sk = on ? easeOutBack(Math.min(1, (r.t - 0.45 - i * 0.35) * 4)) : 1;
@@ -7577,7 +7582,7 @@ function drawRecords() {
     if (!open) { txt('Not open yet', 262, y + 14, 16, '#b8a49a', 'left', 600); return; }
     let stars = 0, ex = 0, hard = 0; for (let k = 0; k < LEVEL_N; k++) { stars += lv[k] || 0; if (k >= MAIN_N && (lv[k] || 0) > 0) ex++; if (save.hard[id + ':' + k]) hard++; }
     txt(`${dish[id] || 0} dishes`, 262, y + 14, 16, '#8a5a4a', 'left', 600);
-    starIcon(470, y, 13, stars > 0); txt(`${stars}/${LEVEL_N * 3}`, 512, y + 1, 18, INK, 'center', 700);
+    if (mastered(id)) drawCrown(470, y, 0.24); else starIcon(470, y, 13, stars > 0); txt(`${stars}/${LEVEL_N * 3}`, 512, y + 1, 18, INK, 'center', 700);
     starPath(574, y, 12, 5, 0.5); fs(ex ? '#c3a2f2' : '#e8dcf0', 2.5, ex ? '#4a2a8a' : '#c8b8d8'); txt(`${ex}/5`, 606, y + 1, 18, INK, 'center', 700);
     drawChili(664, y, 0.7, hard ? '#ff4a3a' : '#f0c0b8'); txt(String(hard), 690, y + 1, 18, INK, 'center', 700);
     trophyIcon(744, y, 0.5); txt(String((save.chal || {})[id] || 0), 778, y + 1, 18, INK, 'center', 700);
@@ -22135,6 +22140,121 @@ const ptFaceX = i => 500 + ((i % 5) - 2) * 112, ptShopX = i => 130 + i * 148;
   };
   screens.online.hint = function () { if (partyOn()) { if (ONLINE.party.host) showHint({ type: 'tap', x: 500, y: PT_GO }); return; } return h0.call(this); };
 }
+
+/* =====================================================================
+   MASTERY (v0.90; Jared, Dec 18: "Yes" to mastery rewards, after "make them actually worth grinding for")
+   Something to chase once a shop's levels are all won:
+   - Crown days: a level played on Normal or Hard with 3 stars, no guest walking off and nothing burnt earns
+     that level a crown (save.crown[shop]: one bit per level). Crowns show on the level map and the results card.
+     Not in Relaxed (no timers) or on Easy, and only in the chef's own kitchen: not a Chef Challenge, Free Kitchen,
+     Beat-a-friend code, Team Cook, a clash or an online game.
+   - Master: 3 stars on every level of a shop (all 20), won on Easy, Normal or Hard. Relaxed stars don't count, since
+     a Relaxed day always gives 3. Stars from before stars were kept per setting (save.oldStars) count.
+     A mastered shop gets a gold Master pill on its street card, a crown beside its stars in Chef records, and a
+     gold trophy on the kitchen shelf, where the little plant or jar stood (the bakery's on the right-hand shelf,
+     the others on the left). The trophy is drawn only in the chef's own kitchen, behind every station and guest.
+   - Stickers: the first crown, every crown in one shop, the first mastered shop, and every shop mastered.
+   Nothing here goes to the relay or the leaderboards.
+   ===================================================================== */
+const CROWN_MODES = ['normal', 'hard'];
+const crownsOf = shop => { const v = save.crown?.[shop]; return Number.isInteger(v) && v > 0 ? v & ((1 << LEVEL_N) - 1) : 0; };
+const hasCrown = (shop, i) => !!(crownsOf(shop) & (1 << i));
+const crownCount = shop => { let n = 0; for (let v = crownsOf(shop); v; v >>= 1) n += v & 1; return n; };
+// the best stars a level has won on a timed setting (Easy, Normal or Hard), or before settings were kept apart
+function timedStarsAt(shop, i) {
+  let best = save.oldStars?.[shop]?.[i] || 0;
+  for (const m of BOARD_MODES) best = Math.max(best, save.ms?.[m]?.[shop]?.[i] || 0, m === 'hard' && save.hard?.[shop + ':' + i] ? 1 : 0);
+  return Math.min(3, best | 0);
+}
+function mastered(shop) { for (let i = 0; i < LEVEL_N; i++) if (timedStarsAt(shop, i) < 3) return false; return true; }
+const masterShops = () => boardStarShops().filter(mastered);
+
+/* ---------- earning ---------- */
+{ const fin = finishLevel;
+  finishLevel = function (...a) {
+    const shop = P?.shop || 'bakery', i = P?.lvl;
+    const crownable = !!P && myOwnPlay() && !P.chal && !P.free && !P.result && !relaxed() && CROWN_MODES.includes(save.mode)
+      && Number.isInteger(i) && i >= 0 && i < LEVEL_N;
+    const clean = crownable && P.lost === 0 && !P.burnt;
+    const wasMaster = !!P && Number.isInteger(i) && mastered(shop), hadCrown = crownable && hasCrown(shop, i);
+    const out = fin.apply(this, a), r = P?.result;
+    if (!r || r.chal || r.team || r.beat || r.practice || r.code) return out;
+    let changed = false;
+    if (clean && r.stars === 3) {
+      r.crown = true;
+      if (!hadCrown) { (save.crown ||= {})[shop] = crownsOf(shop) | (1 << i); r.newCrown = true; changed = true; award('crown_day'); if (crownCount(shop) === LEVEL_N) award('crown_all'); }
+    } else if (crownable && r.stars === 3 && !hadCrown && !r.unlock) {
+      // say what a crown needs, the first time it slips by on this level
+      r.unlock = P.lost ? 'A crown needs every guest served' : 'A crown needs nothing burnt';
+    } else if (!crownable && !relaxed() && save.mode === 'easy' && r.stars === 3 && !r.unlock && !hasCrown(shop, i) && myOwnPlay() && !P.free) {
+      r.unlock = 'Win on Normal or Hard for a crown';
+    }
+    if (r.newCrown && !r.unlock) r.unlock = 'Crown earned! No slip-ups';
+    if (!wasMaster && Number.isInteger(i) && mastered(shop)) {
+      r.master = true; changed = true; award('master_shop'); if (boardStarShops().every(mastered)) award('master_all');
+      const t = SHOP_NAME(shop) + ' mastered! A gold trophy';
+      if (r.unlock && !r.unlock.startsWith('Crown') && !r.unlock.startsWith('A crown') && !r.unlock.startsWith('Win on')) saveNotice(true, r.unlock);
+      r.unlock = t; bgCache.clear();
+    }
+    if (changed) persist();
+    return out;
+  };
+}
+
+/* ---------- the results card: a crown lands on the middle star ---------- */
+{ const dr = drawResult;
+  drawResult = function () {
+    dr.apply(this, arguments);
+    const r = P?.result;
+    if (!r || !r.crown || P.practice || r.details || r.code || r.chal || r.team || r.beat) return;
+    const t = r.t - 1.3; if (t < 0) return;
+    if (!r.crownSnd) { r.crownSnd = true; sfx.star(); if (!S().reduceMotion) burst(500, 168, 16, { shape: 'star', colors: ['#ffd23d', '#ffffff'], speed: 260, g: 260, size: 10 }); }
+    const k = easeOutBack(Math.min(1, r.t * 3)), ck = S().reduceMotion ? 1 : easeOutBack(Math.min(1, t * 4));
+    ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
+    ctx.translate(500, 176); ctx.scale(ck, ck); drawCrown(0, 0, 0.46); ctx.restore();
+  };
+}
+
+/* ---------- the trophy on the kitchen shelf ---------- */
+function masterTrophy(x, y, k, shop) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  const edge = '#8a5a0a', acc = typeof myAccent === 'function' ? myAccent(shop) : '#ff6f9a';
+  shadowOn(6, 3, 0.25);
+  rr(-21, -14, 42, 14, 4); fs(vgrad(-14, 0, '#8a5a3a', '#5a341e'), 2.5, '#3a200e');           // the wooden plinth
+  shadowOff();
+  rr(-13, -11, 26, 7, 2); fs('#ffe27a', 1.5, edge);                                              // its gold plate
+  rr(-5, -26, 10, 13, 3); fs(vgrad(-26, -13, '#ffe680', '#c8901c'), 2.5, edge);                  // the stem
+  ell(0, -27, 12, 4, '#e8b030', 2.5, edge);
+  ctx.beginPath(); ctx.arc(-20, -46, 8, Math.PI * 0.5, Math.PI * 1.5); fs(null, 4, edge);      // handles
+  ctx.beginPath(); ctx.arc(20, -46, 8, -Math.PI * 0.5, Math.PI * 0.5); fs(null, 4, edge);
+  ctx.beginPath(); ctx.moveTo(-20, -58); ctx.lineTo(20, -58); ctx.quadraticCurveTo(20, -32, 0, -28); ctx.quadraticCurveTo(-20, -32, -20, -58); ctx.closePath();
+  fs(glow(-6, -50, 26, '#ffe066'), 2.5, edge);
+  ell(0, -58, 20, 4.5, '#fff0a8', 2.5, edge);                                                    // the rim
+  starPath(0, -44, 8, 5, 0.48); fs(acc, 2, '#ffffff');                                           // the shop's own colour star
+  gloss(-11, -49, 3, 7, 0.7);
+  ctx.restore();
+}
+// The shelf draws this instead of its little plant or jar when the shop is mastered (c_art.js, drawPantryShelf).
+function masterShelf(left, stall) {
+  if (stall != null || typeof P === 'undefined' || !P || screenName !== 'play' || (typeof previewRoom !== 'undefined' && previewRoom)) return false;
+  if (!myOwnPlayView() || P.practice) return false;
+  const shop = P.shop || 'bakery';
+  if (left !== (shop !== 'bakery') || !mastered(shop)) return false;
+  ctx.globalAlpha = 1; masterTrophy(0, 0, 0.92, shop);
+  return true;
+}
+// the wall picture is cached: its name changes when the trophy goes up
+const masterWallKey = () => { if (typeof P === 'undefined' || !P || screenName !== 'play') return ''; const s = P.shop || 'bakery'; return mastered(s) ? '|master' : ''; };
+
+/* ---------- stickers ---------- */
+STICKERS.push(
+  { id: 'crown_day', name: 'Crown day', how: '3 stars on Normal or Hard with no slip-ups', bg: '#fff3c8', draw: r => { starIcon(0, r * 0.18, r * 0.46, true); drawCrown(0, -r * 0.36, r / 110); } },
+  { id: 'crown_all', name: 'Crown collector', how: 'A crown on all 20 levels of one shop', bg: '#ffe6f0', draw: r => { drawCrown(-r * 0.3, r * 0.12, r / 150); drawCrown(r * 0.3, r * 0.12, r / 150); drawCrown(0, -r * 0.2, r / 120); } },
+  { id: 'master_shop', name: 'Shop master', how: '3 stars on every level of a shop', bg: '#fff1c8', draw: r => masterTrophy(0, r * 0.5, r / 62, 'bakery') },
+  { id: 'master_all', name: 'Grand master', how: 'Master every shop and kitchen', bg: '#e8ddff', draw: r => { masterTrophy(0, r * 0.56, r / 66, 'pizza'); drawCrown(0, -r * 0.5, r / 150); } }
+);
+// The Diamond decor set (v_boutique.js) stays where it was: mastery is its own climb, so these four aren't added to it.
+for (const id of ['crown_day', 'crown_all', 'master_shop', 'master_all']) DIAMOND_SKIP.add(id);
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>

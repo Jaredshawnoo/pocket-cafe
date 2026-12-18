@@ -132,6 +132,7 @@ function drawLevelNode(curShop, i, p, open, st, isNext, ex, quick = false) {
     for (let s = 0; s < 3; s++) { const x = -30 + s * 30, y = 65 - (s === 1 ? 2 : 0);
       if (open && s >= shown && s < st) { ctx.globalAlpha = 0.35; starIcon(x, y, 12, true); ctx.globalAlpha = 1; } else starIcon(x, y, 12, s < shown); } }
   if (!quick && save.hard[curShop + ':' + i]) drawChili(34, -36, 0.8);
+  if (!quick && typeof hasCrown === 'function' && hasCrown(curShop, i)) drawCrown(-32, -40, 0.42); // a crown day (zv_mastery.js)
   ctx.restore();
 }
 screens.map = {
@@ -620,6 +621,8 @@ function chalTap(id, q) {
 // "★ 45/60" under a card, centred as one group
 // (y 80 keeps the line clear of the card's stitching)
 function cardStars(st, total) { const t = st + '/' + total; ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(t).width; starIcon(-w / 2 - 6, 79, 12, st > 0); txt(t, 10, 80, TY.min, INK, 'center', 700); }
+// a mastered shop (zv_mastery.js): a gold "Master" pill where its stars were
+function masterPill() { rr(-62, 66, 124, 28, 14); fs(vgrad(66, 94, '#fff0a0', '#f0b830'), 2.5, '#9a6a0a'); drawCrown(-38, 80, 0.2); txt('Master', 12, 81, TY.min, '#7a4a00', 'center', 700); }
 function drawStreetCard(id, i) {
   const p = townPos(i);
   if (p.x < VX0 - 100 || p.x > VX1 + 100) return;
@@ -629,7 +632,7 @@ function drawStreetCard(id, i) {
     const n = SHOPS[id].index, open = townOpen(n + 5);
     streetCard(id, open);
     if (open) {
-      const st = shopStars(id); cardStars(st, districtCount * 3);
+      const st = shopStars(id); if (mastered(id)) masterPill(); else cardStars(st, districtCount * 3);
       button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
       chalButton(id);
     } else if (starGate(id).prevOpen && !starGate(id).need) { const cost = shopCost(id), can = save.coins >= cost; txt('Open for', 0, 80, TY.min, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(cost), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
@@ -646,7 +649,7 @@ function drawStreetCard(id, i) {
     else if (d) { const saved = P; P = { g }; try { g.draw({k:'g',choice:g.choices[0].id,tops:g.tops.slice(0,2).map(t=>t.id),cooked:true},0,92,0.38); } finally { P = saved; } }
     else g.draw({k:'g',choice:g.choices[0].id,tops:g.tops.slice(0,2).map(t=>t.id),cooked:true},0,id==='pizza'?79:id==='pasta'?84:89,id==='pizza'?0.43:0.33);
     button(0, 128, 150, 64, '#ff8fb3'); heartPath(-40, 128, 12); fs('#ffffff', 0); txt('Play!', 12, 125, 28, '#ffffff', 'center', 700, true, '#9a2a4a'); }
-  else if (open) { const st = shopStars(id); cardStars(st, LEVEL_N * 3); button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
+  else if (open) { const st = shopStars(id); if (mastered(id)) masterPill(); else cardStars(st, LEVEL_N * 3); button(0, 136, 144, 58, '#4fcf7a'); txt('Go!', 0, 133, 28, '#ffffff', 'center', 700, true, '#1f7a3e');
     chalButton(id); }
   else if (prevOpen && !starGate(id).need) { const can = save.coins >= SHOP_COST[id]; txt('Open for', 0, 80, TY.min, '#8a5a4a', 'center', 600); button(0, 136, 144, 58, can ? '#ffc23d' : '#e0d4cc'); coinIcon(-34, 133, 14); txt(String(SHOP_COST[id]), 16, 133, 26, '#ffffff', 'center', 700, true, can ? '#9a6a0a' : '#a89890'); }
   else lockedCard(id, starGate(id));
@@ -1273,7 +1276,7 @@ function drawResult() {
   drawCard(600, 466);
   if (r.chal || r.team || r.beat) { if (r.team) drawTeamResult(); else if (r.beat) drawBeatResult(); else drawChalResult(); resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, CARD_SQ, 92, b.c); cardIcon(b.id, 0, 0, b.c, b.id === 'map' ? (r.team || r.beat ? 'Done' : 'Map') : 'Again'); ctx.restore(); }); ctx.restore(); return; }
   // the title keeps the level card's top padding (48 from the card's edge); what's under it sits 12 higher
-  txt(r.stars > 0 ? (r.stars === 3 ? 'Perfect day!' : 'Day complete!') : 'So close!', 500, 135, 42, r.stars > 0 ? '#ff5a7a' : '#ff9a3a', 'center', 700, true, '#8a3a2e');
+  txt(r.stars > 0 ? (r.stars === 3 ? (r.crown ? 'Crown day!' : 'Perfect day!') : 'Day complete!') : 'So close!', 500, 135, 42, r.stars > 0 ? '#ff5a7a' : '#ff9a3a', 'center', 700, true, '#8a3a2e');
   ctx.save(); ctx.translate(0, -12);
   for (let i = 0; i < 3; i++) {
     const on = i < r.stars && r.t > 0.45 + i * 0.35, sk = on ? easeOutBack(Math.min(1, (r.t - 0.45 - i * 0.35) * 4)) : 1;
