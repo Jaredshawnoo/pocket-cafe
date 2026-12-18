@@ -28,15 +28,16 @@ function koNewGame(shop, size, mix) {
   for (let i = 1; i < size; i++) { const k = kinds[(i - 1) % kinds.length];
     // spread from steady to speedy, so somebody new is always close behind
     players.push({ id: i, look: { kind: k.kind, col: pick(k.cols) }, bot: true, skill: (0.72 + 0.5 * (i - 1) / Math.max(1, size - 2)) * koPace(), score: 0, miss: 0, out: false, place: 0 }); }
-  Object.assign(KO, { on: true, players, me, round: 0, size, mix, shop, out: null, champ: null, state: '' });
+  Object.assign(KO, { on: true, online: false, done: false, coins: 0, players, me, round: 0, size, mix, shop, out: null, champ: null, state: '' });
   koStartRound();
 }
 function koShopOf(round) { if (!KO.mix) return KO.shop; const i = KO_MIX.indexOf(KO.shop); return KO_MIX[((i < 0 ? 0 : i) + round - 1) % KO_MIX.length]; }
-function koStartRound() {
-  KO.round++; KO.out = null;
+// g: a round the online host started ({r, shop, time}, zu_koonline.js); without it the next round here
+function koStartRound(g) {
+  KO.round = g ? g.r : KO.round + 1; KO.out = null; KO.fin = {}; KO.sendT = 0;
   for (const p of koAlive()) { p.score = 0; p.miss = 0; if (p.bot) { p.form = rnd(0.85, 1.15); p.next = rnd(2.5, 5) / (p.skill * p.form); } }
-  KO.time = koIsFinal() ? 45 : koRoundTime(); KO.t = 0; KO.count = 3.6; KO.endT = 0; KO.state = 'count'; KO.lastBeep = 4; KO.golden = false;
-  const shop = koShopOf(KO.round);
+  KO.time = g ? g.time : koIsFinal() ? 45 : koRoundTime(); KO.t = 0; KO.count = 3.6; KO.endT = 0; KO.state = 'count'; KO.lastBeep = 4; KO.golden = false;
+  const shop = g ? g.shop : koShopOf(KO.round); KO.roundShop = shop;
   P = null; chalBoot = true; KIT_BOOT = clashKit(shop, save, true);
   try { startAny(shop, KO_LVL); } finally { chalBoot = false; KIT_BOOT = null; }
   P.chal = { shop, best: 0, chunk: 0, pat0: P.sp.patience, lives: 99 }; P.battle = { side: 0, ko: true }; P.ko = true; P.intro = false;
@@ -69,15 +70,17 @@ function koBots(dt) {
     p.next = rnd(4.2, 7.4) / (p.skill * p.form);
   }
 }
-function koEndRound() {
-  const ranked = koRanked(), out = ranked[ranked.length - 1];
-  out.out = true; out.place = ranked.length; KO.out = out; KO.state = 'roundEnd'; KO.endT = 0; KO.lastRanked = ranked;
+// given: the chef the online host says is out (null: nobody this round, a chef left instead)
+function koEndRound(given) {
+  const ranked = koRanked(), out = given === undefined ? ranked[ranked.length - 1] : given;
+  if (out) { out.out = true; out.place = ranked.length; } KO.out = out; KO.state = 'roundEnd'; KO.endT = 0; KO.lastRanked = ranked;
   cancelGestures(); P.paused = false;
-  if (out.me) { sfx.aww(); koFinish(); }
+  if (out && out.me) { sfx.aww(); koFinish(); }
   else { sfx.star(); if (koAlive().length === 1) { KO.champ = koAlive()[0]; KO.champ.place = 1; koFinish(); } }
 }
 // once the chef is out or has won: coins for their place, stats and stickers
 function koFinish() {
+  if (KO.done) return; KO.done = true; // once a Knockout (an online one can end twice: knocked out, then the winner)
   const me = KO.me, place = me.out ? me.place : 1;
   const coins = 5 * (KO.size - place + 1) + (place === 1 ? 30 : 0);
   KO.coins = coins; save.coins += coins;
@@ -114,7 +117,7 @@ function koQuit(to = 'duo') { KO.on = false; KO.state = ''; P = null; spriteCach
     koBots(dt);
     if (KO.banner && (KO.banner.t += dt) > 1.4) KO.banner = null;
     if (KO.hurt > 0) KO.hurt -= dt;
-    if (KO.t >= KO.time) koEndRound();
+    if (KO.t >= KO.time) { if (KO.online) koTimeUp(); else koEndRound(); }
   };
   screens.play.draw = function () {
     d0.call(this); if (!koLive()) return;
@@ -180,7 +183,7 @@ function koCountdown() {
   ctx.fillStyle = 'rgba(70,30,25,.35)'; ctx.fillRect(VX0 - 2, 72, VX1 - VX0 + 4, VY1 - 70);
   const n = Math.max(1, Math.ceil(KO.count - 1)), k = 1 + (KO.count - Math.floor(KO.count)) * 0.3;
   ctx.save(); ctx.translate(500, 250); ctx.scale(k, k); txt(String(n), 0, 0, 120, '#ffffff', 'center', 700, true, '#8a3a2e'); ctx.restore();
-  const shop = koShopOf(KO.round);
+  const shop = KO.roundShop || koShopOf(KO.round);
   txt(koIsFinal() ? 'The final!' : 'Round ' + KO.round + ' · ' + SHOP_NAME(shop), 500, 360, 34, '#ffffff', 'center', 700, true, '#8a3a2e');
   txt(koIsFinal() ? 'Most points wins' : 'Lowest score is out!', 500, 404, 24, '#fff1a8', 'center', 700, true, '#8a3a2e');
 }
@@ -208,7 +211,8 @@ function koRoundCard() {
     txt('Last chef cooking out of ' + KO.size + '!', 500, 122, 20, '#8a5a4a', 'center', 700);
   } else {
     txt(KO.round === 1 ? 'Round 1 done!' : 'Round ' + KO.round + ' done!', 500, 86, 38, '#4fa0d8', 'center', 700, true, '#ffffff');
-    txt(capName(out.look.kind) + ' is out. You\'re safe!', 500, 122, 20, '#8a5a4a', 'center', 700);
+    // online: a chef watching after being knocked out isn't "safe"; a chef who left goes without a knock-out
+    txt(!out ? 'A chef left the kitchen.' : capName(out.look.kind) + (me.out ? ' is out.' : ' is out. You\'re safe!'), 500, 122, 20, '#8a5a4a', 'center', 700);
   }
   const rowH = Math.min(46, 330 / list.length); koStandings(list, 150 + (350 - rowH * list.length) / 2 + rowH / 2, rowH);
   koCardButtons(); ctx.restore();
@@ -217,7 +221,7 @@ function koFinalCard() {
   dim(); const k = easeOutBack(Math.min(1, KO.endT * 3)); ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
   drawCard(520, 560);
   const c = KO.champ; drawCrown(500, 44, 0.8);
-  txt(capName(c.look.kind) + ' wins!', 500, 94, 38, '#ffb020', 'center', 700, true, '#8a3a2e');
+  txt(c.me ? 'You win!' : capName(c.look.kind) + ' wins!', 500, 94, 38, '#ffb020', 'center', 700, true, '#8a3a2e');
   txt('You came ' + koOrdinal(KO.me.place) + ' of ' + KO.size, 500, 128, 20, '#8a5a4a', 'center', 700);
   const list = KO.players.slice().sort((a, b) => a.place - b.place), rowH = Math.min(44, 320 / list.length), y0 = 150 + (330 - rowH * list.length) / 2;
   list.forEach((p, i) => { const y = y0 + rowH / 2 + i * rowH;

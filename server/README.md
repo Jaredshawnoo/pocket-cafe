@@ -1,6 +1,6 @@
 # Battle relay
 
-Node relay for two-chef games (Kitchen Clash and Team Cook) and optional rankings.
+Node relay for two-chef games (Kitchen Clash and Team Cook), Knockout parties of up to 10 chefs and optional rankings.
 
 - A player makes a code (4 numbers, 0 to 9: 10,000 codes; games before Dec 2026 send no `digits` and get 4 food pictures, 0 to 7), the other types it in, and the server passes small game messages between them: hearts, scores and Rush attacks.
 - There is no chat, and children have no accounts or typed names. What persists: opt-in scores (with a username only once a grown-up approves it), encrypted family-key backups, and grown-up accounts that hold the family key locked with their password. Two-player rooms live in memory and are thrown away when someone leaves, after 10 minutes unjoined, or 3 hours linked.
@@ -26,6 +26,12 @@ A food-code host sends a shop id and five base cosmetic numbers, optionally foll
 Tie challenges use a separate 60-second queue. The game requires parent opt-in for global scores, online play and tie searches. Both chefs must search on the same board with the same positive score and tie count. There is no player directory for invitations or free-text messaging. The first chef hosts one bakery round. The server checks the tie again before crediting a confirmed win. A new personal best clears tie wins for that score. On the wins board the battle win itself separates players.
 
 Run `node tools/test/visits.mjs index.html` to check both modes against a local temporary database.
+
+## Knockout parties (game v0.90)
+
+A party room holds 2 to 10 chefs on one 4-number code. The host sends `phost` (with its chef animal and colour) and gets `proom` with the code and seat 0. Friends type the code into Join a friend; games from v0.90 send `party: true` with `join` and get `pjoined` with their seat (the lowest free one, 0 to 9) and the players. Older games typing a party code hear "no one has that code". The room answers `pfull` once ten chefs are in or the cooking has started.
+
+Inside the party only these messages pass, rebuilt from fixed fields (anything else is dropped, so no names or text get through): `pick` (host: shop id and Mix), `go` (host: round 1-20, shop, 10-90 seconds, the seats still cooking), `sc` (anyone: round, points up to 9999, slip-ups up to 99, finished), `res` (host: round, seat out, champion, everyone's points) and `lobby` (host: back to the party for another game). Each goes to everyone else with the sender's seat. When a chef leaves or drops, the others get `pleft` and that chef is out; when the host leaves, the room closes and everyone gets `left` with reason `host`. Nothing is stored: a party not started is thrown away after 10 minutes with fewer than two chefs, and any party after 3 hours. Run `node tools/test/online-knockout.mjs index.html` from the repository root.
 
 ## Usernames (Dec 2026)
 

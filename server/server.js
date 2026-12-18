@@ -1,5 +1,6 @@
 // Pocket Café battle relay.
 // Links two devices with a 4-number code (4 food pictures for games before Dec 2026) and passes small game messages between them (hearts, rushes, scores).
+// Knockout parties link 2 to 10 devices on one code the same way (seat numbers, chef animals, shop ids and scores only).
 // Kid-safe on purpose: no chat, and no accounts or names for children. What persists: opted-in leaderboard
 // records (with a username only once a grown-up approves it; board.js, names.js), encrypted family-key backups
 // (Save & Sync; backup.js) and grown-up accounts that hold the family key locked with their password (account.js).
@@ -50,6 +51,7 @@ function close(room, who, reason = 'left') {
 function disconnect(ws) {
   const room = ws.room;
   if (!room) return;
+  if (room.party) return partyLeave(room, ws); // no reconnecting in a party: a chef who drops out is out
   ws.room = null;
   if (!room.seats) return close(room, ws);
   const role = room.host === ws ? 'host' : 'guest';
@@ -127,6 +129,60 @@ function matchTie(ws,m,now) {
   room.expiry=setTimeout(()=>close(room,null,'timeout'),60000);
   send(ws,{t:'searching'});
 }
+/* ---------- Knockout parties (game v0.90): 2 to 10 chefs on one code ----------
+   The host makes a code, friends type it in. Only seat numbers (0-9), the chef animal and colour, shop ids and
+   numbers pass through, each rebuilt here from fixed fields (no free text, no names). Nothing is kept: a party
+   lives in memory and is thrown away when the host leaves or after the time limit. A chef who drops out is out. */
+const PARTY_MAX = 10;
+const partyPlayers = room => room.members.map(m => ({ n: m.n, look: m.look }));
+function partySend(room, o, except) { for (const m of room.members) if (m.ws !== except) send(m.ws, o); }
+function partyJoin(room, ws, look) {
+  if (room.started || room.members.length >= PARTY_MAX) return send(ws, { t: 'pfull', started: !!room.started });
+  let n = 0; while (room.members.some(m => m.n === n)) n++;
+  room.members.push({ ws, n, look }); ws.room = room; ws.seat = n; room.linked ||= Date.now();
+  send(ws, { t: 'pjoined', you: n, players: partyPlayers(room) });
+  partySend(room, { t: 'pplayers', players: partyPlayers(room) }, ws);
+}
+function partyLeave(room, ws) {
+  ws.room = null;
+  if (room.members[0]?.ws === ws) { // the host keeps the score, so the party ends with them
+    rooms.delete(room.key); clearTimeout(room.expiry);
+    for (const m of room.members) if (m.ws !== ws) { send(m.ws, { t: 'left', reason: 'host' }); m.ws.room = null; }
+    return;
+  }
+  const i = room.members.findIndex(m => m.ws === ws); if (i < 0) return;
+  const [gone] = room.members.splice(i, 1);
+  partySend(room, { t: 'pleft', n: gone.n, players: partyPlayers(room) });
+}
+// Rebuild each party message from fixed fields. host: from the party's host (seat 0).
+function partyAction(d, host) {
+  const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi ? v : null;
+  const seats = a => Array.isArray(a) && a.length <= PARTY_MAX && a.every(n => int(n, 0, PARTY_MAX - 1) !== null) ? a.slice() : null;
+  const shop = v => typeof v === 'string' && /^[a-z][a-z0-9]{0,11}$/.test(v) ? v : null;
+  switch (d?.k) {
+    case 'pick': if (host && shop(d.shop)) return { k: 'pick', shop: d.shop, mix: d.mix === true }; break;
+    case 'go': {
+      const r = int(d.r, 1, 20), t = int(d.time, 10, 90), a = seats(d.alive);
+      if (host && r && t && a && a.length >= 2 && shop(d.shop)) return { k: 'go', r, shop: d.shop, time: t, alive: a };
+      break; }
+    case 'sc': { const r = int(d.r, 1, 20), sc = int(d.s, 0, 9999), m = int(d.m, 0, 99);
+      if (r && sc !== null && m !== null) return { k: 'sc', r, s: sc, m, fin: d.fin === true }; break; }
+    case 'res': {
+      const r = int(d.r, 1, 20), out = int(d.out, -1, PARTY_MAX - 1), champ = int(d.champ, -1, PARTY_MAX - 1);
+      const sc = Array.isArray(d.sc) && d.sc.length <= PARTY_MAX && d.sc.every(x => Array.isArray(x) && x.length === 3 && int(x[0], 0, PARTY_MAX - 1) !== null && int(x[1], 0, 9999) !== null && int(x[2], 0, 99) !== null) ? d.sc.map(x => x.slice()) : null;
+      if (host && r && out !== null && champ !== null && sc) return { k: 'res', r, out, champ, sc };
+      break; }
+    case 'lobby': if (host) return { k: 'lobby' }; break;
+  }
+  return null;
+}
+function partyMsg(room, ws, d) {
+  const host = room.members[0]?.ws === ws, me = room.members.find(m => m.ws === ws); if (!me) return;
+  const a = partyAction(d, host); if (!a) return;
+  if (a.k === 'go' && a.r === 1) room.started = true;  // no joining once the cooking starts
+  if (a.k === 'lobby') room.started = false;          // Play again: friends can join the next one
+  partySend(room, { t: 'pmsg', n: me.n, d: a }, ws);
+}
 wss.on('connection', ws => {
   ws.room = null; ws.n = 0; ws.sec = Date.now(); ws.alive = true;
   ws.on('pong', () => { ws.alive = true; });
@@ -156,13 +212,26 @@ wss.on('connection', ws => {
       const room = { key, players: {host: tryBoard(() => board.register(m.profile))}, host: ws, guest: null, born: now, linked: 0, recovery: m.recovery === true, hostLook: cleanLook(m.look) };
       rooms.set(key, room); ws.room = room; send(ws, { t: 'room', code }); return;
     }
+    if (m.t === 'phost' && !ws.room) {
+      if (rooms.size >= MAX_ROOMS) { send(ws, { t: 'busy' }); return; }
+      let code, key, tries = 0;
+      do { code = Array.from({ length: CODE_LEN }, () => randomInt(DIGITS)); key = code.join('-'); } while (rooms.has(key) && ++tries < 50);
+      if (rooms.has(key)) { send(ws, { t: 'busy' }); return; }
+      const room = { key, party: true, members: [{ ws, n: 0, look: cleanLook(m.look) }], born: now, linked: 0, started: false };
+      rooms.set(key, room); ws.room = room; ws.seat = 0;
+      send(ws, { t: 'proom', code, you: 0, players: partyPlayers(room) }); return;
+    }
     if (m.t === 'join' && !ws.room) {
       const key = keyOf(m.code), room = key && rooms.get(key);
+      // a party code: only games that can play Knockout parties (party: true) join; older ones hear "no one has that code"
+      if (room && room.party) { if (m.party === true) partyJoin(room, ws, cleanLook(m.look)); else send(ws, { t: 'nope' }); return; }
       if (!room || room.guest) { send(ws, { t: 'nope' }); return; }
       room.players.guest = tryBoard(() => board.register(m.profile));
       room.guest = ws; room.linked = now; ws.room = room;
       return linkPlayers(room,ws,m.recovery===true,cleanLook(m.look));
     }
+    if (m.t === 'msg' && ws.room && ws.room.party) { partyMsg(ws.room, ws, m.d); return; }
+    if (m.t === 'leave' && ws.room && ws.room.party) { partyLeave(ws.room, ws); return; }
     if (m.t === 'msg' && ws.room && ws.room.guest) {
       const r = ws.room, other = ws === r.host ? r.guest : r.host;
       if(m.d?.k==='reaction'){
@@ -197,7 +266,16 @@ wss.on('connection', ws => {
 // tidy up: expire old rooms, drop dead connections
 setInterval(() => {
   const now = Date.now();
-  for (const r of rooms.values()) if ((!r.guest && now - r.born > ROOM_WAIT_MS) || (r.linked && now - r.linked > ROOM_MAX_MS)) { close(r, null); try { r.host && r.host.close(); r.guest && r.guest.close(); } catch (e) {} }
+  for (const r of rooms.values()) {
+    if (r.party) {
+      // a party nobody joined goes after 10 minutes; any party after 3 hours
+      if ((r.members.length < 2 && !r.started && now - r.born > ROOM_WAIT_MS) || now - r.born > ROOM_MAX_MS) {
+        rooms.delete(r.key); for (const m of r.members) { send(m.ws, { t: 'left', reason: 'timeout' }); m.ws.room = null; try { m.ws.close(); } catch (e) {} }
+      }
+      continue;
+    }
+    if ((!r.guest && now - r.born > ROOM_WAIT_MS) || (r.linked && now - r.linked > ROOM_MAX_MS)) { close(r, null); try { r.host && r.host.close(); r.guest && r.guest.close(); } catch (e) {} }
+  }
 }, 30000);
 // Bound the time a silent network drop can leave the other kitchen running.
 setInterval(() => {

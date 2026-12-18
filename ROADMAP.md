@@ -9,13 +9,19 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Dress up and the Shop's Chef tab scroll as one list, with a heading and owned count for each kind of piece; bigger animal arrows
 - The walkers on the home page stroll as whole little figures
 
-## Food Street stars on the leaderboards (v0.90, needs the relay deployed first)
+## Online Knockout and Food Street stars on the leaderboards (v0.90, needs the relay deployed first)
+
+- **Online Knockout** (Jared asked for Knockout "up to 10 players"; the one-device version came first in v0.78). On the Online screen, under Make a code and Join a friend, **Knockout party · up to 10** makes a 4-number code; friends type it in with Join a friend. The party lobby shows every chef's animal (no names), how many are ready, and for the host the shop pills (the first five shops or Mix, a new shop each round) and Start, which needs two chefs.
+- Every chef cooks in their own kitchen at the same time, and only points go through the relay. When the clock runs out, the host adds them up and the lowest score is out (fewer slip-ups wins a tie), the same rule as one-device Knockout. The standings show for 7 seconds and the next round starts by itself (45 seconds with 2 or more than 6 chefs, 60 otherwise). A knocked-out chef watches the rest with Leave. Coins for the place reached, the Knockout stickers for the winner, and the host can Play again with the same party.
+- Gentle failure: a chef who leaves or loses the connection is out (last of those cooking). If the host leaves, the party ends for everyone with a "The host left" card and coins for the place reached. Home during a round asks before leaving. No pausing, since the others keep cooking.
+- Kid-safe like Online Clash: off until a parent switches Online on, never in Kids mode, no chat, no names. The relay (`server/server.js`, party rooms) passes only seat numbers, chef animals, shop ids and points, rebuilt from fixed fields, and keeps nothing. Code in `src/zu_koonline.js`; the relay protocol is in `server/README.md`.
+- Tests: `tools/test/online-knockout.mjs` (24 checks: three browsers on a local relay through rounds, knock-outs, the final, coins, Play again, a chef leaving, the host leaving, and the relay's field checks, ten-chef cap and host-only rounds; screenshots in `docs/review/online-knockout/`).
 
 - Jared (Dec 18): "My wife still says her stars don't match up on her leaderboard." Her save (checked on a local relay only): the game showed 480 stars, all won on Hard, and the Hard board showed 300. The Easy, Normal and Hard boards counted only the first five shops, so her 180 Food Street stars never reached the board, and with every first-five level done she was stuck at 300.
 - The difficulty boards now count every shop with a level map, the first five and the Food Street kitchens (`boardStarShops()` in `t_board.js`, the same shops as `totalStars()`), each on the setting it was won on. Relaxed stars still stay off. The old all-difficulty board that games older than v0.55 use keeps the first five shops (300 stars).
 - The relay (`server/board.js`) accepts up to 1200 stars on each difficulty board (13 kitchens of 60 now, room for more). **Deploy the relay before the game goes out**: a relay that hasn't been deployed refuses a total over 300, and the game would fall back to the old board until it is.
 - Jared (Dec 18): "Why is there a number beside the names on the leaderboards": each row showed the chef's relay number (#12) next to the name, which only repeated "Chef 12" and meant nothing once a name was approved. Rows now show the name, YOU on your own row, and the score; your panel says "Rank 3" without the number.
-- Tests: `board-stars.mjs` case 7 (Food Street Hard stars reach the Hard board; Relaxed ones and the old board don't change), `leaderboard.mjs` bounds (780 accepted, 1201 refused), `lost-stars.mjs` counts the map over every kitchen.
+- Tests (stars): `board-stars.mjs` case 7 (Food Street Hard stars reach the Hard board; Relaxed ones and the old board don't change), `leaderboard.mjs` bounds (780 accepted, 1201 refused), `lost-stars.mjs` counts the map over every kitchen.
 
 ## Leaderboard chef and an easier Dress up page (v0.89)
 

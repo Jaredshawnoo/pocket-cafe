@@ -204,7 +204,7 @@ function showHostShop() {
   onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:shopRoom(duoShop),ups:clashUpsOn()}});
 }
 function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', digits: true, recovery: true, profile: boardProfile(), look: myLook() })); }
-function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); onlineConnect(() => onlineSend({ t: 'join', code, recovery: true, profile: boardProfile(), look: myLook() })); }
+function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); onlineConnect(() => onlineSend({ t: 'join', code, party: true, recovery: true, profile: boardProfile(), look: myLook() })); }
 
 /* ---------- the online battle (runs in the normal kitchen screen, with P.online set) ---------- */
 const COOP_GOAL=12;
@@ -406,8 +406,9 @@ screens.online = {
         playWindow(280,140,-116,bg);
         if (id === 'oHost') [4, 7, 1, 9].forEach((d, i) => numTile(d, -96 + i * 64, -46, 56, 56, false)); else { [0, 1, 2, 3].forEach(i => { ctx.save(); ctx.translate(-96 + i * 64, -46); rr(-28, -28, 56, 56, 12); fs('#ffffff', 3, '#c98b6a'); ctx.restore(); }); for (let i=0;i<4;i++) txt('?', -96+i*64, -46, 30, '#956446', 'center', 700); }
         txt(t, 0, 66, 32, INK, 'center', 700); txt(sub, 0, 102, TY.min, '#8a5a4a', 'center', 600); ctx.restore(); });
-      fittedLabel(o.st === 'error' ? o.err : 'Both players need the internet. No names, no chat: just cooking!', 500, 500, 900, o.st === 'error' ? TY.body : TY.min, o.st === 'error' ? '#c0501a' : '#8a5a4a', 700);
-      fittedLabel('The code maker hosts a battle or Team Cook in their shop.', 500, 534, 900, TY.min, '#8a5a4a', 600);
+      // Knockout party (v0.90, zu_koonline.js): 2 to 10 chefs on one code; friends join with Join a friend
+      { const k = bS('oKo').v; ctx.save(); ctx.translate(500, 508); ctx.scale(k, k); button(0, 0, 380, 64, '#e0603a'); txt('Knockout party · up to 10', 0, -2, 26, '#ffffff', 'center', 700, true, '#8a2a0a'); ctx.restore(); }
+      fittedLabel(o.st === 'error' ? o.err : 'Everyone needs the internet. No names, no chat: just cooking!', 500, 584, 900, o.st === 'error' ? TY.body : TY.min, o.st === 'error' ? '#c0501a' : '#8a5a4a', 700);
     } else if (o.st === 'waking') {
       ctx.save(); ctx.translate(500, 270); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + T * 3; circ(Math.cos(a) * 46, Math.sin(a) * 46, 9, `rgba(63,160,216,${0.25 + 0.75 * ((i + T * 3 * 8 / TAU) % 8) / 8})`, 0); } ctx.restore();
       txt('Connecting…', 500, 368, 32, INK, 'center', 700);
@@ -456,6 +457,7 @@ screens.online = {
     if (o.st === 'menu' || o.st === 'error') {
       if (inBox(s, 300, 300, 340, 280)) { pressBtn('oHost'); onlineHost(); return true; }
       if (inBox(s, 700, 300, 340, 280)) { pressBtn('oJoin'); o.st = 'join'; o.entry = []; o.err = ''; return true; }
+      if (inBox(s, 500, 508, 396, 88)) { pressBtn('oKo'); partyHost(); return true; }
       return false;
     }
     if (o.st === 'waking' || o.st === 'hosting') { if (inBox(s, 500, 520, 216, 88)) { pressBtn('oCancel'); onlineClose(); o.st = 'menu'; o.err = ''; return true; } return false; }
