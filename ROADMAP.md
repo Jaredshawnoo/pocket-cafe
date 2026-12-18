@@ -3,7 +3,13 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Leaderboard chef and an easier Dress up page (not released yet)
+## v0.89 release
+
+- The leaderboard shows your own chef, dressed, on your panel and your row
+- Dress up and the Shop's Chef tab scroll as one list, with a heading and owned count for each kind of piece; bigger animal arrows
+- The walkers on the home page stroll as whole little figures
+
+## Leaderboard chef and an easier Dress up page (v0.89)
 
 - Jared (Dec 18): "The leaderboards has an issue where your character isn't the same as the one you have on your screen." The board picked a face from the chef number for every row, yours included. Your panel and your YOU row now show your own chef, dressed, the same picture as the Online Clash and Team Cook bars. (The relay keeps no look, so other chefs keep the face from their number.)
 - "The characters on the home page that are walking are cut in half": the walkers were drawn as head-and-shoulders badges (the picture code takes a small critter without `hopT` for a badge; walkers only got it when tapped). They now start with `hopT: 0`, so they stroll as whole little figures with their feet on their shadow, a little bigger, and the tap area covers the whole figure.
