@@ -17,6 +17,13 @@
    ===================================================================== */
 const CH_PIC_ART = {};
 for (const n in CHAR_SRC) { const [w, h, b] = CHAR_SRC[n], im = new Image(); im.src = 'data:image/webp;base64,' + b; ART['ch_' + n] = CH_PIC_ART[n] = { im, w, h }; }
+// The painted wardrobe (tools/paint.py, o_paint.js): each item's picture, and each chef picture's own layers cut from
+// itself (its ears, its holding paw), drawn again over an item or rubbed out under a knit hat (zs_wardrobe.js).
+const PAINT_ART = {}, PAINT_LAY = {};
+const paintImg = b => { const im = new Image(); im.src = 'data:image/webp;base64,' + b; return im; };
+for (const id in PAINT_SRC) { const [w, h, b] = PAINT_SRC[id]; PAINT_ART[id] = { im: paintImg(b), w, h }; }
+for (const n in PAINT_CHEF) { const C = PAINT_CHEF[n], mk = q => q && { x: q[0], y: q[1], w: q[2], h: q[3], im: paintImg(q[4]), hole: q[5] && paintImg(q[5]) }; PAINT_LAY[n] = { ears: C.ears.map(mk), paw: mk(C.paw), ec: C.ec }; }
+const paintReady = im => im && im.complete && im.naturalWidth;
 // Character pictures live in their own pool of canvases, all made when the page loads, and the oldest
 // picture's canvas is redrawn for a new one (a new guest, mood or size), so characters never make a canvas in play and
 // their memory has a fixed cap (CH_POOL_N pictures). chPic(key, w, h, dens, draw): the picture, w x h units at dens pixels a unit.
@@ -78,9 +85,11 @@ function drawCritter(c, x, y, r, sq = 1) {
   if (!a || !(a.im.complete && a.im.naturalWidth)) return; // (the pictures load from the page itself, in a moment)
   const p = picPlace(c, x, y, r, n), m = ctx.getTransform(), dens = Math.ceil((Math.hypot(m.a, m.b) || 1) * 8) / 8;
   const W = p.w * p.s, top = p.oy, bot = p.layout === 'counter' ? Math.min(p.base, y + r * 1.3) : p.layout === 'small' ? Math.min(p.base, y + r * 1.15) : p.base, Hh = bot - top;
-  const key = `chp|${n}|${p.layout}|${p.s.toFixed(4)}|${Hh.toFixed(1)}|${dens}|${c.critic ? 1 : 0}${c.vip ? 1 : 0}`;
+  const lay = c.earsOff && PAINT_LAY[n], off = lay && lay.ears.length && lay.ears.every(e => paintReady(e.hole)); // (ears rubbed out under a knit hat)
+  const key = `chp|${n}|${p.layout}|${p.s.toFixed(4)}|${Hh.toFixed(1)}|${dens}|${c.critic ? 1 : 0}${c.vip ? 1 : 0}${off ? 'e' : ''}`;
   const cv = chPic(key, W, Hh, dens, () => {
     ctx.imageSmoothingQuality = 'high'; ctx.drawImage(a.im, 0, 0, W, p.h * p.s);
+    if (off) { ctx.globalCompositeOperation = 'destination-out'; for (const e of lay.ears) ctx.drawImage(e.hole, e.x * W, e.y * p.h * p.s, e.w * W, e.h * p.h * p.s); ctx.globalCompositeOperation = 'source-over'; }
     if (c.critic || c.vip) { const A = p.A; ctx.save(); ctx.translate(A.hx * W, A.hy * p.h * p.s); critterAcc({ kind: c.kind, acc: 'none', critic: c.critic, vip: c.vip }, A.hw * W / 2); ctx.restore(); }
   });
   const mo = S().reduceMotion, seed = c.arr || 0, breathe = mo ? 1 : 1 + Math.sin(T * 2.2 + seed) * 0.012, sway = mo ? 0 : Math.sin(T * 1.6 + seed * 1.3) * 0.018, sv = clamp(sq, 0.7, 1.4);

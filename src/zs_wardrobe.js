@@ -765,11 +765,78 @@ function wearBox(H, id) {
   for (const m of P.halves || [P.m]) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { const X = m[0] * x + m[2] * y + m[4], Y = m[1] * x + m[3] * y + m[5]; out.l = Math.min(out.l, X); out.r = Math.max(out.r, X); out.t = Math.min(out.t, Y); out.b = Math.max(out.b, Y); }
   return out;
 }
+/* ---- the painted wardrobe (Dec 18 2026; Jared: "use the plan"; docs/research/reports/Dress up accessory fitting.md) ----
+   Every item is one picture painted in the characters' own style (src/art/wear/paint, tools/paint.py), shared by all
+   the animals and placed on each picture's fit points: a hat on the seat line (sized from it, turned with it, lifted
+   toward the top of the skull for small crowns), glasses with each lens on an eye, headphones on the sides of the head,
+   earmuffs on the ears, a clip, pin or sticker on its point, a held item with its grip in the paw. The chef's own ears
+   and paw (cut from the picture itself) are drawn again on top where they should be in front: ears round a toque or a
+   crown, the paw round a handle; under a knit hat or a brim the ears are rubbed out of the picture instead (drawCritter,
+   earsOff). The numbers are in src/art/wear/paint.json, per item and per animal. */
+function paintSpec(kind, id) {
+  const it = PAINT.items[id]; if (!it || !PAINT_ART[id]) return null;
+  const K = PAINT.kinds[kind] || {}, sp = { ...it, ...(K['*'] || {}), ...(K[id] || {}) };
+  return sp.no ? null : sp;
+}
+// the move that takes two points of an item (its pixels) onto two stage points: one size and one turn
+function paintTwo(u0, u1, v0, v1, k = 1) {
+  const a = Math.atan2(v1.y - v0.y, v1.x - v0.x) - Math.atan2(u1.y - u0.y, u1.x - u0.x), sc = Math.hypot(v1.x - v0.x, v1.y - v0.y) / Math.hypot(u1.x - u0.x, u1.y - u0.y);
+  return wearSim({ x: (u0.x + u1.x) / 2, y: (u0.y + u1.y) / 2 }, { x: (v0.x + v1.x) / 2, y: (v0.y + v1.y) / 2 }, sc * k, a);
+}
+// where item id goes on picture H (chPicHead): { m (item pixels to stage units), A (its picture), sp (its numbers) }, or null
+function paintPlace(H, id, hat) {
+  const F = H && H.fit, A = PAINT_ART[id], sp = F && paintSpec(wearKind(H.picture), id); if (!sp || !paintReady(A.im)) return null;
+  const w = A.w, h = A.h, P = q => ({ x: q[0] * w, y: q[1] * h }), rad = d => (d || 0) * Math.PI / 180, ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+  let m;
+  if (sp.by === 'seat') {
+    const L = Math.hypot(F.sr.x - F.sl.x, F.sr.y - F.sl.y) * (F.hs || 1), a = ang(F.sl, F.sr), M = { x: (F.sl.x + F.sr.x) / 2, y: (F.sl.y + F.sr.y) / 2 }, on = sp.on || 0;
+    const B = { x: M.x + (F.tp.x - M.x) * on, y: M.y + (F.tp.y - M.y) * on }, dx = (sp.dx || 0) * L, dy = (sp.dy || 0) * L, c = Math.cos(a), sn = Math.sin(a);
+    m = wearSim(P(sp.a), { x: B.x + dx * c - dy * sn, y: B.y + dx * sn + dy * c }, L * sp.w * (sp.sc || 1) / w, a + rad(sp.r));
+  } else if (sp.by === 'eyes' || sp.by === 'eye') {
+    // each eye: its measured point (FIT eyes) or, where only the eye line was measured, the eyes found by colour (EYES)
+    const Ls = PAINT_LENS[id], E = F.ey || H.eyes && { l: { x: H.eyes.l, y: H.eye, r: H.eyes.w / 2 }, r: { x: H.eyes.r, y: H.eye, r: H.eyes.w / 2 } }; if (!Ls || !E) return null;
+    if (sp.by === 'eyes') m = paintTwo(P(Ls[0]), P(Ls[1]), E.l, E.r, sp.k || 1);
+    else m = wearSim(P(Ls[0]), E.r, E.r.r * (sp.k || 1.9) / (Ls[0][2] * w), ang(E.l, E.r) + rad(sp.r));
+  } else if (sp.by === 'sides' || sp.by === 'ears') {
+    const lay = PAINT_LAY[H.picture], I = H.img, ec = sp.by === 'ears' && lay && lay.ec.length === 2 && lay.ec.map(q => ({ x: I.ox + q[0] * I.w, y: I.oy + q[1] * I.h }));
+    // (earmuffs on an animal without two ears go on the sides of its head instead, a little smaller: ks)
+    const [v0, v1] = ec || [F.el, F.er], d = (sp.dy || 0) * H.w; m = paintTwo(P(sp.p[0]), P(sp.p[1]), { x: v0.x, y: v0.y + d }, { x: v1.x, y: v1.y + d }, ec || sp.by === 'sides' ? sp.k || 1 : sp.ks || 0.8);
+  } else {
+    const W = WARD_BY[id], at = sp.by === 'clip' ? (hat && W?.slot === 'clip' ? wardClipSpot(hat, F) : F.cl) : sp.by === 'pin' ? F.pn : sp.by === 'cheek' ? F.kl : F.gp;
+    const base = sp.by === 'grip' ? F.gp.a : sp.by === 'clip' && W?.slot === 'clip' ? F.cl.a : ang(F.sl, F.sr);
+    m = wearSim(P(sp.a), { x: at.x + (sp.dx || 0) * H.w, y: at.y + (sp.dy || 0) * H.w }, sp.by === 'grip' ? H.w * sp.h / h : H.w * sp.w / w, base + rad(sp.r));
+  }
+  if (sp.sy) { // squashed (or stretched) up and down about its anchor: a headband's arch to the height of this animal's dome
+    const ay = sp.p ? (sp.p[0][1] + sp.p[1][1]) / 2 * h : sp.a ? sp.a[1] * h : h / 2, t = ay * (1 - sp.sy);
+    m = [m[0], m[1], m[2] * sp.sy, m[3] * sp.sy, m[2] * t + m[4], m[3] * t + m[5]];
+  }
+  return { m, A, sp };
+}
+function paintDraw(H, id, hat) {
+  const P = paintPlace(H, id, hat); if (!P) return false;
+  const m = P.m; ctx.save(); ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(P.A.im, 0, 0, P.A.w, P.A.h); ctx.restore();
+  return true;
+}
+// the stage box a painted item covers, or null
+function paintBox(H, id, hat) {
+  const P = paintPlace(H, id, hat); if (!P) return null;
+  const m = P.m, out = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
+  for (const [x, y] of [[0, 0], [P.A.w, 0], [0, P.A.h], [P.A.w, P.A.h]]) { const X = m[0] * x + m[2] * y + m[4], Y = m[1] * x + m[3] * y + m[5]; out.l = Math.min(out.l, X); out.r = Math.max(out.r, X); out.t = Math.min(out.t, Y); out.b = Math.max(out.b, Y); }
+  return out;
+}
+// one of the picture's own layers (an ear, the paw) drawn again on top, where the picture is
+function paintLayer(H, q) {
+  if (!q || !paintReady(q.im)) return; const I = H.img;
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(q.im, I.ox + q.x * I.w, I.oy + q.y * I.h, q.w * I.w, q.h * I.h);
+}
+// what the animal's ears do under hat id: 'front', 'hidden', 'over', or '' (no painted hat)
+const paintEar = (kind, hat) => { const sp = hat && paintSpec(kind, hat); return sp && paintReady(PAINT_ART[hat].im) ? sp.ear || 'over' : ''; };
 // The mood-change bounce (zr_chars.js) starts in the frame the picture changes; set it before the pieces behind the picture
 // are drawn, so the back layer, the picture and the front layer share one transform in every frame.
 function picMood(c) { const n = picName(c); if (n && c._pm !== n) { if (c._pm) c._pmT = T; c._pm = n; } }
 function picPiecesBack(L, H, o = {}) {
   if (!L.hat || o.noHat || !H.fit) return;
+  if (paintPlace(H, L.hat)) return;
   if (!wearDraw(H, L.hat, 'back') && WARD_BACK[L.hat]) wardHatBack(L.hat, wardSeat(H.fit));
 }
 // Hats and clips together (Dec 18): a hat that covers the clip's spot (a beanie's band, a brim, a beret, a flower crown)
@@ -787,13 +854,15 @@ function wardClipSpot(hat, F) {
 function picPieces(L, H, o = {}) {
   const F = H.fit; if (!F) return;
   const R = H.w / 2, S0 = wardSeat(F), tilt = H.picture.startsWith('chef-') ? 0 : S0.a; // (the toque chefs' seat is a guess from the head: no tilt)
+  const hat = L.hat && !o.noHat ? L.hat : null, lay = PAINT_LAY[H.picture];
+  // back to front: blush, sticker, pin, the held item and the paw round it, glasses, the hat and the ears in front of it, a clip
   if (L.blush && L.blush !== 'blushPink' && !wearDraw(H, L.blush, 'front')) for (const k of [F.kl, F.kr]) { const g = ctx.createRadialGradient(k.x, k.y, 0, k.x, k.y, R * 0.2); g.addColorStop(0, hexA(wardBlush(L), 0.55)); g.addColorStop(1, hexA(wardBlush(L), 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(k.x, k.y, R * 0.2, R * 0.13, tilt, 0, TAU); ctx.fill(); }
-  if (L.neck && !wearDraw(H, L.neck, 'front')) wardNeck(L.neck, F, R);
-  if (L.face && !wearDraw(H, L.face, 'front')) wardFace(L.face, H, R, tilt);
-  if (L.cheek && !wearDraw(H, L.cheek, 'front')) wardFace(L.cheek, H, R, tilt);
-  if (L.hat && !o.noHat && !wearDraw(H, L.hat, 'front')) wardHat(L.hat, S0);
-  if (L.clip) { const cl = L.hat && !o.noHat ? wardClipSpot(L.hat, F) : F.cl; ctx.save(); ctx.translate(cl.x - F.cl.x, cl.y - F.cl.y); if (!wearDraw(H, L.clip, 'front')) wardClip(L.clip, F, R); ctx.restore(); }
-  if (L.held && H.layout === 'stand' && !wearDraw(H, L.held, 'front')) wardHeld(L.held, H, R);
+  if (L.cheek && !paintDraw(H, L.cheek) && !wearDraw(H, L.cheek, 'front')) wardFace(L.cheek, H, R, tilt);
+  if (L.neck && !paintDraw(H, L.neck) && !wearDraw(H, L.neck, 'front')) wardNeck(L.neck, F, R);
+  if (L.held && H.layout === 'stand') { if (paintDraw(H, L.held)) paintLayer(H, lay?.paw); else if (!wearDraw(H, L.held, 'front')) wardHeld(L.held, H, R); }
+  if (L.face && !paintDraw(H, L.face) && !wearDraw(H, L.face, 'front')) wardFace(L.face, H, R, tilt);
+  if (hat) { if (paintDraw(H, hat)) { if (lay && paintEar(wearKind(H.picture), hat) === 'front') for (const e of lay.ears) paintLayer(H, e); } else if (!wearDraw(H, hat, 'front')) wardHat(hat, S0); }
+  if (L.clip) { if (!paintDraw(H, L.clip, hat)) { const cl = hat ? wardClipSpot(hat, F) : F.cl; ctx.save(); ctx.translate(cl.x - F.cl.x, cl.y - F.cl.y); if (!wearDraw(H, L.clip, 'front')) wardClip(L.clip, F, R); ctx.restore(); } }
 }
 // The outline each hat reaches, in its seat frame (stage units: x left/right of the seat's middle, y up is negative), from
 // the same sizes wardHat and wardHatBack draw with, so drawChefIn makes exactly the room a worn hat needs.
@@ -816,10 +885,10 @@ const WARD_HELD_BOX = { whisk: [-0.3, 0.3, -0.95], goldwhisk: [-0.3, 0.3, -0.95]
 // The box a dressed chef fills when drawn with drawChefLook(L, x, y, r): the picture, the hat's outline (turned with the
 // head) and anything held (turned with the paw). { l, t, r, b } in stage units.
 function wardLookBox(L, x, y, r, o = {}) {
-  const toque = L.hat === 'toque' && !o.noHat, c = picChefCritter(L, o), H = chPicHead(c, x, y, r); if (!H) return null;
+  const c = picChefCritter(L, o), H = chPicHead(c, x, y, r); if (!H) return null; const toque = L.hat === 'toque' && !o.noHat && !c.hatless;
   const I = H.img, out = { l: I.ox, r: I.ox + I.w, t: I.oy, b: H.layout === 'counter' ? Math.min(H.base, y + r * 1.3) : H.base };
   const add = (bx, ox, oy, a) => { const c0 = Math.cos(a), s0 = Math.sin(a); for (const [px, py] of [[bx.l, bx.t], [bx.r, bx.t], [bx.l, bx.b], [bx.r, bx.b]]) { const X = ox + px * c0 - py * s0, Y = oy + px * s0 + py * c0; out.l = Math.min(out.l, X); out.r = Math.max(out.r, X); out.t = Math.min(out.t, Y); out.b = Math.max(out.b, Y); } };
-  const own = id => { const b = wearBox(H, id); if (b) add({ l: b.l, r: b.r, t: b.t, b: b.b }, 0, 0, 0); return !!b; };
+  const own = id => { const b = paintBox(H, id, L.hat && !o.noHat ? L.hat : null) || wearBox(H, id); if (b) add({ l: b.l, r: b.r, t: b.t, b: b.b }, 0, 0, 0); return !!b; };
   if (H.fit && !toque && L.hat && !o.noHat && !own(L.hat)) { const S = wardSeat(H.fit), bx = wardHatBox(L.hat, S); if (bx) add(bx, S.x, S.y, S.a); }
   if (H.fit) for (const id of [L.face, L.cheek, L.clip, L.neck]) if (id) own(id);
   if (H.fit && H.layout === 'stand' && L.held && own(L.held)) { /* (the animal's own drawing) */ }
@@ -857,13 +926,14 @@ function drawChefIn(L, x0, y0, bw, bh) {
 // how far each hat reaches above the top of the head, in head widths (the wardrobe tiles make room for the tall ones)
 const WARD_HAT_UP = { toque: 0, nohat: 0, witch: 1.0, partyhat: 0.85, santa: 0.5, nightcap: 0.5, hearts: 0.75, bunnyband: 0.75, crown: 0.35, tiara: 0.3, starcrown: 0.25, beanie: 0.45, cap: 0.35, sunhat: 0.35 };
 function picChefCritter(L, o) {
-  const toque = L.hat === 'toque' && !o.noHat, full = o.full !== false, hatless = !toque && !!CHAR_SRC['chefb-' + L.kind];
-  return { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: toque || hatless, hatless, full, window: full && !o.stand && screenName === 'title' };
+  // One chef picture everywhere (Jared, Dec 18: "be sure it always looks the same"): the hatless chef (chefb-<kind>), the
+  // toque painted on like every other hat. (An animal without one keeps its old toque picture.)
+  const hatless = !!CHAR_SRC['chefb-' + L.kind] && (!!PAINT_ART.toque || L.hat !== 'toque' || o.noHat), toque = L.hat === 'toque' && !o.noHat && !hatless, full = o.full !== false;
+  const hat = !o.noHat && L.hat, earsOff = hatless && paintEar(L.kind, hat) === 'hidden';
+  return { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: true, hatless, full, earsOff, window: full && !o.stand && screenName === 'title' };
 }
 function picChefLook(L, x, y, r, o = {}) {
-  // Always a chef (Jared, Dec 17): the chef picture with the toque; with any other hat or none, the hatless chef picture
-  // (chefb-<kind>, c.hatless) with the hat drawn on.
-  const toque = L.hat === 'toque' && !o.noHat, c = picChefCritter(L, o), worn = { ...L, hat: toque ? 'nohat' : L.hat };
+  const c = picChefCritter(L, o), worn = c.hatless ? L : { ...L, hat: L.hat === 'toque' ? 'nohat' : L.hat };
   const H = chPicHead(c, x, y, r);
   if (H) { picMood(c); ctx.save(); picFrame(c, x, y, r, 1, H); picPiecesBack(worn, H, o); ctx.restore(); }
   WARD_PIC_RAW(c, x, y, r);
@@ -876,7 +946,9 @@ const PIC_ACC = { glasses: ['face', 'glasses'], shades: ['face', 'shades'], bow:
 const WARD_PIC_RAW = drawCritter;
 {
   drawCritter = function (c, x, y, r, sq = 1) {
-    const m = c && !c.critic && !c.vip && PIC_ACC[c.acc], H = m && chPicHead(c, x, y, r), L = m && { [m[0]]: m[1] };
+    if (c && !c.hatless && c.kind !== 'dog' && (c.chef || c.acc === 'chefhat' || c.outfit?.type === 'chef') && CHAR_SRC['chefb-' + c.kind] && PAINT_ART.toque) { c.hatless = true; c._toque = 1; }
+    const a = c && !c.critic && !c.vip && PIC_ACC[c.acc], m = a || (c && c._toque && ['hat', 'toque']), H = m && chPicHead(c, x, y, r), L = m && { [m[0]]: m[1] };
+    if (L && c._toque && !L.hat) L.hat = 'toque';
     if (H) picMood(c);
     if (H && L.hat) { ctx.save(); picFrame(c, x, y, r, sq, H); picPiecesBack(L, H); ctx.restore(); }
     WARD_PIC_RAW(c, x, y, r, sq);
