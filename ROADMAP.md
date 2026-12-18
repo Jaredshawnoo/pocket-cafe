@@ -7,6 +7,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 
 - Trophy room: every shop's trophy, its stars and crowns, and the decor sets by grade, in one place (My Café, top right)
 - Smoother menus: Critter friends, My Café's Decor page and the decor shop paint their pictures once
+- More room for buttons: My Café's panels, the top decor sets' buttons, and the Back button on iPad no longer crowd or cover a panel
 
 ## Trophy room and smoother menus (v0.92)
 
