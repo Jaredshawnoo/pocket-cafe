@@ -9731,7 +9731,8 @@ function boardRow(row,y,me) {
   fittedLabel(''+row.place,428,y,50,24);
   boardFace(row.id,489,y+4,16,me);
   fittedLabel(boardName(row),627,y,211,24);
-  fittedLabel(me?'YOU':'#'+row.id,776,y,76,TY.min,me?'#16704b':'#93634c');
+  // (Jared, Dec 18: "why is there a number beside the names": the chef number only repeated "Chef ####", so it's gone)
+  if (me) fittedLabel('YOU',776,y,76,TY.min,'#16704b');
   const won=boardNumber(row.breaks) && row.breaks>0;
   fittedLabel(''+row.score,867,won?y-11:y,94,won?TY.min:27,boardColors[ranks.tab]);
   if(won) fittedLabel(row.breaks+(row.breaks===1?' tie won':' ties won'),867,y+12,108,TY.min,'#6e4837');
@@ -9754,7 +9755,7 @@ screens.board={
     circ(202,324,60,'#ffdf9f',4,'#edaf58');
     boardFace(d?d.mine.id:0,202,338,40,true);
     fittedLabel(d?boardName(d.mine):u.name||'Your chef',202,424,259,28);
-    fittedLabel(u.want?u.want+' waits for a grown-up':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'',202,462,246,TY.min,u.want?'#8958aa':'#90624a');
+    fittedLabel(u.want?u.want+' waits for a grown-up':d?(d.mine.place?'Rank '+d.mine.place:'Unranked'):'',202,462,246,TY.min,u.want?'#8958aa':'#90624a');
     const onMode=tab<2&&!ranks.legacy?' on '+MODE_NAMES[ranks.diff]:'';
     fittedLabel(d?d.mine.score+' '+['stars','served','wins'][tab]+onMode:'',202,504,241,26,color);
     if (!u.name && !u.want) wrapLabel('Pick a name on your chef page',202,546,246,TY.min,'#90624a',700,2,26);
