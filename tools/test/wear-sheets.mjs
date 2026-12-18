@@ -53,7 +53,7 @@ const LOOKS = [['Crown look', { hat: 'crown', face: 'diamondspecs', neck: 'medal
   ['Chef look', { hat: 'toque', face: 'starcheek', neck: 'bowtie', held: 'spoon', clip: 'cherryclip' }]];
 const SHEETS = [
   ['hats', 'Hats on the ' + animal + ' (hatless chef)', of(['hat'], 'stand'), 6, 250, 330],
-  ['face-blush', 'Face and blush (hatless chef, then the toque chef)', [...of(['face', 'blush'], 'stand'), ...of(['face', 'blush'], 'toque')], 6, 250, 330],
+  ['face-blush', 'Face and blush (hatless chef, then the toque chef)', [...of(['face', 'cheek', 'blush'], 'stand'), ...of(['face', 'cheek', 'blush'], 'toque')], 6, 250, 330],
   ['clips-pins-held', 'Clips, pins and things to hold (hatless chef, then the toque chef)', [...of(['clip', 'neck', 'held'], 'stand'), ...of(['clip', 'neck', 'held'], 'toque')], 6, 250, 330],
   ['full-looks', 'Full looks', LOOKS.map(([n, p]) => [n, p, 'stand']), 6, 250, 330],
   ['guests', 'Guests: accessories on each mood', ['happy', 'idle', 'sad'].flatMap(m => [['(none) ' + m, { acc: 'none' }, 'guest:' + m], ...guestAcc.map(a => [a + ' ' + m, { acc: a }, 'guest:' + m])]), 7, 220, 240],

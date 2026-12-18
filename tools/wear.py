@@ -3,7 +3,7 @@ reference, STYLE-GUIDE.md). build.py runs it when an SVG is newer than the gener
 
 An animal's SVG holds one group per picture it has art for, <g data-pic="chefb-bear" transform="translate(..)">, with:
   - <image class="ref" href="../characters/<picture>.webp"> the picture itself, to draw on (ignored by the build);
-  - <g id="<itemId>" data-slot="hat|face|blush|clip|neck|held"> one per piece, its parts in <g data-layer="back">
+  - <g id="<itemId>" data-slot="hat|face|cheek|blush|clip|neck|held"> one per piece, its parts in <g data-layer="back">
     (drawn behind the picture: headbands over the head, the back of a brim) and <g data-layer="front">, and an optional
     data-over="<name>" naming the over-path drawn on top of it;
   - <g id="over-<name>"> paths of the picture that are drawn again on top of a piece (ears through a hat, the paw over
@@ -24,7 +24,7 @@ import xml.etree.ElementTree as ET
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '..', 'src', 'art', 'wear'); OUT = os.path.join(HERE, '..', 'src', 'o_wear.js')
 CHARS = os.path.join(HERE, '..', 'src', 'art', 'characters')
 SVG = '{http://www.w3.org/2000/svg}'
-SLOTS = {'hat', 'face', 'blush', 'clip', 'neck', 'held'}
+SLOTS = {'hat', 'face', 'cheek', 'blush', 'clip', 'neck', 'held'}
 I = (1, 0, 0, 1, 0, 0)
 def mul(a, b):  # a then b applied to points: a * b
     return (a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5])

@@ -131,10 +131,10 @@
     <g id="monocle" data-slot="face" inkscape:label="monocle" style="display:none">
       <g data-layer="front" stroke="#7a4b2c" stroke-width="3.5"><circle cx="235" cy="176" r="40" fill="url(#lens)" fill-opacity=".2" stroke="none"/><path d="M195,176 A40,40 0 1 0 275,176 A40,40 0 1 0 195,176 Z" fill="none" stroke="#7a4b2c" stroke-width="9"/><path d="M195,176 A40,40 0 1 0 275,176 A40,40 0 1 0 195,176 Z" fill="none" stroke="#e0b640" stroke-width="6"/><path d="M266,204 C282,230 286,256 272,284" fill="none" stroke="#7a4b2c" stroke-width="5"/><path d="M266,204 C282,230 286,256 272,284" fill="none" stroke="#e0b640" stroke-width="2.5"/><path d="M212,160 q10,-14 28,-16" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-opacity="0.8"/><circle cx="255" cy="196" r="3.5" fill="#ffffff" fill-opacity=".7" stroke="none"/></g>
     </g>
-    <g id="starcheek" data-slot="face" inkscape:label="starcheek" style="display:none">
+    <g id="starcheek" data-slot="cheek" inkscape:label="starcheek" style="display:none">
       <g data-layer="front" stroke="#7a4b2c" stroke-width="3.5"><path d="M246,205 251.9,217.8 266,219.5 255.6,229.1 258.3,243 246,236.1 233.7,243 236.4,229.1 226,219.5 240.1,217.8Z" fill="url(#star)" stroke-width="3"/></g>
     </g>
-    <g id="heartcheek" data-slot="face" inkscape:label="heartcheek" style="display:none">
+    <g id="heartcheek" data-slot="cheek" inkscape:label="heartcheek" style="display:none">
       <g data-layer="front" stroke="#7a4b2c" stroke-width="3.5"><path d="M246,242.2 C222.6,227.8 226.2,208 246,217.9 C265.8,208 269.4,227.8 246,242.2 Z" fill="url(#hearts)" stroke-width="3"/></g>
     </g>
     <g id="blushPeach" data-slot="blush" inkscape:label="blushPeach" style="display:none">
