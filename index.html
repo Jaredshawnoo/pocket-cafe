@@ -10520,30 +10520,37 @@ function setBook(){
     const {x,y}=sbPos(i),n=setCount(c),open=setOpen(c),shiny=c.gold||c.prestige,h=sbW()/216,X=v=>x+v*h,done=n===10;
     // (Dec 18, premium decor) an everyday set's card wears its own colours and wallpaper across the top, its badge in a
     // medallion; a finished set gets a gold frame and a shine; a locked one shows its colours dimmed behind the lock.
-    const plain=!shiny&&!c.rank, L=typeof decorRank==='function'?decorRank(c):0;
-    rr(X(-106),y-63,212*h,126,21);fs(c.gold?goldMetal(y-63,y+63):c.prestige?prestMetal(c,y-63,y+63):c.rank?'#fff9ed':open?vgrad(y-63,y+63,'#fffdf8','#fff3e2'):'#efe4da',shiny?4.5:3,shiny?c.edge:open?c.edge:'#c9b2a2');
-    if(plain||c.rank&&!shiny){
-      ctx.save();rr(X(-106),y-63,212*h,126,21);ctx.clip();if(!open)ctx.globalAlpha=0.45;
-      ctx.fillStyle=vgrad(y-63,y-12,shade(c.a,0.5),shade(c.a,0.3));ctx.fillRect(X(-106),y-63,212*h,51);
-      if(plain&&typeof dpWallPattern==='function')dpWallPattern(c,X(-106),y-63,212*h,51,0.6,L,true);
-      line(X(-106),y-12,X(106),y-12,L?3:2,L?'#e2b55a':shade(c.a,-0.1));ctx.restore();}
-    if(shiny){rr(X(-99),y-56,198*h,112,16);fs(null,2,'rgba(255,250,220,.8)');goldSweep(X(-106),y-63,212*h,126,21);}
-    if(done&&!shiny){rr(X(-106),y-63,212*h,126,21);fs(null,4.5,typeof dpBrass==='function'?dpBrass(y-63,y+63,X(-106),X(106)):'#e2b55a');rr(X(-100),y-57,200*h,114,16);fs(null,1.5,'rgba(226,181,90,.7)');goldSweep(X(-106),y-63,212*h,126,21);}
-    ctx.save();if(!open)ctx.globalAlpha=0.5;
-    if(plain&&L&&typeof dpBrass==='function')circ(x,y-25,31,dpBrass(y-56,y+6),1.5,'#6a4318');
-    circ(x,y-25,28,c.gold?'#fff6d0':c.prestige?'#ffffff':c.pale,2,shiny?c.edge:c.a);emblem(c,x,y-25,21);ctx.restore();
+    // The card and its words are each painted once (paintOnce) and reused; only the shine and the twinkles move.
+    const plain=!shiny&&!c.rank, L=typeof decorRank==='function'?decorRank(c):0, k=open?null:lockInfo(c);
+    const key='book|'+c.id+'|'+n+'|'+open+'|'+(k?k.text+'|'+k.f.toFixed(3):'')+'|'+h.toFixed(4), box=[X(-112),y-69,X(112),y+69];
+    paintOnce(key+'|card',...box,()=>{
+      rr(X(-106),y-63,212*h,126,21);fs(c.gold?goldMetal(y-63,y+63):c.prestige?prestMetal(c,y-63,y+63):c.rank?'#fff9ed':open?vgrad(y-63,y+63,'#fffdf8','#fff3e2'):'#efe4da',shiny?4.5:3,shiny?c.edge:open?c.edge:'#c9b2a2');
+      if(plain||c.rank&&!shiny){
+        ctx.save();rr(X(-106),y-63,212*h,126,21);ctx.clip();if(!open)ctx.globalAlpha=0.45;
+        ctx.fillStyle=vgrad(y-63,y-12,shade(c.a,0.5),shade(c.a,0.3));ctx.fillRect(X(-106),y-63,212*h,51);
+        if(plain&&typeof dpWallPattern==='function')dpWallPattern(c,X(-106),y-63,212*h,51,0.6,L,true);
+        line(X(-106),y-12,X(106),y-12,L?3:2,L?'#e2b55a':shade(c.a,-0.1));ctx.restore();}
+      if(shiny){rr(X(-99),y-56,198*h,112,16);fs(null,2,'rgba(255,250,220,.8)');}
+      if(done&&!shiny){rr(X(-106),y-63,212*h,126,21);fs(null,4.5,typeof dpBrass==='function'?dpBrass(y-63,y+63,X(-106),X(106)):'#e2b55a');rr(X(-100),y-57,200*h,114,16);fs(null,1.5,'rgba(226,181,90,.7)');}
+    });
+    if(shiny||done)goldSweep(X(-106),y-63,212*h,126,21);
+    paintOnce(key+'|face',...box,()=>{
+      ctx.save();if(!open)ctx.globalAlpha=0.5;
+      if(plain&&L&&typeof dpBrass==='function')circ(x,y-25,31,dpBrass(y-56,y+6),1.5,'#6a4318');
+      circ(x,y-25,28,c.gold?'#fff6d0':c.prestige?'#ffffff':c.pale,2,shiny?c.edge:c.a);emblem(c,x,y-25,21);ctx.restore();
+      if(plain&&typeof gradeTag==='function')gradeTag(c,X(-52),y-50,0.8);else rankTag(c,X(-52),y-58,0.8);
+      if(!open){
+        // locked: the rule ("Opens at Lv 23", "Stickers 97/115") and a thin bar of how far along
+        fittedLabel(c.name,x,y+14,190*h,22,shiny?INK:'#8a7060');
+        lockIcon(X(-80),y+37,0.45);fittedLabel(k.text,X(14),y+37,168*h,TY.min,shiny?INK:'#8a5a3a');
+        rr(X(-86),y+51,172*h,6,3);fs(shiny?'rgba(255,255,255,.75)':'#e2d2c4',0);rr(X(-86),y+51,Math.max(6,172*h*k.f),6,3);fs(shiny?c.edge:'#e6a23a',0);return;}
+      fittedLabel(c.name,x,y+19,190*h,22,INK);
+      rr(X(-88),y+38,100*h,12,6);fs('#efdecb',0);
+      if(n){rr(X(-88),y+38,n*10*h,12,6);fs(done?(typeof dpBrass==='function'?dpBrass(y+38,y+50):'#e2b55a'):'#259769',0);}
+      fittedLabel(done?'Complete':n+'/10',X(56),y+44,72*h,TY.min,done?'#8a5a10':'#755037');
+      if(done)selectionMark(X(82),y-40);
+    });
     if(shiny||done&&L===2)goldTwinkle([[X(-70),y-38,7],[X(66),y-14,6],[X(44),y-48,5]]);
-    if(plain&&typeof gradeTag==='function')gradeTag(c,X(-52),y-50,0.8);else rankTag(c,X(-52),y-58,0.8);
-    if(!open){
-      // locked: the rule ("Opens at Lv 23", "Stickers 97/115") and a thin bar of how far along
-      const k=lockInfo(c);fittedLabel(c.name,x,y+14,190*h,22,shiny?INK:'#8a7060');
-      lockIcon(X(-80),y+37,0.45);fittedLabel(k.text,X(14),y+37,168*h,TY.min,shiny?INK:'#8a5a3a');
-      rr(X(-86),y+51,172*h,6,3);fs(shiny?'rgba(255,255,255,.75)':'#e2d2c4',0);rr(X(-86),y+51,Math.max(6,172*h*k.f),6,3);fs(shiny?c.edge:'#e6a23a',0);return;}
-    fittedLabel(c.name,x,y+19,190*h,22,INK);
-    rr(X(-88),y+38,100*h,12,6);fs('#efdecb',0);
-    if(n){rr(X(-88),y+38,n*10*h,12,6);fs(done?(typeof dpBrass==='function'?dpBrass(y+38,y+50):'#e2b55a'):'#259769',0);}
-    fittedLabel(done?'Complete':n+'/10',X(56),y+44,72*h,TY.min,done?'#8a5a10':'#755037');
-    if(done)selectionMark(X(82),y-40);
   });
   bookPages().forEach((label,i)=>cafeButton(bookPageX(i),SB_PAGEY,236,label,d.page===i?'#24866c':'#99715a',57));
 }
