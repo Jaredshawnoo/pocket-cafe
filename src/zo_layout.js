@@ -26,9 +26,8 @@ function hdrFit() {
 const headerMenu = () => screenName !== 'title' && !gameHud();
 const gameHud = () => screenName === 'play' || screenName === 'battle' || screenName === 'snack' || (screenName === 'plaza' && plaza.page === 'cook');
 const menuHud = () => !(screenName === 'title' && isKids());
-{ const hb = hudButtons;
-  hudButtons = function () {
-    const list = hb();
+// (also for corner buttons a later file adds: the Trophy room's, zx_trophies.js)
+function fitHud(list) {
     if (!menuHud()) return list;
     const L0 = safe.l + 14, R0 = W - safe.r - 14;
     return list.map(b => {
@@ -44,5 +43,5 @@ const menuHud = () => !(screenName === 'title' && isKids());
       else if (b.x + b.w <= R0 + 0.5) q.x = b.x - (HUD_M - 14);
       return q;
     });
-  };
 }
+{ const hb = hudButtons; hudButtons = function () { return fitHud(hb()); }; }

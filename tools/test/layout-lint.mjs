@@ -120,6 +120,9 @@ const LIST = [
   ['albums', `at('albums')`, 'menu'],
   ['album', `albumShop = 'bakery'; at('album')`, 'menu'],
   ['friends', `friendReturn = -1; at('friends')`, 'menu'],
+  // Trophy room (zx_trophies.js): the shelves, and a trophy's card
+  ['trophies', `at('trophies')`, 'menu'],
+  ['trophy-card', `at('trophies'); trBig = { kind: 'shop', shop: 'district3' }; step(2)`, 'menu'],
   ['advent', `clockNow = () => new Date(2026, 11, 17, 12); seasonMemo.t = -1; at('advent')`, 'menu'],
   ['knockout', `duoPick = null; at('knockout')`, 'menu'],
   ['parent-gate', `at('title'); openGate()`, 'dom'],
@@ -379,7 +382,8 @@ for (const size of [...SIZES.map(q => q[0]), ...MX_SIZES.map(q => q[0]), ...EXTR
   const tY = mode(menus.filter(([, m]) => m.title).map(([, m]) => r1(m.title.c[1]) + '/' + r1(m.title.c[3] - m.title.c[1])));
   const cR = mode(menus.filter(([, m]) => m.coins).map(([, m]) => rr(m.coins)));
   const bR = mode(menus.map(([, m]) => m.hud.find(b => b.id === 'back' || b.id === 'home' || b.id === 'street')).filter(Boolean).map(b => rr(b.r)));
-  const rightOf = m => m.hud.filter(b => b.r[0] > m.W / 2).map(b => rr(b.r)).join(' ');
+  // the outermost top-right button sits in the same spot on every menu (screens differ in how many sit beside it)
+  const rightOf = m => { const R = m.hud.filter(b => b.r[0] > m.W / 2).sort((a, b) => b.r[0] - a.r[0]); return R.length ? rr(R[0].r) : ''; };
   const tR = mode(menus.map(([, m]) => rightOf(m)).filter(Boolean));
   for (const [name, s] of Object.entries(res)) {
     const m = s[size]; if (!m) continue;

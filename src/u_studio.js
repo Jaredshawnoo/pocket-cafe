@@ -39,13 +39,22 @@ function roomPreview(id,room,x,y,width) {
   const prev=P;
   ctx.save();
   try {
-    previewRoom=true;
     P={shop:id,g:SHOPS[id],room,lvl:7,t:0};
     ctx.translate(x,y);ctx.scale(width/1000,width/1000);
-    rr(0,0,1000,426,34);ctx.clip();
-    drawWallBg();luxeLive('sky');drawDecor();drawLamps();furnishings(false);luxeLive('wall');drawFrontBg();furnishings(true);luxeLive('front');
-    rr(0,0,1000,426,34);fs(null,10,'#985c42');
-  } finally { P=prev;previewRoom=false;ctx.restore(); }
+    // About 1500 shapes, too slow to paint every frame on a phone: the still layers are painted once per look (paintOnce)
+    // and only what moves stays live between them (the swaying lamps, a luxe set's sky and glints). Copies are let go on
+    // every screen change (go() in e_screens.js).
+    const key='rp|'+id+'|'+room.join('-')+'|'+(xmas()?'x':season())+'|'+JSON.stringify(previewExtras||0)+'|'+(typeof wallPhotoKey==='function'?wallPhotoKey(id):'')+'|'+(S().reduceMotion?1:0);
+    const inside=fn=>{const pr=previewRoom;previewRoom=true;ctx.save();rr(0,0,1000,426,34);ctx.clip();try{fn();}finally{ctx.restore();previewRoom=pr;}};
+    const still=(n,fn)=>paintOnce(key+'|'+n,0,0,1000,426,()=>inside(fn));
+    if(!luxeUp().size){ still('a',()=>{drawWallBg();drawDecor();}); inside(drawLamps); still('b',()=>{furnishings(false);drawFrontBg();furnishings(true);}); }
+    else {
+      still('a',()=>drawWallBg());inside(()=>luxeLive('sky'));still('b',()=>drawDecor());inside(drawLamps);
+      still('c',()=>furnishings(false));inside(()=>luxeLive('wall'));
+      still('d',()=>{drawFrontBg();furnishings(true);});inside(()=>luxeLive('front'));
+    }
+    inside(()=>{rr(0,0,1000,426,34);fs(null,10,'#985c42');}); // the frame's inner half, as before
+  } finally { P=prev;ctx.restore(); }
 }
 // Switching a surface back to a swatch puts its design back in the collection.
 function studioSwatch(room,row,value){

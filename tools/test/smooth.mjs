@@ -1,5 +1,5 @@
 // From repo root with Playwright and the relay's dependencies installed (npm install in server/).
-// node tools/test/smooth.mjs index.html            (add --slow to also time with the CPU slowed 4x and 6x)
+// node tools/test/smooth.mjs index.html            (about 8 minutes; add --slow to also time with the CPU slowed 4x and 6x)
 // Smoothness check: how much each key screen paints per frame, at an iPhone 14 Pro Max (932x430, 3x) and an iPad (1180x820, 2x).
 // For each screen it reports the paint time of a frame (p50, p95, worst; the frame is drawn and its pixels flushed, as the
 // test browser paints in software, like an iPhone's canvas) and what a frame asks the canvas to do (shapes, gradients,
@@ -27,6 +27,10 @@ const BUDGET = {
   'Kitchen Clash': [440, 120, 2], 'Online Clash': [300, 70, 4], 'Team Cook': [300, 70, 4],
   // New Year (Dec 17): about 1.3x what they need. Their soft shadows are the title's own (the corner buttons), not the party's.
   'NYE night': [380, 66, 10], 'New Year title': [380, 66, 10], 'New Year street': [150, 6, 6],
+  // Menus (Dec 18): panels cast cached shadows (softShadow) and the decor room preview is painted once per look (u_studio.js),
+  // so these stay near the title's cost. About 1.3x what they need; the album's are its photo captions' small text shadows.
+  friends: [30, 5, 0], goals: [55, 5, 0], albums: [85, 20, 0], album: [190, 12, 8], playhub: [220, 50, 0], knockout: [50, 5, 0], online: [100, 8, 0],
+  'My Café decor': [120, 10, 0], 'decor set': [530, 65, 0], 'decor luxe': [590, 50, 0], 'decor book': [40, 18, 0], 'trophy room': [60, 10, 0],
 };
 const PRE = `
   window.kitchen = (shop, lvl) => { trans = null; screenName = 'play'; timers.length = 0; save.mode = 'normal'; startAny(shop, lvl); P.intro = false;
@@ -66,6 +70,13 @@ const LOCAL = [
   ['NYE night', `clockNow = () => new Date(2026, 11, 31, 21); seasonMemo.t = -1; trans = null; screenName = 'title'; screens.title.enter && screens.title.enter();`],
   ['New Year title', `clockNow = () => new Date(2027, 0, 1, 21); seasonMemo.t = -1; trans = null; screenName = 'title'; screens.title.enter && screens.title.enter();`],
   ['New Year street', `clockNow = () => new Date(2027, 0, 2, 12); seasonMemo.t = -1; trans = null; townFree = false; screenName = 'town'; screens.town.enter && screens.town.enter(); opening = null;`],
+  // menus, with every decor set bought (the decor screens show the room preview)
+  ...[['friends'], ['goals'], ['albums'], ['album'], ['playhub'], ['knockout'], ['online', `S().online = true; ONLINE.st = 'menu';`],
+    ['My Café decor', `myCafe.shop = 'bakery'; myCafe.tab = 'decor';`, 'mycafe'],
+    ['decor set', `Object.assign(decorStore, { set: 20, slot: 3 });`, 'boutique'], ['decor luxe', `Object.assign(decorStore, { set: collections.findIndex(c => luxeOf(c)), full: true });`, 'boutique'],
+    ['decor book', `Object.assign(decorStore, { book: true, page: 1 });`, 'boutique'], ['trophy room', '', 'trophies']].map(([name, after = '', scr = name]) => [name,
+    `save.stock = {}; collections.forEach(c => save.stock[c.id] = 2047); save.coins = 250000; Object.keys(SHOPS).forEach(k => save.open[k] = true);
+     trans = null; mkShop = 'bakery'; screenName = '${scr}'; screens['${scr}'].enter && screens['${scr}'].enter(); ${after}`]),
   ['Kitchen Clash', `plain(); trans = null; duoShop = 'bakery'; startBattle(); screenName = 'battle'; for (let i = 0; i < 300; i++) { T += 1 / 60; updateFx(1 / 60); screen().update(1 / 60); }`],
 ];
 const browser = await chromium.launch();

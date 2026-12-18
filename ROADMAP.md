@@ -3,6 +3,18 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.92 release
+
+- Trophy room: every shop's trophy, its stars and crowns, and the decor sets by grade, in one place (My Café, top right)
+- Smoother menus: Critter friends, My Café's Decor page and the decor shop paint their pictures once
+
+## Trophy room and smoother menus (v0.92)
+
+- **Trophy room** (Jared, Dec 18: "Your recommendations"; `src/zx_trophies.js`). Opened from a gold trophy button at the top right of My Café (the title's pale trophy is the leaderboard). Three shelves: the five cafés (name, then stars until mastered and crowns after), the eight Food Street kitchens, and the decor gems (Common, Rare, Epic, and a gold one for the Premium, Legendary and Mythic sets) with how many sets are complete. A trophy is gold once its shop is mastered and a pale cut-out until then. Tapping one opens its card with stars, crowns and what's left to earn, read out loud for children who don't read yet. The title shows trophies won out of 17. It only reads the save: offline, nothing to buy, no timers.
+  - Tests: `tools/test/trophies.mjs` (25 checks on a phone and an iPad), the Trophy room and a trophy's card in `layout-lint.mjs`, and a paint budget in `smooth.mjs`. Each shelf is one tap strip and the nearest trophy answers, since eight trophies are too close on a small phone for separate 44 px tap areas. Corner buttons a later file adds go through `fitHud()` (zo_layout.js), and layout-lint now compares only the outermost top-right button between menus.
+- **Speed** (the speed check of every screen): Critter friends' ten cards cast cached shadows (`softShadow` takes a fill opacity now, for the cards of critters not met yet): about 30-40 ms a frame down to 16 on a 3x phone. The room preview in My Café's Decor page, the decor shop and the Shop studio is painted once per look, with only the swaying lamps and a luxe set's sky and glints live: 1,425 shapes a frame down to 89, and 25 ms down to 13-16. It matches the old preview pixel for pixel, apart from 14 pixels on one luxe set.
+  - `tools/test/smooth.mjs` now times the menus too (Critter friends, Goals, the albums, Play, Knockout, Online, My Café's Decor page, the decor shop's set, luxe and book pages, and the Trophy room), with budgets about 1.3x what they need and no live soft shadows allowed.
+
 ## v0.91 release
 
 - Knockout party · up to 10: friends on their own devices, one code, the lowest score out each round

@@ -5217,16 +5217,17 @@ function townSizes(im){
 // in place of shadowOn() ... shadowOff() around an opaque rr(): the same shadow (shadowOn's colour, blur and drop, the
 // fill's and the outline's), drawn under the panel from a cached picture. Not for see-through fills, whose live
 // shadow is fainter.
-function softShadow(x, y, w, h, r, blur = 10, oy = 5, a = 0.25, lw = 0) {
+function softShadow(x, y, w, h, r, blur = 10, oy = 5, a = 0.25, lw = 0, fa = 1) {
+  // fa: the panel fill's own opacity (a see-through fill casts a lighter shadow, as it does live; the edge stays full)
   // A live shadow keeps its size on screen whatever the drawing's scale (a card drawn at 0.8 keeps a full-size shadow),
   // so the cached one is made for the scale it's drawn at (in steps of 0.05, so a bouncing button reuses a few pictures).
   const q = Math.round(RS / Math.max(0.01, Math.hypot(ctx.getTransform().a, ctx.getTransform().b)) * 20) / 20, bl = blur * q, dy = oy * q;
   const pad = Math.ceil(bl * 1.5 + Math.abs(dy) + lw), W = w + 2 * pad, H = h + 2 * pad;
-  const c = sprite(`ssh|${w.toFixed(1)}|${h.toFixed(1)}|${r}|${bl}|${dy}|${a}|${lw}`, W, H, (cx, cy) => {
+  const c = sprite(`ssh|${w.toFixed(1)}|${h.toFixed(1)}|${r}|${bl}|${dy}|${a}|${lw}|${fa}`, W, H, (cx, cy) => {
     const OFF = 4000, d = ctx.getTransform().a; // the sprite's own density: shadows ignore the transform
     ctx.save(); ctx.shadowColor = `rgba(80,35,25,${a})`; ctx.shadowBlur = bl * d; ctx.shadowOffsetX = OFF * d; ctx.shadowOffsetY = dy * d;
     // the fill and the outline each cast a shadow, as they do live (so it's a little darker under the edge)
-    rr(cx - w / 2 - OFF, cy - h / 2, w, h, r); ctx.fillStyle = '#000'; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000'; ctx.stroke(); } ctx.restore();
+    rr(cx - w / 2 - OFF, cy - h / 2, w, h, r); ctx.fillStyle = fa < 1 ? `rgba(0,0,0,${fa})` : '#000'; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000'; ctx.stroke(); } ctx.restore();
   });
   ctx.drawImage(c, x - pad, y - pad, W, H);
 }
@@ -5593,6 +5594,7 @@ let backTo = 'map';
 let townUps = null, townNext = null;
 let shopPop = false; // the Shop opened My Café's Colours (its Colours button): coming back keeps the town kitchen
 function go(name, cx, cy) {
+  if (name !== screenName) for (const k of [...spriteCache.keys()]) if (k.startsWith('once|rp|')) spriteCache.delete(k); // room previews (u_studio.js) are painted afresh on each screen
   if ((name === 'book' || name === 'shop') && (screenName === 'town' || screenName === 'map')) backTo = screenName;
   const next = townNext; townNext = null;
   if (trans || name === screenName) return;
@@ -7036,12 +7038,12 @@ function drawHud(dt) {
     if (b.draw) { b.draw(); ctx.restore(); continue; }
     // (STYLE-GUIDE 3) each corner button: a soft round face and its glyph at one visual size (HUD_GLYPH), optically centred
     if (b.id === 'board' || b.id === 'gear') { roundLight(45); glyph(b.id === 'board' ? 'trophy' : 'gear', 0, 0, HUD_GLYPH, '#c98b6a'); ctx.restore(); continue; }
-    const col = { retryPractice: '#ffc23d', street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
+    const col = { retryPractice: '#ffc23d', street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b', trophies: '#ffd56b' }[b.id];
     roundBtn(46, col);
     const badge = r => { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, r, '#ff5a5a', 3, '#ffffff'); return bb; };
     if (b.id === 'chefs') { chefHead(PROF.list[PROF.cur], 0, 8, 26); // the chef in their hat, face piece and neck piece (zs_wardrobe.js)
       soft(() => iconAt('plus', 32, 32, 32), '#f0a020'); } // the new-chef badge: a white disc with the plus cut out
-    else glyph(b.id === 'retryPractice' ? 'retry' : b.id, 0, 0, HUD_GLYPH, col);
+    else glyph(b.id === 'retryPractice' ? 'retry' : b.id === 'trophies' ? 'trophy' : b.id, 0, 0, HUD_GLYPH, col);
     if (b.id === 'book' && save.newSticker) badge(14);
     if (b.id === 'shop' && (screenName==='plaza' ? districtAffordable(plaza.shop) : anyAffordable())) { const bb = badge(16); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); }
     ctx.restore();
@@ -9977,13 +9979,22 @@ function roomPreview(id,room,x,y,width) {
   const prev=P;
   ctx.save();
   try {
-    previewRoom=true;
     P={shop:id,g:SHOPS[id],room,lvl:7,t:0};
     ctx.translate(x,y);ctx.scale(width/1000,width/1000);
-    rr(0,0,1000,426,34);ctx.clip();
-    drawWallBg();luxeLive('sky');drawDecor();drawLamps();furnishings(false);luxeLive('wall');drawFrontBg();furnishings(true);luxeLive('front');
-    rr(0,0,1000,426,34);fs(null,10,'#985c42');
-  } finally { P=prev;previewRoom=false;ctx.restore(); }
+    // About 1500 shapes, too slow to paint every frame on a phone: the still layers are painted once per look (paintOnce)
+    // and only what moves stays live between them (the swaying lamps, a luxe set's sky and glints). Copies are let go on
+    // every screen change (go() in e_screens.js).
+    const key='rp|'+id+'|'+room.join('-')+'|'+(xmas()?'x':season())+'|'+JSON.stringify(previewExtras||0)+'|'+(typeof wallPhotoKey==='function'?wallPhotoKey(id):'')+'|'+(S().reduceMotion?1:0);
+    const inside=fn=>{const pr=previewRoom;previewRoom=true;ctx.save();rr(0,0,1000,426,34);ctx.clip();try{fn();}finally{ctx.restore();previewRoom=pr;}};
+    const still=(n,fn)=>paintOnce(key+'|'+n,0,0,1000,426,()=>inside(fn));
+    if(!luxeUp().size){ still('a',()=>{drawWallBg();drawDecor();}); inside(drawLamps); still('b',()=>{furnishings(false);drawFrontBg();furnishings(true);}); }
+    else {
+      still('a',()=>drawWallBg());inside(()=>luxeLive('sky'));still('b',()=>drawDecor());inside(drawLamps);
+      still('c',()=>furnishings(false));inside(()=>luxeLive('wall'));
+      still('d',()=>{drawFrontBg();furnishings(true);});inside(()=>luxeLive('front'));
+    }
+    inside(()=>{rr(0,0,1000,426,34);fs(null,10,'#985c42');}); // the frame's inner half, as before
+  } finally { P=prev;ctx.restore(); }
 }
 // Switching a surface back to a swatch puts its design back in the collection.
 function studioSwatch(room,row,value){
@@ -13479,7 +13490,7 @@ screens.friends = {
     KINDS.forEach((q, i) => {
       const p = friendSpot(i), f = d[q.kind], k = bS('fr' + q.kind).v, bob = mo ? 0 : Math.sin(T * 2 + i) * 2;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
-      shadowOn(8, 4, 0.18); rr(-80, -98, 160, 196, 18); fs(f ? '#fff8ee' : 'rgba(255,248,238,.6)', 3.5, f ? '#c98b6a' : '#dcc4b6'); shadowOff();
+      softShadow(-80, -98, 160, 196, 18, 8, 4, 0.18, 3.5, f ? 1 : 0.6); rr(-80, -98, 160, 196, 18); fs(f ? '#fff8ee' : 'rgba(255,248,238,.6)', 3.5, f ? '#c98b6a' : '#dcc4b6');
       if (f) {
         circ(0, -26, 58, '#ffe9f0', 0);
         blit(friendPic(f.who, 120), 0, -26 + bob, 120, 132);
@@ -18841,9 +18852,8 @@ function hdrFit() {
 const headerMenu = () => screenName !== 'title' && !gameHud();
 const gameHud = () => screenName === 'play' || screenName === 'battle' || screenName === 'snack' || (screenName === 'plaza' && plaza.page === 'cook');
 const menuHud = () => !(screenName === 'title' && isKids());
-{ const hb = hudButtons;
-  hudButtons = function () {
-    const list = hb();
+// (also for corner buttons a later file adds: the Trophy room's, zx_trophies.js)
+function fitHud(list) {
     if (!menuHud()) return list;
     const L0 = safe.l + 14, R0 = W - safe.r - 14;
     return list.map(b => {
@@ -18859,8 +18869,8 @@ const menuHud = () => !(screenName === 'title' && isKids());
       else if (b.x + b.w <= R0 + 0.5) q.x = b.x - (HUD_M - 14);
       return q;
     });
-  };
 }
+{ const hb = hudButtons; hudButtons = function () { return fitHud(hb()); }; }
 
 /* =====================================================================
    ICONS (STYLE-GUIDE 3): "Simple glyphs" (Jared's pick, Dec 17 2026: icons v2, direction D).
@@ -22601,6 +22611,160 @@ function gradeCheck() { for (let g = 0; g < 3; g++) if (gradeSets(g).every(c => 
     fittedLabel(b.equipped() ? 'It\'s up in ' + SHOP_NAME(b.shop) + ' now' : 'Every piece is yours, plus the bonus clock', 500, 458, 600, 22, '#207355', 700);
     navBoughtTargets().forEach(navBtn);
     ctx.restore();
+  };
+}
+
+/* =====================================================================
+   TROPHY ROOM (Dec 18; Jared: "Your recommendations", after the mastery rewards and premium decor)
+   One place to show off what's been won, opened from the gold trophy button at the top right of My Café:
+   - Cafés and Food Street: a trophy for each of the 13 shops on its shelf. Gold once the shop is mastered (3 stars on
+     every level, zv_mastery.js), a pale outline until then. Under it, the next thing to chase: the stars towards
+     mastery, then the crowns (crown days).
+   - Decor sets: a gem for each everyday grade (Common, Rare, Epic) and one for the top sets (Premium, Legendary,
+     Mythic), with how many sets of it are complete.
+   Tapping a trophy or gem opens its card (and reads it out): stars, crowns, or sets, and what's left to earn.
+   Nothing here goes online; it only reads the save.
+   ===================================================================== */
+const TR_ROWS = [184, 346, 500];        // the top of each shelf's plank
+const TR_TAP = [[104, 248], [266, 396], [416, 578]]; // each shelf's tap strip, top to bottom: its pictures and the lines under them
+const TR_L = 200, TR_R = 960;           // the planks' left and right ends; the signs sit left of them
+GRADE_COL.push(['#ffe680', '#e8b030', '#8a5a0a']); // the top sets' gem is gold (only the Trophy room draws a fourth gem)
+let trBig = null; // the open card: { kind: 'shop', shop } or { kind: 'gem', g }
+const trGroups = () => [SHOP_LIST, Object.keys(SHOPS).filter(id => SHOPS[id].district)];
+const trStars = shop => { let n = 0; for (let i = 0; i < LEVEL_N; i++) n += timedStarsAt(shop, i); return n; };
+// the decor gems: the three grades, then the top sets (they have their own names, so they're counted together)
+const trGemSets = g => g < 3 ? gradeSets(g) : collections.filter(c => c.rank);
+const trGemDone = g => trGemSets(g).filter(c => setCount(c) === 10).length;
+const trGemName = g => g < 3 ? DECOR_RANKS[g] : 'Top';
+// Every spot on the shelves, in stage units: the trophy or gem stands on (x, y), the bottom of its picture.
+function trSpots() {
+  const out = [];
+  trGroups().forEach((list, r) => list.forEach((shop, i) => out.push({ kind: 'shop', shop, x: TR_L + (i + 0.5) * (TR_R - TR_L) / list.length, y: TR_ROWS[r], r })));
+  for (let g = 0; g < 4; g++) out.push({ kind: 'gem', g, x: TR_L + (g + 0.5) * (TR_R - TR_L) / 4, y: TR_ROWS[2], r: 2 });
+  return out;
+}
+// A trophy is drawn once (its soft shadow too) and copied: gold for a mastered shop, a pale cut-out until then.
+function trTrophy(shop, won) {
+  return sprite('trophy|' + shop + '|' + (won ? 1 : 0), 80, 84, (cx, cy) => {
+    masterTrophy(cx, cy + 34, 1.1, shop);
+    if (!won) { ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(238,224,210,.86)'; ctx.fillRect(cx - 40, cy - 42, 80, 84); ctx.restore(); }
+  });
+}
+function trGem(g, r, won) {
+  return sprite('trGem|' + g + '|' + r + '|' + (won ? 1 : 0), r * 2.4, r * 2.4, (cx, cy) => {
+    gradeGem(g, cx, cy, r);
+    if (!won) { ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(238,224,210,.6)'; ctx.fillRect(cx - r * 1.2, cy - r * 1.2, r * 2.4, r * 2.4); ctx.restore(); }
+  });
+}
+// a sign on the wall at the left of each shelf
+function trSign(label, y) {
+  rr(40, y - 64, 148, 52, 16); fs(vgrad(y - 64, y - 12, '#9a6240', '#7a4630'), 3, '#5a301e');
+  fittedLabel(label, 114, y - 39, 128, TY.body, '#fff4e0', 700, '#5a301e');
+}
+function trPlank(y) {
+  rr(TR_L - 10, y, TR_R - TR_L + 20, 22, 8); fs(vgrad(y, y + 22, '#d89a64', '#a8683e'), 3, '#6a3a22');
+  line(TR_L, y + 5, TR_R, y + 5, 2, 'rgba(255,240,210,.55)');
+}
+// the line under a trophy: stars until the shop is mastered, then its crowns
+function trProgress(shop, x, y) {
+  const won = mastered(shop), t = won ? crownCount(shop) + '/' + LEVEL_N : trStars(shop) + '/' + LEVEL_N * 3;
+  ctx.font = `700 ${TY.min}px ${FONT}`; const tw = Math.min(64, ctx.measureText(t).width), x0 = x - (24 + SP.xs + tw) / 2; // icon and number centred as one
+  if (won) drawCrown(x0 + 12, y - 1, 0.25); else starIcon(x0 + 12, y, 11, true);
+  fittedLabel(t, x0 + 24 + SP.xs + tw / 2, y, tw, TY.min, won ? '#9a6a0a' : '#8a5a4a');
+}
+const trWon = () => starShops().filter(mastered).length + [0, 1, 2, 3].filter(g => trGemDone(g) === trGemSets(g).length).length;
+const trAll = () => starShops().length + 4;
+
+screens.trophies = {
+  enter() { Snd.setMood('menu'); trBig = null; },
+  update(dt) { trSpots().forEach(s => bS('tr' + (s.shop || s.g)).update(dt)); },
+  draw() {
+    drawMapBg(false);
+    menuTitle('Trophy room', '#b07a10', null, [trWon() + '/' + trAll(), 64]);
+    boardPanel(MY_PL, 92, MY_PR - MY_PL, 514);
+    ['Cafés', 'Food Street', 'Decor sets'].forEach((t, r) => { trSign(t, TR_ROWS[r] + 8); trPlank(TR_ROWS[r]); });
+    const mo = S().reduceMotion;
+    trSpots().forEach((s, j) => {
+      const k = bS('tr' + (s.shop || s.g)).v;
+      ctx.save(); ctx.translate(s.x, s.y); ctx.scale(k, k);
+      if (s.kind === 'shop') {
+        const won = mastered(s.shop);
+        blit(trTrophy(s.shop, won), 0, -37, 70, 74);
+        if (won && !mo) { const a = Math.max(0, Math.sin(T * 2.2 + j * 1.7)); if (a > 0.2) { ctx.globalAlpha *= a; starPath(14, -58, 7, 4, 0.35); fs('#ffffff', 0); ctx.globalAlpha = 1; } }
+        if (s.r === 0) { fittedLabel(SHOP_NAME(s.shop), 0, 38, 140, TY.min); trProgress(s.shop, 0, 64); }
+        else trProgress(s.shop, 0, 38);
+      } else {
+        const done = trGemDone(s.g), all = trGemSets(s.g).length;
+        blit(trGem(s.g, 36, done === all), 0, -42, 86, 86);
+        fittedLabel(trGemName(s.g) + ' sets', 0, 38, 170, TY.min);
+        fittedLabel(done + ' of ' + all + ' complete', 0, 64, 170, TY.min, done === all ? '#257449' : '#8a5a4a', 600);
+      }
+      ctx.restore();
+    });
+    if (trBig) this.drawBig();
+    drawParts();
+  },
+  drawBig() {
+    const b = trBig;
+    dim(); drawCard(620, 420);
+    if (b.kind === 'shop') {
+      const won = mastered(b.shop), st = trStars(b.shop), cr = crownCount(b.shop);
+      blit(trTrophy(b.shop, won), 500, 190, 80 * 1.6, 84 * 1.6);
+      fittedLabel(SHOP_NAME(b.shop), 500, 278, 520, TY.head, '#b07a10');
+      starIcon(410, 324, 15, true); fittedLabel(st + ' of ' + LEVEL_N * 3 + ' stars', 520, 324, 180, TY.body, INK, 700);
+      drawCrown(410, 364, 0.3); fittedLabel(cr + ' of ' + LEVEL_N + ' crowns', 520, 364, 180, TY.body, INK, 700);
+      wrapLabel(trShopLine(b.shop), 500, 424, 540, TY.min, '#8a5a4a', 600);
+    } else {
+      const done = trGemDone(b.g), all = trGemSets(b.g).length;
+      blit(trGem(b.g, 36, done === all), 500, 186, 86 * 1.4, 86 * 1.4);
+      fittedLabel(trGemName(b.g) + ' decor sets', 500, 278, 520, TY.head, b.g < 3 ? GRADE_COL[b.g][2] : '#8a5a0a');
+      fittedLabel(done + ' of ' + all + ' sets complete', 500, 330, 520, TY.body, INK, 700);
+      wrapLabel(trGemLine(b.g), 500, 400, 540, TY.min, '#8a5a4a', 600);
+    }
+    fittedLabel('Tap to close', 500, 498, 300, TY.min, '#a58a7e', 600);
+  },
+  down({ s }) {
+    if (trBig) { trBig = null; sfx.pop(0.9); return true; }
+    // each shelf is one tap strip (the nearest trophy or gem answers): on a small phone the eight Food Street trophies
+    // are too close for a 44 px tap area each with a gap between
+    const spots = trSpots();
+    for (let r = 0; r < 3; r++) {
+      const [y0, y1] = TR_TAP[r];
+      if (!inBox(s, (TR_L + TR_R) / 2, (y0 + y1) / 2, TR_R - TR_L + 20, y1 - y0)) continue;
+      const p = spots.filter(q => q.r === r).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0];
+      bS('tr' + (p.shop || p.g)).kick(5); sfx.pop(1.2);
+      trBig = p.kind === 'shop' ? { kind: 'shop', shop: p.shop } : { kind: 'gem', g: p.g };
+      Voice.say(p.kind === 'shop' ? SHOP_NAME(p.shop) + '. ' + trShopLine(p.shop) : trGemName(p.g) + ' decor sets. ' + trGemLine(p.g));
+      return true;
+    }
+    return false;
+  },
+  hint() {}
+};
+function trShopLine(shop) {
+  if (!mastered(shop)) return '3 stars on every level wins the gold trophy.';
+  if (crownCount(shop) < LEVEL_N) return 'Mastered! Now crown every level: 3 stars, every guest served, nothing burnt.';
+  return 'Mastered, with every crown. A true master chef!';
+}
+function trGemLine(g) {
+  const left = trGemSets(g).length - trGemDone(g);
+  if (g === 3) return left ? 'Premium, Legendary and Mythic sets. Finish one to see it shine here.' : 'Every top set is yours. Wow!';
+  const got = save.stickers?.[GRADE_STICKER[g]];
+  return left ? `Finish ${left} more for the ${DECOR_RANKS[g]} collector sticker.` : got ? `Every ${DECOR_RANKS[g]} set is yours, sticker and all!` : `Every ${DECOR_RANKS[g]} set is yours!`;
+}
+{
+  const hud = hudButtons;
+  hudButtons = function () {
+    if (screenName === 'trophies') {
+      const B = hudB(), m = 14;
+      return fitHud([{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => { if (trBig) { trBig = null; sfx.pop(0.9); } else go('mycafe'); } }]); // (fitHud: zo_layout.js puts it on the header line)
+    }
+    // My Café opens it from a gold corner button, top right (the title's pale trophy button is the leaderboard)
+    if (screenName === 'mycafe' && !myDeco.zoom && !myDeco.ask) {
+      const B = hudB(), m = 14;
+      return [...hud(), ...fitHud([{ id: 'trophies', x: W - safe.r - m - B, y: safe.t + 10, w: B, h: B, tap: () => leaveMy(() => go('trophies')) }])];
+    }
+    return hud();
   };
 }
 </script>

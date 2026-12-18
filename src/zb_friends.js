@@ -98,7 +98,7 @@ screens.friends = {
     KINDS.forEach((q, i) => {
       const p = friendSpot(i), f = d[q.kind], k = bS('fr' + q.kind).v, bob = mo ? 0 : Math.sin(T * 2 + i) * 2;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
-      shadowOn(8, 4, 0.18); rr(-80, -98, 160, 196, 18); fs(f ? '#fff8ee' : 'rgba(255,248,238,.6)', 3.5, f ? '#c98b6a' : '#dcc4b6'); shadowOff();
+      softShadow(-80, -98, 160, 196, 18, 8, 4, 0.18, 3.5, f ? 1 : 0.6); rr(-80, -98, 160, 196, 18); fs(f ? '#fff8ee' : 'rgba(255,248,238,.6)', 3.5, f ? '#c98b6a' : '#dcc4b6');
       if (f) {
         circ(0, -26, 58, '#ffe9f0', 0);
         blit(friendPic(f.who, 120), 0, -26 + bob, 120, 132);

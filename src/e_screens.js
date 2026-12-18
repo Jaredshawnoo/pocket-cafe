@@ -9,6 +9,7 @@ let backTo = 'map';
 let townUps = null, townNext = null;
 let shopPop = false; // the Shop opened My Café's Colours (its Colours button): coming back keeps the town kitchen
 function go(name, cx, cy) {
+  if (name !== screenName) for (const k of [...spriteCache.keys()]) if (k.startsWith('once|rp|')) spriteCache.delete(k); // room previews (u_studio.js) are painted afresh on each screen
   if ((name === 'book' || name === 'shop') && (screenName === 'town' || screenName === 'map')) backTo = screenName;
   const next = townNext; townNext = null;
   if (trans || name === screenName) return;
@@ -1452,12 +1453,12 @@ function drawHud(dt) {
     if (b.draw) { b.draw(); ctx.restore(); continue; }
     // (STYLE-GUIDE 3) each corner button: a soft round face and its glyph at one visual size (HUD_GLYPH), optically centred
     if (b.id === 'board' || b.id === 'gear') { roundLight(45); glyph(b.id === 'board' ? 'trophy' : 'gear', 0, 0, HUD_GLYPH, '#c98b6a'); ctx.restore(); continue; }
-    const col = { retryPractice: '#ffc23d', street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b' }[b.id];
+    const col = { retryPractice: '#ffc23d', street: '#ff8a6a', book: '#c3a2f2', home: '#ff8a6a', shop: '#ffc23d', back: '#c3a2f2', pause: '#c3a2f2', help: '#7fd6c2', chefs: '#ffd56b', trophies: '#ffd56b' }[b.id];
     roundBtn(46, col);
     const badge = r => { const bb = S().reduceMotion ? 0 : Math.abs(Math.sin(T * 4)) * -6; circ(34, -34 + bb, r, '#ff5a5a', 3, '#ffffff'); return bb; };
     if (b.id === 'chefs') { chefHead(PROF.list[PROF.cur], 0, 8, 26); // the chef in their hat, face piece and neck piece (zs_wardrobe.js)
       soft(() => iconAt('plus', 32, 32, 32), '#f0a020'); } // the new-chef badge: a white disc with the plus cut out
-    else glyph(b.id === 'retryPractice' ? 'retry' : b.id, 0, 0, HUD_GLYPH, col);
+    else glyph(b.id === 'retryPractice' ? 'retry' : b.id === 'trophies' ? 'trophy' : b.id, 0, 0, HUD_GLYPH, col);
     if (b.id === 'book' && save.newSticker) badge(14);
     if (b.id === 'shop' && (screenName==='plaza' ? districtAffordable(plaza.shop) : anyAffordable())) { const bb = badge(16); txt('!', 34, -35 + bb, 22, '#ffffff', 'center', 700); }
     ctx.restore();
