@@ -5,7 +5,7 @@ Pixels that are fully see-through get a clean colour (no premultiplied fringe), 
 to at most MAX pixels on its long side."""
 import sys, os
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', '..', 'src', 'art', 'wear', 'paint')
 SHEETS = {  # file: (cols, rows, ids row by row; '-' skips a cell)
@@ -16,12 +16,17 @@ SHEETS = {  # file: (cols, rows, ids row by row; '-' skips a cell)
   'eyes1.png': (3, 2, 'glasses shades pinkspecs diamondspecs monocle -'),
   'small1.png': (4, 2, 'starcheek heartcheek bowtie medal platmedal starclip cherryclip pearlclip'),
   'items1.png': (4, 2, 'whisk spoon lollipop flowerheld goldwhisk - - -'),
+  'acc1.png': (2, 1, 'piratebandana goggles'),
 }
+# parts painted that a 3/4 head hides: (polygon in fractions of the cut item) rubbed out. The goggles' far strap goes
+# round the back of the head, so only the near strap, the buckle and the lenses are kept.
+HIDE = {'goggles': [(0, 0), (0.78, 0), (0.70, 0.16), (0.56, 0.29), (0.30, 0.33), (0.14, 0.40), (0, 0.42)]}
 MAX = {'hat': 360, 'small': 200}
 SMALL = set('starcheek heartcheek bowtie medal platmedal starclip cherryclip pearlclip bow flower'.split())
 def main(src):
   os.makedirs(OUT, exist_ok=True)
   for f, (cols, rows, ids) in SHEETS.items():
+    if not os.path.exists(os.path.join(src, f)): print('skip', f); continue
     im = Image.open(os.path.join(src, f)).convert('RGBA'); A = np.array(im); al = A[:, :, 3]
     H, W = al.shape; ids = ids.split()
     lab, n = ndimage.label(ndimage.binary_dilation(al > 24, iterations=6))
@@ -40,6 +45,9 @@ def main(src):
       m = np.isin(lab, groups[k]) & (al > 0)
       ys, xs = np.where(m); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
       B = A[y0:y1, x0:x1].copy(); B[~m[y0:y1, x0:x1]] = 0
+      if id_ in HIDE:
+        h, w = B.shape[:2]; P = Image.new('L', (w, h), 0); ImageDraw.Draw(P).polygon([(x * w, y * h) for x, y in HIDE[id_]], fill=255)
+        B[np.array(P) > 0] = 0; ys, xs = np.where(B[:, :, 3] > 0); B = B[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
       # clean colour under see-through pixels: the nearest solid colour, so scaling never pulls in a dark fringe
       solid = B[:, :, 3] > 200
       if solid.any():

@@ -416,7 +416,7 @@ Jared (Dec 18): "be sure it always looks the same." Every wardrobe piece is now 
 
 **The pictures**
 - Painted in Figma (AI image, the style prompt: thick warm-brown outlines, soft shading, one highlight, the characters' palette), several items to a sheet on a flat background. The sheets are in `docs/review/paint/sheets`.
-- `tools/art/cutwear.py <folder of sheets>` cuts each sheet's grid (its `SHEETS` table: columns, rows and the item ids in order), takes the background out and saves each item as `src/art/wear/paint/<id>.webp` (lossless; 200 px for small items, 360 for the rest). A new item: add it to a sheet's row and rerun.
+- `tools/art/cutwear.py <folder of sheets>` cuts each sheet's grid (its `SHEETS` table: columns, rows and the item ids in order), takes the background out and saves each item as `src/art/wear/paint/<id>.webp` (lossless; 200 px for small items, 360 for the rest). A new item: add it to a sheet's row and rerun. Parts the ¾ head would hide (the goggles' far strap, round the back of the head) are rubbed out by a polygon in its `HIDE` table.
 - `tools/paint.py` (run by `build.py` when an item picture, `paint.py`, `charpics.py` or a character picture changes; about 100 s) writes `src/o_paint.js`:
   - `PAINT_SRC`: the items;
   - `PAINT_LENS`: the glasses' lenses, found as the closed holes in each frame and filled with a soft tint and a glare stroke, so the eyes show through;
@@ -429,12 +429,13 @@ Jared (Dec 18): "be sure it always looks the same." Every wardrobe piece is now 
 - `kinds` holds per-animal changes (`*` for all its items): the bunny keeps its long ears through every hat; the frog's hats are larger; animals without ears wear earmuffs on the sides of the head.
 - Guests wear the same painted pieces as the chef (`PIC_ACC`: glasses, sunglasses, bows, flowers and the hats), with the same ear rules. Headphones on a guest's taller ears move down toward the ear's base (`gb`).
 - Drawing order (`picPieces`): blush, cheek sticker, neck pin, held item then the paw on it, glasses, hat then the ears (front), clip.
+- A new item on all ten animals (the pirate bandana and aviator goggles, Dec 18): fit it on the bear first (its seat, size and turn), then check every animal in `paint-grid.mjs` and fix the odd one out in `kinds` (the goggles sit higher on the frog, above its eyes). A cloth that covers the top of the head (the bandana) keeps `ear: over`, so the ears tuck behind it; drawing the ears in front of a cloth leaves a hard cut line at their base.
 - Anything not painted, or a picture not loaded yet, falls back to the older drawings (the wear reference below), so nothing is ever missing.
 
 **Checking**
 - `node tools/test/paint-grid.mjs $PWD/index.html out.jpg "<ids>" <cell>`: every animal wearing each item (or `LOOK` for full looks). Look at every cell: hats on the head, ears hidden or through as the item says, lenses on the eyes, handles in the paw, nothing over the face.
 - `node tools/test/paint-sheets.mjs $PWD/index.html <out> <animal>`: one animal's hats, face and blush, clips, pins and held items, full looks, guest moods, and the chef card, Shop tile and kitchen badge.
-- The Dec 18 review sheets are in `docs/review/paint/` (every item on every chef, and every guest accessory on all ten animals in their three moods: `guests-1.jpg`, `guests-2.jpg`).
+- The Dec 18 review sheets are in `docs/review/paint/` (every item on every chef, and every guest accessory on all ten animals in their three moods: `guests-1.jpg`, `guests-2.jpg`; the bandana and goggles: `bandana-goggles.jpg`).
 
 ## Wear reference
 

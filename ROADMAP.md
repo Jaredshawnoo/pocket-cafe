@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Pirate bandana and aviator goggles (not released yet)
+
+- Jared (Dec 18) asked for a red pirate bandana and aviator goggles on the exact bear, then for them in the game: two new hats in the Shop (Pirate bandana 550 coins, Aviator goggles 700), painted in Figma in the characters' style and fitted to all ten chefs. The bandana wraps the top of the head with its knot at the back and the ears tucked behind it; the goggles sit pushed up on the forehead, their far strap hidden behind the head, higher on the frog so its eyes stay clear. Review sheet `docs/review/paint/bandana-goggles.jpg`.
+
 ## Chef wardrobe and the chef's own screen (v0.87)
 
 - Jared (Dec 17): "Should also add name change to the icon where your level is instead of leaderboards. Also more customization for your personal character on that screen. And then in the shop you can add more stuff to buy for your character." Code in `src/zs_wardrobe.js`.

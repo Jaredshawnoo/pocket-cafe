@@ -37,6 +37,8 @@ const WARD = [
   // and pins, never outfits; the outfit, fabric, fur and neck-wrap items of the unreleased first draft are gone)
   ['cap', 'hat', 'Cap', 300], ['headband', 'hat', 'Chef headband', 350], ['visor', 'hat', 'Visor', 400], ['earmuffs', 'hat', 'Earmuffs', 450],
   ['bunnyband', 'hat', 'Bunny ears', 650], ['starcrown', 'hat', 'Star crown', 1100], ['monocle', 'face', 'Monocle', 700],
+  // Dec 18: a pirate bandana and aviator goggles pushed up on the forehead
+  ['piratebandana', 'hat', 'Pirate bandana', 550], ['goggles', 'hat', 'Aviator goggles', 700],
   // a clip in the hair, worn with any hat
   ['noclip', 'clip', 'No clip', 0], ['starclip', 'clip', 'Star clip', 200], ['cherryclip', 'clip', 'Cherry clip', 250], ['pearlclip', 'clip', 'Pearl clip', 500],
   // something to hold
