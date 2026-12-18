@@ -6,6 +6,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 ## Leaderboard chef and an easier Dress up page (not released yet)
 
 - Jared (Dec 18): "The leaderboards has an issue where your character isn't the same as the one you have on your screen." The board picked a face from the chef number for every row, yours included. Your panel and your YOU row now show your own chef, dressed, the same picture as the Online Clash and Team Cook bars. (The relay keeps no look, so other chefs keep the face from their number.)
+- "The characters on the home page that are walking are cut in half": the walkers were drawn as head-and-shoulders badges (the picture code takes a small critter without `hopT` for a badge; walkers only got it when tapped). They now start with `hopT: 0`, so they stroll as whole little figures with their feet on their shadow, a little bigger, and the tap area covers the whole figure.
 - "The accessories page so it looks better and is easier to navigate": Dress up and the Shop's Chef tab are one scrolling list instead of pages of five with a More tile that only went forward (Hats had 9 pages). Each kind of piece has a heading with how many are owned, the next row peeks out so it's plain there's more, a scroll bar shows where you are, and the mouse wheel works on a computer. The animal picker's arrows are bigger (44 CSS px on the smallest phone).
 
 ## Custom hat fits and dressing room updates (v0.88)

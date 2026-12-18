@@ -5610,7 +5610,7 @@ screens.title = {
   enter() { Snd.setMood('menu'); },
   update(dt) {
     // critters stroll along the sidewalk now and then
-    if (!S().reduceMotion) { this.walkT = (this.walkT ?? 1.5) - dt; if (this.walkT <= 0 && this.walkers.length < 3) { const kd = pick(KINDS), d = Math.random() < 0.5 ? 1 : -1; this.walkers.push({ kind: kd.kind, col: pick(kd.cols), acc: pick(ACCS), mood: 'happy', blink: 0, arr: (Math.random() * 99) | 0, x: d > 0 ? VX0 - 40 : VX1 + 40, d, sp: rnd(55, 85) }); this.walkT = rnd(3, 6); }
+    if (!S().reduceMotion) { this.walkT = (this.walkT ?? 1.5) - dt; if (this.walkT <= 0 && this.walkers.length < 3) { const kd = pick(KINDS), d = Math.random() < 0.5 ? 1 : -1; this.walkers.push({ kind: kd.kind, col: pick(kd.cols), acc: pick(ACCS), mood: 'happy', blink: 0, arr: (Math.random() * 99) | 0, x: d > 0 ? VX0 - 40 : VX1 + 40, d, sp: rnd(55, 85), hopT: 0 }); /* (hopT: drawn as a whole standing figure, not a head-and-shoulders badge) */ this.walkT = rnd(3, 6); }
       this.walkers.forEach(w => (w.x += w.d * w.sp * dt)); this.walkers = this.walkers.filter(w => w.x > VX0 - 60 && w.x < VX1 + 60); }
     ['play', 'free', 'duo', 'team'].forEach(id => bS(id).update(dt)); this.walkers.forEach(w => { if (w.hopT > 0) w.hopT -= dt; }); chef.blink = Math.sin(T * 0.9) > 0.97 ? 1 : 0; if (Math.random() < dt * 1.5) burst(rnd(200, 800), VY1 + 15, 1, { shape: 'confetti', colors: CONFETTI, speed: 40, g: -60, size: 10, life: 4, drag: 0.995 }); },
   draw() {
@@ -5637,7 +5637,7 @@ screens.title = {
     const cy = 401 + (S().reduceMotion ? 0 : Math.abs(Math.sin(T * 2.2)) * -8);
     couture(682,cy-41,26);
     ctx.restore();
-    this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 6 + (w.hopT > 0 ? Math.sin(w.hopT / 0.5 * Math.PI) * 40 : 0); ell(w.x, 524, 18, 5, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, 500 - hop, 22); });
+    this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 6 + (w.hopT > 0 ? Math.sin(w.hopT / 0.5 * Math.PI) * 40 : 0); ell(w.x, 524, 20, 5, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, 524 - 1.45 * 28 - hop, 28); }); /* (a standing picture's feet are 1.45r under y: on the shadow) */
     drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 60, 3.2);
     drawTitleButtons();
     drawParts();
@@ -7861,7 +7861,7 @@ function titleTap(p) {
     return true;
   }
   // tap a critter strolling by: it hops and giggles
-  const w = screens.title.walkers.find(w => Math.abs(p.s.x - w.x) < 34 && p.s.y > 460 && p.s.y < 530);
+  const w = screens.title.walkers.find(w => Math.abs(p.s.x - w.x) < 38 && p.s.y > 440 && p.s.y < 534); /* (the whole little figure) */
   if (w) { w.hopT = 0.5; sfx.giggle(1 + Math.random() * 0.3); burst(w.x, 470, 6, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 160, g: -60, size: 10, life: 0.7 }); return true; }
   return false;
 }
