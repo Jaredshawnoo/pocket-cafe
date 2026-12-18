@@ -292,84 +292,8 @@ function drawFace(x, y, s, mood, blink, opt = {}) {
   else if (mood === 'sad') { ctx.beginPath(); ctx.arc(x, my + s * 0.13, s * 0.11 * mw, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke(); }
   else { ctx.beginPath(); ctx.moveTo(x - s * 0.12 * mw, my - s * 0.04); ctx.quadraticCurveTo(x - s * 0.06 * mw, my + s * 0.05, x, my - s * 0.02); ctx.quadraticCurveTo(x + s * 0.06 * mw, my + s * 0.05, x + s * 0.12 * mw, my - s * 0.04); ctx.stroke(); }
 }
-function drawCritter(c, x, y, r, sq = 1) {
-  const col = c.col, oc = shade(col, -0.52), lt = shade(col, 0.4), lw = Math.max(2.5, r * 0.06), seed = c.arr || 0, mo = S().reduceMotion;
-  const breathe = mo ? 1 : 1 + Math.sin(T * 2.2 + seed) * 0.018, wig = mo ? 0 : Math.sin(T * 2.6 + seed * 1.7) * 0.06;
-  const dx = LOOK.x - x, dy = LOOK.y - y, dl = Math.max(1, Math.hypot(dx, dy)), look = { x: dx / dl, y: dy / dl };
-  ctx.save(); ctx.translate(x, y + r); const sv = clamp(sq, 0.7, 1.4); ctx.scale(sv / breathe, breathe / sv); ctx.translate(0, -r);
-  const body = (bx, by, br, ry) => { ctx.beginPath(); ctx.ellipse(bx, by, br, ry || br, 0, 0, TAU); ctx.fillStyle = glow(bx, by, br, col); ctx.fill(); ctx.save(); ctx.clip(); ctx.globalAlpha = 0.18; ell(bx, by + br * 0.95, br * 1.1, br * 0.55, shade(col, -0.45), 0); ctx.restore(); ctx.beginPath(); ctx.ellipse(bx, by, br, ry || br, 0, 0, TAU); ctx.lineWidth = lw; ctx.strokeStyle = oc; ctx.stroke(); };
-  let face = {};
-  switch (c.kind) {
-    case 'bunny': {
-      // one straight ear and one floppy ear, both with a pink inside
-      [[-1, -0.1 + wig * 0.5, 1], [1, 0.42 + wig, 0.92]].forEach(([sg, rot, len]) => { ctx.save(); ctx.translate(sg * r * 0.36, -r * 0.72); ctx.rotate(sg * 0.12 + (sg > 0 ? rot : rot * -1)); ctx.beginPath(); ctx.ellipse(0, -r * 0.48 * len, r * 0.23, r * 0.6 * len, 0, 0, TAU); ctx.fillStyle = glow(0, -r * 0.5, r * 0.45, col); ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = oc; ctx.stroke(); const pg = ctx.createLinearGradient(0, -r, 0, 0); pg.addColorStop(0, '#ffc4d4'); pg.addColorStop(1, '#ff9ab5'); ctx.beginPath(); ctx.ellipse(0, -r * 0.45 * len, r * 0.11, r * 0.42 * len, 0, 0, TAU); ctx.fillStyle = pg; ctx.fill(); ctx.restore(); });
-      body(0, 0, r);
-      [[-0.12, -0.98], [0.02, -1.04], [0.14, -0.97]].forEach(p => circ(p[0] * r, p[1] * r, r * 0.13, glow(p[0] * r, p[1] * r, r * 0.13, col), 0));
-      face = { nose: '#ff8fab' }; break; }
-    case 'bear': {
-      for (const sg of [-1, 1]) { ctx.save(); ctx.translate(sg * r * 0.68, -r * 0.7); ctx.rotate(sg * wig * 0.6); circ(0, 0, r * 0.3, glow(0, 0, r * 0.3, col), lw, oc); circ(0, r * 0.03, r * 0.16, shade(col, 0.38), 0); ctx.restore(); }
-      body(0, 0, r);
-      ell(0, r * 0.24, r * 0.34, r * 0.25, glow(0, r * 0.2, r * 0.3, shade(col, 0.5)), lw * 0.6, shade(col, -0.2));
-      ctx.beginPath(); ctx.moveTo(-r * 0.1, r * 0.1); ctx.quadraticCurveTo(0, r * 0.05, r * 0.1, r * 0.1); ctx.quadraticCurveTo(r * 0.06, r * 0.2, 0, r * 0.2); ctx.quadraticCurveTo(-r * 0.06, r * 0.2, -r * 0.1, r * 0.1); fs('#3a2218', 0); ell(-r * 0.03, r * 0.1, r * 0.03, r * 0.018, 'rgba(255,255,255,.7)', 0);
-      face = { my: 0.32 }; break; }
-    case 'chick': {
-      ctx.save(); ctx.translate(0, -r * 0.95); ctx.rotate(wig * 0.8);
-      [[-0.25, -0.4], [0, -0.55], [0.25, -0.38]].forEach(([fx, fy], i) => { ctx.beginPath(); ctx.moveTo(fx * r * 0.3, 0); ctx.quadraticCurveTo(fx * r, fy * r * 0.7, fx * r * 0.9 + (i - 1) * r * 0.05, fy * r * 0.55); ctx.lineWidth = r * 0.09; ctx.strokeStyle = oc; ctx.stroke(); ctx.lineWidth = r * 0.05; ctx.strokeStyle = shade(col, -0.05); ctx.stroke(); });
-      ctx.restore();
-      body(0, 0, r);
-      face = { beak: true, my: 0.24 }; break; }
-    case 'frog': {
-      for (const sg of [-1, 1]) circ(sg * r * 0.45, -r * 0.76, r * 0.33, glow(sg * r * 0.45, -r * 0.76, r * 0.33, col), lw, oc);
-      body(0, 0, r * 1.08, r * 0.92);
-      for (const sg of [-1, 1]) circ(sg * r * 0.45, -r * 0.76, r * 0.28, glow(sg * r * 0.45, -r * 0.76, r * 0.3, col), 0);
-      ell(0, r * 0.42, r * 0.62, r * 0.3, 'rgba(255,255,255,.28)', 0);
-      [[-0.62, 0.05], [0.7, 0.18], [0.5, -0.32]].forEach(p => circ(p[0] * r, p[1] * r, r * 0.06, shade(col, -0.18), 0));
-      face = { ex: 0.45, ey: -0.76, er: 0.13, sclera: true, oc, my: 0.18, wide: true }; break; }
-    case 'cloud': {
-      const P = [[0, 0.05, 0.85], [-0.62, 0.2, 0.55], [0.62, 0.2, 0.55], [-0.35, -0.52, 0.55], [0.36, -0.55, 0.6]];
-      ctx.lineWidth = lw * 2; ctx.strokeStyle = oc; for (const p of P) { ctx.beginPath(); ctx.arc(p[0] * r, p[1] * r, p[2] * r, 0, TAU); ctx.stroke(); }
-      ctx.fillStyle = glow(0, -r * 0.1, r * 1.1, col); for (const p of P) { ctx.beginPath(); ctx.arc(p[0] * r, p[1] * r, p[2] * r, 0, TAU); ctx.fill(); }
-      ctx.save(); ctx.globalAlpha = 0.25; ell(0, r * 0.6, r * 0.9, r * 0.22, '#9fc4ef', 0); ctx.restore();
-      if (!mo) { const tw = 0.5 + 0.5 * Math.sin(T * 3 + seed); ctx.save(); ctx.globalAlpha = tw; starPath(r * 0.72, -r * 0.62, r * 0.1, 4, 0.4); fs('#ffe066', 0); ctx.restore(); }
-      face = {}; break; }
-    case 'hedgehog': {
-      for (let layer = 0; layer < 2; layer++) {
-        ctx.beginPath(); const n = 15, R1 = layer ? 1.18 : 1.32; for (let i = 0; i <= n * 2; i++) { const a = Math.PI * (0.88 + (i / (n * 2)) * 1.24), rad = i % 2 ? r * 0.96 : r * R1; ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); } ctx.closePath();
-        fs(layer ? shade(col, -0.18) : shade(col, -0.42), lw, oc);
-      }
-      for (const sg of [-1, 1]) circ(sg * r * 0.55, -r * 0.62, r * 0.14, shade(col, 0.3), lw * 0.8, oc);
-      body(0, 0, r);
-      ell(0, r * 0.12, r * 0.74, r * 0.64, glow(0, r * 0.05, r * 0.7, shade(col, 0.55)), 0);
-      face = { my: 0.26 };
-      circ(0, r * 0.1, r * 0.075, '#2a1814', 0); circ(-r * 0.02, r * 0.08, r * 0.022, '#ffffff', 0); break; }
-    case 'cat': {
-      for (const sg of [-1, 1]) { ctx.save(); ctx.rotate(sg * wig * 0.4); ctx.beginPath(); ctx.moveTo(sg * r * 0.18, -r * 0.88); ctx.quadraticCurveTo(sg * r * 0.62, -r * 1.3, sg * r * 0.8, -r * 1.06); ctx.lineTo(sg * r * 0.86, -r * 0.42); ctx.closePath(); fs(glow(sg * r * 0.5, -r * 0.9, r * 0.4, col), lw, oc);
-        ctx.beginPath(); ctx.moveTo(sg * r * 0.32, -r * 0.84); ctx.quadraticCurveTo(sg * r * 0.6, -r * 1.12, sg * r * 0.72, -r * 0.98); ctx.lineTo(sg * r * 0.74, -r * 0.58); ctx.closePath(); fs('#ffb0c4', 0); ctx.restore(); }
-      body(0, 0, r);
-      if (col === '#ffb36b') for (const sg of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(sg * r * 0.22 - r * 0.06, -r * 0.98); ctx.quadraticCurveTo(sg * r * 0.22, -r * 0.78, sg * r * 0.22 + r * 0.04, -r * 0.66); ctx.lineWidth = r * 0.07; ctx.strokeStyle = shade(col, -0.25); ctx.lineCap = 'round'; ctx.stroke(); }
-      for (const sg of [-1, 1]) for (const k of [-1, 1]) line(sg * r * 0.36, r * (0.16 + k * 0.05), sg * r * 0.78, r * (0.1 + k * 0.12), lw * 0.55, 'rgba(70,40,30,.45)');
-      face = { nose: '#ff8fab', my: 0.27 }; break; }
-    case 'panda': {
-      for (const sg of [-1, 1]) { ctx.save(); ctx.translate(sg * r * 0.66, -r * 0.72); ctx.rotate(sg * wig * 0.6); circ(0, 0, r * 0.28, glow(0, 0, r * 0.28, '#4a4a58'), lw, '#22222a'); ctx.restore(); }
-      body(0, 0, r);
-      for (const sg of [-1, 1]) { ctx.save(); ctx.translate(sg * r * 0.3, -r * 0.1); ctx.rotate(sg * 0.5); ell(0, 0, r * 0.25, r * 0.31, '#4a4a58', 0); ctx.restore(); }
-      ell(0, r * 0.14, r * 0.09, r * 0.06, '#2a2a33', 0);
-      face = { sclera: true, oc: '#22222a', er: 0.1, my: 0.3 }; break; }
-    case 'fox': {
-      for (const sg of [-1, 1]) { ctx.save(); ctx.rotate(sg * wig * 0.4); ctx.beginPath(); ctx.moveTo(sg * r * 0.16, -r * 0.86); ctx.lineTo(sg * r * 0.66, -r * 1.36); ctx.lineTo(sg * r * 0.9, -r * 0.46); ctx.closePath(); fs(glow(sg * r * 0.5, -r * 0.9, r * 0.4, col), lw, oc);
-        ctx.beginPath(); ctx.moveTo(sg * r * 0.52, -r * 1.18); ctx.lineTo(sg * r * 0.66, -r * 1.36); ctx.lineTo(sg * r * 0.74, -r * 1.12); ctx.closePath(); fs('#4a2a22', 0); ctx.restore(); }
-      body(0, 0, r);
-      ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, r, r, 0, 0, TAU); ctx.clip();
-      ctx.beginPath(); ctx.moveTo(-r, r * 0.05); ctx.quadraticCurveTo(-r * 0.4, -r * 0.05, 0, r * 0.18); ctx.quadraticCurveTo(r * 0.4, -r * 0.05, r, r * 0.05); ctx.lineTo(r, r); ctx.lineTo(-r, r); ctx.closePath(); fs('#fff4e8', 0); ctx.restore();
-      face = { nose: '#3a2218', my: 0.3 }; break; }
-    case 'penguin': {
-      body(0, 0, r);
-      ctx.beginPath(); ctx.moveTo(0, -r * 0.62); ctx.bezierCurveTo(r * 0.5, -r * 0.82, r * 0.82, -r * 0.2, r * 0.66, r * 0.3); ctx.quadraticCurveTo(r * 0.4, r * 0.86, 0, r * 0.9); ctx.quadraticCurveTo(-r * 0.4, r * 0.86, -r * 0.66, r * 0.3); ctx.bezierCurveTo(-r * 0.82, -r * 0.2, -r * 0.5, -r * 0.82, 0, -r * 0.62); ctx.closePath(); fs(glow(0, 0, r * 0.8, '#ffffff'), 0);
-      ell(0, -r * 0.62, r * 0.12, r * 0.06, shade(col, 0.25), 0);
-      face = { beak: true, my: 0.24 }; break; }
-  }
-  gloss(-r * 0.4, -r * 0.5, r * 0.24, r * 0.12, 0.5);
-  drawFace(0, -r * 0.08, r, c.mood, c.blink, { ...face, look });
+// A critter's accessory, its critic beret and its VIP crown (r: its size), drawn at its centre.
+function critterAcc(c, r) {
   // accessories make every visitor a little different
   // Special guests already wear a crown or beret. Frogs have raised eyes,
   // so their small accessories sit on the side of the face instead.
@@ -392,21 +316,6 @@ function drawCritter(c, x, y, r, sq = 1) {
     if (!fr) circ(r * 0.3, -r * 0.12, r * 0.2, 'rgba(255,255,255,.18)', 3.5, '#c8a040'); if (!fr) { ctx.beginPath(); ctx.moveTo(r * 0.48, -r * 0.04); ctx.quadraticCurveTo(r * 0.62, r * 0.3, r * 0.46, r * 0.5); ctx.lineWidth = 2; ctx.strokeStyle = '#c8a040'; ctx.stroke(); } }
   // a star guest wears a little gold crown
   if (c.vip && !c.critic) { ctx.save(); ctx.translate(0, -r * 0.92); if (frog) ctx.scale(0.56, 0.85); ctx.beginPath(); ctx.moveTo(-r * 0.34, 0); ctx.lineTo(-r * 0.38, -r * 0.34); ctx.lineTo(-r * 0.17, -r * 0.16); ctx.lineTo(0, -r * 0.42); ctx.lineTo(r * 0.17, -r * 0.16); ctx.lineTo(r * 0.38, -r * 0.34); ctx.lineTo(r * 0.34, 0); ctx.closePath(); fs(glow(0, -r * 0.2, r * 0.4, '#ffd23d'), 3.5, '#9a6a0a'); circ(0, -r * 0.08, r * 0.06, '#ff5a7a', 2, '#9a1a3a'); ctx.restore(); }
-  ctx.restore();
-}
-
-// little paws resting on the counter (lift = 0..1 brings them up to the mouth while eating)
-function drawPaws(c, x, y, r, lift = 0) {
-  const col = c.col, oc = shade(col, -0.52), lw = Math.max(2, r * 0.05), base = y + r + 2;
-  for (const sg of [-1, 1]) {
-    const px = x + sg * lerp(r * 0.52, r * 0.24, lift), py = lerp(base, y + r * 0.5, lift);
-    ctx.save(); ctx.translate(px, py); ctx.rotate(sg * lift * -0.5);
-    if (c.kind === 'chick') { ctx.beginPath(); ctx.moveTo(sg * r * 0.2, -r * 0.08); ctx.quadraticCurveTo(-sg * r * 0.05, -r * 0.16, -sg * r * 0.22, r * 0.02); ctx.quadraticCurveTo(-sg * r * 0.02, r * 0.1, sg * r * 0.2, r * 0.06); ctx.closePath(); fs(glow(0, 0, r * 0.2, shade(col, -0.05)), lw, oc); line(-sg * r * 0.02, -r * 0.04, -sg * r * 0.14, r * 0.02, lw * 0.6, 'rgba(0,0,0,.18)'); }
-    else if (c.kind === 'frog') { ell(0, 0, r * 0.17, r * 0.1, glow(0, 0, r * 0.18, col), lw, oc); [-0.12, 0, 0.12].forEach(fx => circ(fx * r, -r * 0.08, r * 0.055, shade(col, 0.15), lw * 0.7, oc)); }
-    else if (c.kind === 'cloud') { [-0.09, 0.09].forEach(fx => circ(fx * r, 0, r * 0.11, glow(fx * r, 0, r * 0.12, col), lw, oc)); }
-    else { ell(0, 0, r * 0.19, r * 0.12, glow(0, -r * 0.03, r * 0.2, col), lw, oc); line(-r * 0.05, -r * 0.03, -r * 0.05, r * 0.06, lw * 0.6, 'rgba(0,0,0,.25)'); line(r * 0.05, -r * 0.03, r * 0.05, r * 0.06, lw * 0.6, 'rgba(0,0,0,.25)'); if (c.kind === 'bear') ell(0, r * 0.02, r * 0.07, r * 0.04, '#ff9ab5', 0); }
-    ctx.restore();
-  }
 }
 /* ---------- happiness face: a smiley inside a ring that empties as patience runs out ---------- */
 function drawMoodFace(x, y, f, r = 15) {

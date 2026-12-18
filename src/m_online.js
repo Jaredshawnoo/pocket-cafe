@@ -310,7 +310,7 @@ function onlineQuit() {
 function drawOnlineBar() {
   const B = BATTLE, h = ONLINE.half, r = ONLINE.remote, other = ONLINE.other || { kind: 'bear', col: '#c98a5a' }, sudden = B.state === 'sudden';
   shadowOn(10, 4, 0.25); rr(180, 10, 640, 80, 40); fs(sudden ? '#3a0a10' : 'rgba(255,248,240,.97)', 4, sudden ? '#ff3a3a' : '#c98b6a'); shadowOff();
-  circ(222, 50, 30, '#ffffff', 4, '#3f8fd8'); drawCritter({ ...h.chef, acc: 'none', mood: h.hurt > 0 ? 'sad' : 'happy', blink: 0 }, 222, 53, 20);
+  circ(222, 50, 30, '#ffffff', 4, '#3f8fd8'); chefFace(PROF.list[PROF.cur], 222, 53, 20, h.hurt > 0 ? 'sad' : 'happy'); // you, dressed (only the animal goes through the relay)
   if(P.coop) {
     const goal=COOP_GOAL,total=Math.min(goal,h.seenServed+r.served);
     fittedLabel('You '+h.seenServed,314,50,110,23,'#2876ae');

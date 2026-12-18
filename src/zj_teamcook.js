@@ -135,7 +135,7 @@ function drawTeamBar() {
   fittedLabel('Team Cook   ' + total + ' / ' + COOP_GOAL, 500, 32, 212, 22, '#217857');
   for (let i = 0; i < COOP_GOAL; i++) heartIcon(396 + i * 18.9, 62, 8.5, i < total);
   // you: face, how many you've served, and what you're doing
-  circ(222, 50, 30, '#ffffff', 4, '#3f8fd8'); drawCritter({ ...h.chef, acc: 'none', mood: 'happy', blink: 0 }, 222, 53, 20);
+  circ(222, 50, 30, '#ffffff', 4, '#3f8fd8'); chefFace(PROF.list[PROF.cur], 222, 53, 20); // you, dressed (only the animal goes to the pal)
   const count = (x, n, col) => { circ(x, 74, 12, col, 2.5, '#ffffff'); txt(String(n), x, 74, 14, '#ffffff', 'center', 700); };
   count(246, h.seenServed, '#3f8fd8');
   const me = teamJob(); teamIcon(me.j, me.d, 290, 50); fittedLabel(TEAM_WORD[me.j], 343, 51, 76, 16, '#2876ae');

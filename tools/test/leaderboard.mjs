@@ -44,14 +44,19 @@ try {
   await a.waitForFunction("screenName==='board' && !trans");
   assert.equal(await a.evaluate('ranks.state'),'off');
   await shot(a,'43-off');
-  // Dec 2026: no pre-made nicknames. "Pick a name" opens the name card; the name waits for a grown-up
-  // (tools/test/accounts.mjs covers the rules, the filter and approval).
-  await tap(a,202,535);
+  // Dec 2026: no pre-made nicknames. The board has no name button (Jared, Dec 17): it points to the chef page, whose
+  // "Pick a name" opens the name card; the name waits for a grown-up (accounts.mjs covers the rules, the filter and approval).
+  await tap(a,202,535); await a.waitForTimeout(150);
+  assert(await a.locator('#uname').isHidden(),'no name button on the leaderboard');
+  assert(await a.evaluate(()=>{const T0=[];const t0=txt;txt=function(s){T0.push(String(s));return t0.apply(this,arguments);};try{screens.board.draw();}finally{txt=t0;}return /Pick a name on/.test(T0.join(' '))&&!/Change name/.test(T0.join(' '));}),'the board points to the chef page');
+  await a.evaluate("trans=null; go('chefs')"); await a.waitForFunction("screenName==='chefs' && !trans");
+  { const q=await a.evaluate('cpName()'); await tap(a,q.x,q.y); }
   await a.waitForSelector('#uname:not(.hidden)');
   await shot(a,'43-names');
   await a.fill('#unInput','Waffle7'); await a.click('#unSave');
   assert.deepEqual(await a.evaluate('boardChef().uname'),{want:'Waffle7'});
   assert(await a.locator('#unAsk').isVisible()); await a.click('#unCancel'); // "Later": the grown-up shortcut is accounts.mjs's
+  await a.evaluate("trans=null; go('board')"); await a.waitForFunction("screenName==='board' && !trans");
   for (const [p,alias,stars,best] of [[a,13,3,24],[b,13,2,32]]) {
     await p.evaluate(([alias,stars,best])=>{
       boardChef().alias=alias;

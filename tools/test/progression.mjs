@@ -44,13 +44,14 @@ try {
     reset('chefs');tap(chefPos(3));tap(pickPos(3));advance(1);tap(pickPos(3));advance(12);
     check(PROF.list.length===4 && PROF.cur===3 && !addChef('cat','#ffffff'),'Chef count');
     reset('chefs');
-    tap({x:500,y:544});advance(16);
+    tap(cpDress());advance(16);
     check(screenName==='wardrobe','Wardrobe entry');
-    tap({x:650,y:185});tap({x:730,y:265});tap({x:650,y:345});tap({x:740,y:425});
-    tap({x:500,y:548});advance(16);
+    const wtile=(tab,id)=>{tap({x:wardTabX(tab),y:wardTabY()});const t=wardGrid('wardrobe').tiles.find(q=>q.it.id===id);tap(t);};
+    wtile(0,'beanie');wtile(1,'glasses');wtile(2,'whisk');
+    tap(wardAction('wardrobe'));advance(16);
     const look=loadProfiles().list[3];
-    check(look.hat===1 && look.pattern===1 && look.apron===1 && look.col==='#ffbfcf','Wardrobe persistence');
-    check(!loadProfiles().list[0].apron,'Chef isolation');
+    check(look.hat===1 && look.wh==='beanie' && look.wf==='glasses' && look.wi==='whisk','Wardrobe persistence');
+    check(!loadProfiles().list[0].wh,'Chef isolation');
     reset('play');
     for(const shop of SHOP_LIST.slice(1)) {
       startFree(shop);

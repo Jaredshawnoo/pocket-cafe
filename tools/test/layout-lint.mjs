@@ -39,6 +39,7 @@ const SEED = `(() => {
   })()`;
 // [name, setup, kind]: 'menu' screens follow the header standard; 'overlay' cards follow the card rules; 'dom' is HTML
 const NAVB = `navBought = { name: 'Turbo oven', shop: 'bakery', tab: 'equipment', icon: 'ovenSpeed', t: -9, line: 'Yours to use in this shop.', equipped: () => true }`;
+const WARD_TAB_IDS = ['hats', 'face', 'hold', 'card'];
 const LIST = [
   ['title', `at('title')`, 'title'],
   ['kids-title', `PROF.list[PROF.cur].kids = true; at('title')`, 'info'], // kept as it was (Kids mode): measured, not judged
@@ -69,6 +70,18 @@ const LIST = [
   ['2-players', `duoPick = null; at('duo')`, 'menu'],
   ['online-lobby', `S().online = true; ONLINE.st = 'menu'; at('online')`, 'menu'],
   ['chef-picker', `chefPick = false; at('chefs')`, 'menu'],
+  // the chef screen and the wardrobe (zs_wardrobe.js): the chef's panel with a name waiting for a grown-up, Kids mode (no name),
+  // each of the wardrobe's seven tabs, a second page, and the Shop's Chef tab (an item to buy, a locked one, Kids mode)
+  ['chef-screen-waiting', `PROF.list[PROF.cur].uname = { name: 'Cookie9', want: 'Waffle7' }; chefPick = false; at('chefs')`, 'menu'],
+  ['chef-screen-kids', `PROF.list[PROF.cur].kids = true; chefPick = false; at('chefs')`, 'menu'],
+  ...WARD_TAB_IDS.map((t, i) => ['wardrobe-' + t, `save.ward = ['partyhat', 'cap', 'starclip', 'shades', 'monocle', 'bowtie', 'balloon', 'cardStars', 'blushPeach']; at('wardrobe'); WD.tab = ${i}`, 'menu']),
+  ['wardrobe-kids', `PROF.list[PROF.cur].kids = true; at('wardrobe'); WD.tab = 0`, 'menu'],
+  ['shop-chef', `shopTab = 4; backTo = 'title'; at('shop'); wardDraw('shop'); WD.tab = 0; wardTap(WARD_BY.partyhat, 'shop', 0, 0)`, 'menu'],
+  ['shop-chef-page2', `shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; WD.page = 1; wardTap(WARD_BY.goldcrown || WARD_BY.crown, 'shop', 0, 0)`, 'menu'],
+  ['shop-chef-short', `shopTab = 4; at('shop'); save.coins = 40; wardDraw('shop'); WD.tab = 0; wardTap(WARD_BY.starcrown, 'shop', 0, 0)`, 'menu'],
+  ['shop-chef-kids', `PROF.list[PROF.cur].kids = true; shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 0; WD.page = 1`, 'menu'],
+  ['shop-chef-card', `shopTab = 4; at('shop'); wardDraw('shop'); WD.tab = 3`, 'menu'],
+  ['chef-reset', `delete PROF.list[PROF.cur].uname; save.ward = []; save.coins = 3480; chefPick = false; at('chefs')`, 'menu'],
   ['goals-today', `save.goals = {}; goalsState(); save.goals.d[0].got = save.goals.d[0].n; save.goals.d[1].got = 1; save.goals.d[2].got = save.goals.d[2].n; save.goals.d[2].paid = 1; goalsTab = 'day'; at('goals')`, 'menu'],
   ['goals-week', `save.goals = {}; goalsWeek(); save.goals.w.forEach(q => { q.got = q.n; q.paid = 1; }); goalsTab = 'week'; at('goals')`, 'menu'],
   ['goals-week-open', `save.goals = {}; goalsWeek(); save.goals.w[0].got = save.goals.w[0].n; goalsTab = 'week'; at('goals')`, 'menu'],
@@ -327,11 +340,39 @@ for (const [size, w, h, pad] of CL_SIZES) {
   }
   await page.close();
 }
+// The chef screen, the wardrobe and the Shop's Chef tab (zs_wardrobe.js) on the same 8 screens, both hands, with Kids mode:
+// judged below with every other menu (header, text, taps, panels).
+const CHEF_SCREENS = ['chef-screen-waiting', 'chef-screen-kids', 'wardrobe-hats', 'wardrobe-hold', 'wardrobe-kids', 'shop-chef', 'shop-chef-short', 'shop-chef-card', 'shop-chef-kids', 'chef-reset'];
+const EXTRA = [];
+for (const [size, w, h, pad] of CL_SIZES) {
+  const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 1 });
+  page.on('pageerror', e => errors.push(`${size}: ${e.message}`));
+  await page.addInitScript(() => { window.requestAnimationFrame = () => 0; Object.defineProperty(screen, 'orientation', { get: () => ({ type: 'landscape-primary', addEventListener() {} }) }); });
+  await page.goto(url);
+  await page.waitForFunction(() => typeof myDeco === 'object' && Object.keys(ART).every(n => artOK(n)), null, { polling: 50 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(p => { if (p) { safeProbe.style.padding = p; resize(); } wnShow = false; }, pad);
+  await page.evaluate(HELPERS + SEED);
+  for (const left of [false, true]) {
+    const tag = size + (left ? ' left' : ' right'); EXTRA.push(tag);
+    for (const [name, js, kind] of LIST.filter(([n]) => CHEF_SCREENS.includes(n))) {
+      let m;
+      try {
+        m = await page.evaluate(`(() => { ${HELPERS}
+          popups.length = 0; PROF.list[PROF.cur].kids = false; P = null; S().leftHand = ${left}; resize(); document.querySelectorAll('.ov').forEach(o => o.classList.add('hidden'));
+          ${js}; return (${MEASURE})(${JSON.stringify(kind)}); })()`);
+      } catch (e) { errors.push(`${tag} ${name}: ${e.message.split('\n')[0]}`); continue; }
+      if (m) (res[name] ||= {})[tag] = { ...m, kind };
+    }
+  }
+  await page.evaluate(() => { PROF.list[PROF.cur].kids = false; S().leftHand = false; });
+  await page.close();
+}
 await browser.close();
 await rm(file, { force: true });
 
 const r1 = v => Math.round(v * 10) / 10, rr = a => a.map(Math.round).join(',');
-for (const [size] of [...SIZES, ...MX_SIZES]) {
+for (const size of [...SIZES.map(q => q[0]), ...MX_SIZES.map(q => q[0]), ...EXTRA]) {
   // the header standard: one place for each piece, taken from the screens that show it
   const menus = Object.entries(res).filter(([, s]) => s[size] && s[size].kind === 'menu').map(([n, s]) => [n, s[size]]);
   const mode = arr => { const c = {}; arr.forEach(v => c[v] = (c[v] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0]; };
@@ -402,7 +443,7 @@ for (const [size] of [...SIZES, ...MX_SIZES]) {
       taps.forEach((b, j) => { if (j <= i) return;
         const dx = Math.max(a.r[0] - b.r[2], b.r[0] - a.r[2]), dy = Math.max(a.r[1] - b.r[3], b.r[1] - a.r[3]), g = Math.max(dx, dy);
         if (g < minGap && !a.id.endsWith('*') && !b.id.endsWith('*')) { minGap = g; gapPair = a.id + '/' + b.id; }
-        if ((size === 'small' || size.includes('/')) && g < MIN_GAP - 0.01) P.push(`gap ${a.id}/${b.id} ${r1(g)} < ${MIN_GAP}`); });
+        if ((/^small/.test(size) || size.includes('/')) && g < MIN_GAP - 0.01) P.push(`gap ${a.id}/${b.id} ${r1(g)} < ${MIN_GAP}`); });
     });
     // (layout audit, Dec 17) rows and columns of drawn buttons (button() and offPill()), in CSS px:
     //   heights  buttons side by side in a row, or stacked in a column of one width, are drawn the same height

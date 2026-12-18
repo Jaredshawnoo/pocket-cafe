@@ -6,14 +6,14 @@
    a lookup id and an AES-GCM key (PBKDF2). Only the lookup id and the encrypted café go to our relay
    (server/backup.js), so the server can't read a save or tie it to a person.
    What syncs: everything in the chef's save except save.settings (sound, comfort, handedness, season, online
-   switch), plus the chef's look (animal, colour, hat, apron). Kids mode and leaderboard keys stay on the device.
+   switch), plus the chef's look (animal, colour and what they wear; bought chef items are in the save, save.ward). Kids mode and leaderboard keys stay on the device.
    Rules: a backup only lands if the cloud is still at the version this device last saw (base); if both sides
    changed, the grown-up picks one and the other becomes a recovery copy (keepBackup in b_core.js). Coins and
    unlocks are never merged. "Synced" only shows after the cloud confirms.
    Tests use fakeCloud() (localStorage['pocketcafe.synctest'] = '1'), the same calls answered in this page. */
 const SYNC_KEY = 'pocketcafe.sync', SYNC_V = 2;
 let syncLabelMemo = { t: 0, v: '' }; // syncStatus() cache, cleared whenever sync state is saved
-const CHEF_LOOK = ['kind', 'col', 'hat', 'apron', 'pattern'];
+const CHEF_LOOK = ['kind', 'col', 'hat', 'apron', 'pattern', 'wh', 'wl', 'wf', 'ws', 'wb', 'wn', 'wi', 'wk']; // wh..wk: the wardrobe (zs_wardrobe.js; ws the cheek sticker; wo and wc, the old outfit and fabric, are no longer used)
 const chefLook = pr => { const o = {}; for (const k of CHEF_LOOK) if (pr && pr[k] !== undefined && /^[#\w-]{0,24}$/.test(String(pr[k]))) o[k] = pr[k]; return o; };
 
 /* ---- the family key: 16 numbers (Dec 2026) ----

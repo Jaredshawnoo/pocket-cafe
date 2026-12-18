@@ -275,14 +275,15 @@ screens.board={
     boardPanel(57,194,290,390);
     boardPanel(369,194,574,390);
     const u=unameOf(pr);
-    fittedLabel('YOUR CHEF',202,229,225,TY.min,'#996447');
-    circ(202,307,55,'#ffdf9f',4,'#edaf58');
-    boardFace(d?d.mine.id:0,202,320,37);
-    fittedLabel(d?boardName(d.mine):u.name||'Your chef',202,394,259,28);
-    fittedLabel(u.want?u.want+' waits for a grown-up':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'Pick a name',202,431,246,TY.min,u.want?'#8958aa':'#90624a');
+    // (Jared, Dec 17: the name is picked and changed on the chef screen only, zs_wardrobe.js; this panel just shows it)
+    fittedLabel('YOUR CHEF',202,236,225,TY.min,'#996447');
+    circ(202,324,60,'#ffdf9f',4,'#edaf58');
+    boardFace(d?d.mine.id:0,202,338,40);
+    fittedLabel(d?boardName(d.mine):u.name||'Your chef',202,424,259,28);
+    fittedLabel(u.want?u.want+' waits for a grown-up':d?'#'+d.mine.id+'   /   '+(d.mine.place?'Rank '+d.mine.place:'Unranked'):'',202,462,246,TY.min,u.want?'#8958aa':'#90624a');
     const onMode=tab<2&&!ranks.legacy?' on '+MODE_NAMES[ranks.diff]:'';
-    fittedLabel(d?d.mine.score+' '+['stars','served','wins'][tab]+onMode:'',202,469,241,26,color);
-    cafeButton(202,535,232,u.name||u.want?'Change name':'Pick a name','#9462b8',55);
+    fittedLabel(d?d.mine.score+' '+['stars','served','wins'][tab]+onMode:'',202,504,241,26,color);
+    if (!u.name && !u.want) wrapLabel('Pick a name on your chef page',202,546,246,TY.min,'#90624a',700,2,26);
     if (state==='ready') {
       if (tab<2&&!ranks.legacy) modeChips(color);
       else fittedLabel(['Most stars across all 100 levels','Most served in one challenge','Online Clash wins'][tab],656,229,520,24,color);
@@ -308,8 +309,7 @@ screens.board={
     if(d?.mine.tied && boardChef().ties && onlineOK() && inBox(s,breakTieX(),HDR.y,231,88)){
       go('rival');return true;
     }
-    if (inBox(s,202,535,240,86)) { sfx.pop(); unameCard(); }
-    else if (ranks.state==='off' && inBox(s,656,509,285,86)) openGate(); // (state first: the box is only there then)
+    if (ranks.state==='off' && inBox(s,656,509,285,86)) openGate(); // (state first: the box is only there then)
     else if (ranks.state==='offline' && inBox(s,656,509,285,86)) refreshBoard();
     else if (d?.page && inBox(s,460,BOARD_PAGEY,139,88)) refreshBoard(d.page-1);
     else if (d && (d.page+1)*4<d.total && inBox(s,851,BOARD_PAGEY,139,88)) refreshBoard(d.page+1);

@@ -43,7 +43,7 @@ function chefVillage(pr) {
   if (!(pr.id in chefVillages)) { let v = {}; try { const s = JSON.parse(localStorage.getItem(profKey(pr.id))); if (s && s.village && typeof s.village === 'object') v = s.village; } catch (e) {} chefVillages[pr.id] = v; }
   return chefVillages[pr.id];
 }
-const chefPos = i => ({ x: 500 + (i - (Math.min(MAX_CHEFS, PROF.list.length + 1) - 1) / 2) * 210, y: 330 });
+const chefPos = i => chefPos2(i); // the chef cards, right of the chef's own panel (zs_wardrobe.js)
 const pickPos = i => ({ x: 500 + ((i % 5) - 2) * 150, y: 268 + ((i / 5) | 0) * 160 });
 screens.chefs = {
   enter() { Snd.setMood('menu'); chefPick = false; chefPending = false; chefVillages = {}; },
@@ -171,7 +171,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.86', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.87', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);

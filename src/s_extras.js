@@ -306,70 +306,7 @@ function drawShiftReport() {
   cafeButton(500,503,274,'Back to results');
 }
 
-/* Wardrobe. The outfit belongs to the local chef, never the online player record. */
-const hatStyles=['chefhat','beanie','bow','flower','none'];
-const apronColours=['#ee7085','#4abfa1','#689eea','#ffaf48','#b990ec'];
-let outfit;
-function dressedChef(pr,x,y,r) {
-  const tint=apronColours[pr.apron||0], edge=shade(tint,-0.5);
-  drawCritter({...pr,acc:hatStyles[pr.hat||0],mood:'happy',arr:0,blink:0},x,y,r);
-  ctx.save();ctx.translate(x,y);ctx.scale(r/60,r/60);
-  ctx.beginPath();ctx.moveTo(-31,39);ctx.quadraticCurveTo(0,54,31,39);
-  ctx.lineTo(39,73);ctx.quadraticCurveTo(0,87,-39,73);ctx.closePath();fs(glow(0,41,47,tint),3.5,edge);
-  for(const dir of [-1,1]) line(dir*26,38,dir*26,45,7,edge);
-  if(pr.pattern===1) for(let i=-2;i<=2;i++) line(i*12,49,i*14,71,4,'rgba(255,255,255,.55)');
-  if(pr.pattern===2) for(const y of [51,66]) for(let i=-2;i<=2;i++) circ(i*13,y,3,'#fff6de',0);
-  rr(-15,53,30,20,7);fs(shade(tint,0.22),2,edge); heartIcon(0,62,6,true);
-  ctx.restore();
-}
-function dressStart() { outfit={...PROF.list[PROF.cur]};go('wardrobe'); }
-function outfitRows() {
-  return [
-    ['Hat','hat',['Toque','Beanie','Bow','Flower','None']],
-    ['Apron','pattern',['Plain','Stripes','Dots']],
-    ['Fabric','apron',apronColours],
-    ['Fur or feathers','col',[...KINDS.find(k=>k.kind===outfit.kind).cols,'#ffbfcf','#b4deef','#d2b4fa']]
-  ];
-}
-screens.wardrobe={
-  draw() {
-    drawMapBg(false);
-    txt('Chef wardrobe',500,69,42,'#b63858');
-    rr(56,125,888,350,34);fs('#fff9ee',4,'#bc805c');
-    rr(75,145,275,310,25);fs('#ffe2c9',0);stitch(84,154,257,292,19);
-    ell(212,385,89,14,'#e3b08e',0);
-    dressedChef(outfit,212,282,81);
-    fittedLabel(chefLabel(),212,417,235,22);
-    outfitRows().forEach(([label,key,options],i)=>{
-      const y=185+80*i, step=402/options.length;
-      fittedLabel(label,451,y,142,21);
-      options.forEach((v,j)=>{
-        const x=531+(j+0.5)*step, active=key==='col'?v===outfit.col:j===(outfit[key]||0);
-        rr(x-step/2+3,y-30,step-6,60,17);fs(active?'#ffe4a0':'#fff',active?4:2,active?'#ca743a':'#dcbca1');
-        if(v.startsWith('#'))circ(x,y,20,v,2,shade(v,-0.46));
-        else fittedLabel(v,x,y,step-13,20);
-        if(active)selectionMark(x+step/2-9,y-23);
-      });
-    });
-    cafeButton(500,548,280,'Wear it');
-  },
-  down({s}) {
-    if(inBox(s,500,548,294,86)) {
-      // An in-flight leaderboard removal may have finished while dressing.
-      const dressed={...PROF.list[PROF.cur]};
-      for(const [,key] of outfitRows()) dressed[key]=outfit[key];
-      const next={...PROF,list:PROF.list.map((p,i)=>i===PROF.cur?dressed:p)};
-      if(!saveProfiles(next)){saveNotice(false);return true;}
-      PROF=next;useChefLook();saveNotice(true);go('chefs');
-    } else {
-      const i=Math.round((s.y-185)/80);
-      if(i<0||i>=4||s.x<531||s.x>=933)return false;
-      const [,key,options]=outfitRows()[i], j=Math.floor((s.x-531)*options.length/402);
-      outfit[key]=key==='col'?options[j]:j; sfx.pop();
-    }
-    return true;
-  }
-};
+/* The chef wardrobe lives in zs_wardrobe.js (dressedChef, screens.wardrobe, the Shop's Chef tab). */
 
 /* Warm materials, hand-finished furniture and kitchen motion. */
 function seatBack(x,y,w,h,col) {
