@@ -456,6 +456,15 @@
         "dy": 0.08,
         "ear": "hidden",
         "gb": 0.55
+      },
+      "toque": {
+        "ear": "over"
+      },
+      "headband": {
+        "ear": "over"
+      },
+      "visor": {
+        "ear": "over"
       }
     },
     "chick": {
@@ -473,6 +482,15 @@
       },
       "diamondspecs": {
         "k": 0.9
+      },
+      "toque": {
+        "ear": "over"
+      },
+      "headband": {
+        "ear": "over"
+      },
+      "visor": {
+        "ear": "over"
       }
     },
     "cloud": {
@@ -492,6 +510,15 @@
         "dy": 0.08,
         "ear": "hidden",
         "gb": 0.55
+      },
+      "toque": {
+        "ear": "over"
+      },
+      "headband": {
+        "ear": "over"
+      },
+      "visor": {
+        "ear": "over"
       }
     },
     "frog": {
