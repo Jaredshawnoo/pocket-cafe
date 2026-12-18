@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 const [src = 'index.html', out = 'paint-grid.jpg', colsArg, cellArg = '200'] = process.argv.slice(2);
-const COLS = (colsArg || 'nohat,toque,beanie,santa,sunhat,witch,crown,phones,earmuffs,bunnyband,glasses,shades,monocle,starcheek,whisk,balloon,medal,cherryclip,LOOK').split(',');
+const COLS = (colsArg || 'nohat,toque,beanie,santa,sunhat,witch,crown,headband,hearts,bunnyband,glasses,shades,monocle,starcheek,whisk,balloon,medal,cherryclip,LOOK').split(',');
 const browser = await chromium.launch(), errors = [];
 const page = await browser.newPage({ viewport: { width: 932, height: 430 } });
 page.on('pageerror', e => errors.push(e.message));

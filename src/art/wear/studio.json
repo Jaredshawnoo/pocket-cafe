@@ -1,0 +1,139 @@
+{
+  "_": "Each chef uses its native WebP pixels. Head is centre x, width and chin y. Paws are x, y, horizontal and vertical radius for the left and right grip. The same item ID buys every fit.",
+  "sizes": {
+    "chefb-bear": [289, 429],
+    "chefb-bunny": [254, 459],
+    "chefb-chick": [259, 407],
+    "chefb-fox": [310, 447],
+    "chefb-frog": [288, 424],
+    "chefb-cat": [299, 453],
+    "chefb-cloud": [291, 432],
+    "chefb-hedgehog": [304, 437],
+    "chefb-panda": [287, 433],
+    "chefb-penguin": [279, 410],
+    "toque": [267, 191],
+    "berrywrap": [265, 193],
+    "berryberet": [258, 169],
+    "lilycap": [262, 148],
+    "heartwrap": [283, 195],
+    "rainbowtiara": [249, 163],
+    "sunflowerhat": [285, 188],
+    "beanie": [239, 208],
+    "starnight": [263, 209],
+    "beeclip": [237, 147],
+    "heartcrown": [256, 158],
+    "citrusvisor": [276, 140],
+    "starwitch": [266, 196],
+    "piratebandana": [265, 178],
+    "rosecrown": [277, 134],
+    "goggles": [278, 136],
+    "starcap": [257, 179],
+    "hollyhat": [275, 206],
+    "whisk": [137, 260],
+    "icingbag": [154, 262],
+    "spoon": [128, 255],
+    "spatula": [142, 258],
+    "ladle": [141, 256],
+    "rollingpin": [96, 259],
+    "starwand": [153, 251],
+    "honeyjar": [190, 250],
+    "bao": [213, 201],
+    "cocoa": [230, 216],
+    "heartpop": [178, 236],
+    "juicecup": [169, 247],
+    "potion": [173, 241],
+    "spyglass": [119, 252],
+    "heartcookie": [231, 198],
+    "roses": [222, 261],
+    "icecream": [174, 272],
+    "gingerbread": [213, 260],
+    "honeypot": [226, 243],
+    "rainbowpop": [188, 260]
+  },
+  "chefs": {
+    "bear": {
+      "head": [151, 268, 233],
+      "paws": [[124, 301, 34, 28], [242, 299, 27, 26]]
+    },
+    "bunny": {
+      "head": [125, 245, 274],
+      "paws": [[99, 333, 30, 27], [209, 331, 26, 25]]
+    },
+    "chick": {
+      "head": [129, 254, 223],
+      "paws": [[108, 282, 30, 26], [215, 282, 25, 24]]
+    },
+    "fox": {
+      "head": [167, 273, 257],
+      "paws": [[161, 319, 28, 27], [263, 316, 25, 25]]
+    },
+    "frog": {
+      "head": [144, 283, 232],
+      "paws": [[120, 297, 30, 27], [229, 293, 26, 26]]
+    },
+    "cat": {
+      "head": [165, 257, 243],
+      "paws": [[144, 311, 32, 27], [254, 308, 27, 27]]
+    },
+    "cloud": {
+      "head": [145, 280, 229],
+      "paws": [[125, 290, 33, 27], [239, 288, 27, 25]]
+    },
+    "hedgehog": {
+      "head": [155, 278, 232],
+      "paws": [[136, 298, 33, 28], [253, 295, 27, 26]]
+    },
+    "panda": {
+      "head": [152, 263, 224],
+      "paws": [[122, 290, 34, 28], [237, 289, 28, 27]]
+    },
+    "penguin": {
+      "head": [139, 273, 203],
+      "paws": [[112, 269, 34, 27], [235, 267, 26, 26]]
+    }
+  },
+  "overrides": {
+    "toque": {
+      "by": "seat",
+      "a": [0.5, 0.9],
+      "w": 0.86,
+      "on": 0.17,
+      "dy": 0.09,
+      "r": 0
+    },
+    "beanie": {
+      "by": "seat",
+      "a": [0.5, 0.87],
+      "w": 1.06,
+      "on": 0,
+      "dy": 0.015,
+      "r": 0
+    },
+    "piratebandana": {
+      "by": "seat",
+      "a": [0.625, 0.59],
+      "w": 1.26,
+      "on": 0,
+      "dy": 0,
+      "r": 0
+    },
+    "goggles": {
+      "by": "seat",
+      "a": [0.5, 0.76],
+      "w": 0.94,
+      "on": 0,
+      "dy": -0.025,
+      "r": 0
+    },
+    "whisk": {
+      "by": "grip",
+      "a": [0.5, 0.76],
+      "h": 0.61
+    },
+    "spoon": {
+      "by": "grip",
+      "a": [0.5, 0.79],
+      "h": 0.65
+    }
+  }
+}

@@ -39,7 +39,7 @@ const SHEET = `((label) => {
     ctx.save(); ctx.translate(1010, 560); drawPuppy(0, 0, 70, { mood: 'happy' }); ctx.restore(); txt('Biscuit', 1030, 690, 15, '#8a5a4a', 'center', 600);
     dressedChef({ kind: 'cat', col: '#cfcfd8', hat: 0, apron: 1, pattern: 1 }, 1330, 470, 78); txt('chef in an outfit', 1330, 630, 15, '#8a5a4a', 'center', 600);
     drawCritter({ kind: 'frog', col: '#8ad47a', acc: 'beanie', mood: 'giggle', blink: 0, arr: 4 }, 1030, 860, 52); txt('frog · giggle', 1030, 945, 15, '#8a5a4a', 'center', 600);
-    drawCritter({ kind: 'penguin', col: '#4a5a7a', acc: 'phones', mood: 'happy', blink: 0, arr: 5 }, 1240, 860, 52); txt('penguin', 1240, 945, 15, '#8a5a4a', 'center', 600);
+    drawCritter({ kind: 'penguin', col: '#4a5a7a', acc: 'sunhat', mood: 'happy', blink: 0, arr: 5 }, 1240, 860, 52); txt('penguin', 1240, 945, 15, '#8a5a4a', 'center', 600);
     drawPet(3, 1410, 880, 34); txt('pet', 1410, 945, 15, '#8a5a4a', 'center', 600);
     // on the counter, as in a kitchen: the counter's front edge over the bodies, then the paws (lift: eating)
     head('On the counter: paws by mood (happy, waiting, wow, upset, giggle while eating)', 1000);

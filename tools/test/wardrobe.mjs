@@ -2,7 +2,7 @@
 // The chef wardrobe (src/zs_wardrobe.js), by real taps where a player would tap:
 //   1. the item table: unique ids, every slot has a free starter, prices 150-2,500 coins (prestige pieces earned, never sold)
 //   2. an old save (hat, pattern and apron numbers only) loads wearing the same outfit, owning it, and Wear it keeps the old numbers
-//   3. the wardrobe: seven tabs, only owned items, nothing saved before Wear it, Wear it saves the look on the chef's profile
+//   3. the wardrobe: four tabs, only owned items, nothing saved before Wear it, Wear it saves the look on the chef's profile
 //   4. the Shop's Chef tab: try on, Buy (coins only), owned stays owned after a reload, no double buy, not enough coins,
 //      a Chef Level lock, a sticker lock, a prestige piece earned by its feat and never bought, Wear it puts on only what's owned
 //   5. Kids mode: the prestige pieces hidden, level locks on Kids mode's own scale, dressing up works, no name on the chef screen
@@ -76,7 +76,7 @@ try {
     eq(r.tabs, ['Hats', 'Face', 'Hold & pins', 'Card'], 'four tabs: Hats, Face, Hold & pins, Card');
     eq(r.slots2, ['blush', 'card', 'cheek', 'clip', 'face', 'hat', 'held', 'neck'], 'nothing worn on the body: no outfits, fabrics or fur');
     eq(r.cheek, ['nocheek', 'starcheek', 'heartcheek'], 'the cheek stickers have their own slot, with a None');
-    eq(r.face, ['noface', 'glasses', 'shades', 'pinkspecs', 'diamondspecs', 'monocle'], 'eyewear in one slot, with a None');
+    eq(r.face, ['noface', 'glasses', 'shades', 'pinkspecs', 'diamondspecs', 'monocle', 'goldspecs'], 'eyewear in one slot, with a None');
     eq(r.back, [], 'no outfits, fabrics, fur colours or neck wraps for sale');
     ok(r.covered, 'every slot is on a tab');
     await P.context().close(); }
@@ -254,7 +254,7 @@ try {
   // every tile names its item, then its price, its lock and rule, Owned or Equipped
   await D.evaluate(() => { backTo = 'title'; shopTab = 4; }); await go(D, 'shop');
   const tilesSaid = () => D.evaluate(() => { const out = [];
-    for (let t = 0; t < WARD_TABS.length; t++) { WD.tab = t; for (let pg = 0; pg < 8; pg++) { WD.page = pg; const G = wardGrid('shop'); if (WD.page !== pg) break;
+    for (let t = 0; t < WARD_TABS.length; t++) { WD.tab = t; for (let pg = 0; pg < wardGrid('shop').pages; pg++) { WD.page = pg; const G = wardGrid('shop'); if (WD.page !== pg) break;
       for (const q of G.tiles) { const got = []; const f0 = fittedLabel; fittedLabel = function (s) { got.push(String(s)); return f0.apply(this, arguments); }; try { wardTile(q, G.tw, G.th, 'shop'); } finally { fittedLabel = f0; } out.push([q.it.id, ...got]); } } }
     WD.tab = 0; WD.page = 0; return out; });
   { const said = await tilesSaid(), by = Object.fromEntries(said.map(([id, ...s]) => [id, s]));
@@ -341,6 +341,40 @@ try {
     const a = await D.evaluate(() => { const L = lookOf(PROF.list[PROF.cur]); return [L.kind, L.hat, L.face, L.cheek, wardOwns(WARD_BY.witch), save.coins]; });
     eq(a, ['bunny', 'beanie', 'glasses', 'heartcheek', true, 5000], 'after a reload: the look, the sticker, the bought witch hat and the coins'); }
   await D.context().close();
+  // The arrows swap the animal on one profile, never the wallet.
+  const E = await device({ prof:OLD_PROF });
+  await go(E,'wardrobe');
+  const arrows = await E.evaluate(() => wardSpeciesButtons());
+  await tap(E,arrows[1]);
+  eq(await E.evaluate(() => [WD.draft.kind,PROF.list[0].kind,wardAction('wardrobe').kind]),
+    ['panda','cat','wear'],'species alone is a draft change');
+  await E.evaluate(() => { backTo='title'; shopTab=4; save.coins=1500; persist(); });
+  await go(E,'shop');
+  await tap(E,await findTile(E,'shop',2,'cocoa'));
+  await tap(E,await action(E,'shop'));
+  await E.waitForTimeout(950);
+  await tap(E,await findTile(E,'shop',0,'beanie'));
+  await tap(E,await findTile(E,'shop',1,'glasses'));
+  const seen = new Set();
+  const next = await E.evaluate(() => wardSpeciesButtons()[1]);
+  for (let n=0;n<10;n++) {
+    await tap(E,next);
+    const result = await E.evaluate(() => [WD.draft.kind,WD.draft.held,WD.draft.hat,WD.draft.face,
+      wardOwns(WARD_BY.cocoa),wardAction('shop').kind,save.coins,PROF.list[0].kind,PROF.cur]);
+    seen.add(result[0]);
+    eq(result.slice(1),['cocoa','beanie','glasses',true,'wear',1150,'cat',0],
+      'one purchase, layers and wallet stay together on '+result[0]);
+  }
+  eq(seen.size,10,'all ten animals available');
+  await tap(E,next);
+  await tap(E,await action(E,'shop'));
+  await E.reload();
+  await E.waitForFunction("typeof WARD==='object'");
+  eq(await E.evaluate(() => {
+    const look=lookOf(PROF.list[0]);
+    return [look.kind,look.held,look.hat,look.face,save.coins,wardList().filter(id=>id==='cocoa').length];
+  }),['panda','cocoa','beanie','glasses',1150,1],'new species saved without another purchase');
+  await E.context().close();
 } catch (e) { console.error(e); process.exitCode = 1; }
 await browser.close();
 console.log(errors.length ? 'page errors ' + JSON.stringify(errors) : 'page errors []');
