@@ -3,11 +3,13 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## v0.89 release
+## v0.90 release
 
-- The leaderboard shows your own chef, dressed, on your panel and your row
-- Dress up and the Shop's Chef tab scroll as one list, with a heading and owned count for each kind of piece; bigger animal arrows
-- The walkers on the home page stroll as whole little figures
+- Crown days (3 stars, no guest lost, nothing burnt), Master shops and a gold trophy on the shelf
+- A premium look for the everyday decor sets: Common, Rare and Epic grades, redrawn pieces and patterned walls
+- A new collection book, a card for finishing any set, and Common, Rare and Epic collector stickers
+- Leaderboard rows without the chef number
+- Online Knockout parties and Food Street stars on the boards are built but wait for the relay update (v0.91)
 
 ## Mastery, premium decor and set celebrations (v0.90)
 
