@@ -367,7 +367,7 @@ function drawTownCook(){
   fittedLabel((p.score+1)+' / '+p.target,625,39,101,24,'#a35336');
   // Picture order with a tail pointing at the waiting customer.
   const bw=p.recipe.length*68+32,left=383-bw/2;
-  shadowOn(9,5,0.2);rr(left,78,bw,84,23);fs('#fffdf9',3,'#c49781');shadowOff();
+  softShadow(left, 78, bw, 84, 23, 9, 5, 0.2, 3); rr(left,78,bw,84,23); fs('#fffdf9',3,'#c49781');
   ctx.beginPath();ctx.moveTo(340,160);ctx.lineTo(355,178);ctx.lineTo(370,160);fs('#fffdf9',3,'#c49781');
   p.recipe.forEach((n,j)=>{
     const x=383+(j-(p.recipe.length-1)/2)*68;

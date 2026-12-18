@@ -270,7 +270,7 @@ screens.goals = {
       ctx.restore();
     }
     // the panel
-    shadowOn(14, 6, 0.2); rr(GP.x, GP.top, GP.w, GP.bot - GP.top, 32); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
+    softShadow(GP.x, GP.top, GP.w, GP.bot - GP.top, 32, 14, 6, 0.2, 5); rr(GP.x, GP.top, GP.w, GP.bot - GP.top, 32); fs('#fff8f0', 5, '#c98b6a');
     stitch(GP.x + 10, GP.top + 10, GP.w - 20, GP.bot - GP.top - 20, 24);
     const week = goalsTab === 'week';
     goalList().forEach((q, i) => drawGoalRow(q, goalRowY(i), i));
@@ -333,7 +333,7 @@ function drawGoalToast(dt) {
   const q = goalToasts[0]; q.t += dt; if (q.t > 2.8) { goalToasts.shift(); return; }
   const onCard = screenName === 'play', k = q.t < 0.35 ? easeOutBack(q.t / 0.35) : q.t > 2.4 ? 1 - (q.t - 2.4) / 0.4 : 1, y = (onCard ? 50 : 92) + (1 - Math.min(1, k)) * -140;
   ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.translate(500, y); if (onCard) ctx.scale(0.78, 0.78);
-  shadowOn(14, 6, 0.3); rr(-230, -46, 460, 92, 46); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
+  softShadow(-230, -46, 460, 92, 46, 14, 6, 0.3, 5); rr(-230, -46, 460, 92, 46); fs('#fff8f0', 5, '#c98b6a');
   circ(-180, 0, 30, GOAL_COL, 0); soft(() => iconAt('goals', -180, 0, 38), GOAL_COL);
   if (q.kept) { fittedLabel('Kept for you!', 30, -16, 360, 26, '#207355', 700); fittedLabel('+' + q.kept + ' coins from finished goals', 30, 16, 360, TY.min, INK, 600); }
   else { fittedLabel('Goal done!', 30, -16, 360, 26, '#ff5a7a', 700); fittedLabel(dgText(q.q), 30, 16, 360, TY.min, INK, 600); }

@@ -272,7 +272,7 @@ screens.knockout = {
     menuTitle('Knockout', '#e0603a');
     fittedLabel('Serve the most each round. Lowest score is out. Last chef cooking wins!', 500, HDR.bot + SP.m + 12, 760, TY.min, '#8a5a4a', 700);
     SHOP_LIST.forEach((id, i) => { const x = 500 + (i - 2) * 170, sel = !koMix && id === duoShop, k = bS('ks' + id).v; ctx.save(); ctx.translate(x, 232); ctx.scale(k, k);
-      shadowOn(10, 5, 0.22); rr(-76, -86, 152, 172, 22); fs(sel ? '#fff1a8' : '#ffffff', sel ? 6 : 4, sel ? '#ffb020' : '#c98b6a'); shadowOff();
+      softShadow(-76, -86, 152, 172, 22, 10, 5, 0.22, sel ? 6 : 4); rr(-76, -86, 152, 172, 22); fs(sel ? '#fff1a8' : '#ffffff', sel ? 6 : 4, sel ? '#ffb020' : '#c98b6a');
       blit(shopMini(id), 0, -26, 300, 230, 0.42); if (sel) selectionMark(60, -70); fittedLabel(SHOP_NAME(id), 0, 58, 136, TY.min, INK, 700); ctx.restore(); });
     // Mix and the number of chefs share one row (layout audit, Dec 17), so each tap area is 88 tall
     { const k = bS('kMix').v; ctx.save(); ctx.translate(KO_MIX_X, KO_ROW); ctx.scale(k, k); rr(-150, -28, 300, 56, 28); fs(koMix ? '#fff1a8' : '#ffffff', koMix ? 5 : 3, koMix ? '#ffb020' : '#c98b6a');

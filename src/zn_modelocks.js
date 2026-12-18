@@ -35,7 +35,7 @@ function drawModeTip(dt) {
   const k = q.t < 0.35 ? easeOutBack(q.t / 0.35) : q.t > 4 ? 1 - (q.t - 4) / 0.4 : 1, [a, b] = modeTipText(q.mode);
   const col = DIFF_UI.find(d => d[0] === q.mode)?.[2] || '#ffb03a';
   ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.translate(500, 384); ctx.scale(0.9 + 0.1 * Math.min(1, k), 0.9 + 0.1 * Math.min(1, k));
-  shadowOn(14, 6, 0.3); rr(-320, -58, 640, 116, 58); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
+  softShadow(-320, -58, 640, 116, 58, 14, 6, 0.3, 5); rr(-320, -58, 640, 116, 58); fs('#fff8f0', 5, '#c98b6a');
   circ(-252, 0, 40, glow(-252, 0, 40, col), 4, shade(col, -0.45)); soft(() => lockIcon(-252, 2, 0.9), col);
   fittedLabel(a, 44, -18, 500, 28, '#ff5a7a', 700); fittedLabel(b, 44, 20, 500, 22, INK, 600);
   ctx.restore();

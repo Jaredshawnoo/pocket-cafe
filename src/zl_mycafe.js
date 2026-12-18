@@ -154,7 +154,7 @@ function neonGlyph(shop) {
 // The board: a dark rounded sign with a gold tube round the edge and the café's dish in its own colour.
 function neonBoard(shop, x, y, w = 74, h = 62) {
   ctx.save(); ctx.translate(x, y);
-  shadowOn(6, 4, 0.22); rr(-w / 2, -h / 2, w, h, 10); fs(vgrad(-h / 2, h / 2, '#4a3858', '#2f2340'), 3, '#87553d'); shadowOff();
+  softShadow(-w / 2, -h / 2, w, h, 10, 6, 4, 0.22, 3); rr(-w / 2, -h / 2, w, h, 10); fs(vgrad(-h / 2, h / 2, '#4a3858', '#2f2340'), 3, '#87553d');
   rr(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, 7); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.stroke();
   neonTube(() => { ctx.beginPath(); rr(-w / 2 + 8, -h / 2 + 8, w - 16, h - 16, 6); }, '#ffd56b');
   const k = Math.min((w - 24) / 46, (h - 22) / 44); ctx.scale(k, k);

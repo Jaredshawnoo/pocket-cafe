@@ -1,6 +1,24 @@
 /* =====================================================================
    UI POLISH (v0.31): shared pieces for menus, so every screen matches
    ===================================================================== */
+// (Dec 18, speed) A panel's soft shadow, painted once and reused. Blurring a big shadow live is the slowest thing a menu
+// frame did (Goals' panel alone cost 25 ms a frame on a 3x phone; Safari's canvas blurs on the CPU), so menus call this
+// in place of shadowOn() ... shadowOff() around an opaque rr(): the same shadow (shadowOn's colour, blur and drop, the
+// fill's and the outline's), drawn under the panel from a cached picture. Not for see-through fills, whose live
+// shadow is fainter.
+function softShadow(x, y, w, h, r, blur = 10, oy = 5, a = 0.25, lw = 0) {
+  // A live shadow keeps its size on screen whatever the drawing's scale (a card drawn at 0.8 keeps a full-size shadow),
+  // so the cached one is made for the scale it's drawn at (in steps of 0.05, so a bouncing button reuses a few pictures).
+  const q = Math.round(RS / Math.max(0.01, Math.hypot(ctx.getTransform().a, ctx.getTransform().b)) * 20) / 20, bl = blur * q, dy = oy * q;
+  const pad = Math.ceil(bl * 1.5 + Math.abs(dy) + lw), W = w + 2 * pad, H = h + 2 * pad;
+  const c = sprite(`ssh|${w.toFixed(1)}|${h.toFixed(1)}|${r}|${bl}|${dy}|${a}|${lw}`, W, H, (cx, cy) => {
+    const OFF = 4000, d = ctx.getTransform().a; // the sprite's own density: shadows ignore the transform
+    ctx.save(); ctx.shadowColor = `rgba(80,35,25,${a})`; ctx.shadowBlur = bl * d; ctx.shadowOffsetX = OFF * d; ctx.shadowOffsetY = dy * d;
+    // the fill and the outline each cast a shadow, as they do live (so it's a little darker under the edge)
+    rr(cx - w / 2 - OFF, cy - h / 2, w, h, r); ctx.fillStyle = '#000'; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000'; ctx.stroke(); } ctx.restore();
+  });
+  ctx.drawImage(c, x - pad, y - pad, W, H);
+}
 // (STYLE-GUIDE 3) a soft fill with a hairline edge and a small soft shadow, like the buttons
 function pill(x, y, w, h, fill = '#ffffff', edge = '#c98b6a') {
   blit(sprite('pill2|' + w + '|' + h + '|' + fill + '|' + edge, w + 30, h + 34, (cx, cy) => {

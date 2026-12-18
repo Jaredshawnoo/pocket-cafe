@@ -477,7 +477,7 @@ function statusBadge(st, x, y, w) {
 }
 function cafeCard(x, y, side, title, btn, id) {
   const k = bS(id).v; ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  shadowOn(10, 5, 0.22); rr(-180, -180, 360, 370, 30); fs('#fffaf2', 4, '#c98b6a'); shadowOff(); stitch(-170, -170, 340, 350, 24);
+  softShadow(-180, -180, 360, 370, 30, 10, 5, 0.22, 4); rr(-180, -180, 360, 370, 30); fs('#fffaf2', 4, '#c98b6a'); stitch(-170, -170, 340, 350, 24);
   fittedLabel(title, 0, -148, 320, 26, '#923853');
   dressedChef({ kind: 'bunny', col: '#fff3f6', ...side.chef }, 0, -66, 36);
   fittedLabel(sumLine(side.sum), 0, 12, 320, 23, INK);
@@ -558,7 +558,7 @@ screens.sync = {
   },
   drawMain() {
     const pr = PROF.list[PROF.cur], st = syncState();
-    shadowOn(10, 5, 0.22); rr(70, 158, 410, 400, 32); fs('#fffaf2', 4, '#c98b6a'); shadowOff(); stitch(80, 168, 390, 380, 26);
+    softShadow(70, 158, 410, 400, 32, 10, 5, 0.22, 4); rr(70, 158, 410, 400, 32); fs('#fffaf2', 4, '#c98b6a'); stitch(80, 168, 390, 380, 26);
     dressedChef(pr, 275, 246, 46);
     fittedLabel(chefLabel(), 275, 330, 360, 24, INK);
     statusBadge(st, 275, 384, 340);
@@ -577,7 +577,7 @@ screens.sync = {
     SY.list.slice(0, 4).forEach((c, i) => {
       const n = Math.min(4, SY.list.length), x = 500 + (i - (n - 1) / 2) * 225, y = 360, k = bS('syC' + i).v, here = chefOfSlot(c.slot);
       ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-      shadowOn(10, 5, 0.22); rr(-102, -160, 204, 320, 26); fs(here === PROF.cur ? '#fff1c8' : '#fffaf2', 4, here === PROF.cur ? '#ffb020' : '#c98b6a'); shadowOff();
+      softShadow(-102, -160, 204, 320, 26, 10, 5, 0.22, 4); rr(-102, -160, 204, 320, 26); fs(here === PROF.cur ? '#fff1c8' : '#fffaf2', 4, here === PROF.cur ? '#ffb020' : '#c98b6a');
       dressedChef({ kind: 'bunny', col: '#fff3f6', ...c.chef }, 0, -92, 38);
       fittedLabel(SHOP_NAME(c.sum.cafe) || 'Bakery', 0, -12, 186, TY.min, INK); fittedLabel('Level ' + c.sum.level, 0, 16, 186, TY.min, INK, 600);
       starIcon(-52, 50, 13, true); fittedLabel(String(c.sum.stars), -20, 51, 48, TY.min, INK); coinIcon(24, 50, 13); fittedLabel(String(c.sum.coins), 64, 51, 66, TY.min, INK);
@@ -600,7 +600,7 @@ screens.sync = {
     list.forEach((b, i) => {
       let sum; try { sum = cafeSum(JSON.parse(b.raw)); } catch (e) { sum = { stars: 0, coins: 0, cafe: 'bakery', level: 1 }; }
       const y = 240 + i * 120, k = bS('syC' + i).v; ctx.save(); ctx.translate(500, y); ctx.scale(k, k);
-      shadowOn(8, 4, 0.2); rr(-400, -50, 800, 100, 26); fs('#fffaf2', 4, '#c98b6a'); shadowOff();
+      softShadow(-400, -50, 800, 100, 26, 8, 4, 0.2, 4); rr(-400, -50, 800, 100, 26); fs('#fffaf2', 4, '#c98b6a');
       fittedLabel(COPY_WHY[b.why] || 'A copy', -200, -16, 360, TY.min, INK); fittedLabel(syncWhen(b.at), -200, 16, 360, TY.min, '#8a5a4a', 600);
       fittedLabel(sumLine(sum), 70, -14, 220, TY.min, INK, 600); starIcon(14, 18, 12, true); fittedLabel(String(sum.stars), 46, 19, 44, TY.min, INK); coinIcon(88, 18, 12); fittedLabel(String(sum.coins), 128, 19, 64, TY.min, INK);
       cafeButton(290, -2, 190, SY.copyArm === b.id ? 'Tap again' : 'Bring back', SY.copyArm === b.id ? '#e8843a' : '#32996e', 58);

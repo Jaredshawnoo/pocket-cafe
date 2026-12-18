@@ -98,7 +98,7 @@ function levelMapBackground(curShop, count = LEVEL_N, height = 472) {
   const mc = curShop === 'bakery' ? ['#ffe3d3', '#ffd9c6'] : [SHOPS[curShop].pal.wall[0], SHOPS[curShop].pal.wall[1]];
   bgLayer('map|' + curShop, () => {
     menuBg(mc[0], mc[1]);
-    shadowOn(18, 8, 0.25); rr(60, 148, 880, height, 40); fs(vgrad(148, 148 + height, '#fffdf8', '#fff1e4'), 5, '#c98b6a'); shadowOff(); stitch(72, 160, 856, height - 24, 30);
+    softShadow(60, 148, 880, height, 40, 18, 8, 0.25, 5); rr(60, 148, 880, height, 40); fs(vgrad(148, 148 + height, '#fffdf8', '#fff1e4'), 5, '#c98b6a'); stitch(72, 160, 856, height - 24, 30);
     ctx.beginPath(); for (let i = 0; i < count; i++) { const p = nodePos(i); if (i === 0) ctx.moveTo(p.x, p.y); else { const q = nodePos(i - 1); if (q.y !== p.y) ctx.bezierCurveTo(q.x + (q.x > 500 ? 90 : -90), q.y, p.x + (p.x > 500 ? 90 : -90), p.y, p.x, p.y); else ctx.lineTo(p.x, p.y); } }
     ctx.lineWidth = 26; ctx.strokeStyle = '#f3d3c0'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([2, 22]); ctx.lineWidth = 9; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.setLineDash([]);
   });
@@ -552,7 +552,7 @@ function streetBackground() {
 }
 function streetCard(id, open) {
   // each shop sits on its own sticker card
-  blit(sprite('townCard' + (open ? 1 : 0), 210, 220, (cx, cy) => { shadowOn(12, 6, 0.25); rr(cx - 88, cy - 89, 176, 178, 24); fs(vgrad(cy - 89, cy + 89, '#ffffff', open ? '#fff1e4' : '#f1e9e4'), 4, open ? '#c98b6a' : '#cdbdb2'); shadowOff(); stitch(cx - 81, cy - 82, 162, 164, 19, 'rgba(201,139,106,.35)', 2); }), 0, 15, 210, 220);
+  blit(sprite('townCard' + (open ? 1 : 0), 210, 220, (cx, cy) => { softShadow(cx - 88, cy - 89, 176, 178, 24, 12, 6, 0.25, 4); rr(cx - 88, cy - 89, 176, 178, 24); fs(vgrad(cy - 89, cy + 89, '#ffffff', open ? '#fff1e4' : '#f1e9e4'), 4, open ? '#c98b6a' : '#cdbdb2'); stitch(cx - 81, cy - 82, 162, 164, 19, 'rgba(201,139,106,.35)', 2); }), 0, 15, 210, 220);
   ctx.save(); rr(-78, -64, 156, 118, 16); ctx.clip(); if (!open) ctx.globalAlpha = 0.5; blit(shopMini(id), 0, -4, 300, 230, 0.6); ctx.globalAlpha = 1; ctx.restore();
   rr(-78, -64, 156, 118, 16); fs(null, 3, open ? 'rgba(201,139,106,.7)' : '#d8c8c0');
   if (!open) lockIcon(0, -6, 1.1);
@@ -1136,7 +1136,7 @@ function drawPlayHud() {
     P.goals.forEach((g, i) => starIcon(bx + bw * (g / max), 37, 11, starPoints() >= g));
   }
 }
-function drawCard(w, h) { blit(sprite('cardBig|' + w + '|' + h, w + 60, h + 60, (cx, cy) => { shadowOn(20, 10, 0.35); rr(cx - w / 2, cy - h / 2, w, h, 40); fs(vgrad(cy - h / 2, cy + h / 2, '#fffdf8', '#fff0e2'), 6, '#8a3a2e'); shadowOff(); stitch(cx - w / 2 + 12, cy - h / 2 + 12, w - 24, h - 24, 30, 'rgba(201,139,106,.45)', 3); rr(cx - w / 2 + 30, cy - h / 2 + 8, w - 60, 14, 7); fs('rgba(255,255,255,.8)', 0); }), 500, 320, w + 60, h + 60); }
+function drawCard(w, h) { blit(sprite('cardBig|' + w + '|' + h, w + 60, h + 60, (cx, cy) => { softShadow(cx - w / 2, cy - h / 2, w, h, 40, 20, 10, 0.35, 6); rr(cx - w / 2, cy - h / 2, w, h, 40); fs(vgrad(cy - h / 2, cy + h / 2, '#fffdf8', '#fff0e2'), 6, '#8a3a2e'); stitch(cx - w / 2 + 12, cy - h / 2 + 12, w - 24, h - 24, 30, 'rgba(201,139,106,.45)', 3); rr(cx - w / 2 + 30, cy - h / 2 + 8, w - 60, 14, 7); fs('rgba(255,255,255,.8)', 0); }), 500, 320, w + 60, h + 60); }
 function dim() { ctx.fillStyle = 'rgba(70,30,25,.45)'; ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, VY1 - VY0 + 4); }
 function drawIntro() {
   dim(); const k = easeOutBack(Math.min(1, P.introT * 3));
@@ -1293,7 +1293,7 @@ function drawResult() {
   if (P.lost) { miniFace(hx + 74, 362, 11, 0); txt(String(P.lost), hx + 102, 363, 22, INK); }
   if (best) txt('New best!', hx + (P.lost ? 74 : 0) + 112, 363, 22, '#237049');
   if (r.replay) replayTag(hx + (P.lost ? 74 : 0) + (best ? 138 : 0) + 52, 362);
-  if (r.unlock && r.t > 1.2) { const uk = easeOutBack(Math.min(1, (r.t - 1.2) * 3)); ctx.save(); ctx.translate(500, 402); ctx.scale(uk, uk); ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(r.unlock).width + 56; shadowOn(8, 3, 0.25); rr(-w / 2, -20, w, 40, 20); fs(glow(0, -6, w / 2, '#c3a2f2'), 3, '#4a2a8a'); shadowOff(); starPath(-w / 2 + 22, 0, 9, 5, 0.5); fs('#fff1a8', 0); txt(r.unlock, 12, 1, TY.min, '#ffffff', 'center', 700, true, '#4a2a8a'); ctx.restore(); }
+  if (r.unlock && r.t > 1.2) { const uk = easeOutBack(Math.min(1, (r.t - 1.2) * 3)); ctx.save(); ctx.translate(500, 402); ctx.scale(uk, uk); ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(r.unlock).width + 56; softShadow(-w / 2, -20, w, 40, 20, 8, 3, 0.25, 3); rr(-w / 2, -20, w, 40, 20); fs(glow(0, -6, w / 2, '#c3a2f2'), 3, '#4a2a8a'); starPath(-w / 2 + 22, 0, 9, 5, 0.5); fs('#fff1a8', 0); txt(r.unlock, 12, 1, TY.min, '#ffffff', 'center', 700, true, '#4a2a8a'); ctx.restore(); }
   ctx.restore();
   resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, CARD_SQ, 92, b.c); cardIcon(b.id, 0, 0, b.c, { map: 'Map', retry: 'Again', next: 'Next', shop: 'Shop' }[b.id]); ctx.restore(); });
   ctx.restore();

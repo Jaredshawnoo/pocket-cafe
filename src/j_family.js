@@ -60,7 +60,7 @@ screens.chefs = {
       const p = chefPos(i), pr = PROF.list[i], k = bS('ch' + i).v, on = i === PROF.cur;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
       if (pr) {
-        shadowOn(12, 6, 0.25); rr(-90, -130, 180, 260, 30); fs(on ? '#fff1c8' : '#ffffff', on ? 6 : 4, on ? '#ffb020' : '#c98b6a'); shadowOff();
+        softShadow(-90, -130, 180, 260, 30, 12, 6, 0.25, on ? 6 : 4); rr(-90, -130, 180, 260, 30); fs(on ? '#fff1c8' : '#ffffff', on ? 6 : 4, on ? '#ffb020' : '#c98b6a');
         if(on)couture(0,-22,57);else couture(0,-22,57,-1,0,pr,chefVillage(pr));
         starIcon(-22, 76, 13, true); txt(String(chefStars(pr)), 14, 77, 24, INK, 'center', 700);
         if (on) { rr(-60, 98, 120, 34, 17); fs('#ffb020', 0); txt('Playing', 0, 115, TY.min, '#ffffff', 'center', 700); }
@@ -145,7 +145,7 @@ function menuItems(shop) {
 function drawMenuCards(shop, rows, canUse = unlocked) {
   rows.forEach((row, ri) => row.forEach((it, i) => {
     const x = 500 + (i - (row.length - 1) / 2) * (row.length >= 7 ? 137 : 142), y = 248 + ri * 200, open = it.lvl <= 0 || canUse(it.lvl, shop);
-    shadowOn(8, 4, 0.2); rr(x - 62, y - 74, 124, 160, 22); fs(open ? '#ffffff' : '#f2ebe6', 3.5, open ? '#e0c0b0' : '#d8ccc4'); shadowOff();
+    softShadow(x - 62, y - 74, 124, 160, 22, 8, 4, 0.2, 3.5); rr(x - 62, y - 74, 124, 160, 22); fs(open ? '#ffffff' : '#f2ebe6', 3.5, open ? '#e0c0b0' : '#d8ccc4');
     ctx.save(); if (!open) ctx.globalAlpha = 0.35; it.draw(x, y - 18); ctx.restore();
     if (open) {
       const words = it.name.split(' '), split = words.length > 1 && it.name.length > 10;

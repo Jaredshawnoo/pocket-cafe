@@ -341,7 +341,7 @@ function drawOnlineBar() {
 function drawOnlineEnd() {
   const B = BATTLE, h = ONLINE.half, r = ONLINE.remote, other = ONLINE.other || { kind: 'bear', col: '#c98a5a' }, k = easeOutBack(Math.min(1, (B.endT - 0.6) * 3));
   ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
-  shadowOn(20, 8, 0.3); rr(200, 130, 600, 340, 34); fs('#fff8f0', 6, '#c98b6a'); shadowOff();
+  softShadow(200, 130, 600, 340, 34, 20, 8, 0.3, 6); rr(200, 130, 600, 340, 34); fs('#fff8f0', 6, '#c98b6a');
   const gone = B.winner === -2, tie = B.winner === -1;
   txt(gone ? (B.reason === 'connection' ? 'Connection lost' : 'Your friend left') : P.coop ? 'Great teamwork!' : tie ? "It's a tie!" : B.winner === 0 ? 'You win!' : `${capName(other.kind)} wins!`, 500, 176, 40, '#ff8a3a', 'center', 700, true, '#8a3a2e');
   if (!gone) txt(P.coop ? 'You served '+(h.seenServed+r.served)+' together!' : B.guess ? "No word from your friend's game, so this may differ" : B.reason === 'time' ? 'More hearts when time ran out' : B.reason === 'served' ? 'Most customers served' : 'Last chef standing', 500, 214, 18, '#8a5a4a', 'center', 600);
@@ -401,7 +401,7 @@ screens.online = {
     const big = (id, x, y, w, h, col, oc, label) => { const k = bS(id).v; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); button(0, 0, w, h, col); txt(label, 0, -3, 30, '#ffffff', 'center', 700, true, oc); ctx.restore(); };
     if (o.st === 'menu' || o.st === 'error') {
       [['oHost', 300, 'Make a code', 'Your friend types it in', '#ffd8a8'], ['oJoin', 700, 'Join a friend', 'Type in their code', '#cfe8ff']].forEach(([id, x, t, sub, bg]) => {
-        const k = bS(id).v; ctx.save(); ctx.translate(x, 300); ctx.scale(k, k); shadowOn(12, 5, 0.22); rr(-170, -140, 340, 280, 30); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
+        const k = bS(id).v; ctx.save(); ctx.translate(x, 300); ctx.scale(k, k); softShadow(-170, -140, 340, 280, 30, 12, 5, 0.22, 5); rr(-170, -140, 340, 280, 30); fs('#fff8f0', 5, '#c98b6a');
         stitch(-161,-131,322,262,24);
         playWindow(280,140,-116,bg);
         if (id === 'oHost') [4, 7, 1, 9].forEach((d, i) => numTile(d, -96 + i * 64, -46, 56, 56, false)); else { [0, 1, 2, 3].forEach(i => { ctx.save(); ctx.translate(-96 + i * 64, -46); rr(-28, -28, 56, 56, 12); fs('#ffffff', 3, '#c98b6a'); ctx.restore(); }); for (let i=0;i<4;i++) txt('?', -96+i*64, -46, 30, '#956446', 'center', 700); }

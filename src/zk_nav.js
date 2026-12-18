@@ -188,7 +188,7 @@ let navBought = null; // the "It's yours!" card after buying something
 const PLAY_Y = 320;
 function navCardFrame(id, x, k, title, sub, bg, art) {
   const s = bS(id).v * k; ctx.save(); ctx.translate(x, PLAY_Y); ctx.scale(s, s);
-  shadowOn(14, 6, 0.25); rr(-180, -170, 360, 340, 32); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
+  softShadow(-180, -170, 360, 340, 32, 14, 6, 0.25, 5); rr(-180, -170, 360, 340, 32); fs('#fff8f0', 5, '#c98b6a');
   stitch(-171, -161, 342, 322, 25); playWindow(300, 190, -144, bg); art();
   // the line under the title wraps rather than shrinks, so it stays TY.min or more on screen (27 x 0.84 = 22.7)
   txt(title, 0, 78, 36, INK, 'center', 700); wrapLabel(sub, 0, 127, 300, 27, '#77432d', 600, 2, 29);

@@ -118,7 +118,7 @@ screens.beat = {
     pill(300, 52, 400, 58, '#fff8ee'); txt('Beat a score', 500, 82, 32, '#e0794c', 'center', 700);
     if (o.found) {
       const f = o.found;
-      ctx.save(); shadowOn(12, 5, 0.22); rr(250, 130, 500, 370, 30); fs('#fff8f0', 5, '#c98b6a'); shadowOff(); stitch(259, 139, 482, 352, 24); ctx.restore();
+      ctx.save(); softShadow(250, 130, 500, 370, 30, 12, 5, 0.22, 5); rr(250, 130, 500, 370, 30); fs('#fff8f0', 5, '#c98b6a'); stitch(259, 139, 482, 352, 24); ctx.restore();
       blit(shopMini(f.shop), 500, 236, 300, 230, 0.5);
       fittedLabel(SHOP_NAME(f.shop), 500, 336, 440, 30, '#875437');
       txt(`Level ${f.lvl + 1} · ${beatModeName(f.mode)}`, 500, 376, 22, '#8a5a4a', 'center', 700);

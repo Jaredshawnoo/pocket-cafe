@@ -53,7 +53,7 @@ function friendsCover(x, y) {
   const d = friendsMemo || (friendsMemo = friendsData()), met = friendsMet(d), col = '#b48be8';
   ctx.save(); ctx.translate(x, y); const k = bS('albFriends').v; ctx.scale(k, k);
   if (!met) ctx.globalAlpha *= 0.5;
-  shadowOn(8, 4, 0.2); rr(-74, -64, 148, 118, 14); fs(vgrad(-64, 54, shade(col, 0.42), shade(col, 0.12)), 3.5, shade(col, -0.45)); shadowOff();
+  softShadow(-74, -64, 148, 118, 14, 8, 4, 0.2, 3.5); rr(-74, -64, 148, 118, 14); fs(vgrad(-64, 54, shade(col, 0.42), shade(col, 0.12)), 3.5, shade(col, -0.45));
   rr(-74, -64, 20, 118, 10); fs(shade(col, -0.08), 0); line(-54, -60, -54, 50, 2.5, shade(col, -0.35));
   circ(10, -6, 42, '#fff8ee', 3, shade(col, -0.35));
   const bday = met && typeof birthdayKind === 'function' ? birthdayKind() : null; // today's birthday friend is on the cover
@@ -122,7 +122,7 @@ screens.friends = {
   drawBig(d) {
     const q = KINDS[friendBig], f = d[q.kind]; if (!f) return;
     ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
-    shadowOn(12, 6, 0.22); rr(110, 100, 780, 468, 30); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
+    softShadow(110, 100, 780, 468, 30, 12, 6, 0.22, 4); rr(110, 100, 780, 468, 30); fs('#fff8ee', 4, '#c98b6a');
     const hk = Math.max(0, 1 - (T - friendHop) / 0.9), jump = hk && !S().reduceMotion ? Math.abs(Math.sin((1 - hk) * Math.PI * 2)) * 18 * hk : 0;
     circ(270, 270, 112, '#ffe9f0', 0);
     blit(friendPic(f.who, 240, hk ? 'giggle' : 'happy'), 270, 270 - jump, 240, 264);
@@ -471,7 +471,7 @@ const wishOn = () => P && P.friendWish && P.friendWish.game === P && screenName 
     if (!wishOn() || albumGoal || P.paused) return;
     const w = P.friendWish, a = clamp((T - (w.t0 || (w.t0 = T))) / 0.35, 0, 1), bob = S().reduceMotion ? 0 : Math.sin(T * 2.2) * 2;
     ctx.save(); ctx.globalAlpha *= a; ctx.translate(0, bob);
-    shadowOn(8, 4, 0.2); rr(322, 72, 356, 66, 20); fs('#fff8ee', 3.5, '#e0a9bb'); shadowOff();
+    softShadow(322, 72, 356, 66, 20, 8, 4, 0.2, 3.5); rr(322, 72, 356, 66, 20); fs('#fff8ee', 3.5, '#e0a9bb');
     ctx.save(); ctx.translate(362, 105); ctx.rotate(-0.08); polaroid(w.shop, w.photo, 0, 0, 0.3, false, false); ctx.restore();
     blit(friendPic(w.who, 44), 392, 118, 44, 48);
     fittedLabel(friendName(w.who.kind) + ' wishes for', 530, 92, 270, 19, '#c2456e');
@@ -1006,7 +1006,7 @@ const postUnread = () => (save.postcards || []).filter(pc => pc.u).length;
 function drawPostcard(pc, n, of) {
   ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
   ctx.save(); ctx.translate(500, 320); ctx.rotate(-0.012);
-  shadowOn(14, 6, 0.25); rr(-350, -210, 700, 420, 18); fs('#fffdf6', 4, '#c98b6a'); shadowOff();
+  softShadow(-350, -210, 700, 420, 18, 14, 6, 0.25, 4); rr(-350, -210, 700, 420, 18); fs('#fffdf6', 4, '#c98b6a');
   ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(-10, -170); ctx.lineTo(-10, 170); ctx.lineWidth = 2.5; ctx.strokeStyle = '#e6cbb8'; ctx.stroke(); ctx.setLineDash([]);
   // stamp and postmark
   rr(250, -186, 74, 86, 6); fs('#ffe2ea', 3, '#e58aa5'); heartIcon(287, -146, 18, true);

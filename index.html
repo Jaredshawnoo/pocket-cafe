@@ -5212,6 +5212,24 @@ function townSizes(im){
 /* =====================================================================
    UI POLISH (v0.31): shared pieces for menus, so every screen matches
    ===================================================================== */
+// (Dec 18, speed) A panel's soft shadow, painted once and reused. Blurring a big shadow live is the slowest thing a menu
+// frame did (Goals' panel alone cost 25 ms a frame on a 3x phone; Safari's canvas blurs on the CPU), so menus call this
+// in place of shadowOn() ... shadowOff() around an opaque rr(): the same shadow (shadowOn's colour, blur and drop, the
+// fill's and the outline's), drawn under the panel from a cached picture. Not for see-through fills, whose live
+// shadow is fainter.
+function softShadow(x, y, w, h, r, blur = 10, oy = 5, a = 0.25, lw = 0) {
+  // A live shadow keeps its size on screen whatever the drawing's scale (a card drawn at 0.8 keeps a full-size shadow),
+  // so the cached one is made for the scale it's drawn at (in steps of 0.05, so a bouncing button reuses a few pictures).
+  const q = Math.round(RS / Math.max(0.01, Math.hypot(ctx.getTransform().a, ctx.getTransform().b)) * 20) / 20, bl = blur * q, dy = oy * q;
+  const pad = Math.ceil(bl * 1.5 + Math.abs(dy) + lw), W = w + 2 * pad, H = h + 2 * pad;
+  const c = sprite(`ssh|${w.toFixed(1)}|${h.toFixed(1)}|${r}|${bl}|${dy}|${a}|${lw}`, W, H, (cx, cy) => {
+    const OFF = 4000, d = ctx.getTransform().a; // the sprite's own density: shadows ignore the transform
+    ctx.save(); ctx.shadowColor = `rgba(80,35,25,${a})`; ctx.shadowBlur = bl * d; ctx.shadowOffsetX = OFF * d; ctx.shadowOffsetY = dy * d;
+    // the fill and the outline each cast a shadow, as they do live (so it's a little darker under the edge)
+    rr(cx - w / 2 - OFF, cy - h / 2, w, h, r); ctx.fillStyle = '#000'; ctx.fill(); if (lw) { ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000'; ctx.stroke(); } ctx.restore();
+  });
+  ctx.drawImage(c, x - pad, y - pad, W, H);
+}
 // (STYLE-GUIDE 3) a soft fill with a hairline edge and a small soft shadow, like the buttons
 function pill(x, y, w, h, fill = '#ffffff', edge = '#c98b6a') {
   blit(sprite('pill2|' + w + '|' + h + '|' + fill + '|' + edge, w + 30, h + 34, (cx, cy) => {
@@ -5664,7 +5682,7 @@ function levelMapBackground(curShop, count = LEVEL_N, height = 472) {
   const mc = curShop === 'bakery' ? ['#ffe3d3', '#ffd9c6'] : [SHOPS[curShop].pal.wall[0], SHOPS[curShop].pal.wall[1]];
   bgLayer('map|' + curShop, () => {
     menuBg(mc[0], mc[1]);
-    shadowOn(18, 8, 0.25); rr(60, 148, 880, height, 40); fs(vgrad(148, 148 + height, '#fffdf8', '#fff1e4'), 5, '#c98b6a'); shadowOff(); stitch(72, 160, 856, height - 24, 30);
+    softShadow(60, 148, 880, height, 40, 18, 8, 0.25, 5); rr(60, 148, 880, height, 40); fs(vgrad(148, 148 + height, '#fffdf8', '#fff1e4'), 5, '#c98b6a'); stitch(72, 160, 856, height - 24, 30);
     ctx.beginPath(); for (let i = 0; i < count; i++) { const p = nodePos(i); if (i === 0) ctx.moveTo(p.x, p.y); else { const q = nodePos(i - 1); if (q.y !== p.y) ctx.bezierCurveTo(q.x + (q.x > 500 ? 90 : -90), q.y, p.x + (p.x > 500 ? 90 : -90), p.y, p.x, p.y); else ctx.lineTo(p.x, p.y); } }
     ctx.lineWidth = 26; ctx.strokeStyle = '#f3d3c0'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([2, 22]); ctx.lineWidth = 9; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.setLineDash([]);
   });
@@ -6118,7 +6136,7 @@ function streetBackground() {
 }
 function streetCard(id, open) {
   // each shop sits on its own sticker card
-  blit(sprite('townCard' + (open ? 1 : 0), 210, 220, (cx, cy) => { shadowOn(12, 6, 0.25); rr(cx - 88, cy - 89, 176, 178, 24); fs(vgrad(cy - 89, cy + 89, '#ffffff', open ? '#fff1e4' : '#f1e9e4'), 4, open ? '#c98b6a' : '#cdbdb2'); shadowOff(); stitch(cx - 81, cy - 82, 162, 164, 19, 'rgba(201,139,106,.35)', 2); }), 0, 15, 210, 220);
+  blit(sprite('townCard' + (open ? 1 : 0), 210, 220, (cx, cy) => { softShadow(cx - 88, cy - 89, 176, 178, 24, 12, 6, 0.25, 4); rr(cx - 88, cy - 89, 176, 178, 24); fs(vgrad(cy - 89, cy + 89, '#ffffff', open ? '#fff1e4' : '#f1e9e4'), 4, open ? '#c98b6a' : '#cdbdb2'); stitch(cx - 81, cy - 82, 162, 164, 19, 'rgba(201,139,106,.35)', 2); }), 0, 15, 210, 220);
   ctx.save(); rr(-78, -64, 156, 118, 16); ctx.clip(); if (!open) ctx.globalAlpha = 0.5; blit(shopMini(id), 0, -4, 300, 230, 0.6); ctx.globalAlpha = 1; ctx.restore();
   rr(-78, -64, 156, 118, 16); fs(null, 3, open ? 'rgba(201,139,106,.7)' : '#d8c8c0');
   if (!open) lockIcon(0, -6, 1.1);
@@ -6702,7 +6720,7 @@ function drawPlayHud() {
     P.goals.forEach((g, i) => starIcon(bx + bw * (g / max), 37, 11, starPoints() >= g));
   }
 }
-function drawCard(w, h) { blit(sprite('cardBig|' + w + '|' + h, w + 60, h + 60, (cx, cy) => { shadowOn(20, 10, 0.35); rr(cx - w / 2, cy - h / 2, w, h, 40); fs(vgrad(cy - h / 2, cy + h / 2, '#fffdf8', '#fff0e2'), 6, '#8a3a2e'); shadowOff(); stitch(cx - w / 2 + 12, cy - h / 2 + 12, w - 24, h - 24, 30, 'rgba(201,139,106,.45)', 3); rr(cx - w / 2 + 30, cy - h / 2 + 8, w - 60, 14, 7); fs('rgba(255,255,255,.8)', 0); }), 500, 320, w + 60, h + 60); }
+function drawCard(w, h) { blit(sprite('cardBig|' + w + '|' + h, w + 60, h + 60, (cx, cy) => { softShadow(cx - w / 2, cy - h / 2, w, h, 40, 20, 10, 0.35, 6); rr(cx - w / 2, cy - h / 2, w, h, 40); fs(vgrad(cy - h / 2, cy + h / 2, '#fffdf8', '#fff0e2'), 6, '#8a3a2e'); stitch(cx - w / 2 + 12, cy - h / 2 + 12, w - 24, h - 24, 30, 'rgba(201,139,106,.45)', 3); rr(cx - w / 2 + 30, cy - h / 2 + 8, w - 60, 14, 7); fs('rgba(255,255,255,.8)', 0); }), 500, 320, w + 60, h + 60); }
 function dim() { ctx.fillStyle = 'rgba(70,30,25,.45)'; ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, VY1 - VY0 + 4); }
 function drawIntro() {
   dim(); const k = easeOutBack(Math.min(1, P.introT * 3));
@@ -6859,7 +6877,7 @@ function drawResult() {
   if (P.lost) { miniFace(hx + 74, 362, 11, 0); txt(String(P.lost), hx + 102, 363, 22, INK); }
   if (best) txt('New best!', hx + (P.lost ? 74 : 0) + 112, 363, 22, '#237049');
   if (r.replay) replayTag(hx + (P.lost ? 74 : 0) + (best ? 138 : 0) + 52, 362);
-  if (r.unlock && r.t > 1.2) { const uk = easeOutBack(Math.min(1, (r.t - 1.2) * 3)); ctx.save(); ctx.translate(500, 402); ctx.scale(uk, uk); ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(r.unlock).width + 56; shadowOn(8, 3, 0.25); rr(-w / 2, -20, w, 40, 20); fs(glow(0, -6, w / 2, '#c3a2f2'), 3, '#4a2a8a'); shadowOff(); starPath(-w / 2 + 22, 0, 9, 5, 0.5); fs('#fff1a8', 0); txt(r.unlock, 12, 1, TY.min, '#ffffff', 'center', 700, true, '#4a2a8a'); ctx.restore(); }
+  if (r.unlock && r.t > 1.2) { const uk = easeOutBack(Math.min(1, (r.t - 1.2) * 3)); ctx.save(); ctx.translate(500, 402); ctx.scale(uk, uk); ctx.font = `700 ${TY.min}px ${FONT}`; const w = ctx.measureText(r.unlock).width + 56; softShadow(-w / 2, -20, w, 40, 20, 8, 3, 0.25, 3); rr(-w / 2, -20, w, 40, 20); fs(glow(0, -6, w / 2, '#c3a2f2'), 3, '#4a2a8a'); starPath(-w / 2 + 22, 0, 9, 5, 0.5); fs('#fff1a8', 0); txt(r.unlock, 12, 1, TY.min, '#ffffff', 'center', 700, true, '#4a2a8a'); ctx.restore(); }
   ctx.restore();
   resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next', 'shop'].indexOf(b.id)).v; ctx.scale(bk, bk); button(0, 0, CARD_SQ, 92, b.c); cardIcon(b.id, 0, 0, b.c, { map: 'Map', retry: 'Again', next: 'Next', shop: 'Shop' }[b.id]); ctx.restore(); });
   ctx.restore();
@@ -7528,7 +7546,7 @@ screens.chefs = {
       const p = chefPos(i), pr = PROF.list[i], k = bS('ch' + i).v, on = i === PROF.cur;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
       if (pr) {
-        shadowOn(12, 6, 0.25); rr(-90, -130, 180, 260, 30); fs(on ? '#fff1c8' : '#ffffff', on ? 6 : 4, on ? '#ffb020' : '#c98b6a'); shadowOff();
+        softShadow(-90, -130, 180, 260, 30, 12, 6, 0.25, on ? 6 : 4); rr(-90, -130, 180, 260, 30); fs(on ? '#fff1c8' : '#ffffff', on ? 6 : 4, on ? '#ffb020' : '#c98b6a');
         if(on)couture(0,-22,57);else couture(0,-22,57,-1,0,pr,chefVillage(pr));
         starIcon(-22, 76, 13, true); txt(String(chefStars(pr)), 14, 77, 24, INK, 'center', 700);
         if (on) { rr(-60, 98, 120, 34, 17); fs('#ffb020', 0); txt('Playing', 0, 115, TY.min, '#ffffff', 'center', 700); }
@@ -7613,7 +7631,7 @@ function menuItems(shop) {
 function drawMenuCards(shop, rows, canUse = unlocked) {
   rows.forEach((row, ri) => row.forEach((it, i) => {
     const x = 500 + (i - (row.length - 1) / 2) * (row.length >= 7 ? 137 : 142), y = 248 + ri * 200, open = it.lvl <= 0 || canUse(it.lvl, shop);
-    shadowOn(8, 4, 0.2); rr(x - 62, y - 74, 124, 160, 22); fs(open ? '#ffffff' : '#f2ebe6', 3.5, open ? '#e0c0b0' : '#d8ccc4'); shadowOff();
+    softShadow(x - 62, y - 74, 124, 160, 22, 8, 4, 0.2, 3.5); rr(x - 62, y - 74, 124, 160, 22); fs(open ? '#ffffff' : '#f2ebe6', 3.5, open ? '#e0c0b0' : '#d8ccc4');
     ctx.save(); if (!open) ctx.globalAlpha = 0.35; it.draw(x, y - 18); ctx.restore();
     if (open) {
       const words = it.name.split(' '), split = words.length > 1 && it.name.length > 10;
@@ -8844,7 +8862,7 @@ function drawOnlineBar() {
 function drawOnlineEnd() {
   const B = BATTLE, h = ONLINE.half, r = ONLINE.remote, other = ONLINE.other || { kind: 'bear', col: '#c98a5a' }, k = easeOutBack(Math.min(1, (B.endT - 0.6) * 3));
   ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
-  shadowOn(20, 8, 0.3); rr(200, 130, 600, 340, 34); fs('#fff8f0', 6, '#c98b6a'); shadowOff();
+  softShadow(200, 130, 600, 340, 34, 20, 8, 0.3, 6); rr(200, 130, 600, 340, 34); fs('#fff8f0', 6, '#c98b6a');
   const gone = B.winner === -2, tie = B.winner === -1;
   txt(gone ? (B.reason === 'connection' ? 'Connection lost' : 'Your friend left') : P.coop ? 'Great teamwork!' : tie ? "It's a tie!" : B.winner === 0 ? 'You win!' : `${capName(other.kind)} wins!`, 500, 176, 40, '#ff8a3a', 'center', 700, true, '#8a3a2e');
   if (!gone) txt(P.coop ? 'You served '+(h.seenServed+r.served)+' together!' : B.guess ? "No word from your friend's game, so this may differ" : B.reason === 'time' ? 'More hearts when time ran out' : B.reason === 'served' ? 'Most customers served' : 'Last chef standing', 500, 214, 18, '#8a5a4a', 'center', 600);
@@ -8904,7 +8922,7 @@ screens.online = {
     const big = (id, x, y, w, h, col, oc, label) => { const k = bS(id).v; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); button(0, 0, w, h, col); txt(label, 0, -3, 30, '#ffffff', 'center', 700, true, oc); ctx.restore(); };
     if (o.st === 'menu' || o.st === 'error') {
       [['oHost', 300, 'Make a code', 'Your friend types it in', '#ffd8a8'], ['oJoin', 700, 'Join a friend', 'Type in their code', '#cfe8ff']].forEach(([id, x, t, sub, bg]) => {
-        const k = bS(id).v; ctx.save(); ctx.translate(x, 300); ctx.scale(k, k); shadowOn(12, 5, 0.22); rr(-170, -140, 340, 280, 30); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
+        const k = bS(id).v; ctx.save(); ctx.translate(x, 300); ctx.scale(k, k); softShadow(-170, -140, 340, 280, 30, 12, 5, 0.22, 5); rr(-170, -140, 340, 280, 30); fs('#fff8f0', 5, '#c98b6a');
         stitch(-161,-131,322,262,24);
         playWindow(280,140,-116,bg);
         if (id === 'oHost') [4, 7, 1, 9].forEach((d, i) => numTile(d, -96 + i * 64, -46, 56, 56, false)); else { [0, 1, 2, 3].forEach(i => { ctx.save(); ctx.translate(-96 + i * 64, -46); rr(-28, -28, 56, 56, 12); fs('#ffffff', 3, '#c98b6a'); ctx.restore(); }); for (let i=0;i<4;i++) txt('?', -96+i*64, -46, 30, '#956446', 'center', 700); }
@@ -11077,7 +11095,7 @@ function drawTownCook(){
   fittedLabel((p.score+1)+' / '+p.target,625,39,101,24,'#a35336');
   // Picture order with a tail pointing at the waiting customer.
   const bw=p.recipe.length*68+32,left=383-bw/2;
-  shadowOn(9,5,0.2);rr(left,78,bw,84,23);fs('#fffdf9',3,'#c49781');shadowOff();
+  softShadow(left, 78, bw, 84, 23, 9, 5, 0.2, 3); rr(left,78,bw,84,23); fs('#fffdf9',3,'#c49781');
   ctx.beginPath();ctx.moveTo(340,160);ctx.lineTo(355,178);ctx.lineTo(370,160);fs('#fffdf9',3,'#c49781');
   p.recipe.forEach((n,j)=>{
     const x=383+(j-(p.recipe.length-1)/2)*68;
@@ -12858,7 +12876,7 @@ function drawAlbumGoal() {
   if (nextShown()) {
     const k = bS('albNext').v, a = clamp((T - albumNext.t0 - 3.6) / 0.3, 0, 1);
     ctx.save(); ctx.globalAlpha *= a; ctx.translate(500, 104); ctx.scale(k, k);
-    shadowOn(8, 4, 0.2); rr(-150, -28, 300, 56, 28); fs('#fff8ee', 3.5, '#e0a9bb'); shadowOff();
+    softShadow(-150, -28, 300, 56, 28, 8, 4, 0.2, 3.5); rr(-150, -28, 300, 56, 28); fs('#fff8ee', 3.5, '#e0a9bb');
     ctx.save(); ctx.translate(-112, 0); ctx.rotate(0.22); rr(-15, -15, 30, 30, 7); fs('#ffffff', 2.5, '#c2456e');
     for (const [u, v] of [[-7, -7], [7, -7], [0, 0], [-7, 7], [7, 7]]) circ(u, v, 2.8, '#ff5a7a', 0); ctx.restore();
     fittedLabel('Another mystery?', 22, 0, 220, 22, '#c2456e');
@@ -12869,7 +12887,7 @@ function drawAlbumGoal() {
   if (!P || P !== g.game) { albumGoal = null; return; }
   const names = albumNames(g.shop, g.photo), bob = S().reduceMotion ? 0 : Math.sin(T * 2.2) * 2;
   ctx.save(); ctx.translate(0, bob);
-  shadowOn(8, 4, 0.2); rr(322, 72, 356, 66, 20); fs('#fff8ee', 3.5, '#e0a9bb'); shadowOff();
+  softShadow(322, 72, 356, 66, 20, 8, 4, 0.2, 3.5); rr(322, 72, 356, 66, 20); fs('#fff8ee', 3.5, '#e0a9bb');
   ctx.save(); ctx.translate(360, 105); ctx.rotate(-0.08); polaroid(g.shop, g.photo, 0, 0, 0.3, false, true); ctx.restore();
   fittedLabel('Find the mystery dish!', 524, 92, 280, 19, '#ff5a7a');
   let icons = []; try { icons = albumIcons(g.shop, g.photo); } catch (e) { icons = []; }
@@ -12924,7 +12942,7 @@ function drawAlbumPop() {
 function polaroid(shop, photo, x, y, k = 1, fresh = false, mystery = false) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   if (mystery) { rr(-78, -92, 156, 184, 10); ctx.setLineDash([10, 8]); fs('rgba(255,255,255,.55)', 3, '#d9b8a8'); ctx.setLineDash([]); }
-  else { shadowOn(10, 5, 0.22); rr(-78, -92, 156, 184, 10); fs('#fffefb', 3, '#d9c3b5'); shadowOff(); }
+  else { softShadow(-78, -92, 156, 184, 10, 10, 5, 0.22, 3); rr(-78, -92, 156, 184, 10); fs('#fffefb', 3, '#d9c3b5'); }
   const wall = shop === 'bakery' ? '#ffd9c6' : SHOPS[shop].pal.wall[0];
   rr(-66, -80, 132, 128, 6); fs(vgrad(-80, 48, shade(wall, 0.35), wall), 0);
   ctx.save(); rr(-66, -80, 132, 128, 6); ctx.clip();
@@ -13094,7 +13112,7 @@ function albumSeenPage() {
 function newRibbon(x, y, k = 1, a = -0.2, words = 'New!', col = '#ff5a7a', edge = '#b02a50') {
   ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(k, k);
   const w = words.length > 4 ? 96 : 60;
-  shadowOn(4, 2, 0.2); rr(-w / 2, -14, w, 28, 14); fs(col, 2.5, edge); shadowOff();
+  softShadow(-w / 2, -14, w, 28, 14, 4, 2, 0.2, 2.5); rr(-w / 2, -14, w, 28, 14); fs(col, 2.5, edge);
   txt(words, 0, 0, 17, '#ffffff', 'center', 700);
   ctx.restore();
 }
@@ -13136,7 +13154,7 @@ screens.album = {
       const k = bS('albDice').v, wob = S().reduceMotion ? 0 : Math.sin(T * 1.7) * 0.08;
       ctx.save(); ctx.translate(dx, HDR.y); ctx.scale(k, k);
       roundLight(38);
-      ctx.rotate(0.22 + wob); shadowOn(4, 2, 0.2); rr(-19, -19, 38, 38, 9); fs('#ffffff', 3, '#c2456e'); shadowOff();
+      ctx.rotate(0.22 + wob); softShadow(-19, -19, 38, 38, 9, 4, 2, 0.2, 3); rr(-19, -19, 38, 38, 9); fs('#ffffff', 3, '#c2456e');
       for (const [u, v] of [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]]) circ(u, v, 3.6, '#ff5a7a', 0);
       ctx.restore();
     }
@@ -13180,7 +13198,7 @@ screens.album = {
       ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
       ctx.save(); ctx.translate(340, 322); ctx.rotate(-0.03); rr(-78 * 1.9, -92 * 1.9, 156 * 1.9, 184 * 1.9, 18); fs('#fff8ee', 0); polaroid(albumShop, myst, 0, 0, 1.9, false, true); ctx.restore();
       const names = albumNames(albumShop, myst), h = 112 + names.length * 38, top = 322 - h / 2;
-      shadowOn(10, 5, 0.2); rr(612, top, 300, h, 26); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
+      softShadow(612, top, 300, h, 26, 10, 5, 0.2, 4); rr(612, top, 300, h, 26); fs('#fff8ee', 4, '#c98b6a');
       fittedLabel('Mystery dish!', 762, top + 34, 270, 26, '#ff5a7a'); fittedLabel('Can you cook it?', 762, top + 66, 270, 22, '#c2456e');
       line(652, top + 90, 872, top + 90, 2, 'rgba(201,139,106,.4)');
       albumRows(albumShop, myst, names, top);
@@ -13193,7 +13211,7 @@ screens.album = {
       ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
       ctx.save(); ctx.translate(340, 322); ctx.rotate(-0.03); polaroid(albumShop, list[albumBig], 0, 0, 1.9); ctx.restore();
       const names = albumNames(albumShop, list[albumBig]), [a, b] = albumTitle(albumShop, list[albumBig]), h = 112 + names.length * 38, top = 322 - h / 2;
-      shadowOn(10, 5, 0.2); rr(612, top, 300, h, 26); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
+      softShadow(612, top, 300, h, 26, 10, 5, 0.2, 4); rr(612, top, 300, h, 26); fs('#fff8ee', 4, '#c98b6a');
       fittedLabel(a, 762, top + 34, 270, 26, '#ff5a7a'); fittedLabel(b, 762, top + 66, 270, 24, '#c2456e');
       line(652, top + 90, 872, top + 90, 2, 'rgba(201,139,106,.4)');
       albumRows(albumShop, list[albumBig], names, top);
@@ -13307,7 +13325,7 @@ function albumCover(shop, x, y) {
   const n = albumCount(shop), wall = shop === 'bakery' ? '#f59ab4' : SHOPS[shop].pal.wains[0];
   ctx.save(); ctx.translate(x, y); const k = bS('alb' + shop).v; ctx.scale(k, k);
   if (!n) ctx.globalAlpha *= 0.5;
-  shadowOn(8, 4, 0.2); rr(-74, -64, 148, 118, 14); fs(vgrad(-64, 54, shade(wall, 0.42), shade(wall, 0.12)), 3.5, shade(wall, -0.45)); shadowOff();
+  softShadow(-74, -64, 148, 118, 14, 8, 4, 0.2, 3.5); rr(-74, -64, 148, 118, 14); fs(vgrad(-64, 54, shade(wall, 0.42), shade(wall, 0.12)), 3.5, shade(wall, -0.45));
   rr(-74, -64, 20, 118, 10); fs(shade(wall, -0.08), 0); line(-54, -60, -54, 50, 2.5, shade(wall, -0.35));
   if (n) {
     const list = save.album[shop]; ctx.save(); ctx.translate(10, -6); ctx.rotate(-0.05); polaroid(shop, albumFav(shop) || list[list.length - 1], 0, 0, 0.5); ctx.restore();
@@ -13417,7 +13435,7 @@ function friendsCover(x, y) {
   const d = friendsMemo || (friendsMemo = friendsData()), met = friendsMet(d), col = '#b48be8';
   ctx.save(); ctx.translate(x, y); const k = bS('albFriends').v; ctx.scale(k, k);
   if (!met) ctx.globalAlpha *= 0.5;
-  shadowOn(8, 4, 0.2); rr(-74, -64, 148, 118, 14); fs(vgrad(-64, 54, shade(col, 0.42), shade(col, 0.12)), 3.5, shade(col, -0.45)); shadowOff();
+  softShadow(-74, -64, 148, 118, 14, 8, 4, 0.2, 3.5); rr(-74, -64, 148, 118, 14); fs(vgrad(-64, 54, shade(col, 0.42), shade(col, 0.12)), 3.5, shade(col, -0.45));
   rr(-74, -64, 20, 118, 10); fs(shade(col, -0.08), 0); line(-54, -60, -54, 50, 2.5, shade(col, -0.35));
   circ(10, -6, 42, '#fff8ee', 3, shade(col, -0.35));
   const bday = met && typeof birthdayKind === 'function' ? birthdayKind() : null; // today's birthday friend is on the cover
@@ -13486,7 +13504,7 @@ screens.friends = {
   drawBig(d) {
     const q = KINDS[friendBig], f = d[q.kind]; if (!f) return;
     ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
-    shadowOn(12, 6, 0.22); rr(110, 100, 780, 468, 30); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
+    softShadow(110, 100, 780, 468, 30, 12, 6, 0.22, 4); rr(110, 100, 780, 468, 30); fs('#fff8ee', 4, '#c98b6a');
     const hk = Math.max(0, 1 - (T - friendHop) / 0.9), jump = hk && !S().reduceMotion ? Math.abs(Math.sin((1 - hk) * Math.PI * 2)) * 18 * hk : 0;
     circ(270, 270, 112, '#ffe9f0', 0);
     blit(friendPic(f.who, 240, hk ? 'giggle' : 'happy'), 270, 270 - jump, 240, 264);
@@ -13835,7 +13853,7 @@ const wishOn = () => P && P.friendWish && P.friendWish.game === P && screenName 
     if (!wishOn() || albumGoal || P.paused) return;
     const w = P.friendWish, a = clamp((T - (w.t0 || (w.t0 = T))) / 0.35, 0, 1), bob = S().reduceMotion ? 0 : Math.sin(T * 2.2) * 2;
     ctx.save(); ctx.globalAlpha *= a; ctx.translate(0, bob);
-    shadowOn(8, 4, 0.2); rr(322, 72, 356, 66, 20); fs('#fff8ee', 3.5, '#e0a9bb'); shadowOff();
+    softShadow(322, 72, 356, 66, 20, 8, 4, 0.2, 3.5); rr(322, 72, 356, 66, 20); fs('#fff8ee', 3.5, '#e0a9bb');
     ctx.save(); ctx.translate(362, 105); ctx.rotate(-0.08); polaroid(w.shop, w.photo, 0, 0, 0.3, false, false); ctx.restore();
     blit(friendPic(w.who, 44), 392, 118, 44, 48);
     fittedLabel(friendName(w.who.kind) + ' wishes for', 530, 92, 270, 19, '#c2456e');
@@ -14370,7 +14388,7 @@ const postUnread = () => (save.postcards || []).filter(pc => pc.u).length;
 function drawPostcard(pc, n, of) {
   ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
   ctx.save(); ctx.translate(500, 320); ctx.rotate(-0.012);
-  shadowOn(14, 6, 0.25); rr(-350, -210, 700, 420, 18); fs('#fffdf6', 4, '#c98b6a'); shadowOff();
+  softShadow(-350, -210, 700, 420, 18, 14, 6, 0.25, 4); rr(-350, -210, 700, 420, 18); fs('#fffdf6', 4, '#c98b6a');
   ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(-10, -170); ctx.lineTo(-10, 170); ctx.lineWidth = 2.5; ctx.strokeStyle = '#e6cbb8'; ctx.stroke(); ctx.setLineDash([]);
   // stamp and postmark
   rr(250, -186, 74, 86, 6); fs('#ffe2ea', 3, '#e58aa5'); heartIcon(287, -146, 18, true);
@@ -14737,7 +14755,7 @@ screens.beat = {
     pill(300, 52, 400, 58, '#fff8ee'); txt('Beat a score', 500, 82, 32, '#e0794c', 'center', 700);
     if (o.found) {
       const f = o.found;
-      ctx.save(); shadowOn(12, 5, 0.22); rr(250, 130, 500, 370, 30); fs('#fff8f0', 5, '#c98b6a'); shadowOff(); stitch(259, 139, 482, 352, 24); ctx.restore();
+      ctx.save(); softShadow(250, 130, 500, 370, 30, 12, 5, 0.22, 5); rr(250, 130, 500, 370, 30); fs('#fff8f0', 5, '#c98b6a'); stitch(259, 139, 482, 352, 24); ctx.restore();
       blit(shopMini(f.shop), 500, 236, 300, 230, 0.5);
       fittedLabel(SHOP_NAME(f.shop), 500, 336, 440, 30, '#875437');
       txt(`Level ${f.lvl + 1} · ${beatModeName(f.mode)}`, 500, 376, 22, '#8a5a4a', 'center', 700);
@@ -14978,7 +14996,7 @@ screens.advent = {
       const k = bS('adv' + d).v * (can && d === today && !S().reduceMotion ? 1 + Math.sin(T * 4) * 0.04 : 1), w = 90, h = 94;
       ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
       // inside: cream with the picture and the coins
-      shadowOn(8, 4, 0.2); rr(-w / 2, -h / 2, w, h, 16); fs(open ? '#fff6e4' : '#e9dccb', 3.5, '#9a6a4a'); shadowOff();
+      softShadow(-w / 2, -h / 2, w, h, 16, 8, 4, 0.2, 3.5); rr(-w / 2, -h / 2, w, h, 16); fs(open ? '#fff6e4' : '#e9dccb', 3.5, '#9a6a4a');
       if (open) { advIcon(d, 0, -10, big ? 1.05 : 0.95); coinIcon(-14, 30, 9); txt('+' + advGift(d), 8, 31, 17, '#8a5a2a', 'center', 700); }
       // the door swings open (it's drawn squashed toward its hinge)
       const swing = open ? Math.min(1, (T - (advOpenT[d] ?? -9)) / 0.4) : 0;
@@ -15572,7 +15590,7 @@ screens.knockout = {
     menuTitle('Knockout', '#e0603a');
     fittedLabel('Serve the most each round. Lowest score is out. Last chef cooking wins!', 500, HDR.bot + SP.m + 12, 760, TY.min, '#8a5a4a', 700);
     SHOP_LIST.forEach((id, i) => { const x = 500 + (i - 2) * 170, sel = !koMix && id === duoShop, k = bS('ks' + id).v; ctx.save(); ctx.translate(x, 232); ctx.scale(k, k);
-      shadowOn(10, 5, 0.22); rr(-76, -86, 152, 172, 22); fs(sel ? '#fff1a8' : '#ffffff', sel ? 6 : 4, sel ? '#ffb020' : '#c98b6a'); shadowOff();
+      softShadow(-76, -86, 152, 172, 22, 10, 5, 0.22, sel ? 6 : 4); rr(-76, -86, 152, 172, 22); fs(sel ? '#fff1a8' : '#ffffff', sel ? 6 : 4, sel ? '#ffb020' : '#c98b6a');
       blit(shopMini(id), 0, -26, 300, 230, 0.42); if (sel) selectionMark(60, -70); fittedLabel(SHOP_NAME(id), 0, 58, 136, TY.min, INK, 700); ctx.restore(); });
     // Mix and the number of chefs share one row (layout audit, Dec 17), so each tap area is 88 tall
     { const k = bS('kMix').v; ctx.save(); ctx.translate(KO_MIX_X, KO_ROW); ctx.scale(k, k); rr(-150, -28, 300, 56, 28); fs(koMix ? '#fff1a8' : '#ffffff', koMix ? 5 : 3, koMix ? '#ffb020' : '#c98b6a');
@@ -16232,7 +16250,7 @@ let navBought = null; // the "It's yours!" card after buying something
 const PLAY_Y = 320;
 function navCardFrame(id, x, k, title, sub, bg, art) {
   const s = bS(id).v * k; ctx.save(); ctx.translate(x, PLAY_Y); ctx.scale(s, s);
-  shadowOn(14, 6, 0.25); rr(-180, -170, 360, 340, 32); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
+  softShadow(-180, -170, 360, 340, 32, 14, 6, 0.25, 5); rr(-180, -170, 360, 340, 32); fs('#fff8f0', 5, '#c98b6a');
   stitch(-171, -161, 342, 322, 25); playWindow(300, 190, -144, bg); art();
   // the line under the title wraps rather than shrinks, so it stays TY.min or more on screen (27 x 0.84 = 22.7)
   txt(title, 0, 78, 36, INK, 'center', 700); wrapLabel(sub, 0, 127, 300, 27, '#77432d', 600, 2, 29);
@@ -16992,7 +17010,7 @@ function statusBadge(st, x, y, w) {
 }
 function cafeCard(x, y, side, title, btn, id) {
   const k = bS(id).v; ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  shadowOn(10, 5, 0.22); rr(-180, -180, 360, 370, 30); fs('#fffaf2', 4, '#c98b6a'); shadowOff(); stitch(-170, -170, 340, 350, 24);
+  softShadow(-180, -180, 360, 370, 30, 10, 5, 0.22, 4); rr(-180, -180, 360, 370, 30); fs('#fffaf2', 4, '#c98b6a'); stitch(-170, -170, 340, 350, 24);
   fittedLabel(title, 0, -148, 320, 26, '#923853');
   dressedChef({ kind: 'bunny', col: '#fff3f6', ...side.chef }, 0, -66, 36);
   fittedLabel(sumLine(side.sum), 0, 12, 320, 23, INK);
@@ -17073,7 +17091,7 @@ screens.sync = {
   },
   drawMain() {
     const pr = PROF.list[PROF.cur], st = syncState();
-    shadowOn(10, 5, 0.22); rr(70, 158, 410, 400, 32); fs('#fffaf2', 4, '#c98b6a'); shadowOff(); stitch(80, 168, 390, 380, 26);
+    softShadow(70, 158, 410, 400, 32, 10, 5, 0.22, 4); rr(70, 158, 410, 400, 32); fs('#fffaf2', 4, '#c98b6a'); stitch(80, 168, 390, 380, 26);
     dressedChef(pr, 275, 246, 46);
     fittedLabel(chefLabel(), 275, 330, 360, 24, INK);
     statusBadge(st, 275, 384, 340);
@@ -17092,7 +17110,7 @@ screens.sync = {
     SY.list.slice(0, 4).forEach((c, i) => {
       const n = Math.min(4, SY.list.length), x = 500 + (i - (n - 1) / 2) * 225, y = 360, k = bS('syC' + i).v, here = chefOfSlot(c.slot);
       ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-      shadowOn(10, 5, 0.22); rr(-102, -160, 204, 320, 26); fs(here === PROF.cur ? '#fff1c8' : '#fffaf2', 4, here === PROF.cur ? '#ffb020' : '#c98b6a'); shadowOff();
+      softShadow(-102, -160, 204, 320, 26, 10, 5, 0.22, 4); rr(-102, -160, 204, 320, 26); fs(here === PROF.cur ? '#fff1c8' : '#fffaf2', 4, here === PROF.cur ? '#ffb020' : '#c98b6a');
       dressedChef({ kind: 'bunny', col: '#fff3f6', ...c.chef }, 0, -92, 38);
       fittedLabel(SHOP_NAME(c.sum.cafe) || 'Bakery', 0, -12, 186, TY.min, INK); fittedLabel('Level ' + c.sum.level, 0, 16, 186, TY.min, INK, 600);
       starIcon(-52, 50, 13, true); fittedLabel(String(c.sum.stars), -20, 51, 48, TY.min, INK); coinIcon(24, 50, 13); fittedLabel(String(c.sum.coins), 64, 51, 66, TY.min, INK);
@@ -17115,7 +17133,7 @@ screens.sync = {
     list.forEach((b, i) => {
       let sum; try { sum = cafeSum(JSON.parse(b.raw)); } catch (e) { sum = { stars: 0, coins: 0, cafe: 'bakery', level: 1 }; }
       const y = 240 + i * 120, k = bS('syC' + i).v; ctx.save(); ctx.translate(500, y); ctx.scale(k, k);
-      shadowOn(8, 4, 0.2); rr(-400, -50, 800, 100, 26); fs('#fffaf2', 4, '#c98b6a'); shadowOff();
+      softShadow(-400, -50, 800, 100, 26, 8, 4, 0.2, 4); rr(-400, -50, 800, 100, 26); fs('#fffaf2', 4, '#c98b6a');
       fittedLabel(COPY_WHY[b.why] || 'A copy', -200, -16, 360, TY.min, INK); fittedLabel(syncWhen(b.at), -200, 16, 360, TY.min, '#8a5a4a', 600);
       fittedLabel(sumLine(sum), 70, -14, 220, TY.min, INK, 600); starIcon(14, 18, 12, true); fittedLabel(String(sum.stars), 46, 19, 44, TY.min, INK); coinIcon(88, 18, 12); fittedLabel(String(sum.coins), 128, 19, 64, TY.min, INK);
       cafeButton(290, -2, 190, SY.copyArm === b.id ? 'Tap again' : 'Bring back', SY.copyArm === b.id ? '#e8843a' : '#32996e', 58);
@@ -17725,7 +17743,7 @@ function neonGlyph(shop) {
 // The board: a dark rounded sign with a gold tube round the edge and the café's dish in its own colour.
 function neonBoard(shop, x, y, w = 74, h = 62) {
   ctx.save(); ctx.translate(x, y);
-  shadowOn(6, 4, 0.22); rr(-w / 2, -h / 2, w, h, 10); fs(vgrad(-h / 2, h / 2, '#4a3858', '#2f2340'), 3, '#87553d'); shadowOff();
+  softShadow(-w / 2, -h / 2, w, h, 10, 6, 4, 0.22, 3); rr(-w / 2, -h / 2, w, h, 10); fs(vgrad(-h / 2, h / 2, '#4a3858', '#2f2340'), 3, '#87553d');
   rr(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, 7); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.stroke();
   neonTube(() => { ctx.beginPath(); rr(-w / 2 + 8, -h / 2 + 8, w - 16, h - 16, 6); }, '#ffd56b');
   const k = Math.min((w - 24) / 46, (h - 22) / 44); ctx.scale(k, k);
@@ -18785,7 +18803,7 @@ function drawModeTip(dt) {
   const k = q.t < 0.35 ? easeOutBack(q.t / 0.35) : q.t > 4 ? 1 - (q.t - 4) / 0.4 : 1, [a, b] = modeTipText(q.mode);
   const col = DIFF_UI.find(d => d[0] === q.mode)?.[2] || '#ffb03a';
   ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.translate(500, 384); ctx.scale(0.9 + 0.1 * Math.min(1, k), 0.9 + 0.1 * Math.min(1, k));
-  shadowOn(14, 6, 0.3); rr(-320, -58, 640, 116, 58); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
+  softShadow(-320, -58, 640, 116, 58, 14, 6, 0.3, 5); rr(-320, -58, 640, 116, 58); fs('#fff8f0', 5, '#c98b6a');
   circ(-252, 0, 40, glow(-252, 0, 40, col), 4, shade(col, -0.45)); soft(() => lockIcon(-252, 2, 0.9), col);
   fittedLabel(a, 44, -18, 500, 28, '#ff5a7a', 700); fittedLabel(b, 44, 20, 500, 22, INK, 600);
   ctx.restore();
@@ -19403,7 +19421,7 @@ screens.goals = {
       ctx.restore();
     }
     // the panel
-    shadowOn(14, 6, 0.2); rr(GP.x, GP.top, GP.w, GP.bot - GP.top, 32); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
+    softShadow(GP.x, GP.top, GP.w, GP.bot - GP.top, 32, 14, 6, 0.2, 5); rr(GP.x, GP.top, GP.w, GP.bot - GP.top, 32); fs('#fff8f0', 5, '#c98b6a');
     stitch(GP.x + 10, GP.top + 10, GP.w - 20, GP.bot - GP.top - 20, 24);
     const week = goalsTab === 'week';
     goalList().forEach((q, i) => drawGoalRow(q, goalRowY(i), i));
@@ -19466,7 +19484,7 @@ function drawGoalToast(dt) {
   const q = goalToasts[0]; q.t += dt; if (q.t > 2.8) { goalToasts.shift(); return; }
   const onCard = screenName === 'play', k = q.t < 0.35 ? easeOutBack(q.t / 0.35) : q.t > 2.4 ? 1 - (q.t - 2.4) / 0.4 : 1, y = (onCard ? 50 : 92) + (1 - Math.min(1, k)) * -140;
   ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.translate(500, y); if (onCard) ctx.scale(0.78, 0.78);
-  shadowOn(14, 6, 0.3); rr(-230, -46, 460, 92, 46); fs('#fff8f0', 5, '#c98b6a'); shadowOff();
+  softShadow(-230, -46, 460, 92, 46, 14, 6, 0.3, 5); rr(-230, -46, 460, 92, 46); fs('#fff8f0', 5, '#c98b6a');
   circ(-180, 0, 30, GOAL_COL, 0); soft(() => iconAt('goals', -180, 0, 38), GOAL_COL);
   if (q.kept) { fittedLabel('Kept for you!', 30, -16, 360, 26, '#207355', 700); fittedLabel('+' + q.kept + ' coins from finished goals', 30, 16, 360, TY.min, INK, 600); }
   else { fittedLabel('Goal done!', 30, -16, 360, 26, '#ff5a7a', 700); fittedLabel(dgText(q.q), 30, 16, 360, TY.min, INK, 600); }

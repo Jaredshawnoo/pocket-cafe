@@ -100,7 +100,7 @@ screens.advent = {
       const k = bS('adv' + d).v * (can && d === today && !S().reduceMotion ? 1 + Math.sin(T * 4) * 0.04 : 1), w = 90, h = 94;
       ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
       // inside: cream with the picture and the coins
-      shadowOn(8, 4, 0.2); rr(-w / 2, -h / 2, w, h, 16); fs(open ? '#fff6e4' : '#e9dccb', 3.5, '#9a6a4a'); shadowOff();
+      softShadow(-w / 2, -h / 2, w, h, 16, 8, 4, 0.2, 3.5); rr(-w / 2, -h / 2, w, h, 16); fs(open ? '#fff6e4' : '#e9dccb', 3.5, '#9a6a4a');
       if (open) { advIcon(d, 0, -10, big ? 1.05 : 0.95); coinIcon(-14, 30, 9); txt('+' + advGift(d), 8, 31, 17, '#8a5a2a', 'center', 700); }
       // the door swings open (it's drawn squashed toward its hinge)
       const swing = open ? Math.min(1, (T - (advOpenT[d] ?? -9)) / 0.4) : 0;

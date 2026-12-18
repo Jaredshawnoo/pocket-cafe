@@ -340,7 +340,7 @@ function drawAlbumGoal() {
   if (nextShown()) {
     const k = bS('albNext').v, a = clamp((T - albumNext.t0 - 3.6) / 0.3, 0, 1);
     ctx.save(); ctx.globalAlpha *= a; ctx.translate(500, 104); ctx.scale(k, k);
-    shadowOn(8, 4, 0.2); rr(-150, -28, 300, 56, 28); fs('#fff8ee', 3.5, '#e0a9bb'); shadowOff();
+    softShadow(-150, -28, 300, 56, 28, 8, 4, 0.2, 3.5); rr(-150, -28, 300, 56, 28); fs('#fff8ee', 3.5, '#e0a9bb');
     ctx.save(); ctx.translate(-112, 0); ctx.rotate(0.22); rr(-15, -15, 30, 30, 7); fs('#ffffff', 2.5, '#c2456e');
     for (const [u, v] of [[-7, -7], [7, -7], [0, 0], [-7, 7], [7, 7]]) circ(u, v, 2.8, '#ff5a7a', 0); ctx.restore();
     fittedLabel('Another mystery?', 22, 0, 220, 22, '#c2456e');
@@ -351,7 +351,7 @@ function drawAlbumGoal() {
   if (!P || P !== g.game) { albumGoal = null; return; }
   const names = albumNames(g.shop, g.photo), bob = S().reduceMotion ? 0 : Math.sin(T * 2.2) * 2;
   ctx.save(); ctx.translate(0, bob);
-  shadowOn(8, 4, 0.2); rr(322, 72, 356, 66, 20); fs('#fff8ee', 3.5, '#e0a9bb'); shadowOff();
+  softShadow(322, 72, 356, 66, 20, 8, 4, 0.2, 3.5); rr(322, 72, 356, 66, 20); fs('#fff8ee', 3.5, '#e0a9bb');
   ctx.save(); ctx.translate(360, 105); ctx.rotate(-0.08); polaroid(g.shop, g.photo, 0, 0, 0.3, false, true); ctx.restore();
   fittedLabel('Find the mystery dish!', 524, 92, 280, 19, '#ff5a7a');
   let icons = []; try { icons = albumIcons(g.shop, g.photo); } catch (e) { icons = []; }
@@ -406,7 +406,7 @@ function drawAlbumPop() {
 function polaroid(shop, photo, x, y, k = 1, fresh = false, mystery = false) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   if (mystery) { rr(-78, -92, 156, 184, 10); ctx.setLineDash([10, 8]); fs('rgba(255,255,255,.55)', 3, '#d9b8a8'); ctx.setLineDash([]); }
-  else { shadowOn(10, 5, 0.22); rr(-78, -92, 156, 184, 10); fs('#fffefb', 3, '#d9c3b5'); shadowOff(); }
+  else { softShadow(-78, -92, 156, 184, 10, 10, 5, 0.22, 3); rr(-78, -92, 156, 184, 10); fs('#fffefb', 3, '#d9c3b5'); }
   const wall = shop === 'bakery' ? '#ffd9c6' : SHOPS[shop].pal.wall[0];
   rr(-66, -80, 132, 128, 6); fs(vgrad(-80, 48, shade(wall, 0.35), wall), 0);
   ctx.save(); rr(-66, -80, 132, 128, 6); ctx.clip();
@@ -576,7 +576,7 @@ function albumSeenPage() {
 function newRibbon(x, y, k = 1, a = -0.2, words = 'New!', col = '#ff5a7a', edge = '#b02a50') {
   ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(k, k);
   const w = words.length > 4 ? 96 : 60;
-  shadowOn(4, 2, 0.2); rr(-w / 2, -14, w, 28, 14); fs(col, 2.5, edge); shadowOff();
+  softShadow(-w / 2, -14, w, 28, 14, 4, 2, 0.2, 2.5); rr(-w / 2, -14, w, 28, 14); fs(col, 2.5, edge);
   txt(words, 0, 0, 17, '#ffffff', 'center', 700);
   ctx.restore();
 }
@@ -618,7 +618,7 @@ screens.album = {
       const k = bS('albDice').v, wob = S().reduceMotion ? 0 : Math.sin(T * 1.7) * 0.08;
       ctx.save(); ctx.translate(dx, HDR.y); ctx.scale(k, k);
       roundLight(38);
-      ctx.rotate(0.22 + wob); shadowOn(4, 2, 0.2); rr(-19, -19, 38, 38, 9); fs('#ffffff', 3, '#c2456e'); shadowOff();
+      ctx.rotate(0.22 + wob); softShadow(-19, -19, 38, 38, 9, 4, 2, 0.2, 3); rr(-19, -19, 38, 38, 9); fs('#ffffff', 3, '#c2456e');
       for (const [u, v] of [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]]) circ(u, v, 3.6, '#ff5a7a', 0);
       ctx.restore();
     }
@@ -662,7 +662,7 @@ screens.album = {
       ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
       ctx.save(); ctx.translate(340, 322); ctx.rotate(-0.03); rr(-78 * 1.9, -92 * 1.9, 156 * 1.9, 184 * 1.9, 18); fs('#fff8ee', 0); polaroid(albumShop, myst, 0, 0, 1.9, false, true); ctx.restore();
       const names = albumNames(albumShop, myst), h = 112 + names.length * 38, top = 322 - h / 2;
-      shadowOn(10, 5, 0.2); rr(612, top, 300, h, 26); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
+      softShadow(612, top, 300, h, 26, 10, 5, 0.2, 4); rr(612, top, 300, h, 26); fs('#fff8ee', 4, '#c98b6a');
       fittedLabel('Mystery dish!', 762, top + 34, 270, 26, '#ff5a7a'); fittedLabel('Can you cook it?', 762, top + 66, 270, 22, '#c2456e');
       line(652, top + 90, 872, top + 90, 2, 'rgba(201,139,106,.4)');
       albumRows(albumShop, myst, names, top);
@@ -675,7 +675,7 @@ screens.album = {
       ctx.fillStyle = 'rgba(60,30,20,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
       ctx.save(); ctx.translate(340, 322); ctx.rotate(-0.03); polaroid(albumShop, list[albumBig], 0, 0, 1.9); ctx.restore();
       const names = albumNames(albumShop, list[albumBig]), [a, b] = albumTitle(albumShop, list[albumBig]), h = 112 + names.length * 38, top = 322 - h / 2;
-      shadowOn(10, 5, 0.2); rr(612, top, 300, h, 26); fs('#fff8ee', 4, '#c98b6a'); shadowOff();
+      softShadow(612, top, 300, h, 26, 10, 5, 0.2, 4); rr(612, top, 300, h, 26); fs('#fff8ee', 4, '#c98b6a');
       fittedLabel(a, 762, top + 34, 270, 26, '#ff5a7a'); fittedLabel(b, 762, top + 66, 270, 24, '#c2456e');
       line(652, top + 90, 872, top + 90, 2, 'rgba(201,139,106,.4)');
       albumRows(albumShop, list[albumBig], names, top);
@@ -789,7 +789,7 @@ function albumCover(shop, x, y) {
   const n = albumCount(shop), wall = shop === 'bakery' ? '#f59ab4' : SHOPS[shop].pal.wains[0];
   ctx.save(); ctx.translate(x, y); const k = bS('alb' + shop).v; ctx.scale(k, k);
   if (!n) ctx.globalAlpha *= 0.5;
-  shadowOn(8, 4, 0.2); rr(-74, -64, 148, 118, 14); fs(vgrad(-64, 54, shade(wall, 0.42), shade(wall, 0.12)), 3.5, shade(wall, -0.45)); shadowOff();
+  softShadow(-74, -64, 148, 118, 14, 8, 4, 0.2, 3.5); rr(-74, -64, 148, 118, 14); fs(vgrad(-64, 54, shade(wall, 0.42), shade(wall, 0.12)), 3.5, shade(wall, -0.45));
   rr(-74, -64, 20, 118, 10); fs(shade(wall, -0.08), 0); line(-54, -60, -54, 50, 2.5, shade(wall, -0.35));
   if (n) {
     const list = save.album[shop]; ctx.save(); ctx.translate(10, -6); ctx.rotate(-0.05); polaroid(shop, albumFav(shop) || list[list.length - 1], 0, 0, 0.5); ctx.restore();
