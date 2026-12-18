@@ -372,7 +372,18 @@
     }
   },
   "kinds": {
-    "bear": {},
+    "bear": {
+      "hearts": {
+        "dy": -0.09
+      },
+      "phones": {
+        "by": "ears",
+        "k": 1.1,
+        "sy": 0.75,
+        "dy": 0.08,
+        "ear": "hidden"
+      }
+    },
     "bunny": {
       "*": {
         "ear": "front"
@@ -397,7 +408,7 @@
         "by": "sides",
         "k": 1.0,
         "sy": 0.7,
-        "dy": 0.02,
+        "dy": -0.1,
         "ear": "front"
       },
       "beanie": {
@@ -407,14 +418,57 @@
         "w": 1.08
       }
     },
-    "cat": {},
+    "cat": {
+      "hearts": {
+        "dy": -0.09
+      },
+      "earmuffs": {
+        "k": 1.0,
+        "dy": 0.1
+      },
+      "phones": {
+        "by": "ears",
+        "k": 1.1,
+        "sy": 0.75,
+        "dy": 0.08,
+        "ear": "hidden"
+      }
+    },
     "chick": {
-      "earmuffs": {}
+      "earmuffs": {
+        "dy": -0.1
+      },
+      "glasses": {
+        "k": 0.9
+      },
+      "shades": {
+        "k": 0.9
+      },
+      "pinkspecs": {
+        "k": 0.9
+      },
+      "diamondspecs": {
+        "k": 0.9
+      }
     },
     "cloud": {
-      "earmuffs": {}
+      "earmuffs": {
+        "dy": -0.1
+      }
     },
-    "fox": {},
+    "fox": {
+      "earmuffs": {
+        "k": 1.0,
+        "dy": 0.1
+      },
+      "phones": {
+        "by": "ears",
+        "k": 1.1,
+        "sy": 0.75,
+        "dy": 0.08,
+        "ear": "hidden"
+      }
+    },
     "frog": {
       "*": {
         "sc": 1.3
@@ -429,11 +483,39 @@
       }
     },
     "hedgehog": {
-      "earmuffs": {}
+      "earmuffs": {
+        "dy": -0.1
+      },
+      "glasses": {
+        "k": 0.9
+      },
+      "shades": {
+        "k": 0.9
+      },
+      "pinkspecs": {
+        "k": 0.9
+      },
+      "diamondspecs": {
+        "k": 0.9
+      }
     },
-    "panda": {},
+    "panda": {
+      "earmuffs": {
+        "k": 1.0,
+        "dy": 0.1
+      },
+      "phones": {
+        "by": "ears",
+        "k": 1.1,
+        "sy": 0.75,
+        "dy": 0.08,
+        "ear": "hidden"
+      }
+    },
     "penguin": {
-      "earmuffs": {}
+      "earmuffs": {
+        "dy": -0.16
+      }
     }
   }
 }

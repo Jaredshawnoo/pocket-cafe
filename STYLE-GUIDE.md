@@ -155,7 +155,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 - The animals are pictures too (Jared, Dec 17 2026: the Figma pictures in the game "look way better" than the drawn ones). They use the same embed-and-load path as the food: data in a generated JS file, built into `index.html`, so the game stays offline.
 - **Sources:** `src/art/characters/*.webp`, cut out and see-through:
   - `chef-<kind>`: a chef for each of the 10 kinds
-  - `chefb-<kind>`: the same chef without the toque, for any other wardrobe hat or none (`c.hatless`)
+  - `chefb-<kind>`: the same chef without the toque. Since Dec 18 every chef is drawn from this one picture, with the toque painted on like any other hat ([painted wardrobe](#painted-wardrobe)); `chef-<kind>` is kept only as a fallback.
   - `<kind>-happy|wait|upset`: each customer in three moods
   - `biscuit`: the puppy
   - The Figma sheets are in `docs/review/figma-characters/sheets`.
@@ -410,7 +410,35 @@ What the chef wears (`zs_wardrobe.js`). Every item is one row of `WARD`: id, slo
 - **Steady sizing**: `drawChefIn` sizes the chef for the taller of the toque and the look worn, feet on one line, so only a look that reaches past that (witch hat, balloon, bunny ears) makes the chef smaller. The kitchen badge (`chefFace`) shows face and headwear only, never anything held, with room for 2.3r above the middle, sized the same way.
 - Kids mode hides prestige pieces not yet earned; level unlocks use Kids mode's scale (`lvStars`). The chef screen shows no name in Kids mode.
 
+## Painted wardrobe
+
+Jared (Dec 18): "be sure it always looks the same." Every wardrobe piece is now a painted picture in the characters' own style, and the chef is always one picture: the hatless chef (`chefb-<kind>`) with the toque painted on like any other hat. The plan is the research report `docs/research/reports/Dress up accessory fitting.md`: one painted item for all ten animals, placed by each picture's fit points, with the animal's own ears and paw cut out of its picture and drawn again where a real hat or a real grip would put them.
+
+**The pictures**
+- Painted in Figma (AI image, the style prompt: thick warm-brown outlines, soft shading, one highlight, the characters' palette), several items to a sheet on a flat background. The sheets are in `docs/review/paint/sheets`.
+- `tools/art/cutwear.py <folder of sheets>` cuts each sheet's grid (its `SHEETS` table: columns, rows and the item ids in order), takes the background out and saves each item as `src/art/wear/paint/<id>.webp` (lossless; 200 px for small items, 360 for the rest). A new item: add it to a sheet's row and rerun.
+- `tools/paint.py` (run by `build.py` when an item picture, `paint.py`, `charpics.py` or a character picture changes; about 100 s) writes `src/o_paint.js`:
+  - `PAINT_SRC`: the items;
+  - `PAINT_LENS`: the glasses' lenses, found as the closed holes in each frame and filled with a soft tint and a glare stroke, so the eyes show through;
+  - `PAINT_CHEF`: for each chef, its **ear layers** (the parts of the hatless chef above the eye line that stick out of the head's round shape, with a solid "hole" mask a little larger than each ear) and its **paw layer** (the paw at the grip point, flood-filled by colour).
+- `build.py` puts `src/art/wear/paint.json` into the game as `PAINT` on every build (keys starting with `_` left out), so changing a number only needs a build.
+
+**Placing (`paint.json`, `paintPlace` in `zs_wardrobe.js`)**
+- Every item has a kind (`by`) and an anchor point `a` in its own picture: `seat` (hats on the `FIT` seat line; `on` moves toward the top of the skull for crowns and bands), `eyes` (each lens on an eye), `eye` (the monocle on the far eye), `sides` and `ears` (headphones and earmuffs), `clip`, `pin`, `cheek` and `grip` (held items, sized by `h`). The `_` key at the top of the file explains every number.
+- `ear` says what the animal's ears do with the item: `front` (crowns, bands, the toque: the ears drawn again over the item), `hidden` (beanies, brims, the witch hat: the ears rubbed out of the picture so the hat covers them) or `over`.
+- `kinds` holds per-animal changes (`*` for all its items): the bunny keeps its long ears through every hat; the frog's hats are larger; animals without ears wear earmuffs on the sides of the head.
+- Drawing order (`picPieces`): blush, cheek sticker, neck pin, held item then the paw on it, glasses, hat then the ears (front), clip.
+- Anything not painted, or a picture not loaded yet, falls back to the older drawings (the wear reference below), so nothing is ever missing.
+
+**Checking**
+- `node tools/test/paint-grid.mjs $PWD/index.html out.jpg "<ids>" <cell>`: every animal wearing each item (or `LOOK` for full looks). Look at every cell: hats on the head, ears hidden or through as the item says, lenses on the eyes, handles in the paw, nothing over the face.
+- `node tools/test/paint-sheets.mjs $PWD/index.html <out> <animal>`: one animal's hats, face and blush, clips, pins and held items, full looks, guest moods, and the chef card, Shop tile and kitchen badge.
+- The Dec 18 review sheets are in `docs/review/paint/`.
+
 ## Wear reference
+
+*Before the painted wardrobe (above). Still built and used as a fallback while the painted pictures load.*
+
 
 Jared (Dec 17): "redesign each item for each set of character. Piece by piece. That's the only way it looks like it will actually work." Every wardrobe piece is drawn for each animal, like a dress-up app's per-body layers. **The bear is the reference** (`src/art/wear/bear.svg`, sheets in `docs/review/wear/bear-*.jpg`): follow it for every other animal, as shops follow the bakery. Animals without their own art yet fall back to the old shared drawings (`wardHat` and the rest), so they can land one at a time.
 

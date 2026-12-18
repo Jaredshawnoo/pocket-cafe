@@ -244,8 +244,9 @@ try {
   // the toque, diamond specs, star sticker and lilac blush, all together
   { const r = await D.evaluate(() => {
       save.ward = [...wardList(), 'starcheek', 'blushLilac']; save.chal = {}; const L = { ...lookOf(PROF.list[0]), hat: 'toque', face: 'diamondspecs', cheek: 'starcheek', blush: 'blushLilac' };
-      const drawn = []; const w0 = wardFace, d0 = wearDraw; wardFace = function (id) { drawn.push(id); return w0.apply(this, arguments); }; wearDraw = function (H, id, layer) { const k = d0.apply(this, arguments); if (k) drawn.push(id); return k; };
-      try { drawChefLook(L, 300, 300, 60); } finally { wardFace = w0; wearDraw = d0; }
+      const drawn = []; const w0 = wardFace, d0 = wearDraw, p0 = paintDraw; wardFace = function (id) { drawn.push(id); return w0.apply(this, arguments); }; wearDraw = function (H, id, layer) { const k = d0.apply(this, arguments); if (k) drawn.push(id); return k; };
+      paintDraw = function (H, id) { const k = p0.apply(this, arguments); if (k) drawn.push(id); return k; };
+      try { drawChefLook(L, 300, 300, 60); } finally { wardFace = w0; wearDraw = d0; paintDraw = p0; }
       return { drawn, fields: lookFields(L), back: lookOf({ kind: 'bunny', ...lookFields(L) }) }; });
     ok(['diamondspecs', 'starcheek'].every(id => r.drawn.includes(id)), 'diamond specs and the star sticker are both drawn');
     eq([r.back.hat, r.back.face, r.back.cheek, r.back.blush], ['toque', 'diamondspecs', 'starcheek', 'blushLilac'], 'toque, diamond specs, star sticker and lilac blush are worn together'); }
