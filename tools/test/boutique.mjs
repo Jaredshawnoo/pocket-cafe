@@ -90,7 +90,8 @@ try {
     parts.length=0;
     return price;
   });
-  assert(await run("collectionSize()===320 && save.coins===10 && loadSave().coins===10 && shopRoom('pizza').slice(5).every(n=>n===32) && save.stickers.solid_gold"));
+  // 10 coins for each sticker earned on the way: Solid gold and the Common, Rare and Epic collectors (zw_decor.js)
+  assert(await run("collectionSize()===320 && save.coins===40 && loadSave().coins===40 && shopRoom('pizza').slice(5).every(n=>n===32) && save.stickers.solid_gold && save.stickers.grade_common && save.stickers.grade_rare && save.stickers.grade_epic"));
   console.log('320 purchases, 32 clock unlocks, star locks, Solid Gold last, pin, duplicate, reuse, remove and quota rollback passed. Total',cost);
   await p.reload();
   assert(await run("collectionSize()===320 && shopRoom('pizza').length===16 && !!hasPiece(collections[23],10)"));

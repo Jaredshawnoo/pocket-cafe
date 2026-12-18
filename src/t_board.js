@@ -25,7 +25,8 @@ const boardShop = shop => shop==='bakery' || !!SHOPS[shop];
 // the first five shops and hides the Knockout party button. Turn on in the release after the deploy.
 // (window.relayV90Test: the tests that run their own copy of the new relay turn it on before the game starts.)
 let RELAY_V90 = !!window.relayV90Test;
-const boardStarShops = () => RELAY_V90 ? [...SHOP_LIST, ...Object.keys(SHOPS).filter(id => SHOPS[id].district)] : SHOP_LIST;
+const starShops = () => [...SHOP_LIST, ...Object.keys(SHOPS).filter(id => SHOPS[id].district)]; // every shop with stars
+const boardStarShops = () => RELAY_V90 ? starShops() : SHOP_LIST;
 function modeStars(m, s=save) {
   let n=0;
   for (const shop of boardStarShops()) {

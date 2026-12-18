@@ -50,9 +50,9 @@ try {
     save.oldStars ||= {}; save.oldStars.burger = {}; for (let i = 0; i < LEVEL_N; i++) save.oldStars.burger[i] = 3;
     o.old = mastered('burger');
     // every shop mastered: the Grand master sticker on the next finished day
-    for (const s of boardStarShops()) { (save.ms.hard ||= {})[s] = {}; for (let i = 0; i < LEVEL_N; i++) save.ms.hard[s][i] = 3; }
+    for (const s of starShops()) { (save.ms.hard ||= {})[s] = {}; for (let i = 0; i < LEVEL_N; i++) save.ms.hard[s][i] = 3; }
     save.stickers.master_shop = 0; delete save.stickers.master_shop; save.ms.hard.bakery[5] = 2; save.ms.easy.bakery = {}; delete save.oldStars.bakery;
-    res = day('bakery', 5, 'hard'); o.all = [masterShops().length, boardStarShops().length, !!save.stickers.master_all];
+    res = day('bakery', 5, 'hard'); o.all = [masterShops().length, starShops().length, !!save.stickers.master_all];
     // nothing of it goes to the leaderboard profile
     o.board = String(JSON.stringify(boardProfile(save))).includes('crown');
     // a crown survives a save and load

@@ -65,7 +65,7 @@ const r = await page.evaluate(() => {
   navBought = null; decorCommit('buy'); out.party = navBought?.party === castle;
   const put = navBoughtTargets().find(t => t.id === 'bPutUp'); put.fn(); out.putUp = fittedPieces('bakery').slice(0, 10).every(n => n === castle.id) && luxeCafe('bakery') === castle;
   const daisy = collections.find(c => c.name === 'Daisy Meadow'); save.stock[daisy.id] = 1023 - 1; navBought = null;
-  Object.assign(decorStore, { set: daisy.id - 1, slot: 0 }); decorCommit('buy'); out.plainParty = !navBought?.party; navBought = null;
+  Object.assign(decorStore, { set: daisy.id - 1, slot: 0 }); decorCommit('buy'); out.plainParty = navBought?.party === daisy && navBought.grade === decorRank(daisy) && !!navBought.all; // every set gets its card now (zw_decor.js) navBought = null;
   return out;
 });
 console.log(JSON.stringify(r.prices));
@@ -82,7 +82,7 @@ assert(r.noLeak, 'the top sets leave other art alone');
 assert(r.auroraMoves && r.auroraStill, 'aurora moves, and stands still with Reduce motion');
 assert(r.glintsOff && r.glintsRare > 0 && r.glintsRare < 15, 'glints are rare and off with Reduce motion: ' + r.glintsRare + ' of 50 frames');
 assert(r.plainNone, 'plain sets have no live layers');
-assert(r.party && r.putUp && r.plainParty, 'set-complete card for Premium and Legendary sets only, and Put it all up works');
+assert(r.party && r.putUp && r.plainParty, 'set-complete card for every set (the everyday ones in their grade), and Put it all up works');
 assert.deepEqual(errors, []);
 console.log(`Gold decor passed: Candy Castle ${r.prices['Candy Castle']}, Northern Lights ${r.prices['Northern Lights']}, Solid Gold ${r.prices['Solid Gold']}, everything ${r.total}. Owners keep their pieces; the top sets draw their own pieces, the aurora and glints follow Reduce motion, and finishing one opens its card.`);
 await browser.close();

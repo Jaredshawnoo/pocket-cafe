@@ -32,7 +32,8 @@ try {
       startAny(shop, 1); P.intro = false; P.lastPay = -99;
       const g = { ...c, state: 'wait', pat: 20, items: P.queue[0].items.map(it => ({ ...it, done: true })), slot: 0 };
       P.slots = [g, null, null]; const rnd0 = Math.random; Math.random = () => (lucky ? 0 : 0.99);
-      const before = P.coins; try { payCustomer(g); } finally { Math.random = rnd0; } return P.coins - before;
+      // points, not coins: coins are the shift's points x payK() rounded once, so 16.4 shows 16 and 32.8 shows 33
+      const before = P.score || 0; try { payCustomer(g); } finally { Math.random = rnd0; } return +((P.score || 0) - before).toFixed(3);
     };
     save.up.pizza_lucky = 1; out.lucky = [pay('pizza', false), pay('pizza', true), pay('taco', true), pay('taco', false)];
     // Off in Chef Challenge and battles

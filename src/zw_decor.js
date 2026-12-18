@@ -234,3 +234,70 @@ function gradeTag(c, x, y, k = 1) {
   txt(label, 0, -1, f, '#ffffff', 'center', 700, true, e);
   ctx.restore();
 }
+
+/* ---------- finishing an everyday set: its own card, and a sticker for each grade (Dec 18) ---------- */
+// The Premium, Legendary and Mythic sets already get a card (zm_luxe.js); now every set does, in its grade's
+// colours, saying how many more sets of that grade are left for the grade's sticker.
+const GRADE_STICKER = ['grade_common', 'grade_rare', 'grade_epic'];
+const gradeSets = g => collections.filter(c => !c.rank && decorRank(c) === g);
+const gradeDone = g => gradeSets(g).filter(c => setCount(c) === 10).length;
+// a cut gem in the grade's colours with a little star: the grade stickers and nothing else
+function gradeGem(g, x, y, r) {
+  const [t, m, e] = GRADE_COL[g];
+  ctx.save(); ctx.translate(x, y);
+  const top = [[-0.62, -0.38], [-0.3, -0.72], [0.3, -0.72], [0.62, -0.38]], tip = [0, 0.82];
+  ctx.beginPath(); ctx.moveTo(-0.62 * r, -0.38 * r); for (const [u, v] of top) ctx.lineTo(u * r, v * r); ctx.lineTo(tip[0] * r, tip[1] * r); ctx.closePath();
+  fs(vgrad(-0.72 * r, 0.82 * r, t, m), Math.max(1.5, r * 0.07), e);
+  line(-0.62 * r, -0.38 * r, 0.62 * r, -0.38 * r, Math.max(1, r * 0.04), 'rgba(255,255,255,.7)');
+  for (const u of [-0.3, 0.3]) line(u * r, -0.72 * r, u * 0.5 * r, -0.38 * r, Math.max(1, r * 0.03), 'rgba(255,255,255,.5)');
+  for (const u of [-0.62, -0.15, 0.15, 0.62]) line(u * 0.5 * r, -0.38 * r, 0, 0.82 * r, Math.max(1, r * 0.03), 'rgba(0,0,0,.12)');
+  ctx.save(); ctx.translate(0, -0.08 * r); starPath(0, 0, r * 0.26, 5, 0.5); fs('#ffffff', 0); ctx.restore();
+  ctx.restore();
+}
+STICKERS.push(
+  { id: 'grade_common', name: 'Common collector', how: 'Finish every Common decor set', bg: '#dcf2e2', draw: r => gradeGem(0, 0, r * 0.08, r * 0.95) },
+  { id: 'grade_rare', name: 'Rare collector', how: 'Finish every Rare decor set', bg: '#dcebfb', draw: r => gradeGem(1, 0, r * 0.08, r * 0.95) },
+  { id: 'grade_epic', name: 'Epic collector', how: 'Finish every Epic decor set', bg: '#fbe0f0', draw: r => gradeGem(2, 0, r * 0.08, r * 0.95) });
+for (const id of GRADE_STICKER) DIAMOND_SKIP.add(id); // so the Diamond set's goal doesn't move for chefs close to it
+// also for chefs who finished a grade before these stickers existed: checked when the decor shop opens
+function gradeCheck() { for (let g = 0; g < 3; g++) if (gradeSets(g).every(c => setCount(c) === 10)) award(GRADE_STICKER[g]); }
+{ const en = screens.boutique.enter; screens.boutique.enter = function (...a) { const r = en?.apply(this, a); gradeCheck(); return r; }; }
+{ const dc = decorCommit;
+  decorCommit = function (action) {
+    const c = collections[decorStore.set], had = c ? setCount(c) : 0, ok = dc(action);
+    if (ok && action === 'buy' && c && !c.rank && had === 9 && setCount(c) === 10) {
+      gradeCheck();
+      if (screenName === 'boutique') {
+        const shop = decorStore.id, g = decorRank(c);
+        navBought = { party: c, grade: g, done: gradeDone(g), all: gradeSets(g).length, shop, t: T, equipped: () => fittedPieces(shop).every((n, i) => i > 9 || n === c.id) };
+        if (!S().reduceMotion) burst(500, 200, 50, { shape: 'star', colors: [...GRADE_COL[g].slice(0, 2), '#ffe6a0', '#ffffff'], speed: 480, g: 380, size: 12, life: 1.6 });
+      }
+    }
+    return ok;
+  };
+}
+{ const db = drawBought;
+  drawBought = function () {
+    const b = navBought;
+    if (!b?.party || b.party.rank) return db();
+    const c = b.party, g = b.grade, [, m, e] = GRADE_COL[g], k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, (T - b.t) * 2.5));
+    dim(); ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
+    // the frame: brass from Rare up, the grade's colour on Common; the set's own wallpaper across the top
+    rr(150, 52, 700, 530, 34); fs(g ? dpBrass(52, 582, 150, 850) : vgrad(52, 582, GRADE_COL[0][0], m), 5, g ? DP_INK : e);
+    rr(164, 66, 672, 502, 26); fs('#fffaf0', 2, g ? '#d9a74a' : m);
+    ctx.save(); rr(164, 66, 672, 502, 26); ctx.clip();
+    ctx.fillStyle = vgrad(66, 92, shade(c.a, 0.5), shade(c.a, 0.3)); ctx.fillRect(164, 66, 672, 26); dpWallPattern(c, 164, 66, 672, 26, 0.7, g, true);
+    line(164, 92, 836, 92, 2.5, g ? '#e2b55a' : shade(c.a, -0.1)); ctx.restore();
+    goldSweep(150, 52, 700, 530, 34);
+    gradeTag(c, 500, 66, 1.2);
+    fittedLabel(c.name + ' café!', 500, 122, 600, 44, shade(c.edge, -0.15), 700);
+    const left = b.all - b.done;
+    fittedLabel(left ? 'Set complete! ' + left + ' more ' + DECOR_RANKS[g] + ' set' + (left > 1 ? 's' : '') + ' for the ' + DECOR_RANKS[g] + ' sticker' : 'Every ' + DECOR_RANKS[g] + ' set is yours! New sticker', 500, 160, 640, 22, left ? '#8a5a4a' : e, 700);
+    const room = shopRoom(b.shop); room.splice(5, 11, ...pieces.map(() => c.id));
+    roomPreview(b.shop, room, 216, 182, 568);
+    if (g === 2) goldTwinkle([[230, 196, 8], [770, 196, 8], [500, 420, 7]]);
+    fittedLabel(b.equipped() ? 'It\'s up in ' + SHOP_NAME(b.shop) + ' now' : 'Every piece is yours, plus the bonus clock', 500, 458, 600, 22, '#207355', 700);
+    navBoughtTargets().forEach(navBtn);
+    ctx.restore();
+  };
+}

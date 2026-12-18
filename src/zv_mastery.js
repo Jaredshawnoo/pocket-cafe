@@ -24,7 +24,7 @@ function timedStarsAt(shop, i) {
   return Math.min(3, best | 0);
 }
 function mastered(shop) { for (let i = 0; i < LEVEL_N; i++) if (timedStarsAt(shop, i) < 3) return false; return true; }
-const masterShops = () => boardStarShops().filter(mastered);
+const masterShops = () => starShops().filter(mastered);
 
 /* ---------- earning ---------- */
 { const fin = finishLevel;
@@ -48,7 +48,7 @@ const masterShops = () => boardStarShops().filter(mastered);
     }
     if (r.newCrown && !r.unlock) r.unlock = 'Crown earned! No slip-ups';
     if (!wasMaster && Number.isInteger(i) && mastered(shop)) {
-      r.master = true; changed = true; award('master_shop'); if (boardStarShops().every(mastered)) award('master_all');
+      r.master = true; changed = true; award('master_shop'); if (starShops().every(mastered)) award('master_all');
       const t = SHOP_NAME(shop) + ' mastered! A gold trophy';
       if (r.unlock && !r.unlock.startsWith('Crown') && !r.unlock.startsWith('A crown') && !r.unlock.startsWith('Win on')) saveNotice(true, r.unlock);
       r.unlock = t; bgCache.clear();
