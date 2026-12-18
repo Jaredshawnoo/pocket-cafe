@@ -3,7 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Pirate bandana and aviator goggles (not released yet)
+## Custom hat fits and dressing room updates (v0.88)
+
+- Hats and headbands follow each chef's head shape. The frog has a new brow and wider face to give hats more room above the eyes.
+- Dressing room and profile cards center the whole outfit. Clips and glasses fit around the hat, and guest accessories follow each expression.
+- Headphones and earmuffs are retired. Older outfits can still load with their other pieces in place.
 
 - Jared (Dec 18) asked for a red pirate bandana and aviator goggles on the exact bear, then for them in the game: two new hats in the Shop (Pirate bandana 550 coins, Aviator goggles 700), painted in Figma in the characters' style and fitted to all ten chefs. The bandana wraps the top of the head with its knot at the back and the ears tucked behind it; the goggles sit pushed up on the forehead, their far strap hidden behind the head, higher on the frog so its eyes stay clear. Review sheet `docs/review/paint/bandana-goggles.jpg`.
 - The chef hat, headband and visor on the cat, fox and chick: the ears (and the chick's tuft) now tuck behind the hat instead of being drawn over it, which left a cut line at the ear's base (`docs/review/paint/ears-behind.jpg`).

@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..'
 SHEETS = {  # file: (cols, rows, ids row by row; '-' skips a cell)
   'hats2.png': (4, 2, 'beanie santa nightcap toque crown tiara partyhat starcrown'),
   'hats3.png': (4, 2, 'sunhat witch beret cap - - - -'),
-  'head3.png': (4, 2, 'bow flower hearts flowercrown phones headband visor earmuffs'),
+  'head3.png': (4, 2, 'bow flower hearts flowercrown - headband visor -'),
   'extra1.png': (4, 1, 'bunnyband balloon - -'),
   'eyes1.png': (3, 2, 'glasses shades pinkspecs diamondspecs monocle -'),
   'small1.png': (4, 2, 'starcheek heartcheek bowtie medal platmedal starclip cherryclip pearlclip'),

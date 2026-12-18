@@ -171,7 +171,7 @@ screens.menu = {
 };
 
 /* ---------- "What's new!" card: shown once on the title screen after a big update ---------- */
-const WN_VER = 'v0.87', WN_KEY = 'pocketcafe.whatsnew';
+const WN_VER = 'v0.88', WN_KEY = 'pocketcafe.whatsnew';
 let wnShow = false, wnT = 0;
 // The town dishes are drawn by their shop, around the bottom of the plate.
 const wnDish = (shop, o, x, y, k) => SHOPS[shop].draw({ ...o, cooked: true }, x, y, k);

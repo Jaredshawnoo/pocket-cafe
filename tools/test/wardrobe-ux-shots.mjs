@@ -30,7 +30,7 @@ const HELPERS = `
 const SEED = `(() => {
   ['bakery', 'pizza', 'taco', 'pasta'].forEach(k => save.open[k] = true); save.coins = 2480; save.mode = 'normal';
   for (let i = 0; i < 15; i++) levelsOf('bakery')[i] = 3; for (let i = 0; i < 12; i++) levelsOf('pizza')[i] = 3;
-  save.ward = ['santa', 'phones', 'shades', 'starcheek', 'monocle', 'starcrown', 'cherryclip', 'goldwhisk', 'bunnyband'];
+  save.ward = ['santa', 'headband', 'shades', 'starcheek', 'monocle', 'starcrown', 'cherryclip', 'goldwhisk', 'bunnyband'];
   const pr = PROF.list[PROF.cur]; pr.kind = 'bear'; saveProfiles(); persist();
   S().reduceMotion = true; Math.random = mulberry32(7); T = 10; curShop = 'bakery';
 })()`;
@@ -69,7 +69,7 @@ for (const [size, w, h, pad, dpr] of SIZES) for (const left of [false, true]) {
 // and feet (blue) across both, and the kitchen badge (Team Cook's, r 20, zoomed 1.6x) with tall hats and the stress outfit.
 const SHEETS = [
   ['toque-steady', `screens.__t = { draw() { ctx.fillStyle = '#fff8f0'; ctx.fillRect(-500, -500, 3000, 2000);
-    KINDS.forEach((k, i) => { const x = 60 + (i % 5) * 196, y = 120 + ((i / 5) | 0) * 300, r = 50;
+    KINDS.forEach((k, i) => { const x = 60 + (i % 5) * 196, y = 154 + ((i / 5) | 0) * 300, r = 50;
       for (const [j, hat] of [[0, 'toque'], [1, 'beanie']]) drawChefLook({ ...lookOf({ kind: k.kind }), hat }, x + j * 92, y, r);
       const H = chPicHead({ kind: k.kind, chef: true, hatless: true, full: true }, x, y, r);
       line(x - 50, H.eye, x + 150, H.eye, 1.5, 'rgba(255,0,0,.7)'); line(x - 50, H.base, x + 150, H.base, 1.5, 'rgba(0,0,255,.7)'); }); } }; at('__t')`],

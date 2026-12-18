@@ -5,7 +5,7 @@
    - The chef screen (the title's chef button, screens.chefs): the playing chef on their card, their Chef Level,
      their leaderboard name with Change name (unameCard() in t_board.js, the same grown-up approval), Dress up, and
      the family's other chefs to switch to. Kids mode: no name, dressing up stays.
-   - The wardrobe (screens.wardrobe): seven tabs of items in a grid, a big live preview, and Wear it. Nothing is saved
+   - The wardrobe (screens.wardrobe): four tabs of items in a grid, a big live preview, and Wear it. Nothing is saved
      before Wear it.
    - The Shop's Chef tab (shopTab 4): the same grid with every item, coins only. Tap to try it on, Buy, Wear it.
    - One table (WARD) holds every item, its slot, price and unlock. Free starters are always owned; bought ones are
@@ -13,9 +13,8 @@
      their set's feat (PRESTIGE in v_boutique.js), never bought. Owned items stay owned.
    - What the chef wears lives on the chef's profile (wh hat, wl clip, wf face, wb blush, wn pin, wi held, wk card), next to
      the old hat number, which old saves map across (lookOf) and Wear it keeps up to date for the first five hats.
-   - Art hangs off each picture's own fit points (chPicHead(...).fit in zr_chars.js, the FIT table in tools/charpics.py,
-     fitted by eye per character: hat seat and tilt, top of the skull, ear sides, clip, cheeks, the neckerchief's knot, the paw). The chef is always a chef picture: with the toque its own, with another hat the hatless
-     one (chefb-<kind>). Kitchens draw the chef from a cached sprite (chefFace) with no soft shadows.
+   - All ten animals use the same chef portrait with every hat. The landmarks in art/wear/paint.json
+     are measured on that portrait and each guest mood. chPicHead converts them to screen coordinates.
    ===================================================================== */
 // [id, slot, name, price, unlock]. unlock: { lv } Chef Level, { st, how } a sticker, { pre } a prestige set's feat (earned).
 // Keep ids stable: saves and Save & Sync store them. Append new items at the end of their slot.
@@ -23,19 +22,19 @@ const WARD = [
   // hats (the first five are today's, free)
   ['toque', 'hat', 'Chef hat', 0], ['beanie', 'hat', 'Beanie', 0], ['bow', 'hat', 'Bow', 0], ['flower', 'hat', 'Flower', 0], ['nohat', 'hat', 'No hat', 0],
   ['partyhat', 'hat', 'Party hat', 300], ['nightcap', 'hat', 'Nightcap', 400], ['sunhat', 'hat', 'Sun hat', 450], ['hearts', 'hat', 'Heart boppers', 500],
-  ['flowercrown', 'hat', 'Flower crown', 600], ['phones', 'hat', 'Headphones', 800], ['witch', 'hat', 'Witch hat', 900], ['santa', 'hat', 'Santa hat', 900],
+  ['flowercrown', 'hat', 'Flower crown', 600], ['witch', 'hat', 'Witch hat', 900], ['santa', 'hat', 'Santa hat', 900],
   ['beret', 'hat', 'Beret', 750, { st: 'critic', how: 'Serve a food critic', tip: 'Serve a critic' }], ['crown', 'hat', 'Gold crown', 2500, { lv: 30 }],
   ['tiara', 'hat', 'Crystal tiara', 0, { pre: 'crystal' }],
   // eyewear; the cheek stickers (their own slot since Dec 18, so glasses and a sticker go together); the blush on the cheeks
   ['noface', 'face', 'No glasses', 0], ['glasses', 'face', 'Glasses', 0], ['shades', 'face', 'Sunglasses', 250], ['nocheek', 'cheek', 'No sticker', 0], ['starcheek', 'cheek', 'Star sticker', 200],
   ['heartcheek', 'cheek', 'Heart sticker', 200], ['pinkspecs', 'face', 'Pink specs', 350], ['diamondspecs', 'face', 'Diamond specs', 0, { pre: 'diamond' }],
-  ['blushPink', 'blush', 'Pink blush', 0, null, '#ff7896'], ['blushPeach', 'blush', 'Peach blush', 150, null, '#ff9a5a'],
+  ['blushPink', 'blush', 'Pink blush', 0, null, '#ff7896'], ['blushPeach', 'blush', 'Peach blush', 150, null, '#ffa442'],
   ['blushCoral', 'blush', 'Coral blush', 200, null, '#ff5a5a'], ['blushLilac', 'blush', 'Lilac blush', 250, null, '#b46ae6'],
   // pins below the chin (on the Hold & pins tab)
   ['noneck', 'neck', 'No pin', 0], ['bowtie', 'neck', 'Bow tie', 200], ['medal', 'neck', 'Gold medal', 1200, { lv: 15 }], ['platmedal', 'neck', 'Platinum medal', 0, { pre: 'platinum' }],
   // more for the head (Dec 17: the characters are fixed pictures, so the chef wears head and face pieces, things to hold
   // and pins, never outfits; the outfit, fabric, fur and neck-wrap items of the unreleased first draft are gone)
-  ['cap', 'hat', 'Cap', 300], ['headband', 'hat', 'Chef headband', 350], ['visor', 'hat', 'Visor', 400], ['earmuffs', 'hat', 'Earmuffs', 450],
+  ['cap', 'hat', 'Cap', 300], ['headband', 'hat', 'Chef headband', 350], ['visor', 'hat', 'Visor', 400],
   ['bunnyband', 'hat', 'Bunny ears', 650], ['starcrown', 'hat', 'Star crown', 1100], ['monocle', 'face', 'Monocle', 700],
   // Dec 18: a pirate bandana and aviator goggles pushed up on the forehead
   ['piratebandana', 'hat', 'Pirate bandana', 550], ['goggles', 'hat', 'Aviator goggles', 700],
@@ -44,6 +43,40 @@ const WARD = [
   // something to hold
   ['nohold', 'held', 'Nothing', 0], ['whisk', 'held', 'Whisk', 0], ['spoon', 'held', 'Spoon', 150], ['lollipop', 'held', 'Lollipop', 300],
   ['flowerheld', 'held', 'Flower', 300], ['balloon', 'held', 'Balloon', 500], ['goldwhisk', 'held', 'Gold whisk', 1500, { st: 'chal_25', how: 'Serve 25 in a Chef Challenge', tip: '25 in a Challenge' }],
+  ['goldspecs', 'face', 'Gold frames', 500], ['gingham', 'clip', 'Gingham bow', 300],
+  // One unlock per item. A change of species selects a new fit, never a new purchase.
+  ['berrywrap', 'hat', 'Berry wrap', 350],
+  ['berryberet', 'hat', 'Berry beret', 550],
+  ['lilycap', 'hat', 'Lily cap', 400],
+  ['heartwrap', 'hat', 'Heart scarf', 350],
+  ['rainbowtiara', 'hat', 'Raindrop tiara', 850],
+  ['sunflowerhat', 'hat', 'Sunflower hat', 650],
+  ['starnight', 'hat', 'Star nightcap', 600],
+  ['heartcrown', 'hat', 'Heart crown', 900],
+  ['citrusvisor', 'hat', 'Citrus visor', 550],
+  ['starwitch', 'hat', 'Star witch', 950],
+  ['rosecrown', 'hat', 'Rose crown', 700],
+  ['starcap', 'hat', 'Star cap', 450],
+  ['hollyhat', 'hat', 'Holly hat', 650],
+  ['beeclip', 'clip', 'Bee clip', 300],
+  ['icingbag', 'held', 'Icing bag', 200],
+  ['spatula', 'held', 'Spatula', 200],
+  ['ladle', 'held', 'Ladle', 200],
+  ['rollingpin', 'held', 'Rolling pin', 250],
+  ['starwand', 'held', 'Star wand', 500],
+  ['honeyjar', 'held', 'Honey jar', 450],
+  ['bao', 'held', 'Steamed bun', 400],
+  ['cocoa', 'held', 'Hot cocoa', 350],
+  ['heartpop', 'held', 'Heart pop', 350],
+  ['juicecup', 'held', 'Orange juice', 300],
+  ['potion', 'held', 'Potion', 650],
+  ['spyglass', 'held', 'Spyglass', 700],
+  ['heartcookie', 'held', 'Heart cookie', 250],
+  ['roses', 'held', 'Roses', 550],
+  ['icecream', 'held', 'Ice cream', 300],
+  ['gingerbread', 'held', 'Gingerbread', 300],
+  ['honeypot', 'held', 'Honey pot', 500],
+  ['rainbowpop', 'held', 'Rainbow pop', 400],
   // the chef card's background
   ['cardPlain', 'card', 'Plain card', 0], ['cardDots', 'card', 'Dots', 200], ['cardStripes', 'card', 'Stripes', 200], ['cardHearts', 'card', 'Hearts', 400],
   ['cardStars', 'card', 'Night sky', 400], ['cardSky', 'card', 'Clouds', 600], ['cardRainbow', 'card', 'Rainbow', 900, { st: 'smiles_250', how: 'Serve 250 customers', tip: 'Serve 250 guests' }],
@@ -137,8 +170,7 @@ function wardBuy(it) {
    - hats in the seat frame (wardSeat): the origin in the middle of the line the hat's band sits on, turned with the head's
      tilt, in units of half that line (u); the dome of the skull rises d*u above it (to the top point). Bands sit on the
      line, crowns of beanies and caps hug the dome, small hats (party hat, crowns, beret) sit on the dome, bows and flowers
-     on its sides, headphones and earmuffs at the ear sides with their band behind the head (wardHatBack, drawn before
-     the picture) so it shows only above it;
+     on its sides, and bands behind the head (wardHatBack, drawn before the picture);
    - clips at the clip spot and angle, stickers and blush on the cheeks, glasses on the eyes (turned with the seat's tilt),
      pins on the neckerchief's knot, held items standing in the paw with the paw drawn again over the handle.
    Sizes other than hats go by R, half the head's width. */
@@ -150,7 +182,7 @@ function wardSeat(F) {
   return { x, y, a, u: u * k, d: Math.max(0.3, -t.y / k), tx: t.x / k, el: { x: el.x / k, y: el.y / k }, er: { x: er.x / k, y: er.y / k }, ac: { x: ac.x / k, y: ac.y / k } };
 }
 const wardLw = u => Math.max(1.2, Math.min(4, u * 0.05));
-// the headband's arc (phones, earmuffs, heart boppers, bunny ears): an ellipse through both ear sides and just above the top
+// the headband's arc (heart boppers, bunny ears): an ellipse through both ear sides and just above the top
 function wardArc(S) {
   const u = S.u, cx = (S.el.x + S.er.x) / 2 * u, cy = (S.el.y + S.er.y) / 2 * u, rx = (S.er.x - S.el.x) / 2 * u, ry = Math.max(u * 0.3, cy - (S.ac.y - 0.1) * u);
   return { cx, cy, rx, ry, at: x => cy - ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) ** 2)) };
@@ -160,15 +192,13 @@ function wardBand(S, w, col, edge) {
   ctx.lineCap = 'round'; ctx.lineWidth = w + wardLw(S.u) * 2; ctx.strokeStyle = edge; ctx.stroke(); ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke();
   return B;
 }
-const WARD_BACK = { phones: 1, earmuffs: 1, hearts: 1, bunnyband: 1 };
+const WARD_BACK = { hearts: 1, bunnyband: 1 };
 // what goes behind the head (drawn before the picture): the bands over the head, the boppers' springs, the bunny ears
 function wardHatBack(id, S) {
   if (!WARD_BACK[id]) return;
   const u = S.u, lw = wardLw(u);
   ctx.save(); ctx.translate(S.x, S.y); ctx.rotate(S.a);
-  if (id === 'phones') wardBand(S, u * 0.16, '#5a6ad8', '#2a3a9a');
-  else if (id === 'earmuffs') wardBand(S, u * 0.1, '#a77ee0', '#5a3a8a');
-  else if (id === 'hearts') { const B = wardBand(S, u * 0.09, '#ff5a8a', '#9a1a4a'); for (const sg of [-1, 1]) { const x = sg * u * 0.42, y = B.at(x); ctx.beginPath(); for (let k = 0; k <= 16; k++) { const t = k / 16; ctx.lineTo(x + sg * t * u * 0.12 + Math.sin(t * 5 * Math.PI) * u * 0.05, y - t * u * 0.6); } ctx.lineWidth = Math.max(1.2, u * 0.035); ctx.strokeStyle = '#c83a6a'; ctx.stroke(); } }
+  if (id === 'hearts') { const B = wardBand(S, u * 0.09, '#ff5a8a', '#9a1a4a'); for (const sg of [-1, 1]) { const x = sg * u * 0.42, y = B.at(x); ctx.beginPath(); for (let k = 0; k <= 16; k++) { const t = k / 16; ctx.lineTo(x + sg * t * u * 0.12 + Math.sin(t * 5 * Math.PI) * u * 0.05, y - t * u * 0.6); } ctx.lineWidth = Math.max(1.2, u * 0.035); ctx.strokeStyle = '#c83a6a'; ctx.stroke(); } }
   else if (id === 'bunnyband') { const B = wardBand(S, u * 0.08, '#ff8fb3', '#c0587a'); for (const sg of [-1, 1]) { const x = sg * u * 0.4; ctx.save(); ctx.translate(x, B.at(x) + u * 0.08); ctx.rotate(sg * 0.2); ell(0, -u * 0.48, u * 0.17, u * 0.5, glow(0, -u * 0.55, u * 0.4, '#ffffff'), lw, '#c98ba0'); ell(0, -u * 0.44, u * 0.075, u * 0.34, '#ffc4d4', 0); ctx.restore(); } }
   ctx.restore();
 }
@@ -232,8 +262,6 @@ function wardHat(id, S) {
   else if (id === 'beret') { ctx.save(); ctx.translate(-u * 0.12 + S.tx * u * 0.5, -d * 0.78); ctx.rotate(-0.2); ell(0, 0, u * 0.98, u * 0.32, glow(-u * 0.2, -u * 0.1, u * 0.8, '#e4505e'), lw, '#7a1a2a'); circ(u * 0.05, -u * 0.32, u * 0.08, '#e4505e', lw * 0.8, '#7a1a2a'); ctx.restore(); }
   else if (id === 'bow') { const p = onDome(Math.PI * 1.78, 0.95); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(0.35); const q = u * 0.022; ell(-12 * q, 0, 13 * q, 9 * q, '#ff5a8a', lw, '#9a1a4a'); ell(12 * q, 0, 13 * q, 9 * q, '#ff5a8a', lw, '#9a1a4a'); circ(0, 0, 6 * q, '#ff8fb0', lw, '#9a1a4a'); ctx.restore(); }
   else if (id === 'flower') { const p = onDome(Math.PI * 1.22, 0.95); ctx.save(); ctx.translate(p.x, p.y); const q = u * 0.02; for (let i = 0; i < 5; i++) { const a = i * TAU / 5; circ(Math.cos(a) * 8 * q, Math.sin(a) * 8 * q, 7 * q, '#ffd34d', lw * 0.8, '#a8800a'); } circ(0, 0, 5 * q, '#ff7a3a', lw * 0.7, '#a84a0a'); ctx.restore(); }
-  else if (id === 'phones') { for (const e of [S.el, S.er]) { const sg = e === S.el ? -1 : 1, x = e.x * u + sg * u * 0.03, y = e.y * u; rr(x - u * 0.17, y - u * 0.28, u * 0.34, u * 0.52, u * 0.14); fs(glow(x, y - u * 0.1, u * 0.3, '#7a8af0'), lw, '#2a3a9a'); rr(x - u * 0.08 - sg * u * 0.04, y - u * 0.18, u * 0.12, u * 0.32, u * 0.06); fs('rgba(255,255,255,.35)', 0); } }
-  else if (id === 'earmuffs') { for (const e of [S.el, S.er]) { const x = e.x * u, y = e.y * u; circ(x, y, u * 0.3, glow(x - u * 0.06, y - u * 0.08, u * 0.3, '#ffd0e4'), lw, '#a8587a'); for (let k = 0; k < 8; k++) { const b = k * TAU / 8; circ(x + Math.cos(b) * u * 0.26, y + Math.sin(b) * u * 0.26, u * 0.07, '#ffe4ef', 0); } circ(x - u * 0.08, y - u * 0.1, u * 0.06, '#ffffff', 0); } }
   else if (id === 'hearts') { const B = wardArc(S); for (const sg of [-1, 1]) { const x = sg * u * 0.42 + sg * u * 0.12, y = B.at(sg * u * 0.42) - u * 0.62; ctx.save(); ctx.translate(x, y); heartPath(0, 0, u * 0.24); fs(glow(0, -u * 0.05, u * 0.24, '#ff5a8a'), lw, '#9a1a4a'); ctx.restore(); } }
   ctx.restore();
 }
@@ -322,8 +350,17 @@ function chefFace(pr, x, y, r, mood = 'happy') {
     const T0 = T; T = 0;
     try {
       const L0 = { ...L, held: 'nohold' }, o = { full: false, mood }, reach = Z => { const B = wardLookBox(Z, 0, 0, r, o); return B ? -B.t : up; };
-      const k = Math.max(0.8, Math.min(1, up * 0.98 / Math.max(reach(L0), reach({ ...L0, hat: 'toque' }))));
-      drawChefLook(L0, cx, cy - (up + dn) / 2 + up, r * k, o);
+      const k = Math.max(0.65, Math.min(1, up * 0.97 / Math.max(reach(L0), reach({ ...L0, hat: 'toque' }))));
+      const y0 = cy - (up + dn) / 2 + up;
+      // Clip shoulders and the fox's tail to the inner ring. Keep tall hats
+      // and ears above the rim, clear of the hard sprite edge.
+      ctx.save();
+      const mid = y0 - r*.14, rad = r*1.36;
+      ctx.beginPath();ctx.arc(cx,mid,rad,0,Math.PI);
+      ctx.lineTo(cx-w/2,mid);ctx.lineTo(cx-w/2,0);ctx.lineTo(cx+w/2,0);ctx.lineTo(cx+w/2,mid);
+      ctx.closePath();ctx.clip();
+      drawChefLook(L0,cx,y0,r*k,o);
+      ctx.restore();
     } finally { T = T0; }
   }), x, y - up + (up + dn) / 2, w, up + dn);
 }
@@ -380,22 +417,22 @@ function wardGrid(mode) {
 const WARD_BARE = { hat: 'nohat', clip: 'noclip', face: 'noface', cheek: 'nocheek', neck: 'noneck', held: 'nohold', blush: 'blushPink' };
 function wardFocus(it, L) {
   const look = { ...L, ...WARD_BARE }; look[it.slot] = it.id;
-  const toque = look.hat === 'toque', c = picChefCritter(look, { stand: true }), H = chPicHead(c, 0, 0, 1); if (!H) return null;
-  const F = H.fit, R = H.w / 2, I = H.img, E = H.eyes || { l: H.x - R * 0.42, r: H.x + R * 0.42 };
+  const c = picChefCritter(look, { stand: true }), H = chPicHead(c, 0, 0, 1); if (!H) return null;
+  const F = H.fit, R = H.w / 2, I = H.img;
   const box = (x, y, w, h) => ({ l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 }), U = (A, Bx) => (Bx ? { l: Math.min(A.l, Bx.l), r: Math.max(A.r, Bx.r), t: Math.min(A.t, Bx.t), b: Math.max(A.b, Bx.b) } : A);
   let f;
+  const piece = id => paintBox(H, id) || wearBox(H, id);
   if (it.slot === 'hat') {
-    f = { l: H.x - R * 1.05, r: H.x + R * 1.05, t: H.top, b: H.eye + R * 0.25 }; // (the top of the head, down to just under the eyes)
-    if (toque) f.t = I.oy;
-    else if (look.hat !== 'nohat' && F) { const own = wearBox(H, look.hat); if (own) f = U(f, own); else { const S = wardSeat(F), bx = wardHatBox(look.hat, S); if (bx) { const c0 = Math.cos(S.a), s0 = Math.sin(S.a); for (const [px, py] of [[bx.l, bx.t], [bx.r, bx.t], [bx.l, bx.b], [bx.r, bx.b]]) f = U(f, box(S.x + px * c0 - py * s0, S.y + px * s0 + py * c0, 0, 0)); } } }
-  } else if (it.slot === 'face') f = U(box((E.l + E.r) / 2, H.eye + R * (look.face === 'monocle' ? 0.12 : 0.02), E.r - E.l + R * 0.9, R * (look.face === 'monocle' ? 1.0 : 0.7)), wearBox(H, look.face));
-  else if (it.slot === 'cheek') f = U(box((E.l + E.r) / 2, H.eye + R * 0.12, E.r - E.l + R * 0.9, R * 0.85), wearBox(H, look.cheek)); // (the whole face, like the glasses, the sticker on its cheek)
-  else if (it.slot === 'clip') f = U(box(F ? F.cl.x : H.x, F ? F.cl.y : H.top, R * 0.8, R * 0.65), wearBox(H, look.clip));
-  else if (it.slot === 'neck') f = U(box(F ? F.pn.x : H.x, (F ? F.pn.y : H.chin) + R * 0.12, R * 0.95, R * 0.8), wearBox(H, look.neck));
+    f = U({ l: H.x - R*1.05, r: H.x + R*1.05, t: I.oy, b: H.chin }, piece(look.hat));
+  } else if (it.slot === 'face' || it.slot === 'cheek') {
+    f = U({l:H.x-R*1.04,r:H.x+R*1.04,t:I.oy,b:H.chin},piece(it.id));
+  }
+  else if (it.slot === 'clip') f = U(box(F ? F.cl.x : H.x, F ? F.cl.y : H.top, R * 0.8, R * 0.65), piece(look.clip));
+  else if (it.slot === 'neck') f = U(box(F ? F.pn.x : H.x, (F ? F.pn.y : H.chin) + R * 0.12, R * 0.95, R * 0.8), piece(look.neck));
   else if (it.slot === 'held') {
     const G = F && F.gp; if (!G) return null;
     f = look.held === 'nohold' ? box(G.x - G.paw, G.y - G.paw * 1.5, G.paw * 7, G.paw * 6) : box(G.x, G.y, G.paw * 2.4, G.paw * 2.4);
-    const own = wearBox(H, look.held);
+    const own = piece(look.held);
     if (own) f = U(f, own);
     else if (WARD_HELD_BOX[look.held]) { const [l, r0, t] = WARD_HELD_BOX[look.held], c0 = Math.cos(G.a), s0 = Math.sin(G.a); for (const [px, py] of [[l * R, t * R], [r0 * R, t * R], [l * R, R * 0.3], [r0 * R, R * 0.3]]) f = U(f, box(G.x + px * c0 - py * s0, G.y + px * s0 + py * c0, 0, 0)); }
   } else return null;
@@ -462,7 +499,7 @@ function wardTile(t, tw, th, mode) {
 // Just after a purchase it says "Bought!" for a moment and takes no taps, so a double tap can't buy and wear in one go.
 const wardNow = () => performance.now();
 function wardAction(mode) {
-  const B = wardBox(), y = B.b - SP.m - 36, worn = lookOf(PROF.list[PROF.cur]), same = WARD_TABS.every(t => t.slots.every(s => WD.draft[s] === worn[s]));
+  const B = wardBox(), y = B.b - SP.m - 36, worn = lookOf(PROF.list[PROF.cur]), same = WD.draft.kind === worn.kind && WARD_TABS.every(t => t.slots.every(s => WD.draft[s] === worn[s]));
   const it = WD.sel && WARD_BY[WD.sel], w = B.pw - 2 * SP.m, x = B.px + B.pw / 2;
   if (mode === 'shop' && WD.boughtAt && wardNow() - WD.boughtAt < 900) return { x, y, w, kind: 'bought', label: 'Bought!', col: '#9fd8b8' };
   if (mode === 'shop' && it && !wardOwns(it)) {
@@ -471,6 +508,32 @@ function wardAction(mode) {
     return { x, y, w, kind: 'buy', label: 'Buy  ' + it.price, col: '#ffc23d', price: it.price };
   }
   return { x, y, w, kind: same ? 'worn' : 'wear', label: same ? 'Wearing' : 'Wear it', col: same ? '#9fd8b8' : '#4fcf7a' };
+}
+// Browsing species changes just the draft. Keep the same profile, wallet,
+// unlocks and selected shop item. Only Wear it commits the new portrait.
+function wardSpeciesButtons() {
+  const B=wardBox(), y=B.t+36;
+  return [{x:B.px+39,y,d:-1}, {x:B.px+B.pw-39,y,d:1}];
+}
+function wardChooseKind(dir) {
+  const i = KINDS.findIndex(k => k.kind === WD.draft.kind);
+  const entry = KINDS[(i + dir + KINDS.length) % KINDS.length];
+  const current = PROF.list[PROF.cur];
+  WD.draft.kind = entry.kind;
+  WD.draft.col = entry.kind === current.kind ? current.col : entry.cols[0];
+}
+function wardSpecies() {
+  const B=wardBox(), name=WD.draft.kind;
+  const label=name[0].toUpperCase()+name.slice(1);
+  const mid=B.px+B.pw/2;
+  pill(B.px+16,B.t+13,B.pw-32,46,'#fffaf2','#edc9ac');
+  fittedLabel(label,mid,B.t+35,B.pw-142,24,'#64352c',700);
+  for(const {x,y,d} of wardSpeciesButtons()) {
+    circ(x,y,24,'#bd8bea',2.5,'#8659be');
+    ctx.beginPath();
+    ctx.moveTo(x-d*4,y-9);ctx.lineTo(x+d*5,y);ctx.lineTo(x-d*4,y+9);
+    ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.stroke();
+  }
 }
 function wardDraw(mode) {
   wardEnsure(mode);
@@ -485,8 +548,9 @@ function wardDraw(mode) {
   // the live preview
   const ph = B.b - B.t, act = wardAction(mode);
   wardCard(WD.draft.card, B.px, B.t, B.pw, ph);
-  const room = ph - 88 - SP.m - SP.s;
-  drawChefIn(WD.draft, B.px + SP.m, B.t + SP.m, B.pw - 2 * SP.m, room - SP.m);
+  wardSpecies();
+  const topOfPortrait = B.t + 59, bottomOfPortrait = act.y - 36;
+  drawChefIn(WD.draft, B.px + SP.m, topOfPortrait, B.pw - 2 * SP.m, bottomOfPortrait - topOfPortrait);
   ctx.save(); ctx.translate(act.x, act.y); const kb = bS('wact').v; ctx.scale(kb, kb);
   button(0, 0, act.w, 72, act.col);
   if (act.kind === 'buy') { coinIcon(-act.w / 2 + 40, -4, 15); fittedLabel(act.label, 16, -4, act.w - 72, 26, '#ffffff', 700, shade(act.col, -0.5)); }
@@ -511,16 +575,19 @@ function wardTap(it, mode, x, y) {
   if (!S().reduceMotion) burst(x, y - 20, 6, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#ff8fb3'], speed: 160, g: 200, size: 9, life: 0.6 });
 }
 function wardWear(next) {
-  const dressed = { ...PROF.list[PROF.cur], ...lookFields(next) };
+  const dressed = { ...PROF.list[PROF.cur], kind:next.kind, col:next.col, ...lookFields(next) };
   const prof = { ...PROF, list: PROF.list.map((p, i) => (i === PROF.cur ? dressed : p)) };
   if (!saveProfiles(prof)) { saveProfiles(PROF); saveNotice(false); return false; } // (the old look written back: nothing half-saved)
   PROF = prof; useChefLook();
   // a copy in the save too, so a new look alone counts as a change and Save & Sync sends it (the look itself travels on the profile)
-  save.look = lookFields(next); persist();
+  save.look = { kind:next.kind, col:next.col, ...lookFields(next) }; persist();
   return true;
 }
 function wardDown(s, mode) {
   wardEnsure(mode);
+  for (const {x,y,d} of wardSpeciesButtons()) {
+    if (inBox(s,x,y,76,70)) { wardChooseKind(d); sfx.pop(); return true; }
+  }
   const top = wardTop().top;
   for (let i = 0; i < WT_N; i++) if (inBox(s, wardTabX(i), top + 44, WT_W, 88)) { bS('wtab' + i).kick(-5); if (WD.tab !== i) { WD.tab = i; WD.page = 0; } sfx.pop(); return true; }
   const act = wardAction(mode);
@@ -588,7 +655,6 @@ function chefPanel() {
   const pr = PROF.list[PROF.cur], L = lookOf(pr), kids = isKids(), C = cpBox(), CP = C, CP_CARD = C.card, CP_COL = C.col;
   rr(CP.x, CP.y, CP.w, CP.h, 30); fs('#fff9ee', 4, '#bc805c');
   wardCard(L.card, CP_CARD.x, CP_CARD.y, CP_CARD.w, CP_CARD.h);
-  // (a standing picture runs from y - r to y + 1.45r: as tall as the card allows; the drawn critter keeps its size)
   drawChefIn(L, CP_CARD.x + SP.m, CP_CARD.y + SP.m, CP_CARD.w - 2 * SP.m, CP_CARD.h - 2 * SP.m);
   // Chef Level: the medal, the level and title, and the bar to the next level
   const g = lvProgress(), x0 = CP_COL.x, w = CP_COL.w;
@@ -673,7 +739,11 @@ function chefPanel() {
    on) with the toque, the hatless chef picture (chefb-<kind>) with any other hat or none. Guests' hats, glasses and bows
    (their acc) go on their mood pictures the same way. Everything moves with the picture's breathing, sway and squash. */
 // sprites with a character in them (thumbnails, the kitchens' chef face) are kept apart until every picture has loaded
-const wardPicKey = () => { for (const n in CH_PIC_ART) { const a = CH_PIC_ART[n]; if (!(a.im.complete && a.im.naturalWidth)) return 'pl|'; } return 'p|'; };
+const wardPicKey = () => {
+  for (const a of Object.values(STUDIO_ART)) if (!paintReady(a.im)) return 'pl|';
+  for (const id in PAINT_ART) if (!paintReady(PAINT_ART[id].im)) return 'pl|';
+  for (const n in PAINT_LAY) if (PAINT_LAY[n].paw && !paintReady(PAINT_LAY[n].paw.im)) return 'pl|';
+  for (const n in CH_PIC_ART) { const a = CH_PIC_ART[n]; if (!(a.im.complete && a.im.naturalWidth)) return 'pl|'; } return 'p|'; };
 // the transform picCritter draws the picture with (breathing, sway, squash, the bounce on a new mood)
 function picFrame(c, x, y, r, sq, H) {
   const mo = S().reduceMotion, seed = c.arr || 0, breathe = mo ? 1 : 1 + Math.sin(T * 2.2 + seed) * 0.012, sway = mo ? 0 : Math.sin(T * 1.6 + seed * 1.3) * 0.018, sv = clamp(sq, 0.7, 1.4);
@@ -681,7 +751,7 @@ function picFrame(c, x, y, r, sq, H) {
   const px = x, py = H.layout === 'counter' ? y + r : H.base;
   ctx.translate(px, py); if (sway) ctx.rotate(sway); ctx.scale(sv / breathe * bounce, breathe / sv * bounce); ctx.translate(-px, -py);
 }
-// behind the picture: a hat's band over the head (headphones, earmuffs, heart boppers, bunny ears)
+// behind the picture: a hat's band over the head (heart boppers, bunny ears)
 /* ---- the wear reference: pieces drawn for each animal (src/art/wear/<animal>.svg, built into WEAR by tools/wear.py) ----
    Jared (Dec 17): "redesign each item for each set of character. Piece by piece." An animal's pieces are drawn on its
    hatless chef picture (chefb-<kind>) in that picture's pixels, and reused on its other pictures (the toque chef, the
@@ -770,11 +840,111 @@ function wearBox(H, id) {
 /* ---- the painted wardrobe (Dec 18 2026; Jared: "use the plan"; docs/research/reports/Dress up accessory fitting.md) ----
    Every item is one picture painted in the characters' own style (src/art/wear/paint, tools/paint.py), shared by all
    the animals and placed on each picture's fit points: a hat on the seat line (sized from it, turned with it, lifted
-   toward the top of the skull for small crowns), glasses with each lens on an eye, headphones on the sides of the head,
-   earmuffs on the ears, a clip, pin or sticker on its point, a held item with its grip in the paw. The chef's own ears
-   and paw (cut from the picture itself) are drawn again on top where they should be in front: ears round a toque or a
-   crown, the paw round a handle; under a knit hat or a brim the ears are rubbed out of the picture instead (drawCritter,
-   earsOff). The numbers are in src/art/wear/paint.json, per item and per animal. */
+   toward the top of the skull for small crowns), glasses with each lens on an eye,
+   a clip, pin or sticker on its point, a held item with its grip in the paw. The paw is layered
+   over the handle and raised frog eyes over the brim. See art/wear/paint.json for the landmarks. */
+// A pose is measured in the original drawing at width 240. One uniform
+// conversion keeps the chef card, shop tile, badge and guest in agreement.
+function wardrobeFit(n, I, F) {
+  const data = PAINT.poses[n];
+  if (!F || !data) return F;
+  const [lx, ly, rx, ry, cx, cy, width, depth, ax, ay, bx, by, clipX, clipY, minX, maxX] = data;
+  const unit = I.w / 240, pt = (x, y) => ({ x: I.ox + unit*x, y: I.oy + unit*y });
+  const tilt = Math.atan2(ry-ly, rx-lx), cos = Math.cos(tilt), sin = Math.sin(tilt);
+  const local = (x,y) => pt(cx + x*cos - y*sin, cy + x*sin + y*cos);
+  const kind = wearKind(n), frog = kind === 'frog';
+  const eyeRadius = unit * (rx-lx) * (frog ? .18 : .192);
+  const fit = { ...F, unit, temples:[pt(minX,0).x,pt(maxX,0).x], hs: 1, tp: pt(cx,cy), sl: local(-width/2,depth), sr: local(width/2,depth),
+    el: pt(ax,ay), er: pt(bx,by), cl: { ...pt(clipX,clipY), a: tilt - .25 },
+    ey: { l: { ...pt(lx,ly), r: eyeRadius }, r: { ...pt(rx,ry), r: eyeRadius } } };
+  const body = n.startsWith('chefb-') && PAINT.body[kind];
+  if (body) {
+    const [gx,gy,angle,px,py,x1,y1,x2,y2] = body;
+    fit.gp = { ...pt(gx,gy), a: angle * Math.PI/180, paw: 16*unit };
+    fit.pn = pt(px,py);
+    fit.kl = pt(x1,y1); fit.kr = pt(x2,y2);
+  }
+  return fit;
+}
+
+// Resize the rims about the two pupils independently. Only the bridge
+// stretches across the space left between the frames.
+function drawSpectacles(A, id, ratio) {
+  const [left,right] = PAINT_LENS[id], w = A.w, h = A.h;
+  const l=left[0]*w,r=right[0]*w,mid=(l+r)/2, cy=h*.50;
+  const seam=w*.023, x1=l+(mid-seam-l)*ratio, x2=r+(mid+seam-r)*ratio;
+  ctx.drawImage(A.im,mid-seam,0,seam*2,h,x1-1,cy*(1-ratio),x2-x1+2,h*ratio);
+  for (const side of [-1,1]) {
+    const x=side<0?l:r;
+    ctx.save();ctx.translate(x,cy);ctx.scale(ratio,ratio);ctx.translate(-x,-cy);
+    // Hide the folded-back tips of the stock frame below the hinges.
+    ctx.beginPath();
+    ctx.moveTo(0,0);ctx.lineTo(w,0);ctx.lineTo(w,h*.55);
+    ctx.lineTo(w*.927,h*.6);ctx.lineTo(w*.86,h);ctx.lineTo(w*.14,h);
+    ctx.lineTo(w*.073,h*.6);ctx.lineTo(0,h*.55);ctx.closePath();ctx.clip();
+    const start=side<0?0:mid+seam, width=side<0?mid-seam:w-start;
+    ctx.drawImage(A.im,start,0,width,h,start,0,width,h);
+    ctx.restore();
+  }
+}
+
+// Fold the spectacle arms back to the visible temples. The near arm
+// can be much longer on a three-quarter portrait.
+function glassesArms(H,id) {
+  const F=H.fit, {l,r}=F.ey, [left,right]=F.temples;
+  const ink={glasses:'#79452a',pinkspecs:'#c34269',shades:'#292539',diamondspecs:'#a59698'}[id];
+  const u=F.unit;
+  ctx.save();ctx.lineCap='round';
+  for(const [q,x,sign] of [[l,left,-1],[r,right,1]]){
+    if ((x-q.x)*sign < (r.x-l.x)*.39) continue;
+    const y=q.y-8*u;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x,q.y-13*u,q.x+sign*(r.x-l.x)*.35,q.y-4*u);
+    ctx.lineWidth=u*5.5;ctx.strokeStyle=ink;ctx.stroke();
+    ctx.lineWidth=u*1.6;ctx.strokeStyle='#ffffff66';ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Move clips onto the fabric of full hats. Keep them away from a
+// flower and the tops of raised frog eyes.
+function clipOn(H,hat) {
+  const F=H.fit, S=wardSeat(F), frog=wearKind(H.picture)==='frog' && !H.picture.startsWith('chefb-');
+  const side=F.cl.x>S.x?1:-1;
+  const on=(x,y)=>({x:S.x+S.u*(x*Math.cos(S.a)-y*Math.sin(S.a)),y:S.y+S.u*(x*Math.sin(S.a)+y*Math.cos(S.a))});
+  if (H.picture.startsWith('chefb-')) {
+    // Keep the second decoration clear of sewn badges, fruit and bows.
+    if (STUDIO_BANDS.has(hat)) return paintPlace(H,hat)?.clip ?? F.cl;
+    if (hat==='toque') return studioToque(H,wearKind(H.picture)).clip;
+    if (WIDE_BRIM[hat]) return studioWideBrim(H,wearKind(H.picture),hat).clip;
+    if (STUDIO_PATTERNS[hat]) {
+      // Keep the pin clear of the visor's flower.
+      const [a,b,c,d,e,f]=studioPattern(H,wearKind(H.picture),hat).m;
+      const bill=hat==='cap' || hat==='starcap';
+      const x=hat==='citrusvisor' ? 42 : hat==='beret' ? 26 : bill ? -33 : -40;
+      const y=hat==='beret' ? -36 : bill ? -11 : x>0 ? -20 : -12;
+      return { x:e+a*x+c*y, y:f+b*x+d*y, a:Math.atan2(b,a)-.10 };
+    }
+    if (STUDIO_PIN[hat]) return studioPin(H,hat);
+    if (H.picture==='chefb-frog') {
+      if (hat==='bow'||hat==='flower') return on(.50,-.23);
+      if (['goggles','flowercrown','rosecrown'].includes(hat)) return on(-.78,-.22);
+      return on(-.62,-.26);
+    }
+  }
+  if (hat==='beanie') return on(side*.38,-.38);
+  if (['santa','nightcap','cap','visor','headband','sunhat','witch','beret','piratebandana','citrusvisor','berryberet','berrywrap','heartwrap','lilycap','sunflowerhat','starnight','hollyhat','starcap','starwitch'].includes(hat))
+    return frog ? on(side*.22, -.57) : on(side*.54, -.45);
+  if (hat==='toque') return on(side*.29,frog?-.44:-.25);
+  if (frog) {
+    if (hat==='bow'||hat==='flower') return on(-.70,-.34);
+    if (['crown','tiara','partyhat','goggles','flowercrown','starcrown'].includes(hat)) return on(-.57,-.38);
+    return on(-.05,-.10);
+  }
+  if (hat==='bow'||hat==='flower') return on(-side*.57,-.02);
+  if (hat==='flowercrown'||hat==='rosecrown'||hat==='goggles') return on(-.76,H.picture.startsWith('chefb-') ? .01 : .08);
+  return F.cl;
+}
+
 function paintSpec(kind, id) {
   const it = PAINT.items[id]; if (!it || !PAINT_ART[id]) return null;
   const K = PAINT.kinds[kind] || {}, sp = { ...it, ...(K['*'] || {}), ...(K[id] || {}) };
@@ -786,11 +956,35 @@ function paintTwo(u0, u1, v0, v1, k = 1) {
   return wearSim({ x: (u0.x + u1.x) / 2, y: (u0.y + u1.y) / 2 }, { x: (v0.x + v1.x) / 2, y: (v0.y + v1.y) / 2 }, sc * k, a);
 }
 // where item id goes on picture H (chPicHead): { m (item pixels to stage units), A (its picture), sp (its numbers) }, or null
-function paintPlace(H, id, hat) {
-  const F = H && H.fit, A = PAINT_ART[id], sp = F && paintSpec(wearKind(H.picture), id); if (!sp || !paintReady(A.im)) return null;
+function paintPlace(H, id, hat, look) {
+  const F = H && H.fit, studio = H?.picture.startsWith('chefb-');
+  const kind = F && wearKind(H.picture);
+  const A = studio && STUDIO_ART[id] || PAINT_ART[id];
+  const sp = F && (studio ? studioSpec(kind,id) : paintSpec(kind,id));
+  if (!sp || !A || !paintReady(A.im)) return null;
   const w = A.w, h = A.h, P = q => ({ x: q[0] * w, y: q[1] * h }), rad = d => (d || 0) * Math.PI / 180, ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
   let m;
-  if (sp.by === 'seat') {
+  if (id==='hearts' || (studio && STUDIO_BANDS.has(id))) return studioBand(H,id,A);
+  if (studio && STUDIO_PATTERNS[id]) return studioPattern(H,kind,id);
+  if (!studio && F.unit && PIC_ACC[id] && STUDIO_PATTERNS[id]) return guestPattern(H,id);
+  if (studio && WARD_BY[id]?.slot==='clip' && STUDIO_BANDS.has(hat)) sp.w=Math.min(sp.w,.165);
+  if (studio && sp.span) {
+    const [l,r] = studioGrips(H), centre = { x:(l.x+r.x)/2, y:(l.y+r.y)/2 };
+    // With a bow, hold the prop higher on its sides. This exposes
+    // the collar without shifting either paw.
+    const bow=look?.neck==='bowtie';
+    const width = Math.max((bow ? .395 : sp.span)*H.w, r.x-l.x - (l.rx+r.rx)*.52);
+    // Keep the opening of a tall container below the mouth. Preserve its
+    // width so both hands can still curl around the sides.
+    const maxHeight = H.w*(id==='icingbag' ? .55 : bow ? .445 : .475);
+    sp.sy = Math.min(1,maxHeight/(width*h/w));
+    if (bow) {
+      const grip=(centre.y-F.pn.y-.045*H.w)/(width*h/w*sp.sy);
+      const minGrip=id==='honeyjar' || id==='potion' ? .48 : id==='juicecup' ? .425 : .34;
+      sp.a=[sp.a[0],clamp(grip,minGrip,sp.a[1])];
+    }
+    m = wearSim(P(sp.a),centre,width/w,ang(l,r));
+  } else if (sp.by === 'seat') {
     const L = Math.hypot(F.sr.x - F.sl.x, F.sr.y - F.sl.y) * (F.hs || 1), a = ang(F.sl, F.sr), M = { x: (F.sl.x + F.sr.x) / 2, y: (F.sl.y + F.sr.y) / 2 }, on = sp.on || 0;
     const B = { x: M.x + (F.tp.x - M.x) * on, y: M.y + (F.tp.y - M.y) * on }, dx = (sp.dx || 0) * L, dy = (sp.dy || 0) * L, c = Math.cos(a), sn = Math.sin(a);
     m = wearSim(P(sp.a), { x: B.x + dx * c - dy * sn, y: B.y + dx * sn + dy * c }, L * sp.w * (sp.sc || 1) / w, a + rad(sp.r));
@@ -799,33 +993,59 @@ function paintPlace(H, id, hat) {
     const Ls = PAINT_LENS[id], E = F.ey || H.eyes && { l: { x: H.eyes.l, y: H.eye, r: H.eyes.w / 2 }, r: { x: H.eyes.r, y: H.eye, r: H.eyes.w / 2 } }; if (!Ls || !E) return null;
     if (sp.by === 'eyes') m = paintTwo(P(Ls[0]), P(Ls[1]), E.l, E.r, sp.k || 1);
     else m = wearSim(P(Ls[0]), E.r, E.r.r * (sp.k || 1.9) / (Ls[0][2] * w), ang(E.l, E.r) + rad(sp.r));
-  } else if (sp.by === 'sides' || sp.by === 'ears') {
-    const lay = PAINT_LAY[H.picture], I = H.img, ec = sp.by === 'ears' && lay && lay.ec.length === 2 && lay.ec.map(q => ({ x: I.ox + q[0] * I.w, y: I.oy + q[1] * I.h }));
-    // (earmuffs on an animal without two ears go on the sides of its head instead, a little smaller: ks)
-    // (on a guest's taller ears, gb moves the cups down toward the ears' base, the seat's ends)
-    const gb = ec && !H.picture.startsWith('chef') ? sp.gb || 0 : 0, lo = (q, e) => ({ x: q.x + (e.x - q.x) * gb, y: q.y + (e.y - q.y) * gb });
-    const [v0, v1] = ec ? [lo(ec[0], F.sl), lo(ec[1], F.sr)] : [F.el, F.er], d = (sp.dy || 0) * H.w; m = paintTwo(P(sp.p[0]), P(sp.p[1]), { x: v0.x, y: v0.y + d }, { x: v1.x, y: v1.y + d }, ec || sp.by === 'sides' ? sp.k || 1 : sp.ks || 0.8);
   } else {
-    const W = WARD_BY[id], at = sp.by === 'clip' ? (hat && W?.slot === 'clip' ? wardClipSpot(hat, F) : F.cl) : sp.by === 'pin' ? F.pn : sp.by === 'cheek' ? F.kl : F.gp;
-    const base = sp.by === 'grip' ? F.gp.a : sp.by === 'clip' && W?.slot === 'clip' ? F.cl.a : ang(F.sl, F.sr);
+    const W = WARD_BY[id];
+    let at = sp.by === 'clip' ? (hat && W?.slot === 'clip' ? clipOn(H,hat) : F.cl) : sp.by === 'pin' ? F.pn : sp.by === 'cheek' ? F.kl : F.gp;
+    if (studio && sp.by==='pin' && H.layout==='stand' && PAINT.items[look?.held]?.span) at=studioPinFit(H,id,sp);
+    if (studio && sp.by==='cheek') at=studioSticker(H,look?.face);
+    if (studio && W?.slot==='clip' && (STUDIO_PIN[hat] || WIDE_BRIM[hat])) {
+      sp.w=Math.min(sp.w,hat==='piratebandana' ? .145 : .20);
+    }
+    if (studio && W?.slot==='clip' && hat==='toque') {
+      // Keep wide bows and pins inside the exposed section of the cuff.
+      const limit=kind==='fox' || kind==='frog' ? .165 : STUDIO_TOQUE_EARS[kind] ? .21 : .26;
+      sp.w=Math.min(sp.w,limit);
+    }
+    const base = sp.by === 'grip' ? F.gp.a : sp.by === 'clip' && W?.slot === 'clip' ? (at.a ?? F.cl.a) : ang(F.sl, F.sr);
     m = wearSim(P(sp.a), { x: at.x + (sp.dx || 0) * H.w, y: at.y + (sp.dy || 0) * H.w }, sp.by === 'grip' ? H.w * sp.h / h : H.w * sp.w / w, base + rad(sp.r));
   }
   if (sp.sy) { // squashed (or stretched) up and down about its anchor: a headband's arch to the height of this animal's dome
     const ay = sp.p ? (sp.p[0][1] + sp.p[1][1]) / 2 * h : sp.a ? sp.a[1] * h : h / 2, t = ay * (1 - sp.sy);
     m = [m[0], m[1], m[2] * sp.sy, m[3] * sp.sy, m[2] * t + m[4], m[3] * t + m[5]];
   }
-  return { m, A, sp };
+  if (sp.mirror) m = [-m[0],-m[1],m[2],m[3],m[4]+w*m[0],m[5]+w*m[1]];
+  if (studio && sp.by==='seat') studioClearEyes(H,id,m,A);
+  return { m, A, sp, draw: sp.lens ? () => drawSpectacles(A,id,sp.lens) : null };
 }
-function paintDraw(H, id, hat) {
-  const P = paintPlace(H, id, hat); if (!P) return false;
-  const m = P.m; ctx.save(); ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(P.A.im, 0, 0, P.A.w, P.A.h); ctx.restore();
+function paintDraw(H, id, hat, look) {
+  const P = paintPlace(H, id, hat, look); if (!P) return false;
+  if (H.picture.startsWith('chefb-') && ['glasses','pinkspecs','goldspecs'].includes(id)) {
+    studioFrames(H,id);
+    return true;
+  }
+  if (P.sp?.lens && H.fit.temples) glassesArms(H,id);
+  const contact=H.picture.startsWith('chefb-') && (WIDE_BRIM[id] || (!P.draw && STUDIO.hems[id]));
+  if (contact) studioContact(H,id,P);
+  const m = P.m; ctx.save(); ctx.transform(...m); ctx.imageSmoothingQuality = 'high';
+  if (id==='gingham') studioBow(P.A);
+  else if (P.draw) P.draw();
+  else {
+    if (!contact && H.layout === 'stand' && P.sp.by !== 'grip') {
+      const scale = Math.hypot(m[0],m[1]);
+      ctx.save();ctx.globalAlpha *= .14;
+      ctx.drawImage(P.A.im,0,H.w*.012/scale,P.A.w,P.A.h);ctx.restore();
+    }
+    ctx.drawImage(P.A.im,0,0,P.A.w,P.A.h);
+  }
+  ctx.restore();
   return true;
 }
 // the stage box a painted item covers, or null
-function paintBox(H, id, hat) {
-  const P = paintPlace(H, id, hat); if (!P) return null;
+function paintBox(H, id, hat, look) {
+  const P = paintPlace(H, id, hat, look); if (!P) return null;
   const m = P.m, out = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
-  for (const [x, y] of [[0, 0], [P.A.w, 0], [0, P.A.h], [P.A.w, P.A.h]]) { const X = m[0] * x + m[2] * y + m[4], Y = m[1] * x + m[3] * y + m[5]; out.l = Math.min(out.l, X); out.r = Math.max(out.r, X); out.t = Math.min(out.t, Y); out.b = Math.max(out.b, Y); }
+  const {l,t,r,b} = P.bounds || {l:0,t:0,r:P.A.w,b:P.A.h};
+  for (const [x, y] of [[l,t],[r,t],[l,b],[r,b]]) { const X = m[0] * x + m[2] * y + m[4], Y = m[1] * x + m[3] * y + m[5]; out.l = Math.min(out.l, X); out.r = Math.max(out.r, X); out.t = Math.min(out.t, Y); out.b = Math.max(out.b, Y); }
   return out;
 }
 // one of the picture's own layers (an ear, the paw) drawn again on top, where the picture is
@@ -838,9 +1058,23 @@ const paintEar = (kind, hat) => { const sp = hat && paintSpec(kind, hat); return
 // The mood-change bounce (zr_chars.js) starts in the frame the picture changes; set it before the pieces behind the picture
 // are drawn, so the back layer, the picture and the front layer share one transform in every frame.
 function picMood(c) { const n = picName(c); if (n && c._pm !== n) { if (c._pm) c._pmT = T; c._pm = n; } }
+const raisedBrow=H=>H.picture!=='chefb-frog' && wearKind(H.picture)==='frog';
 function picPiecesBack(L, H, o = {}) {
   if (!L.hat || o.noHat || !H.fit) return;
-  if (paintPlace(H, L.hat)) return;
+  if (H.picture.startsWith('chefb-') && STUDIO_PATTERNS[L.hat]) {
+    studioBandBack(H,L.hat);
+    return;
+  }
+  const placement=paintPlace(H,L.hat);
+  if (placement) {
+    if (PIC_ACC[L.hat] && STUDIO_PATTERNS[L.hat]) studioBandBack(H,L.hat,placement);
+    // The guest frog has no forehead above its eyes. Its own silhouette
+    // cuts the brim and the band around both brows.
+    if (raisedBrow(H)) {
+      if (STUDIO_PATTERNS[L.hat]) paintDraw(H,L.hat);
+    }
+    return;
+  }
   if (!wearDraw(H, L.hat, 'back') && WARD_BACK[L.hat]) wardHatBack(L.hat, wardSeat(H.fit));
 }
 // Hats and clips together (Dec 18): a hat that covers the clip's spot (a beanie's band, a brim, a beret, a flower crown)
@@ -855,17 +1089,48 @@ function wardClipSpot(hat, F) {
   ly = need; lx = Math.sign(lx || -1) * Math.min(Math.abs(lx), 0.8);
   return { x: S.x + (lx * c - ly * s) * S.u, y: S.y + (lx * s + ly * c) * S.u, a: F.cl.a };
 }
+// Cut the brim around the guest frog's raised eyes. Repainting them from
+// the source sprite would resample the pupils differently from the face.
+function clipFrogBrim(H) {
+  const {l,r} = H.fit.ey;
+  const d=Math.hypot(r.x-l.x,r.y-l.y), a=Math.atan2(r.y-l.y,r.x-l.x);
+  ctx.beginPath();
+  ctx.rect(H.x-2*H.w,H.eye-2*H.w,4*H.w,4*H.w);
+  for(const q of [l,r]){
+    ctx.moveTo(q.x+.36*d*Math.cos(a),q.y+.36*d*Math.sin(a));
+    ctx.ellipse(q.x,q.y,.36*d,.43*d,a,0,TAU);
+  }
+  ctx.clip('evenodd');
+}
 function picPieces(L, H, o = {}) {
   const F = H.fit; if (!F) return;
   const R = H.w / 2, S0 = wardSeat(F), tilt = H.picture.startsWith('chef-') ? 0 : S0.a; // (the toque chefs' seat is a guess from the head: no tilt)
   const hat = L.hat && !o.noHat ? L.hat : null, lay = PAINT_LAY[H.picture];
-  // back to front: blush, sticker, pin, the held item and the paw round it, glasses, the hat and the ears in front of it, a clip
-  if (L.blush && L.blush !== 'blushPink' && !wearDraw(H, L.blush, 'front')) for (const k of [F.kl, F.kr]) { const g = ctx.createRadialGradient(k.x, k.y, 0, k.x, k.y, R * 0.2); g.addColorStop(0, hexA(wardBlush(L), 0.55)); g.addColorStop(1, hexA(wardBlush(L), 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(k.x, k.y, R * 0.2, R * 0.13, tilt, 0, TAU); ctx.fill(); }
-  if (L.cheek && !paintDraw(H, L.cheek) && !wearDraw(H, L.cheek, 'front')) wardFace(L.cheek, H, R, tilt);
-  if (L.neck && !paintDraw(H, L.neck) && !wearDraw(H, L.neck, 'front')) wardNeck(L.neck, F, R);
-  if (L.held && H.layout === 'stand') { if (paintDraw(H, L.held)) paintLayer(H, lay?.paw); else if (!wearDraw(H, L.held, 'front')) wardHeld(L.held, H, R); }
+  // Keep lenses above the brim and let the paw close around each handle.
+  if (L.blush && L.blush !== 'blushPink' && (H.picture.startsWith('chefb-') || !wearDraw(H,L.blush,'front'))) {
+    const peach=L.blush==='blushPeach';
+    for (const k of [F.kl,F.kr]) {
+      const g=ctx.createRadialGradient(k.x,k.y,0,k.x,k.y,R*.2);
+      g.addColorStop(0,hexA(wardBlush(L),peach ? .84 : .55));
+      if (peach) g.addColorStop(.48,hexA(wardBlush(L),.56));
+      g.addColorStop(1,hexA(wardBlush(L),0));
+      ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(k.x,k.y,R*.2,R*.13,tilt,0,TAU); ctx.fill();
+    }
+  }
+  if (L.cheek && !paintDraw(H,L.cheek,null,L) && !wearDraw(H,L.cheek,'front')) wardFace(L.cheek,H,R,tilt);
+  if (L.held && H.layout === 'stand') { if (paintDraw(H,L.held,null,L)) { if (H.picture.startsWith('chefb-')) studioHold(H,L.held); else paintLayer(H,lay?.paw); } else if (!wearDraw(H, L.held, 'front')) wardHeld(L.held, H, R); }
+  if (L.neck && L.neck!=='noneck' && !paintDraw(H,L.neck,null,L) && !wearDraw(H,L.neck,'front')) wardNeck(L.neck,F,R);
+  if (hat && !(raisedBrow(H) && STUDIO_PATTERNS[hat])) {
+    const kind=wearKind(H.picture);
+    const frog=raisedBrow(H) && paintSpec(kind,hat)?.by==='seat';
+    if (frog) { ctx.save(); clipFrogBrim(H); }
+    if (paintDraw(H,hat)) {
+      if (lay && paintEar(kind,hat)==='front') for (const e of lay.ears) paintLayer(H,e);
+    } else if (!wearDraw(H,hat,'front')) wardHat(hat,S0);
+    if (frog) ctx.restore();
+  }
+  if (hat && H.picture.startsWith('chefb-')) studioEarOpenings(H,hat);
   if (L.face && !paintDraw(H, L.face) && !wearDraw(H, L.face, 'front')) wardFace(L.face, H, R, tilt);
-  if (hat) { if (paintDraw(H, hat)) { if (lay && paintEar(wearKind(H.picture), hat) === 'front') for (const e of lay.ears) paintLayer(H, e); } else if (!wearDraw(H, hat, 'front')) wardHat(hat, S0); }
   if (L.clip) { if (!paintDraw(H, L.clip, hat)) { const cl = hat ? wardClipSpot(hat, F) : F.cl; ctx.save(); ctx.translate(cl.x - F.cl.x, cl.y - F.cl.y); if (!wearDraw(H, L.clip, 'front')) wardClip(L.clip, F, R); ctx.restore(); } }
 }
 // The outline each hat reaches, in its seat frame (stage units: x left/right of the seat's middle, y up is negative), from
@@ -878,7 +1143,7 @@ function wardHatBox(id, S) {
     witch: [-1.52, 1.52, -Dh - u * 1.28], partyhat: [S.tx - 0.5, S.tx + 0.55, -d * 0.82 - u * 1.33], crown: [-0.55, 0.55, -d * 0.8 - u * 0.6], tiara: [-0.55, 0.55, -d * 0.8 - u * 0.6],
     starcrown: [-1.16, 1.16, -d * 1.06 - u * 0.27], flowercrown: [-1.1, 1.1, -d * 0.92 - u * 0.18], beret: [-1.2, 0.95, -d * 0.78 - u * 0.42],
     bow: [0.4, 1.15, -d * 0.62 - u * 0.3], flower: [-1.15, -0.4, -d * 0.62 - u * 0.28],
-    phones: [0, 0, arcTop - u * 0.14], earmuffs: [0, 0, arcTop - u * 0.1], hearts: [0, 0, arcTop - u * 0.95], bunnyband: [0, 0, arcTop - u * 1.02]
+    hearts: [0, 0, arcTop - u * 0.95], bunnyband: [0, 0, arcTop - u * 1.02]
   }[id];
   if (!box) return null;
   const [l, r, t] = box;
@@ -892,49 +1157,67 @@ function wardLookBox(L, x, y, r, o = {}) {
   const c = picChefCritter(L, o), H = chPicHead(c, x, y, r); if (!H) return null; const toque = L.hat === 'toque' && !o.noHat && !c.hatless;
   const I = H.img, out = { l: I.ox, r: I.ox + I.w, t: I.oy, b: H.layout === 'counter' ? Math.min(H.base, y + r * 1.3) : H.base };
   const add = (bx, ox, oy, a) => { const c0 = Math.cos(a), s0 = Math.sin(a); for (const [px, py] of [[bx.l, bx.t], [bx.r, bx.t], [bx.l, bx.b], [bx.r, bx.b]]) { const X = ox + px * c0 - py * s0, Y = oy + px * s0 + py * c0; out.l = Math.min(out.l, X); out.r = Math.max(out.r, X); out.t = Math.min(out.t, Y); out.b = Math.max(out.b, Y); } };
-  const own = id => { const b = paintBox(H, id, L.hat && !o.noHat ? L.hat : null) || wearBox(H, id); if (b) add({ l: b.l, r: b.r, t: b.t, b: b.b }, 0, 0, 0); return !!b; };
+  const own = id => { const b = paintBox(H, id, L.hat && !o.noHat ? L.hat : null, L) || wearBox(H, id); if (b) add({ l: b.l, r: b.r, t: b.t, b: b.b }, 0, 0, 0); return !!b; };
   if (H.fit && !toque && L.hat && !o.noHat && !own(L.hat)) { const S = wardSeat(H.fit), bx = wardHatBox(L.hat, S); if (bx) add(bx, S.x, S.y, S.a); }
   if (H.fit) for (const id of [L.face, L.cheek, L.clip, L.neck]) if (id) own(id);
   if (H.fit && H.layout === 'stand' && L.held && own(L.held)) { /* (the animal's own drawing) */ }
   else if (H.fit && H.layout === 'stand' && WARD_HELD_BOX[L.held]) { const R = H.w / 2, [l, rr0, t] = WARD_HELD_BOX[L.held]; add({ l: l * R, r: rr0 * R, t: t * R, b: R * 0.3 }, H.fit.gp.x, H.fit.gp.y, H.fit.gp.a); }
   return out;
 }
-// The whole standing chef (ears, a painted toque, a drawn hat and a balloon included) fitted into a box, from its real
-// outline (wardLookBox), with a little room for the breathing and sway.
-// For an animal whose chefs are lined up at the eyes and feet (measured eyes), the box is made for every hat at once, so
-// swapping hats on the card, a tile or the preview never moves or resizes the chef.
+// Centre the visible outfit. Rotated hats have transparent corners and the
+// chef picture can include ears that are hidden by the current hat.
 const WARD_ROOM = new Map();
+let wardMeasure;
 function wardRoom(L) {
-  const A = CHAR_ANCH['chefb-' + L.kind]; if (!A || !A.ey) return wardLookBox(L, 0, 0, 1);
-  const key = [L.kind, L.face, L.cheek, L.clip, L.neck, L.held].join('|'); let B = WARD_ROOM.get(key);
-  if (!B) { for (const it of WARD) if (it.slot === 'hat') { const b = wardLookBox({ ...L, hat: it.id }, 0, 0, 1); if (b) B = B ? { l: Math.min(B.l, b.l), t: Math.min(B.t, b.t), r: Math.max(B.r, b.r), b: Math.max(B.b, b.b) } : b; } if (B && wardPicKey() === 'p|') WARD_ROOM.set(key, B); }
-  return B;
-}
-// Steady (Dec 18): the chef is sized for the room the toque needs, with its feet on the same line, so changing between
-// the toque and most hats doesn't move or resize them; only a look that reaches past that room (a witch hat, a balloon,
-// bunny ears) makes the chef smaller to fit.
-function drawChefIn(L, x0, y0, bw, bh) {
-  if (CHAR_ANCH['chefb-' + L.kind]?.ey) { // (an animal with measured eyes: one box for every hat, wardRoom)
-    const B = wardRoom(L); if (!B) return;
-    const pad = 0.025, r = Math.min(bw / ((B.r - B.l) * (1 + pad * 2)), bh / ((B.b - B.t) * (1 + pad * 2)));
-    drawChefLook(L, x0 + bw / 2 - (B.l + B.r) / 2 * r, y0 + bh / 2 - (B.t + B.b) / 2 * r, r); return;
+  const key = [L.hat,L.clip,L.face,L.cheek,L.blush,L.neck,L.held].join('|');
+  const cached = WARD_ROOM.get(L.kind);
+  if (cached?.key === key) return cached.box;
+  const pose = { stand:true }, B = wardLookBox(L,0,0,1,pose);
+  if (!B || wardPicKey() !== 'p|') return B;
+  // Reuse one small canvas and measure only when the outfit changes.
+  const size = 224;
+  if (!wardMeasure) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    wardMeasure = c.getContext('2d', {willReadFrequently:true});
   }
-  const B0 = wardLookBox(L, 0, 0, 1); if (!B0) return;
-  const R0 = wardLookBox({ ...L, hat: 'toque' }, 0, 0, 1) || B0, pad = 0.025;
-  const fit = B => Math.min(bw / ((B.r - B.l) * (1 + pad * 2)), bh / ((B.b - B.t) * (1 + pad * 2)));
-  const U = { l: Math.min(R0.l, B0.l), r: Math.max(R0.r, B0.r), t: Math.min(R0.t, B0.t), b: Math.max(R0.b, B0.b) }, r = fit(U);
-  // centred on the steady box across, the feet a fixed way up from the bottom
-  const cx = (R0.l + R0.r) / 2, x = x0 + bw / 2 - cx * r, y = y0 + bh - (bh - (U.b - U.t) * r) / 2 - U.b * r;
-  drawChefLook(L, Math.min(Math.max(x, x0 - B0.l * r), x0 + bw - B0.r * r), y, r);
+  const r = (size-16) / Math.max(B.r-B.l,B.b-B.t);
+  const x = (size-(B.l+B.r)*r)/2, y = (size-(B.t+B.b)*r)/2;
+  const t0 = T;
+  wardMeasure.clearRect(0,0,size,size);
+  try {
+    T = 0;
+    withCtx(wardMeasure, () => drawChefLook(L,x,y,r,pose));
+  } finally { T = t0; }
+  const pixels = wardMeasure.getImageData(0,0,size,size).data;
+  let left = size, right = 0, top = size, bottom = 0;
+  for (let j=0; j<size; j++) for (let i=0; i<size; i++) {
+    if (pixels[(j*size+i)*4+3] < 60) continue;
+    left = Math.min(left,i); right = Math.max(right,i+1);
+    top = Math.min(top,j); bottom = j+1;
+  }
+  if (right <= left) return B;
+  const box = {l:(left-x)/r, r:(right-x)/r, t:(top-y)/r, b:(bottom-y)/r};
+  WARD_ROOM.set(L.kind,{key,box});
+  return box;
 }
-// how far each hat reaches above the top of the head, in head widths (the wardrobe tiles make room for the tall ones)
-const WARD_HAT_UP = { toque: 0, nohat: 0, witch: 1.0, partyhat: 0.85, santa: 0.5, nightcap: 0.5, hearts: 0.75, bunnyband: 0.75, crown: 0.35, tiara: 0.3, starcrown: 0.25, beanie: 0.45, cap: 0.35, sunhat: 0.35 };
+function drawChefIn(L, x0, y0, bw, bh) {
+  const B = wardRoom(L);
+  if (!B) return;
+  // Keep a common scale for everyday looks. Allow for breathing and sway
+  // at the edges, shrinking only for wider props or taller headwear.
+  const r = .85 * Math.min(bw/Math.max(2.35,B.r-B.l),bh/Math.max(3.25,B.b-B.t));
+  const x = x0 + (bw-(B.l+B.r)*r)/2, y = y0 + (bh-(B.t+B.b)*r)/2;
+  drawChefLook(L,x,y,r,{stand:true});
+  return {x,y,r};
+}
 function picChefCritter(L, o) {
   // One chef picture everywhere (Jared, Dec 18: "be sure it always looks the same"): the hatless chef (chefb-<kind>), the
   // toque painted on like every other hat. (An animal without one keeps its old toque picture.)
   const hatless = !!CHAR_SRC['chefb-' + L.kind] && (!!PAINT_ART.toque || L.hat !== 'toque' || o.noHat), toque = L.hat === 'toque' && !o.noHat && !hatless, full = o.full !== false;
   const hat = !o.noHat && L.hat, earsOff = hatless && paintEar(L.kind, hat) === 'hidden';
-  return { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: true, hatless, full, earsOff, window: full && !o.stand && screenName === 'title' };
+  const tuck = hatless && studioTuck(L.kind,hat);
+  return { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: true, hatless, full, earsOff, tuck, window: full && !o.stand && screenName === 'title' };
 }
 function picChefLook(L, x, y, r, o = {}) {
   const c = picChefCritter(L, o), worn = c.hatless ? L : { ...L, hat: L.hat === 'toque' ? 'nohat' : L.hat };
@@ -945,15 +1228,26 @@ function picChefLook(L, x, y, r, o = {}) {
   ctx.save(); picFrame(c, x, y, r, 1, H); picPieces(worn, H, o); ctx.restore();
 }
 // guests' accessories (acc) on their pictures: the ones that are wardrobe pieces
-const PIC_ACC = { glasses: ['face', 'glasses'], shades: ['face', 'shades'], bow: ['hat', 'bow'], flower: ['hat', 'flower'], beanie: ['hat', 'beanie'], phones: ['hat', 'phones'],
+const PIC_ACC = { glasses: ['face', 'glasses'], shades: ['face', 'shades'], bow: ['hat', 'bow'], flower: ['hat', 'flower'], beanie: ['hat', 'beanie'],
   santa: ['hat', 'santa'], witch: ['hat', 'witch'], flowercrown: ['hat', 'flowercrown'], sunhat: ['hat', 'sunhat'], hearts: ['hat', 'hearts'], partyhat: ['hat', 'partyhat'], nightcap: ['hat', 'nightcap'] };
 const WARD_PIC_RAW = drawCritter;
 {
   drawCritter = function (c, x, y, r, sq = 1) {
     if (c && !c.hatless && c.kind !== 'dog' && (c.chef || c.acc === 'chefhat' || c.outfit?.type === 'chef') && CHAR_SRC['chefb-' + c.kind] && PAINT_ART.toque) { c.hatless = true; c._toque = 1; }
-    const a = c && !c.critic && !c.vip && PIC_ACC[c.acc], m = a || (c && c._toque && ['hat', 'toque']), H = m && chPicHead(c, x, y, r), L = m && { [m[0]]: m[1] };
+    const a = c && !c.critic && !c.vip && PIC_ACC[c.acc], m = a || (c && c._toque && ['hat', 'toque']);
+    // Reserve space under the ticket for taller hats. Keep the same
+    // counter anchor and size throughout the visit, even when eating.
+    if (a && STUDIO_PATTERNS[c.acc] && c.items?.length && c.state && !c.chef) {
+      const inset=r*(c.acc==='sunhat' ? .08 : .135);
+      y+=inset; r-=inset;
+    }
+    const H = m && chPicHead(c, x, y, r), L = m && { [m[0]]: m[1] };
     if (L && c._toque && !L.hat) L.hat = 'toque';
-    if (c && !c.chef && !c._toque) c.earsOff = a && L.hat && paintEar(c.kind, L.hat) === 'hidden' ? (paintSpec(c.kind, L.hat).by === 'seat' ? 2 : 1) : 0; // (a guest's ears under a hat: with their base; under headphones: the ears alone)
+    if (c && !c.chef && !c._toque) {
+      const hat=a && L.hat;
+      c.tuck=H?.fit?.unit && STUDIO_PATTERNS[hat] && PAINT_LAY[H.picture]?.ears.length ? guestTuck(H) : null;
+      c.earsOff=!c.tuck && hat && paintEar(c.kind,hat)==='hidden' ? (paintSpec(c.kind,hat).by==='seat' ? 2 : 1) : 0;
+    }
     if (H) picMood(c);
     if (H && L.hat) { ctx.save(); picFrame(c, x, y, r, sq, H); picPiecesBack(L, H); ctx.restore(); }
     WARD_PIC_RAW(c, x, y, r, sq);

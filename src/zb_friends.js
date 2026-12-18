@@ -783,9 +783,12 @@ function lampSway(x) { const k = lampTaps[x]; if (!k) return 0; const a = T - k;
 
 // Dress-up: a hanger button on a friend's page tries on hats and things, one tap at a time.
 // The friend wears its outfit on visits. Best buddies can also wear their gold crown.
-const WARDROBE = ['none', 'bow', 'flower', 'glasses', 'shades', 'beanie', 'chefhat', 'scarf', 'phones', 'partyhat', 'nightcap', 'santa', 'witch', 'flowercrown', 'sunhat', 'hearts'];
-const WEAR_NAME = { none: 'Nothing on', bow: 'A bow', flower: 'A flower', glasses: 'Glasses', shades: 'Sunglasses', beanie: 'A beanie', chefhat: 'A chef hat', scarf: 'A scarf', phones: 'Headphones', partyhat: 'A party hat', nightcap: 'A nightcap', santa: 'A Santa hat', witch: 'A witch hat', flowercrown: 'A flower crown', sunhat: 'A sun hat', hearts: 'Heart boppers', crown: 'The gold crown' };
-const friendWear = kind => (save.friendWear || {})[kind];
+const WARDROBE = ['none', 'bow', 'flower', 'glasses', 'shades', 'beanie', 'chefhat', 'scarf', 'partyhat', 'nightcap', 'santa', 'witch', 'flowercrown', 'sunhat', 'hearts'];
+const WEAR_NAME = { none: 'Nothing on', bow: 'A bow', flower: 'A flower', glasses: 'Glasses', shades: 'Sunglasses', beanie: 'A beanie', chefhat: 'A chef hat', scarf: 'A scarf', partyhat: 'A party hat', nightcap: 'A nightcap', santa: 'A Santa hat', witch: 'A witch hat', flowercrown: 'A flower crown', sunhat: 'A sun hat', hearts: 'Heart boppers', crown: 'The gold crown' };
+const friendWear = kind => {
+  const id = save.friendWear?.[kind];
+  return id === 'crown' || WARDROBE.includes(id) ? id : undefined;
+};
 // Frogs' raised eyes leave room only for a bow, a flower or a scarf (as in drawCritter).
 const wardrobeOf = kind => { const w = kind === 'frog' ? ['none', 'bow', 'flower', 'scarf'] : WARDROBE; return bestBuddy(kind) ? ['crown', ...w] : w; };
 function dressed(who) {

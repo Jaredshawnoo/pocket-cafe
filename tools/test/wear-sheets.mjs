@@ -59,7 +59,7 @@ const SHEETS = [
   ['guests', 'Guests: accessories on each mood', ['happy', 'idle', 'sad'].flatMap(m => [['(none) ' + m, { acc: 'none' }, 'guest:' + m], ...guestAcc.map(a => [a + ' ' + m, { acc: a }, 'guest:' + m])]), 7, 220, 240],
   ['in-game', 'Where the chef is seen: chef card, Shop Chef tile, kitchen badge', [
     ...LOOKS.map(([n, p]) => [n + ' card', p, 'card']),
-    ...['beanie', 'crown', 'witch', 'phones', 'glasses', 'balloon'].map(id => [id + ' tile', {}, 'tile:' + id]),
+    ...['beanie', 'crown', 'witch', 'headband', 'glasses', 'balloon'].map(id => [id + ' tile', {}, 'tile:' + id]),
     ...LOOKS.map(([n, p]) => [n + ' badge', p, 'badge'])], 6, 250, 330],
 ];
 for (const [file, title, cells, cols, cw, ch] of SHEETS) {

@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="288" height="424" viewBox="0 -15 288 424">
+  <defs>
+    <radialGradient id="lime" cx=".58" cy=".33" r=".69">
+      <stop stop-color="#faf791"/><stop offset=".57" stop-color="#e6ec68"/><stop offset=".84" stop-color="#c7d843"/><stop offset="1" stop-color="#94ad32"/>
+    </radialGradient>
+    <radialGradient id="lemon" cx=".59" cy=".3" r=".76">
+      <stop stop-color="#fffddc"/><stop offset=".64" stop-color="#ffefc5"/><stop offset="1" stop-color="#f0b988"/>
+    </radialGradient>
+    <radialGradient id="cream" cx=".48" cy=".31" r=".72">
+      <stop stop-color="#fffef7"/><stop offset=".65" stop-color="#fff8e9"/><stop offset="1" stop-color="#e6b991"/>
+    </radialGradient>
+    <radialGradient id="mint" cx=".58" cy=".26" r=".83">
+      <stop stop-color="#50dfc0"/><stop offset=".62" stop-color="#19c3a1"/><stop offset="1" stop-color="#008a76"/>
+    </radialGradient>
+    <radialGradient id="button" cx=".34" cy=".26" r=".75">
+      <stop stop-color="#fffed7"/><stop offset=".4" stop-color="#ffd950"/><stop offset="1" stop-color="#ed901a"/>
+    </radialGradient>
+    <radialGradient id="blush">
+      <stop stop-color="#ff9181" stop-opacity=".85"/><stop offset=".7" stop-color="#ffa18b" stop-opacity=".74"/><stop offset="1" stop-color="#ffac92" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="iris" x2="0" y2="1">
+      <stop stop-color="#35150e"/><stop offset=".58" stop-color="#572316"/><stop offset="1" stop-color="#99532a"/>
+    </linearGradient>
+    <linearGradient id="mouth" x2="0" y2="1">
+      <stop stop-color="#7d271d"/><stop offset="1" stop-color="#e85649"/>
+    </linearGradient>
+    <g id="eye" stroke="none">
+      <ellipse rx="28" ry="32" cy="2" fill="#fffbd0" opacity=".65"/>
+      <ellipse rx="23" ry="28" fill="url(#iris)" stroke="#562614" stroke-width="3"/>
+      <path d="M-14 14Q-3 27 11 16" stroke="#ffb569" opacity=".36" stroke-width="3" fill="none"/>
+      <ellipse cx="7" cy="-12" rx="7.5" ry="8.5" fill="#fffcf5"/>
+      <circle cx="-10" cy="6" r="3.4" fill="#ffe5bb" opacity=".9"/>
+    </g>
+    <path id="face" d="M30 109C10 50 35 5 82 0C114 -3 117 10 141 6C164 2 175 -16 207 -11C252 -3 274 45 257 90C277 107 291 131 282 159C271 197 212 212 152 217C83 224 18 213 5 171Q-4 141 30 109Z"/>
+    <radialGradient id="brow" cx=".5" cy=".5" r=".5">
+      <stop stop-color="#fff89e"/><stop offset=".67" stop-color="#edf372"/>
+      <stop offset="1" stop-color="#bfd83b" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="inside"><use xlink:href="#face"/></clipPath>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round" stroke="#663b20" stroke-width="5">
+    <!-- Boots, coat and apron -->
+    <g transform="translate(10 -23)">
+    <path fill="url(#lime)" d="M57 375Q41 410 63 425Q77 434 112 428Q138 424 130 382Z"/>
+    <path fill="url(#lime)" d="M155 386Q147 421 165 426Q183 433 208 426Q225 418 211 377Z"/>
+    <path d="M94 429l-2-9m16 8-1-9m78 10-2-9m15 8-1-9" fill="none" stroke="#ad9133" stroke-width="3"/>
+    <path fill="url(#cream)" d="M92 227Q57 238 62 296L34 343Q37 359 85 362L205 352Q238 342 223 293L199 216Z"/>
+    <path fill="#844b24" opacity=".14" stroke="none" d="M57 307L42 335L97 350L213 329L217 302L169 248L105 244Z"/>
+    <path fill="url(#cream)" d="M91 231Q113 257 91 318Q162 335 218 312Q220 253 184 220Z"/>
+    <path d="M154 243L161 318" fill="none" stroke="#eccba3" stroke-width="2"/>
+    <g fill="url(#button)" stroke="#a65c1b" stroke-width="2.6">
+      <circle cx="149" cy="297" r="7"/><circle cx="179" cy="294" r="7"/>
+    </g>
+    <path fill="url(#mint)" stroke="#145641" d="M91 314Q142 325 217 310Q237 348 243 378C249 399 225 402 213 397Q188 410 165 400Q137 411 119 399Q99 404 85 390Q76 385 91 314Z"/>
+    <path fill="none" stroke="#fff6d9" stroke-width="3.5" stroke-dasharray="9 6" d="M98 323Q80 385 112 388Q148 399 158 390Q179 400 205 389Q248 397 215 321"/>
+    <path fill="#178874" opacity=".65" stroke="none" d="M130 360Q146 335 204 353L189 361L204 372Q179 395 143 380Q123 374 130 360"/>
+    <path fill="url(#lime)" stroke-width="3.4" stroke="#486329" d="M199 343C178 322 128 337 132 360C135 381 187 383 202 358L174 356Z"/>
+    <path fill="none" stroke="#90a22e" stroke-width="2.7" d="M174 356L145 364M174 356L156 340M174 356L172 370"/>
+    <!-- Sleeves and round paws -->
+    <path fill="url(#cream)" d="M197 240Q240 251 252 288Q256 311 226 318L203 295L196 271"/>
+    <path fill="url(#cream)" d="M76 245Q37 264 43 298Q49 325 94 324L115 277Q105 260 94 260"/>
+    <path fill="none" stroke="#2bb994" stroke-width="5" d="M66 317C54 294 81 262 106 270M201 279Q228 261 246 298"/>
+    <path fill="url(#lime)" d="M80 303C84 279 105 273 121 281C138 287 147 310 132 324C118 337 91 332 83 318Q78 311 80 303Z"/>
+    <path fill="url(#lime)" d="M194 297C193 277 210 269 227 276C251 287 251 317 230 326C209 335 192 319 194 297Z"/>
+    <path d="M91 298Q95 290 103 289M205 289Q210 284 216 285" fill="none" stroke="#fffbaf" stroke-width="4"/>
+    </g>
+    <!-- A low, broad jaw and two raised brows share a continuous hat seat. -->
+    <use xlink:href="#face" stroke="none" fill="url(#lime)"/>
+    <g clip-path="url(#inside)" stroke="none">
+      <path fill="#93ae38" opacity=".24" d="M34 109Q8 56 55 3L-10 0V230H136Q32 218 24 170Q14 137 54 110Z"/>
+      <ellipse fill="url(#brow)" cx="78" cy="69" rx="64" ry="66"/>
+      <ellipse fill="url(#brow)" cx="207" cy="54" rx="59" ry="60"/>
+      <path fill="url(#lemon)" d="M32 182C15 151 49 126 93 130C123 135 129 119 164 118C209 116 220 123 244 115C279 104 286 147 278 169Q247 229 118 228Q51 226 32 182Z"/>
+      <path d="M42 105Q53 115 72 111M231 99Q249 99 253 89" stroke="#aecc40" stroke-width="4" fill="none" opacity=".68"/>
+      <g fill="#9eba39" opacity=".8">
+        <ellipse cx="39" cy="132" rx="6" ry="5"/><ellipse cx="30" cy="146" rx="4" ry="3.6"/><circle cx="51" cy="124" r="3"/>
+        <circle cx="257" cy="108" r="4"/><circle cx="265" cy="116" r="3"/>
+      </g>
+      <path fill="none" stroke="#fffcb6" stroke-width="7" d="M50 36Q59 18 80 17M179 19Q192 7 205 8M147 97Q157 91 171 94" opacity=".85"/>
+      <ellipse fill="url(#blush)" cx="75" cy="143" rx="31" ry="22"/>
+      <ellipse fill="url(#blush)" cx="243" cy="131" rx="26" ry="20"/>
+      <g fill="#ffeacc"><circle cx="66" cy="139" r="3.5"/><circle cx="76" cy="137" r="2.4"/><circle cx="238" cy="126" r="3"/></g>
+    </g>
+    <use xlink:href="#face" fill="none" stroke="#644324" stroke-width="5.4"/>
+    <use xlink:href="#eye" transform="translate(83 92) rotate(-6) scale(1.04 .97)"/>
+    <use xlink:href="#eye" transform="translate(210 77) rotate(-10) scale(.91 .9)"/>
+    <path stroke="#623717" fill="none" stroke-width="5" d="M132 113Q135 106 141 107M179 102Q185 99 189 105"/>
+    <path stroke="#672417" fill="url(#mouth)" stroke-width="4.2" d="M119 125Q167 143 212 116C203 168 148 186 119 125Z"/>
+    <path stroke="none" fill="#ff9980" d="M140 148Q166 133 196 146Q168 179 140 148Z"/>
+    <path fill="none" stroke="#6e341c" stroke-width="4" d="M115 130Q116 125 122 123M208 113Q214 114 215 119"/>
+    <!-- Tied neckerchief -->
+    <g transform="translate(10 -23)">
+    <g fill="url(#mint)" stroke="#155238" stroke-width="4.5">
+      <path d="M77 239Q119 232 156 241Q177 225 202 231Q215 236 199 242Q168 264 77 239Z"/>
+      <path d="M168 246Q191 234 208 265Q177 275 168 246Z"/>
+      <path d="M167 247Q173 276 135 281Q131 250 167 247Z"/>
+      <ellipse cx="167" cy="244" rx="14" ry="13"/>
+    </g>
+    <path d="M159 241Q162 235 168 237M143 268Q144 262 150 260" fill="none" stroke="#95ffe2" stroke-width="3"/>
+    </g>
+  </g>
+</svg>

@@ -57,9 +57,8 @@ const SHEET = `((kinds) => {
       cell(0, kind + ': hatless over toque', (x0, y0) => { const x = x0 + cw / 2, y = y0 + 96, r = 64; ctx.globalAlpha = 0.5; drawChefLook(L1, x, y, r); drawChefLook(L0, x, y, r); ctx.globalAlpha = 1;
         const H0 = chPicHead(picChefCritter(L0, {}), x, y, r), H1 = chPicHead(picChefCritter(L1, {}), x, y, r);
         for (const H of [H0, H1]) { line(x0 + 10, H.fit.ey.l.y, x0 + cw - 10, H.fit.ey.l.y, 1.5, '#e03030'); line(x0 + 10, H.base, x0 + cw - 10, H.base, 1.5, '#20a040'); } });
-      ['nohat', 'toque', 'witch', 'beanie', 'crown', 'phones'].forEach((h, i) => cell(i + 1, kind + ' card: ' + h, (x0, y0) => {
-        drawChefIn({ ...base, hat: h }, x0 + 20, y0 + 20, cw - 40, ch - 40);
-        const B = wardRoom({ ...base, hat: h }), r = Math.min((cw - 40) / ((B.r - B.l) * 1.05), (ch - 40) / ((B.b - B.t) * 1.05)), Y = y0 + 20 + (ch - 40) / 2 - (B.t + B.b) / 2 * r;
+      ['nohat', 'toque', 'witch', 'beanie', 'crown', 'headband'].forEach((h, i) => cell(i + 1, kind + ' card: ' + h, (x0, y0) => {
+        const {r, y:Y} = drawChefIn({ ...base, hat: h }, x0 + 20, y0 + 20, cw - 40, ch - 40);
         const H = chPicHead(picChefCritter({ ...base, hat: 'nohat' }, {}), 0, 0, 1);
         line(x0 + 10, Y + H.fit.ey.l.y * r, x0 + cw - 10, Y + H.fit.ey.l.y * r, 1.5, '#e03030'); line(x0 + 10, Y + H.base * r, x0 + cw - 10, Y + H.base * r, 1.5, '#20a040'); }));
       row++;

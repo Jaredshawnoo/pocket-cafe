@@ -33,7 +33,7 @@ const LOOKBOOK = `screens.__look = { draw() { drawMapBg(false); menuTitle('Every
     { hat: 'witch', cheek: 'starcheek', held: 'lollipop', blush: 'blushPeach' },
     { hat: 'partyhat', cheek: 'heartcheek', clip: 'cherryclip', held: 'spoon', blush: 'blushCoral' },
     { hat: 'santa', face: 'glasses', neck: 'platmedal', held: 'whisk' },
-    { hat: 'earmuffs', face: 'monocle', held: 'nohold' },
+    { hat: 'headband', face: 'monocle', held: 'nohold' },
     { hat: 'visor', face: 'shades', clip: 'starclip', held: 'balloon' },
     { hat: 'bunnyband', face: 'glasses', neck: 'bowtie', held: 'flowerheld' },
     { hat: 'starcrown', face: 'diamondspecs', neck: 'medal', held: 'whisk' }];

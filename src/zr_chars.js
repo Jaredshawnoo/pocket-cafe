@@ -23,6 +23,20 @@ const PAINT_ART = {}, PAINT_LAY = {};
 const paintImg = b => { const im = new Image(); im.src = 'data:image/webp;base64,' + b; return im; };
 for (const id in PAINT_SRC) { const [w, h, b] = PAINT_SRC[id]; PAINT_ART[id] = { im: paintImg(b), w, h }; }
 for (const n in PAINT_CHEF) { const C = PAINT_CHEF[n], mk = q => q && { x: q[0], y: q[1], w: q[2], h: q[3], im: paintImg(q[4]), hole: q[5] && paintImg(q[5]), base: q[6] && paintImg(q[6]) }; PAINT_LAY[n] = { ears: C.ears.map(mk), paw: mk(C.paw), ec: C.ec }; }
+// The original guest hats remain available under PAINT_ART. Only chefs
+// use the studio replacements. Both sets load before a pose is cached.
+const STUDIO_ART = {};
+for (const [id,[w,h,b]] of Object.entries(STUDIO_SRC)) {
+  if (id.startsWith('chefb-')) {
+    delete PAINT_LAY[id]; // its old silhouette is no longer used
+    continue;
+  }
+  const art = { im:paintImg(b), w, h };
+  STUDIO_ART[id] = art;
+  if (!PAINT_ART[id]) PAINT_ART[id] = art;
+}
+PAINT_ART.goldspecs = PAINT_ART.glasses;
+PAINT_ART.gingham = PAINT_ART.bow;
 const paintReady = im => im && im.complete && im.naturalWidth;
 // Character pictures live in their own pool of canvases, all made when the page loads, and the oldest
 // picture's canvas is redrawn for a new one (a new guest, mood or size), so characters never make a canvas in play and
@@ -78,7 +92,7 @@ function chPicHead(c, x, y, r) {
   const fit = A.sl && { sl: P(A.sl), sr: P(A.sr), tp: P(A.tp), el: P(A.el), er: P(A.er), ac: P(A.ac), ey: A.ey && { l: { x: X(A.ey[0]), y: Y(A.ey[1]), r: A.ey[2] * W }, r: { x: X(A.ey[3]), y: Y(A.ey[4]), r: A.ey[5] * W } }, cl: { ...P(A.cl), a: A.cl[2] * Math.PI / 180 },
     kl: P(A.kl), kr: P(A.kr), pn: P(A.pn), hs: A.hs, gp: { ...P(A.gp), a: A.gp[2] * Math.PI / 180, paw: A.gp[3] * W } };
   return { x: X(A.hx), y: Y(A.hy), w: A.hw * W, top: Y(A.top), eye: Y(A.eye), chin: Y(A.chin), eyes: A.elx === undefined ? null : { l: X(A.elx), r: X(A.erx), w: A.ew * W }, hand: { x: X(A.handx), y: Y(A.handy) }, base: p.base, picture: n, layout: p.layout, scale: p.s,
-    fit, img: { ox: p.ox, oy: p.oy, w: W, h: p.h * p.s } };
+    fit: wardrobeFit(n, { ox: p.ox, oy: p.oy, w: W }, fit), img: { ox: p.ox, oy: p.oy, w: W, h: p.h * p.s } };
 }
 function drawCritter(c, x, y, r, sq = 1) {
   const n = picName(c), a = n && CH_PIC_ART[n];
@@ -87,9 +101,22 @@ function drawCritter(c, x, y, r, sq = 1) {
   const W = p.w * p.s, top = p.oy, bot = p.layout === 'counter' ? Math.min(p.base, y + r * 1.3) : p.layout === 'small' ? Math.min(p.base, y + r * 1.15) : p.base, Hh = bot - top;
   // (ears rubbed out under a knit hat; earsOff 2: under a guest's hat, the ear's base too, where the picture has it)
   const lay = c.earsOff && PAINT_LAY[n], hk = c.earsOff === 2 ? 'base' : 'hole', ek = e => e[hk] || e.hole, off = lay && lay.ears.length && lay.ears.every(e => paintReady(ek(e)));
-  const key = `chp|${n}|${p.layout}|${p.s.toFixed(4)}|${Hh.toFixed(1)}|${dens}|${c.critic ? 1 : 0}${c.vip ? 1 : 0}${off ? 'e' + c.earsOff : ''}`;
+  const key = `chp|${n}|${p.layout}|${p.s.toFixed(4)}|${Hh.toFixed(1)}|${dens}|${c.critic ? 1 : 0}${c.vip ? 1 : 0}${off ? 'e' + c.earsOff : ''}${c.tuck ? 't' : ''}`;
   const cv = chPic(key, W, Hh, dens, () => {
-    ctx.imageSmoothingQuality = 'high'; ctx.drawImage(a.im, 0, 0, W, p.h * p.s);
+    ctx.imageSmoothingQuality = 'high';
+    if (c.tuck) {
+      ctx.save();
+      ctx.scale(W/a.w,p.h*p.s/a.h);
+      ctx.clip(c.tuck.mask);
+      ctx.drawImage(a.im,0,0);
+      // Continue the portrait outline where an ear used to join the
+      // temple. Source-atop keeps the line inside the animal's fur.
+      ctx.globalCompositeOperation='source-atop';
+      ctx.lineWidth=7;
+      ctx.strokeStyle='#673525';
+      ctx.stroke(c.tuck.edge);
+      ctx.restore();
+    } else ctx.drawImage(a.im, 0, 0, W, p.h * p.s);
     if (off) { ctx.globalCompositeOperation = 'destination-out'; for (const e of lay.ears) ctx.drawImage(ek(e), e.x * W, e.y * p.h * p.s, e.w * W, e.h * p.h * p.s); ctx.globalCompositeOperation = 'source-over'; }
     if (c.critic || c.vip) { const A = p.A; ctx.save(); ctx.translate(A.hx * W, A.hy * p.h * p.s); critterAcc({ kind: c.kind, acc: 'none', critic: c.critic, vip: c.vip }, A.hw * W / 2); ctx.restore(); }
   });

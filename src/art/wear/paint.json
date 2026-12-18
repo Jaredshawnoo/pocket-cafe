@@ -1,577 +1,654 @@
 {
-  "_": "The painted wardrobe's numbers (tools/paint.py, zs_wardrobe.js paintPiece). items: how each piece sits. by: 'seat' (a hat on the seat line, FIT seat; on: 0 at the seat, 1 at the top of the skull), 'clip' (FIT clip), 'pin' (FIT pin), 'cheek' (the near cheek), 'eyes' (each lens on an eye), 'eye' (one lens on the far eye), 'sides' (two points on the sides of the head, FIT ears), 'ears' (two points on the ear layers, or the sides for an animal without ears), 'grip' (the paw, FIT grip). a: the item's point that goes there (fractions of the item picture); p: an item's two points for the two-point kinds; w: width (seat: of the seat line; others: of the head); h: height of a held item (of the head); r: an extra turn in degrees; dx, dy: a nudge (fractions of the seat line or head, down is positive); sc: a size factor for an animal's seat hats; gb: for 'ears' on a guest picture, how far the cups move from the ear's middle down to its base (the seat's end), 0 to 1; ks: earmuffs' size on an animal without two ears (on the sides of its head); sy: squash up and down about the anchor (a headband's arch to the animal's dome); k: a size factor for the two-point kinds; ear: what the animal's ears do: front (drawn again on top), hidden (rubbed out under it), over (the item simply on top). kinds: per animal, '*' for every item, then per item; any of the item's numbers, or no: 1 for an item that can't look right on that animal (not offered).",
-  "eared": [
-    "bear",
-    "bunny",
-    "cat",
-    "fox",
-    "panda",
-    "chick"
-  ],
+  "_": "paintPlace in zs_wardrobe.js fits each item. by selects the anchor (seat, eyes, eye, clip, cheek, pin or grip). a is the anchor inside the item as a fraction of its width and height. w, h, dx and dy use band width for seat items and head width otherwise. on moves the seat toward the crown. r is rotation in degrees, sy stretches vertically, lens scales each frame about its eye. kinds overrides individual items for an animal.",
+  "eared": ["bear", "bunny", "cat", "fox", "panda", "chick"],
   "items": {
     "toque": {
       "by": "seat",
-      "a": [
-        0.5,
-        0.96
-      ],
-      "w": 0.8,
-      "dy": 0.075,
-      "ear": "front"
+      "a": [0.5, 0.96],
+      "w": 0.77,
+      "dy": 0.025,
+      "ear": "over"
     },
     "beanie": {
       "by": "seat",
-      "a": [
-        0.5,
-        0.94
-      ],
-      "w": 0.98,
-      "dy": 0.07,
-      "ear": "hidden"
+      "a": [0.5, 0.94],
+      "w": 1.04,
+      "dy": 0.048,
+      "ear": "over"
     },
     "santa": {
       "by": "seat",
-      "a": [
-        0.42,
-        0.95
-      ],
-      "w": 1.08,
-      "dy": 0.08,
-      "ear": "hidden"
+      "a": [0.42, 0.95],
+      "w": 1.18,
+      "dy": 0.04,
+      "ear": "over"
     },
     "nightcap": {
       "by": "seat",
-      "a": [
-        0.42,
-        0.95
-      ],
-      "w": 1.08,
-      "dy": 0.08,
-      "ear": "hidden"
+      "a": [0.42, 0.95],
+      "w": 1.14,
+      "dy": 0.04,
+      "ear": "over"
     },
     "sunhat": {
       "by": "seat",
-      "a": [
-        0.5,
-        0.86
-      ],
-      "w": 1.45,
-      "dy": 0.05,
-      "ear": "hidden"
+      "a": [0.5, 0.86],
+      "w": 1.43,
+      "dy": 0.02,
+      "ear": "over"
     },
     "witch": {
       "by": "seat",
-      "a": [
-        0.5,
-        0.88
-      ],
-      "w": 1.4,
-      "dy": 0.05,
-      "ear": "hidden"
+      "a": [0.5, 0.88],
+      "w": 1.45,
+      "dy": 0.018,
+      "ear": "over"
     },
     "beret": {
       "by": "seat",
-      "a": [
-        0.5,
-        0.88
-      ],
-      "w": 1.0,
-      "dy": 0.02,
+      "a": [0.5, 0.88],
+      "w": 1,
+      "dy": 0.015,
       "r": -6,
-      "ear": "hidden"
+      "ear": "over"
     },
     "cap": {
       "by": "seat",
-      "a": [
-        0.48,
-        0.9
-      ],
-      "w": 1.02,
-      "dy": 0.06,
-      "ear": "hidden"
+      "a": [0.48, 0.9],
+      "w": 1.1,
+      "dy": 0.04,
+      "ear": "over",
+      "sy": 0.84
     },
     "crown": {
       "by": "seat",
       "on": 0.74,
-      "a": [
-        0.5,
-        0.95
-      ],
+      "a": [0.5, 0.95],
       "w": 0.6,
-      "ear": "front"
+      "ear": "over",
+      "dy": 0.045
     },
     "tiara": {
       "by": "seat",
       "on": 0.6,
-      "a": [
-        0.5,
-        0.92
-      ],
+      "a": [0.5, 0.92],
       "w": 0.6,
-      "ear": "front"
+      "ear": "over",
+      "dy": 0.045
     },
     "starcrown": {
       "by": "seat",
       "on": 0.74,
-      "a": [
-        0.5,
-        0.95
-      ],
+      "a": [0.5, 0.95],
       "w": 0.68,
-      "ear": "front"
+      "ear": "over",
+      "dy": 0.045
     },
     "partyhat": {
       "by": "seat",
       "on": 0.82,
-      "a": [
-        0.5,
-        0.97
-      ],
+      "a": [0.5, 0.97],
       "w": 0.4,
-      "ear": "front"
+      "ear": "over",
+      "dy": 0.075
     },
     "flowercrown": {
       "by": "seat",
       "on": 0.55,
-      "a": [
-        0.5,
-        0.75
-      ],
+      "a": [0.5, 0.75],
       "w": 0.85,
-      "ear": "front"
+      "ear": "over",
+      "dy": 0.045
     },
     "hearts": {
       "by": "seat",
       "on": 1,
-      "a": [
-        0.5,
-        0.36
-      ],
-      "w": 1.06,
-      "dy": -0.05,
-      "ear": "front",
-      "sy": 0.75
+      "a": [0.5, 0.36],
+      "w": 1.02,
+      "dy": -0.015,
+      "ear": "over",
+      "sy": 0.8
     },
     "bunnyband": {
       "by": "seat",
       "on": 1,
-      "a": [
-        0.5,
-        0.61
-      ],
-      "w": 1.04,
-      "dy": -0.02,
-      "ear": "front",
-      "sy": 0.85
+      "a": [0.5, 0.61],
+      "w": 0.96,
+      "dy": 0.015,
+      "ear": "over",
+      "sy": 0.74
     },
     "headband": {
       "by": "seat",
-      "a": [
-        0.5,
-        0.8
-      ],
-      "w": 1.02,
-      "dy": 0.05,
-      "ear": "front"
+      "a": [0.5, 0.8],
+      "w": 1.06,
+      "dy": 0,
+      "ear": "over",
+      "sy": 0.84
     },
     "visor": {
       "by": "seat",
-      "a": [
-        0.5,
-        0.75
-      ],
-      "w": 1.08,
-      "dy": 0.07,
-      "ear": "front"
-    },
-    "phones": {
-      "by": "sides",
-      "p": [
-        [
-          0.12,
-          0.8
-        ],
-        [
-          0.88,
-          0.8
-        ]
-      ],
-      "k": 0.9,
-      "sy": 0.7,
-      "dy": 0.06,
-      "ear": "front"
-    },
-    "earmuffs": {
-      "by": "ears",
-      "p": [
-        [
-          0.17,
-          0.72
-        ],
-        [
-          0.83,
-          0.72
-        ]
-      ],
-      "k": 1.15,
-      "sy": 0.75,
-      "ear": "hidden",
-      "ks": 0.75,
-      "dy": 0.06
+      "a": [0.5, 0.75],
+      "w": 1.09,
+      "dy": 0,
+      "ear": "over",
+      "sy": 0.84
     },
     "bow": {
       "by": "clip",
-      "a": [
-        0.5,
-        0.5
-      ],
-      "w": 0.32,
+      "a": [0.5, 0.5],
+      "w": 0.29,
       "r": 0,
       "ear": "over"
     },
     "flower": {
       "by": "clip",
-      "a": [
-        0.5,
-        0.5
-      ],
-      "w": 0.3,
+      "a": [0.5, 0.5],
+      "w": 0.29,
       "r": 0,
       "ear": "over"
     },
     "glasses": {
-      "by": "eyes"
+      "by": "eyes",
+      "lens": 0.85
     },
     "shades": {
-      "by": "eyes"
+      "by": "eyes",
+      "lens": 0.88
     },
     "pinkspecs": {
-      "by": "eyes"
+      "by": "eyes",
+      "lens": 0.85
     },
     "diamondspecs": {
-      "by": "eyes"
+      "by": "eyes",
+      "lens": 0.89
     },
     "monocle": {
       "by": "eye",
-      "k": 1.9
+      "k": 1.62
     },
     "starcheek": {
       "by": "cheek",
-      "a": [
-        0.5,
-        0.5
-      ],
-      "w": 0.14,
-      "dy": 0.05
+      "a": [0.5, 0.5],
+      "w": 0.126,
+      "dy": 0.012
     },
     "heartcheek": {
       "by": "cheek",
-      "a": [
-        0.5,
-        0.5
-      ],
-      "w": 0.14,
-      "dy": 0.05
+      "a": [0.5, 0.5],
+      "w": 0.126,
+      "dy": 0.012
     },
     "starclip": {
       "by": "clip",
-      "a": [
-        0.3,
-        0.5
-      ],
-      "w": 0.22
+      "a": [0.3, 0.5],
+      "w": 0.197
     },
     "cherryclip": {
       "by": "clip",
-      "a": [
-        0.35,
-        0.55
-      ],
-      "w": 0.22
+      "a": [0.35, 0.55],
+      "w": 0.197
     },
     "pearlclip": {
       "by": "clip",
-      "a": [
-        0.45,
-        0.5
-      ],
-      "w": 0.24
+      "a": [0.45, 0.5],
+      "w": 0.197
     },
     "bowtie": {
       "by": "pin",
-      "a": [
-        0.5,
-        0.5
-      ],
-      "w": 0.3
+      "a": [0.5, 0.5],
+      "w": 0.26
     },
     "medal": {
       "by": "pin",
-      "a": [
-        0.5,
-        0.04
-      ],
-      "w": 0.17
+      "a": [0.5, 0.04],
+      "w": 0.145
     },
     "platmedal": {
       "by": "pin",
-      "a": [
-        0.5,
-        0.04
-      ],
-      "w": 0.17
+      "a": [0.5, 0.04],
+      "w": 0.145
     },
     "whisk": {
       "by": "grip",
-      "a": [
-        0.5,
-        0.86
-      ],
-      "h": 0.82
+      "a": [0.5, 0.8],
+      "h": 0.71
     },
     "goldwhisk": {
       "by": "grip",
-      "a": [
-        0.5,
-        0.86
-      ],
-      "h": 0.82
+      "a": [0.5, 0.8],
+      "h": 0.71
     },
     "spoon": {
       "by": "grip",
-      "a": [
-        0.5,
-        0.86
-      ],
-      "h": 0.82
+      "a": [0.5, 0.8],
+      "h": 0.665
     },
     "lollipop": {
       "by": "grip",
-      "a": [
-        0.5,
-        0.9
-      ],
-      "h": 0.85
+      "a": [0.5, 0.8],
+      "h": 0.665
     },
     "flowerheld": {
       "by": "grip",
-      "a": [
-        0.5,
-        0.88
-      ],
-      "h": 0.85
+      "a": [0.5, 0.84],
+      "h": 0.665
     },
     "balloon": {
       "by": "grip",
-      "a": [
-        0.5,
-        0.985
-      ],
-      "h": 1.5,
-      "r": -8
+      "a": [0.5, 0.96],
+      "h": 1.25,
+      "r": 1
     },
     "goggles": {
       "by": "seat",
-      "a": [
-        0.521,
-        0.594
-      ],
-      "w": 0.93,
+      "a": [0.521, 0.594],
+      "w": 0.87,
       "r": 13.7,
-      "ear": "over"
+      "ear": "over",
+      "dy": -0.073
     },
     "piratebandana": {
       "by": "seat",
-      "a": [
-        0.637,
-        0.489
-      ],
-      "w": 1.48,
-      "r": 4.5,
-      "sy": 0.62,
-      "ear": "over"
+      "a": [0.64, 0.605],
+      "w": 1.37,
+      "r": 16,
+      "sy": 0.74,
+      "ear": "over",
+      "dy": 0.025
+    },
+    "berrywrap": {
+      "by": "seat",
+      "a": [0.635, 0.594],
+      "w": 1.245,
+      "on": 0,
+      "dy": 0,
+      "r": 0
+    },
+    "berryberet": {
+      "by": "seat",
+      "a": [0.49, 0.76],
+      "w": 1,
+      "on": 0,
+      "dy": 0,
+      "r": 2
+    },
+    "lilycap": {
+      "by": "seat",
+      "a": [0.5, 0.77],
+      "w": 1.08,
+      "on": 0,
+      "dy": -0.01,
+      "r": 0
+    },
+    "heartwrap": {
+      "by": "seat",
+      "a": [0.625, 0.525],
+      "w": 1.24,
+      "on": 0,
+      "dy": 0,
+      "r": 0
+    },
+    "rainbowtiara": {
+      "by": "seat",
+      "a": [0.5, 0.77],
+      "w": 0.72,
+      "on": 0.65,
+      "dy": 0.02,
+      "r": 0
+    },
+    "sunflowerhat": {
+      "by": "seat",
+      "a": [0.5, 0.8],
+      "w": 1.36,
+      "on": 0,
+      "dy": 0.005,
+      "r": 3
+    },
+    "starnight": {
+      "by": "seat",
+      "a": [0.557, 0.57],
+      "w": 1.26,
+      "on": 0,
+      "dy": 0.025,
+      "r": 0
+    },
+    "heartcrown": {
+      "by": "seat",
+      "a": [0.5, 0.79],
+      "w": 0.62,
+      "on": 0.78,
+      "dy": 0.015,
+      "r": 0
+    },
+    "citrusvisor": {
+      "by": "seat",
+      "a": [0.54, 0.74],
+      "w": 1.27,
+      "on": 0,
+      "dy": 0.035,
+      "r": 4
+    },
+    "starwitch": {
+      "by": "seat",
+      "a": [0.5, 0.91],
+      "w": 1.32,
+      "on": 0,
+      "dy": 0.03,
+      "r": 3
+    },
+    "rosecrown": {
+      "by": "seat",
+      "a": [0.5, 0.58],
+      "w": 0.95,
+      "on": 0.42,
+      "dy": 0,
+      "r": 0
+    },
+    "starcap": {
+      "by": "seat",
+      "a": [0.49, 0.81],
+      "w": 1.15,
+      "on": 0,
+      "dy": 0.02,
+      "r": 4
+    },
+    "hollyhat": {
+      "by": "seat",
+      "a": [0.56, 0.7],
+      "w": 1.27,
+      "on": 0,
+      "dy": 0.005,
+      "r": 0
+    },
+    "icingbag": {
+      "by": "grip",
+      "a": [0.5, 0.52],
+      "span": 0.46
+    },
+    "spatula": {
+      "by": "grip",
+      "a": [0.5, 0.8],
+      "h": 0.64
+    },
+    "ladle": {
+      "by": "grip",
+      "a": [0.5, 0.8],
+      "h": 0.6
+    },
+    "rollingpin": {
+      "by": "grip",
+      "a": [0.5, 0.72],
+      "h": 0.59
+    },
+    "starwand": {
+      "by": "grip",
+      "a": [0.5, 0.86],
+      "h": 0.59
+    },
+    "honeyjar": {
+      "by": "grip",
+      "a": [0.5, 0.72],
+      "span": 0.45
+    },
+    "bao": {
+      "by": "grip",
+      "a": [0.5, 0.66],
+      "span": 0.46
+    },
+    "cocoa": {
+      "by": "grip",
+      "a": [0.455, 0.66],
+      "span": 0.46
+    },
+    "heartpop": {
+      "by": "grip",
+      "a": [0.5, 0.87],
+      "h": 0.54
+    },
+    "juicecup": {
+      "by": "grip",
+      "a": [0.5, 0.68],
+      "span": 0.4
+    },
+    "potion": {
+      "by": "grip",
+      "a": [0.5, 0.72],
+      "span": 0.42
+    },
+    "spyglass": {
+      "by": "grip",
+      "a": [0.5, 0.78],
+      "h": 0.58
+    },
+    "heartcookie": {
+      "by": "grip",
+      "a": [0.5, 0.6],
+      "span": 0.44
+    },
+    "roses": {
+      "by": "grip",
+      "a": [0.5, 0.73],
+      "span": 0.49
+    },
+    "icecream": {
+      "by": "grip",
+      "a": [0.5, 0.76],
+      "h": 0.53
+    },
+    "gingerbread": {
+      "by": "grip",
+      "a": [0.5, 0.61],
+      "span": 0.435
+    },
+    "honeypot": {
+      "by": "grip",
+      "a": [0.5, 0.68],
+      "span": 0.455
+    },
+    "rainbowpop": {
+      "by": "grip",
+      "a": [0.5, 0.84],
+      "h": 0.55
+    },
+    "beeclip": {
+      "by": "clip",
+      "a": [0.38, 0.5],
+      "w": 0.23
     }
   },
   "kinds": {
     "bear": {
-      "hearts": {
-        "dy": -0.09
-      },
-      "phones": {
-        "by": "ears",
-        "k": 1.1,
-        "sy": 0.75,
-        "dy": 0.08,
-        "ear": "hidden",
-        "gb": 0.55
-      }
+
     },
     "bunny": {
-      "*": {
-        "ear": "front"
-      },
       "toque": {
-        "w": 1.02,
-        "dy": 0.06
+        "w": 0.73
       },
-      "partyhat": {
-        "w": 0.5,
-        "ear": "over"
-      },
-      "crown": {
-        "w": 0.7
-      },
-      "tiara": {
-        "w": 0.7
-      },
-      "starcrown": {
-        "w": 0.78
-      },
-      "earmuffs": {
-        "by": "sides",
-        "k": 1.0,
-        "sy": 0.7,
-        "dy": -0.1,
-        "ear": "front"
+      "bunnyband": {
+        "w": 0.84
       },
       "beanie": {
-        "w": 1.05
-      },
-      "cap": {
-        "w": 1.08
+        "w": 1.04,
+        "sy": 0.86
       }
     },
     "cat": {
-      "hearts": {
-        "dy": -0.09
-      },
-      "earmuffs": {
-        "k": 1.0,
-        "dy": 0.1
-      },
-      "phones": {
-        "by": "ears",
-        "k": 1.1,
-        "sy": 0.75,
-        "dy": 0.08,
-        "ear": "hidden",
-        "gb": 0.55
-      },
-      "toque": {
-        "ear": "over"
-      },
-      "headband": {
-        "ear": "over"
-      },
-      "visor": {
-        "ear": "over"
-      }
-    },
-    "chick": {
-      "earmuffs": {
-        "dy": -0.1
-      },
-      "glasses": {
-        "k": 0.9
-      },
-      "shades": {
-        "k": 0.9
-      },
-      "pinkspecs": {
-        "k": 0.9
-      },
-      "diamondspecs": {
-        "k": 0.9
-      },
-      "toque": {
-        "ear": "over"
-      },
-      "headband": {
-        "ear": "over"
-      },
-      "visor": {
-        "ear": "over"
-      }
-    },
-    "cloud": {
-      "earmuffs": {
-        "dy": -0.1
+      "goggles": {
+        "dy": -0.105
       }
     },
     "fox": {
-      "earmuffs": {
-        "k": 1.0,
-        "dy": 0.1
+      "balloon": {
+        "r": -7,
+        "h": 1.16
       },
-      "phones": {
-        "by": "ears",
-        "k": 1.1,
-        "sy": 0.75,
-        "dy": 0.08,
-        "ear": "hidden",
-        "gb": 0.55
+      "lollipop": {
+        "r": 6
       },
-      "toque": {
-        "ear": "over"
-      },
-      "headband": {
-        "ear": "over"
-      },
-      "visor": {
-        "ear": "over"
+      "flowerheld": {
+        "r": 5
       }
     },
     "frog": {
-      "*": {
-        "sc": 1.3
+      "headband": {
+        "dy": 0.017,
+        "sy": 0.68
       },
-      "earmuffs": {
-        "ks": 0.55,
-        "dy": 0.04
+      "cap": {
+        "dy": 0.017
       },
-      "phones": {
-        "k": 0.88,
-        "dy": -0.05
+      "visor": {
+        "dy": 0.017,
+        "sy": 0.68
+      },
+      "beanie": {
+        "dy": 0.017
+      },
+      "beret": {
+        "dy": -0.022
+      },
+      "santa": {
+        "dy": 0.017
+      },
+      "nightcap": {
+        "dy": 0.017
+      },
+      "witch": {
+        "dy": -0.042
+      },
+      "sunhat": {
+        "dy": -0.035
+      },
+      "piratebandana": {
+        "dy": 0.017
+      },
+      "toque": {
+        "w": 0.77,
+        "dy": 0.043
       },
       "goggles": {
-        "dy": -0.1
+        "dy": -0.245,
+        "w": 0.76
+      },
+      "glasses": {
+        "lens": 0.79
+      },
+      "shades": {
+        "lens": 0.8
+      },
+      "pinkspecs": {
+        "lens": 0.79
+      },
+      "diamondspecs": {
+        "lens": 0.82
+      },
+      "hearts": {
+        "dy": -0.05,
+        "sy": 0.63
+      },
+      "bunnyband": {
+        "dy": -0.04
+      },
+      "partyhat": {
+        "dy": 0.1
+      },
+      "tiara": {
+        "dy": 0.098
+      },
+      "starcrown": {
+        "dy": 0.082
+      },
+      "crown": {
+        "dy": 0.096
+      },
+      "flowercrown": {
+        "dy": 0.035
+      },
+      "bow": {
+        "w": 0.2,
+        "dy": -0.055
+      },
+      "flower": {
+        "w": 0.18,
+        "dy": -0.055
+      },
+      "starclip": {
+        "w": 0.145
+      },
+      "cherryclip": {
+        "w": 0.145
+      },
+      "pearlclip": {
+        "w": 0.145
       }
     },
     "hedgehog": {
-      "earmuffs": {
-        "dy": -0.1
-      },
-      "glasses": {
-        "k": 0.9
-      },
-      "shades": {
-        "k": 0.9
-      },
-      "pinkspecs": {
-        "k": 0.9
-      },
-      "diamondspecs": {
-        "k": 0.9
+      "piratebandana": {
+        "dy": -0.012
       }
     },
     "panda": {
-      "earmuffs": {
-        "k": 1.0,
-        "dy": 0.1
-      },
-      "phones": {
-        "by": "ears",
-        "k": 1.1,
-        "sy": 0.75,
-        "dy": 0.08,
-        "ear": "hidden",
-        "gb": 0.55
-      }
+
     },
     "penguin": {
-      "earmuffs": {
-        "dy": -0.16
-      }
+
     }
+  },
+  "_fitting": "Read across each original picture scaled to width 240. Poses give both eye centres, crown centre, band width and depth, two ear positions, clip point and temple x limits. Body rows give grip x/y and angle in degrees, scarf knot and both cheeks.",
+  "poses": {
+    "chefb-bear": [117.093, 116.263, 197.647, 105.467, 122.076, 34.879, 180.208, 44.014, 27.405, 86.367, 211.765, 65.606, 70.588, 68.927, 16.609, 225.052],
+    "bear-happy": [74, 107, 150, 130, 132, 23, 165, 43, 72, 40, 204, 78, 170, 62, 36, 205],
+    "bear-wait": [54, 122, 143, 146, 116, 23, 190, 52, 54, 42, 201, 74, 155, 62, 14, 204],
+    "bear-upset": [54, 126, 143, 151, 116, 23, 190, 52, 54, 42, 201, 74, 155, 62, 14, 204],
+    "chefb-bunny": [106.772, 181.417, 191.811, 166.299, 114.331, 100.157, 188.976, 42.52, 20.787, 151.181, 212.598, 125.669, 51.969, 137.008, 9.449, 227.717],
+    "bunny-happy": [62, 165, 133, 181, 112, 94, 138, 41, 23, 131, 187, 161, 145, 124, 35, 181],
+    "bunny-wait": [43, 194, 121, 205, 98, 108, 160, 46, 9, 147, 178, 176, 136, 143, 12, 176],
+    "bunny-upset": [42, 196, 118, 208, 98, 108, 160, 46, 9, 147, 178, 176, 136, 143, 12, 176],
+    "chefb-cat": [128.428, 131.639, 203.077, 115.585, 124.415, 49.766, 169.365, 45.753, 37.726, 101.137, 210.301, 69.03, 77.86, 87.492, 36.12, 227.96],
+    "cat-happy": [79, 126, 150, 145, 140, 42, 167, 40, 71, 55, 200, 86, 176, 79, 28, 210],
+    "cat-wait": [63, 140, 143, 152, 125, 37, 183, 50, 48, 56, 194, 73, 174, 75, 12, 217],
+    "cat-upset": [61, 143, 141, 151, 124, 36, 183, 50, 48, 56, 194, 73, 174, 75, 12, 217],
+    "chefb-chick": [107.49, 134.363, 193.668, 118.61, 113.05, 46.332, 199.228, 48.185, 19.459, 126.023, 214.054, 91.737, 58.378, 87.104, 9.266, 230.734],
+    "chick-happy": [75, 130, 164, 150, 144, 41, 164, 46, 52, 79, 216, 116, 176, 84, 48, 232],
+    "chick-wait": [54, 160, 152, 181, 132, 51, 192, 54, 27, 98, 218, 133, 176, 99, 21, 230],
+    "chick-upset": [56, 167, 152, 181, 132, 51, 192, 54, 27, 98, 218, 133, 176, 99, 21, 230],
+    "chefb-cloud": [113.814, 117.938, 188.866, 103.918, 122.887, 9.072, 182.268, 61.856, 29.691, 100.619, 213.608, 70.928, 64.33, 72.577, 9.897, 226.804],
+    "cloud-happy": [80, 120, 164, 111, 116, 4, 183, 54, 19, 94, 215, 75, 60, 56, 11, 226],
+    "cloud-wait": [80, 123, 162, 123, 119, 3, 186, 55, 20, 91, 219, 91, 59, 58, 11, 226],
+    "cloud-upset": [80, 130, 160, 131, 119, 3, 186, 55, 20, 91, 219, 91, 59, 58, 11, 226],
+    "chefb-fox": [123.097, 136.258, 193.548, 120.0, 115.355, 58.065, 161.806, 40.258, 46.452, 101.419, 212.129, 70.452, 70.452, 89.806, 26.323, 226.839],
+    "fox-happy": [74, 145, 148, 159, 128, 64, 149, 37, 65, 63, 194, 89, 164, 99, 36, 201],
+    "fox-wait": [64, 156, 140, 166, 115, 67, 163, 39, 49, 68, 189, 85, 158, 99, 28, 192],
+    "fox-upset": [77, 166, 157, 175, 129, 68, 172, 44, 48, 66, 202, 84, 178, 103, 26, 212],
+    "chefb-frog": [69.167, 89.167, 175, 76.667, 119, 12, 193, 42, 20, 77, 218, 57, 55, 48, 21, 217],
+    "frog-happy": [91, 43, 198, 63, 147, 17, 166, 27, 38, 90, 227, 121, 144, 47, 50, 232],
+    "frog-wait": [69, 52, 190, 68, 133, 19, 188, 30, 17, 112, 225, 131, 130, 54, 23, 229],
+    "frog-upset": [66, 54, 185, 61, 129, 18, 184, 30, 17, 112, 217, 128, 126, 52, 22, 222],
+    "chefb-hedgehog": [127.895, 120.789, 197.368, 105.0, 118.421, 17.368, 179.211, 56.053, 25.263, 97.895, 207.632, 63.947, 72.632, 67.895, 57.632, 221.053],
+    "hedgehog-happy": [104, 135, 190, 122, 126, 6, 182, 54, 62, 82, 204, 65, 83, 51, 65, 208],
+    "hedgehog-wait": [108, 142, 190, 126, 124, 6, 179, 57, 58, 84, 201, 63, 85, 51, 65, 208],
+    "hedgehog-upset": [112, 145, 192, 133, 124, 6, 179, 57, 58, 84, 201, 63, 85, 51, 65, 208],
+    "chefb-panda": [111.22, 112.892, 188.153, 96.167, 118.746, 28.432, 184.808, 44.321, 24.251, 86.969, 216.585, 56.028, 65.226, 68.571, 20.906, 224.948],
+    "panda-happy": [80, 101, 152, 119, 131, 22, 147, 37, 73, 35, 202, 64, 169, 57, 44, 204],
+    "panda-wait": [62, 119, 141, 136, 117, 26, 171, 44, 56, 39, 199, 70, 156, 61, 21, 207],
+    "panda-upset": [59, 121, 138, 137, 117, 26, 171, 44, 56, 39, 199, 70, 156, 61, 21, 207],
+    "chefb-penguin": [110.968, 97.204, 198.71, 82.581, 112.688, 4.301, 202.151, 49.892, 22.366, 94.624, 221.935, 61.935, 55.914, 48.172, 8.602, 227.097],
+    "penguin-happy": [81, 91, 167, 111, 149, 3, 161, 39, 47, 47, 222, 83, 180, 47, 39, 232],
+    "penguin-wait": [57, 111, 155, 125, 126, 3, 190, 47, 18, 62, 222, 87, 178, 52, 12, 229],
+    "penguin-upset": [84, 129, 188, 122, 114, 4, 188, 54, 16, 76, 212, 72, 63, 52, 15, 229]
+  },
+  "body": {
+    "bear": [200.969, 248.304, 31, 160.277, 199.308, 92.18, 151.142, 220.9, 129.55],
+    "bunny": [197.48, 312.756, 25, 154.961, 258.898, 68.976, 213.543, 215.433, 190.866],
+    "cat": [203.88, 247.224, 29, 166.154, 201.472, 105.953, 158.127, 223.946, 138.06],
+    "chick": [199.228, 261.313, 28, 159.382, 208.494, 80.618, 161.236, 213.127, 143.629],
+    "cloud": [197.113, 237.526, 29, 159.175, 189.691, 87.423, 147.629, 210.309, 122.062],
+    "fox": [203.613, 244.645, 27, 164.903, 199.742, 98.323, 158.71, 215.226, 143.226],
+    "frog": [190.833, 244.167, 36, 147.5, 196.667, 62.5, 131.667, 202.5, 121.667],
+    "hedgehog": [199.737, 232.895, 27, 161.053, 187.895, 106.579, 149.211, 216.316, 125.526],
+    "panda": [198.188, 241.672, 30, 161.394, 191.498, 77.77, 148.014, 218.258, 125.436],
+    "penguin": [202.151, 229.677, 28, 154.839, 178.925, 82.581, 128.172, 221.075, 104.086]
   }
 }
