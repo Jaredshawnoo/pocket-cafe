@@ -38,16 +38,18 @@ try {
   };
   const ready = p => p.waitForFunction("ranks.state==='ready' && !trans");
   await a.evaluate("screenName='shop';shopTab=1;mkShop='bakery';SHOP_LIST.forEach(s=>decorKeys.forEach(k=>save.up[s==='bakery'?k:s+'_'+k]=1))");
-  await tap(a,500,563);
+  // The studio now opens only for a café that isn't open yet (the rest use My Café's Colours), so go there directly.
+  await a.evaluate("navReturn='shop';go('studio')");
   await a.waitForFunction("screenName==='studio' && !trans");
+  const chips = await a.evaluate('SHOP_LIST.map((_,i)=>[dcShopX(i),DC_ROW])'), saveX = await a.evaluate('500+SP.s+160');
   for(let i=0;i<5;i++){
-    await tap(a,156+i*172,131);
+    await tap(a,...chips[i]);
     await tap(a,594+61*(i+1),258);
     await tap(a,594+61*3,355);
     await tap(a,594+61*2,452);
   }
   await shot(a,'44-studio');
-  await tap(a,670,562);
+  await tap(a,saveX,562);
   await a.waitForFunction("screenName==='shop' && !trans");
   assert(await a.evaluate("SHOP_LIST.every((id,i)=>loadSave().rooms[id][0]===i+1)"));
   for(const p of [a,b]) await p.evaluate("screenName='online';duoShop='burger'");
@@ -89,7 +91,7 @@ try {
   await a.evaluate('refreshBoard()');
   await both("ranks.data?.mine.tied && boardChef().ties");
   for(const p of [a,b]){
-    await tap(p,847,58);
+    await tap(p,...await p.evaluate('[breakTieX(),HDR.y]'));
     await p.waitForFunction("screenName==='rival' && !trans");
     await shot(p,'44-rival');
     await tap(p,656,492);
