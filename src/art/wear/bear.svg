@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The bear's wardrobe (the wear reference, STYLE-GUIDE.md). Each data-pic group is one picture of the bear, in its own
+     pixels; its <image class="ref"> is the picture to draw on (locked, not built). Pieces are drawn on chefb-bear and
+     reused on the bear's other pictures; over-* paths are the picture drawn again on top of a piece. Built by tools/wear.py. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+     width="1700" height="740" viewBox="0 0 1700 740">
+  <defs>
+    <!-- the wardrobe palette: one highlight, one body colour, one shade for each item (the same on every animal) -->
+    <linearGradient id="beanie" x1="0.15" y1="0" x2="0.75" y2="1"><stop offset="0" stop-color="#8cc4ff"/><stop offset="0.45" stop-color="#5b9be0"/><stop offset="1" stop-color="#3f78c4"/></linearGradient>
+    <linearGradient id="beanieCuff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6aa8ea"/><stop offset="1" stop-color="#3f78c4"/></linearGradient>
+    <radialGradient id="pom" cx="0.38" cy="0.32" r="0.7"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#f4f1ec"/><stop offset="1" stop-color="#d9d2c8"/></radialGradient>
+  </defs>
+
+  <!-- ===================== chefb-bear: the bear chef without the toque (every piece is drawn here) ===================== -->
+  <g data-pic="chefb-bear" inkscape:groupmode="layer" inkscape:label="chefb-bear">
+    <image class="ref" sodipodi:insensitive="true" href="../characters/chefb-bear.webp" width="297" height="561"/>
+
+    <g id="beanie" data-slot="hat" data-over="ears" inkscape:label="beanie">
+      <g data-layer="front" stroke="#7a4b2c" stroke-width="3.5">
+        <path fill="url(#beanie)" d="M24,98 C26,60 80,34 140,28 C196,23 246,38 270,74 L272,76 Q150,104 22,100 Z"/>
+        <path fill="none" stroke="#3f78c4" stroke-width="2" stroke-opacity="0.45" d="M70,92 C74,66 96,46 118,38 M110,96 C112,70 126,48 142,34 M152,96 C154,72 164,48 176,32 M194,90 C198,70 206,50 216,38 M232,84 C236,70 242,58 250,50"/>
+        <path fill="url(#beanieCuff)" d="M22,98 Q150,106 272,74 Q281,88 276,102 Q150,132 24,126 Q14,112 22,98 Z"/>
+        <path fill="none" stroke="#2f5f9e" stroke-width="2" stroke-opacity="0.5" d="M44,103 L44,124 M64,104 L64,126 M84,105 L84,127 M104,105 L104,128 M124,105 L124,128 M144,104 L144,127 M164,102 L164,124 M184,99 L184,121 M204,95 L204,117 M224,90 L224,112 M244,84 L244,106 M262,78 L262,99"/>
+        <circle fill="url(#pom)" cx="146" cy="20" r="14"/>
+      </g>
+    </g>
+
+    <!-- the ears, drawn again on top of a hat so they come through it -->
+    <g id="over-ears">
+      <path d="M90,64 C84,48 70,38 55,36 C38,36 22,44 13,60 C5,76 4,96 9,110 C14,122 24,131 35,135 L44,136 C46,124 52,110 60,98 C68,86 78,74 90,64 Z"/>
+      <path d="M186,35 C188,18 202,6 222,2 C244,0 262,12 272,32 C278,48 276,66 268,76 L259,86 C254,76 246,66 236,58 C222,48 204,40 186,35 Z"/>
+    </g>
+  </g>
+</svg>

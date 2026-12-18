@@ -591,16 +591,93 @@ function picFrame(c, x, y, r, sq, H) {
   ctx.translate(px, py); if (sway) ctx.rotate(sway); ctx.scale(sv / breathe * bounce, breathe / sv * bounce); ctx.translate(-px, -py);
 }
 // behind the picture: a hat's band over the head (headphones, earmuffs, heart boppers, bunny ears)
-function picPiecesBack(L, H, o = {}) { if (L.hat && !o.noHat && WARD_BACK[L.hat] && H.fit) wardHatBack(L.hat, wardSeat(H.fit)); }
+/* ---- the wear reference: pieces drawn for each animal (src/art/wear/<animal>.svg, built into WEAR by tools/wear.py) ----
+   Jared (Dec 17): "redesign each item for each set of character. Piece by piece." An animal's pieces are drawn on its
+   hatless chef picture (chefb-<kind>) in that picture's pixels, and reused on its other pictures (the toque chef, the
+   guest moods) moved, sized and turned by their fit points: a hat by its seat, glasses and blush by the eyes, a clip by
+   its spot, a pin by the knot, a held item by the paw. A picture can have its own drawing of a piece instead. A piece
+   names an over-path (data-over): the picture's own ears or paw drawn again on top of it, so ears come through a hat and
+   fingers close round a handle. Pieces an animal hasn't got yet fall back to the drawings above (wardHat and the rest). */
+const wearKind = n => n.replace(/^chefb?-/, '').replace(/-(happy|wait|upset)$/, '');
+const WEAR_PATH = new Map();
+const wearPath = d => { let p = WEAR_PATH.get(d); if (!p) { p = new Path2D(d); WEAR_PATH.set(d, p); } return p; };
+function wearPaint(f) {
+  if (typeof f === 'string') return f;
+  const g = f.l ? ctx.createLinearGradient(f.l[0], f.l[1], f.l[2], f.l[3]) : ctx.createRadialGradient(f.r[3], f.r[4], 0, f.r[0], f.r[1], f.r[2]);
+  for (const [o, c, a] of (f.l || f.r)[f.l ? 4 : 5]) g.addColorStop(o, a === 1 ? c : hexA(c, a));
+  return g;
+}
+function wearOps(ops) {
+  const a0 = ctx.globalAlpha;
+  for (const [d, fill, stroke, w, m, al] of ops) {
+    ctx.save(); if (m) ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
+    const P = wearPath(d);
+    if (fill) { ctx.globalAlpha = a0 * (al === 1 ? 1 : al[0]); ctx.fillStyle = wearPaint(fill); ctx.fill(P); }
+    if (stroke) { ctx.globalAlpha = a0 * (al === 1 ? 1 : al[1]); ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = stroke; ctx.stroke(P); }
+    ctx.restore();
+  }
+}
+// a picture's own pixels to stage units, for a picture the animal's SVG has a group for
+const wearPicM = (H, W) => { const z = W.size[H.picture]; return z && [H.img.w / z[0], 0, 0, H.img.h / z[1], H.img.ox, H.img.oy]; };
+// the move that takes a point B (turned and sized about it) to T: translate(T) rotate(r) scale(k) translate(-B)
+const wearSim = (B, T, k, r) => { const c = Math.cos(r) * k, s = Math.sin(r) * k; return [c, s, -s, c, T.x - (c * B.x - s * B.y), T.y - (s * B.x + c * B.y)]; };
+// The piece for picture H (its own, or the animal's base drawing moved onto it by the slot's fit points) and the
+// matrix from the piece's pixels to stage units; null when the animal has no drawing of it (the old drawing is used).
+function wearPiece(H, id) {
+  const W = typeof WEAR !== 'undefined' && WEAR[wearKind(H.picture)]; if (!W || !H.fit) return null;
+  const own = W.pics[H.picture]?.[id];
+  if (own) return { it: own, m: wearPicM(H, W), W };
+  const it = W.pics[W.base]?.[id], A = CHAR_ANCH[W.base], z = W.size[W.base]; if (!it || !A) return null;
+  const P = q => ({ x: q[0] * z[0], y: q[1] * z[1] }), F = H.fit, ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x), mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const bs = [P(A.sl), P(A.sr)], ts = [F.sl, F.sr], k0 = H.w / (A.hw * z[0]), dr = ang(ts[0], ts[1]) - ang(bs[0], bs[1]);
+  let m;
+  if (it.slot === 'hat') m = wearSim(mid(bs[0], bs[1]), mid(ts[0], ts[1]), Math.hypot(ts[1].x - ts[0].x, ts[1].y - ts[0].y) / Math.hypot(bs[1].x - bs[0].x, bs[1].y - bs[0].y), dr);
+  else if (it.slot === 'face' || it.slot === 'blush') {
+    const be = [{ x: A.elx * z[0], y: A.eye * z[1] }, { x: A.erx * z[0], y: A.eye * z[1] }], E = H.eyes || { l: H.x - H.w * 0.2, r: H.x + H.w * 0.2 }, te = [{ x: E.l, y: H.eye }, { x: E.r, y: H.eye }];
+    m = wearSim(mid(be[0], be[1]), mid(te[0], te[1]), (te[1].x - te[0].x) / (be[1].x - be[0].x), H.picture.startsWith('chef-') ? 0 : dr);
+  }
+  else if (it.slot === 'clip') m = wearSim(P(A.cl), F.cl, k0, F.cl.a - A.cl[2] * Math.PI / 180);
+  else if (it.slot === 'neck') m = wearSim(P(A.pn), F.pn, k0, 0);
+  else m = wearSim(P(A.gp), F.gp, k0, F.gp.a - A.gp[2] * Math.PI / 180);
+  return { it, m, W };
+}
+// the picture's over-path (its ears, its paw) drawn again on top of a piece
+const WEAR_OVER = new Map();
+function wearOver(H, W, name) {
+  const ops = W.over[H.picture]?.[name], M = wearPicM(H, W), a = CH_PIC_ART[H.picture]; if (!ops || !M || !a) return;
+  const key = H.picture + '|' + name; let p = WEAR_OVER.get(key);
+  if (!p) { p = new Path2D(); for (const [d, m] of ops) p.addPath(wearPath(d), m ? new DOMMatrix(m) : undefined); WEAR_OVER.set(key, p); }
+  const z = W.size[H.picture];
+  ctx.save(); ctx.transform(M[0], M[1], M[2], M[3], M[4], M[5]); ctx.clip(p); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(a.im, 0, 0, z[0], z[1]); ctx.restore();
+}
+// draws a piece's back or front from the animal's own art; false when it has none (the caller draws the old piece)
+function wearDraw(H, id, layer) {
+  const P = wearPiece(H, id); if (!P) return false;
+  const ops = P.it[layer];
+  if (ops.length) { ctx.save(); ctx.transform(P.m[0], P.m[1], P.m[2], P.m[3], P.m[4], P.m[5]); wearOps(ops); ctx.restore(); }
+  if (layer === 'front' && P.it.over) wearOver(H, P.W, P.it.over);
+  return true;
+}
+// the stage box a piece of the animal's art covers (for drawChefIn), or null
+function wearBox(H, id) {
+  const P = wearPiece(H, id); if (!P) return null;
+  const [x0, y0, x1, y1] = P.it.box, m = P.m, out = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
+  for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { const X = m[0] * x + m[2] * y + m[4], Y = m[1] * x + m[3] * y + m[5]; out.l = Math.min(out.l, X); out.r = Math.max(out.r, X); out.t = Math.min(out.t, Y); out.b = Math.max(out.b, Y); }
+  return out;
+}
+function picPiecesBack(L, H, o = {}) {
+  if (!L.hat || o.noHat || !H.fit) return;
+  if (!wearDraw(H, L.hat, 'back') && WARD_BACK[L.hat]) wardHatBack(L.hat, wardSeat(H.fit));
+}
 function picPieces(L, H, o = {}) {
   const F = H.fit; if (!F) return;
   const R = H.w / 2, S0 = wardSeat(F), tilt = H.picture.startsWith('chef-') ? 0 : S0.a; // (the toque chefs' seat is a guess from the head: no tilt)
-  if (L.blush && L.blush !== 'blushPink') for (const k of [F.kl, F.kr]) { const g = ctx.createRadialGradient(k.x, k.y, 0, k.x, k.y, R * 0.2); g.addColorStop(0, hexA(wardBlush(L), 0.55)); g.addColorStop(1, hexA(wardBlush(L), 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(k.x, k.y, R * 0.2, R * 0.13, tilt, 0, TAU); ctx.fill(); }
-  if (L.neck) wardNeck(L.neck, F, R);
-  if (L.face) wardFace(L.face, H, R, tilt);
-  if (L.hat && !o.noHat) wardHat(L.hat, S0);
-  if (L.clip) wardClip(L.clip, F, R);
-  if (L.held && H.layout === 'stand') wardHeld(L.held, H, R);
+  if (L.blush && L.blush !== 'blushPink' && !wearDraw(H, L.blush, 'front')) for (const k of [F.kl, F.kr]) { const g = ctx.createRadialGradient(k.x, k.y, 0, k.x, k.y, R * 0.2); g.addColorStop(0, hexA(wardBlush(L), 0.55)); g.addColorStop(1, hexA(wardBlush(L), 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(k.x, k.y, R * 0.2, R * 0.13, tilt, 0, TAU); ctx.fill(); }
+  if (L.neck && !wearDraw(H, L.neck, 'front')) wardNeck(L.neck, F, R);
+  if (L.face && !wearDraw(H, L.face, 'front')) wardFace(L.face, H, R, tilt);
+  if (L.hat && !o.noHat && !wearDraw(H, L.hat, 'front')) wardHat(L.hat, S0);
+  if (L.clip && !wearDraw(H, L.clip, 'front')) wardClip(L.clip, F, R);
+  if (L.held && H.layout === 'stand' && !wearDraw(H, L.held, 'front')) wardHeld(L.held, H, R);
 }
 // The outline each hat reaches, in its seat frame (stage units: x left/right of the seat's middle, y up is negative), from
 // the same sizes wardHat and wardHatBack draw with, so drawChefIn makes exactly the room a worn hat needs.
@@ -626,8 +703,11 @@ function wardLookBox(L, x, y, r, o = {}) {
   const toque = L.hat === 'toque' && !o.noHat, c = picChefCritter(L, o), H = chPicHead(c, x, y, r); if (!H) return null;
   const I = H.img, out = { l: I.ox, r: I.ox + I.w, t: I.oy, b: H.layout === 'counter' ? Math.min(H.base, y + r * 1.3) : H.base };
   const add = (bx, ox, oy, a) => { const c0 = Math.cos(a), s0 = Math.sin(a); for (const [px, py] of [[bx.l, bx.t], [bx.r, bx.t], [bx.l, bx.b], [bx.r, bx.b]]) { const X = ox + px * c0 - py * s0, Y = oy + px * s0 + py * c0; out.l = Math.min(out.l, X); out.r = Math.max(out.r, X); out.t = Math.min(out.t, Y); out.b = Math.max(out.b, Y); } };
-  if (H.fit && !toque && L.hat && !o.noHat) { const S = wardSeat(H.fit), bx = wardHatBox(L.hat, S); if (bx) add(bx, S.x, S.y, S.a); }
-  if (H.fit && H.layout === 'stand' && WARD_HELD_BOX[L.held]) { const R = H.w / 2, [l, rr0, t] = WARD_HELD_BOX[L.held]; add({ l: l * R, r: rr0 * R, t: t * R, b: R * 0.3 }, H.fit.gp.x, H.fit.gp.y, H.fit.gp.a); }
+  const own = id => { const b = wearBox(H, id); if (b) add({ l: b.l, r: b.r, t: b.t, b: b.b }, 0, 0, 0); return !!b; };
+  if (H.fit && !toque && L.hat && !o.noHat && !own(L.hat)) { const S = wardSeat(H.fit), bx = wardHatBox(L.hat, S); if (bx) add(bx, S.x, S.y, S.a); }
+  if (H.fit) for (const id of [L.face, L.clip, L.neck]) if (id) own(id);
+  if (H.fit && H.layout === 'stand' && L.held && own(L.held)) { /* (the animal's own drawing) */ }
+  else if (H.fit && H.layout === 'stand' && WARD_HELD_BOX[L.held]) { const R = H.w / 2, [l, rr0, t] = WARD_HELD_BOX[L.held]; add({ l: l * R, r: rr0 * R, t: t * R, b: R * 0.3 }, H.fit.gp.x, H.fit.gp.y, H.fit.gp.a); }
   return out;
 }
 // The whole standing chef (ears, a painted toque, a drawn hat and a balloon included) fitted into a box, from its real
@@ -660,7 +740,7 @@ const WARD_PIC_RAW = drawCritter;
 {
   drawCritter = function (c, x, y, r, sq = 1) {
     const m = c && !c.critic && !c.vip && PIC_ACC[c.acc], H = m && chPicHead(c, x, y, r), L = m && { [m[0]]: m[1] };
-    if (H && WARD_BACK[L.hat]) { ctx.save(); picFrame(c, x, y, r, sq, H); picPiecesBack(L, H); ctx.restore(); }
+    if (H && L.hat) { ctx.save(); picFrame(c, x, y, r, sq, H); picPiecesBack(L, H); ctx.restore(); }
     WARD_PIC_RAW(c, x, y, r, sq);
     if (!H) return;
     ctx.save(); picFrame(c, x, y, r, sq, H); picPieces(L, H); ctx.restore();
