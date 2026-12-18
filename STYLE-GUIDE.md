@@ -399,9 +399,37 @@ The stars as 34 numbered levels (`LV_STARS` in `h_challenge.js`): small steps ea
 What the chef wears (`zs_wardrobe.js`). Every item is one row of `WARD`: id, slot, name, price, unlock (`{ lv }`, `{ st, how }` or `{ pre }`). Keep ids stable (saves and Save & Sync store them) and append new items at the end of their slot. Free starters (price 0, no unlock) are always owned; bought ids go in `save.ward`; a prestige piece (`pre`) is earned by its set's feat and never sold. Coins only, priced 150–2,500. The worn look is on the profile (`wh` hat, `wl` clip, `wf` face, `wb` blush, `wn` pin, `wi` held, `wk` card), listed in `CHEF_LOOK` for Save & Sync; Wear it also copies it into `save.look` so a new look alone is backed up.
 - Only the head, face, something held, a pin under the chin and the card: the characters are fixed pictures, so nothing is worn on the body. An id no longer in `WARD` is ignored (not owned, not worn), so a save never breaks on an item taken out; if a released item is ever taken out, refund it in a one-time save fix with its flag in `SAVE_FLAGS`.
 - Draw a new piece from the picture's own fit points (`chPicHead(...).fit`, the `FIT` table), never from one picture's face, so it fits every picture. Hats draw in the seat frame (`wardSeat`: origin in the middle of the seat line, turned with the head's tilt, units of half the seat; the dome rises `d` units to the skull's top): bands on the line, domes hugging the skull, small hats and crowns on the top, bows and flowers on its sides, earpieces at the ear sides with any band over the head drawn behind the picture (`wardHatBack`, `WARD_BACK`). Clips go at the clip spot, glasses on the measured eyes turned with the tilt, stickers and blush on the cheeks, pins on the knot (a bow tie tied on it, a medal hanging from it), held items standing in the paw with the paw redrawn over the handle. Everything stays inside the picture's breathing and sway (`picFrame`). For a tall new hat, add how far it reaches above the head to `WARD_HAT_UP` (`drawChefIn` and the tiles make room for it). The chef is always a chef: the chef picture with the toque, the hatless one (`chefb-<kind>`) with any other hat or none. Guests' hats, glasses and bows (their `acc`) go on their mood pictures the same way. `drawChefIn()` fits a whole standing chef, hat and balloon included, into a box.
+- Pieces drawn for each animal (the [wear reference](#wear-reference)) take over from these shared drawings animal by animal.
 - Kitchens show the chef only through `chefFace()`, a cached sprite: no soft shadows, nothing drawn per frame. Only the animal goes through the relay.
 - The wardrobe and the Shop's Chef tab share one grid (`wardDraw`, `wardDown`): four tabs 222 wide, the preview card on the left, 4 x 3 tiles that page with a More tile, on a tray as tall as the rows shown. Nothing is saved before Wear it; in the Shop, the button acts on the last item tapped (Buy, its lock, how many more coins, or Wear it, which puts on only what's owned).
 - Kids mode hides prestige pieces not yet earned; level unlocks use Kids mode's scale (`lvStars`). The chef screen shows no name in Kids mode.
+
+## Wear reference
+
+Jared (Dec 17): "redesign each item for each set of character. Piece by piece. That's the only way it looks like it will actually work." Every wardrobe piece is drawn for each animal, like a dress-up app's per-body layers. **The bear is the reference** (`src/art/wear/bear.svg`, sheets in `docs/review/wear/bear-*.jpg`): follow it for every other animal, as shops follow the bakery. Animals without their own art yet fall back to the old shared drawings (`wardHat` and the rest), so they can land one at a time.
+
+**Files and build**
+- One SVG per animal, `src/art/wear/<animal>.svg`, opens in Figma or Inkscape. Inside it:
+  - one `<g data-pic="<picture>">` per picture of the animal, in that picture's own pixels, with the picture itself as a locked `<image class="ref">` to draw on (not built);
+  - on `chefb-<animal>` (the hatless chef) one `<g id="<itemId>" data-slot="hat|face|blush|clip|neck|held">` per piece, its parts in `<g data-layer="back">` (drawn behind the picture) and `<g data-layer="front">`, and an optional `data-over="ears|paw"`;
+  - `<g id="over-<name>">` paths: parts of the picture drawn again on top of a piece, so ears come through a hat and fingers close round a handle. Each picture that needs them has its own (the bear: ears on chefb and each guest mood, paw on both chefs).
+- `tools/wear.py` builds them into `src/o_wear.js` (`build.py` runs it). Supported: path, circle, ellipse, rect, polygon, polyline, line; flat fills and strokes; linear and radial gradient fills (no gradient strokes, no gradientTransform); transforms; opacity. Standard library only.
+- Drawing (`zs_wardrobe.js`, `wearDraw`): a piece drawn on chefb is reused on the animal's other pictures, moved, sized and turned by their fit points (`FIT` in `tools/charpics.py`): hats by the seat, face and blush by the eyes, clips by the clip spot, pins by the knot, held items by the grip. A picture can have its own drawing of a piece instead (same id inside its own group). Nothing is drawn per frame in kitchens (`chefFace` sprite).
+
+**Style rules for the pieces**
+- Outline `#7a4b2c` (the pictures' soft dark brown), 3.5 px on the chefb picture's pixels; thinner (1.5–2.5) only for inner details.
+- Each shape: one highlight and one shade, as a three-stop gradient (highlight, body, shade) from the palette in the SVG's `defs`. An item uses the same palette on every animal (the beanie is always `blue`, the cap `coral`).
+- Hats follow that animal's head outline: domes hug the skull, brims and cuffs bow round the head (lower in the middle), never a straight bar across it; brims stop at the ears' outer edge. Ears come through via `over-ears`.
+- Headphones and earmuffs sit on the animal's own ears, the band over the top of the head.
+- Glasses sit on that animal's eyes, the bridge over the muzzle; arms stop at the head's outline.
+- Stickers and blush on the cheek, inside the face. Clips on the head beside an ear. Pins on the neckerchief's knot (a medal's ribbon meets at the knot, the disc hangs under). Held items stand in the paw, the paw drawn over the handle (`over-paw`); a balloon floats beside the head, clear of the face.
+- Size pieces to read at the kitchen badge (r 24): small pieces (clips, stickers, bows) about a fifth of the head's width or more.
+
+**Doing a new animal**
+1. Copy `bear.svg`'s structure; set the `<image>` hrefs and sizes to the animal's pictures.
+2. Draw every piece on its chefb picture over a fine pixel grid (`tools/charpics.py`'s FIT points help); draw `over-ears` and `over-paw` for each of its pictures that needs them.
+3. `python3 tools/wear.py`, build, then `node tools/test/wear-sheets.mjs $PWD/index.html docs/review/wear <animal>` and look at every cell (hats, face and blush, clips/pins/held on both chefs, full looks, the guest moods, chef card, Shop tile, kitchen badge). Fix what doesn't look worn; where a mood's head differs too much, draw its own piece in that mood's group.
+4. `node tools/test/fit-sheets.mjs $PWD/index.html docs/review/fit-check`: its box check fails if any standing chef draws outside its box.
 
 ## Café Town
 
