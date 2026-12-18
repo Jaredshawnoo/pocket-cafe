@@ -19904,7 +19904,7 @@ function wardFocus(it, L) {
     if (toque) f.t = I.oy;
     else if (look.hat !== 'nohat' && F) { const own = wearBox(H, look.hat); if (own) f = U(f, own); else { const S = wardSeat(F), bx = wardHatBox(look.hat, S); if (bx) { const c0 = Math.cos(S.a), s0 = Math.sin(S.a); for (const [px, py] of [[bx.l, bx.t], [bx.r, bx.t], [bx.l, bx.b], [bx.r, bx.b]]) f = U(f, box(S.x + px * c0 - py * s0, S.y + px * s0 + py * c0, 0, 0)); } } }
   } else if (it.slot === 'face') f = U(box((E.l + E.r) / 2, H.eye + R * (look.face === 'monocle' ? 0.12 : 0.02), E.r - E.l + R * 0.9, R * (look.face === 'monocle' ? 1.0 : 0.7)), wearBox(H, look.face));
-  else if (it.slot === 'cheek') f = U(box(F ? F.kr.x * 0.8 + (E.l + E.r) / 2 * 0.2 : H.x + R * 0.5, F ? F.kr.y : H.eye + R * 0.3, R * 0.75, R * 0.6), wearBox(H, look.cheek));
+  else if (it.slot === 'cheek') f = U(box((E.l + E.r) / 2, H.eye + R * 0.12, E.r - E.l + R * 0.9, R * 0.85), wearBox(H, look.cheek)); // (the whole face, like the glasses, the sticker on its cheek)
   else if (it.slot === 'clip') f = U(box(F ? F.cl.x : H.x, F ? F.cl.y : H.top, R * 0.8, R * 0.65), wearBox(H, look.clip));
   else if (it.slot === 'neck') f = U(box(F ? F.pn.x : H.x, (F ? F.pn.y : H.chin) + R * 0.12, R * 0.95, R * 0.8), wearBox(H, look.neck));
   else if (it.slot === 'held') {
