@@ -24,11 +24,11 @@ const WARD = [
   ['toque', 'hat', 'Chef hat', 0], ['beanie', 'hat', 'Beanie', 0], ['bow', 'hat', 'Bow', 0], ['flower', 'hat', 'Flower', 0], ['nohat', 'hat', 'No hat', 0],
   ['partyhat', 'hat', 'Party hat', 300], ['nightcap', 'hat', 'Nightcap', 400], ['sunhat', 'hat', 'Sun hat', 450], ['hearts', 'hat', 'Heart boppers', 500],
   ['flowercrown', 'hat', 'Flower crown', 600], ['phones', 'hat', 'Headphones', 800], ['witch', 'hat', 'Witch hat', 900], ['santa', 'hat', 'Santa hat', 900],
-  ['beret', 'hat', 'Beret', 750, { st: 'critic', how: 'Serve a food critic' }], ['crown', 'hat', 'Gold crown', 2500, { lv: 30 }],
+  ['beret', 'hat', 'Beret', 750, { st: 'critic', how: 'Serve a food critic', tip: 'Serve a critic' }], ['crown', 'hat', 'Gold crown', 2500, { lv: 30 }],
   ['tiara', 'hat', 'Crystal tiara', 0, { pre: 'crystal' }],
-  // face, and the blush on the cheeks
-  ['noface', 'face', 'Nothing', 0], ['glasses', 'face', 'Glasses', 0], ['shades', 'face', 'Sunglasses', 250], ['starcheek', 'face', 'Star sticker', 200],
-  ['heartcheek', 'face', 'Heart sticker', 200], ['pinkspecs', 'face', 'Pink specs', 350], ['diamondspecs', 'face', 'Diamond specs', 0, { pre: 'diamond' }],
+  // eyewear; the cheek stickers (their own slot since Dec 18, so glasses and a sticker go together); the blush on the cheeks
+  ['noface', 'face', 'No glasses', 0], ['glasses', 'face', 'Glasses', 0], ['shades', 'face', 'Sunglasses', 250], ['nocheek', 'cheek', 'No sticker', 0], ['starcheek', 'cheek', 'Star sticker', 200],
+  ['heartcheek', 'cheek', 'Heart sticker', 200], ['pinkspecs', 'face', 'Pink specs', 350], ['diamondspecs', 'face', 'Diamond specs', 0, { pre: 'diamond' }],
   ['blushPink', 'blush', 'Pink blush', 0, null, '#ff7896'], ['blushPeach', 'blush', 'Peach blush', 150, null, '#ff9a5a'],
   ['blushCoral', 'blush', 'Coral blush', 200, null, '#ff5a5a'], ['blushLilac', 'blush', 'Lilac blush', 250, null, '#b46ae6'],
   // pins below the chin (on the Hold & pins tab)
@@ -41,36 +41,42 @@ const WARD = [
   ['noclip', 'clip', 'No clip', 0], ['starclip', 'clip', 'Star clip', 200], ['cherryclip', 'clip', 'Cherry clip', 250], ['pearlclip', 'clip', 'Pearl clip', 500],
   // something to hold
   ['nohold', 'held', 'Nothing', 0], ['whisk', 'held', 'Whisk', 0], ['spoon', 'held', 'Spoon', 150], ['lollipop', 'held', 'Lollipop', 300],
-  ['flowerheld', 'held', 'Flower', 300], ['balloon', 'held', 'Balloon', 500], ['goldwhisk', 'held', 'Gold whisk', 1500, { st: 'chal_25', how: 'Serve 25 in a Chef Challenge' }],
+  ['flowerheld', 'held', 'Flower', 300], ['balloon', 'held', 'Balloon', 500], ['goldwhisk', 'held', 'Gold whisk', 1500, { st: 'chal_25', how: 'Serve 25 in a Chef Challenge', tip: '25 in a Challenge' }],
   // the chef card's background
   ['cardPlain', 'card', 'Plain card', 0], ['cardDots', 'card', 'Dots', 200], ['cardStripes', 'card', 'Stripes', 200], ['cardHearts', 'card', 'Hearts', 400],
-  ['cardStars', 'card', 'Night sky', 400], ['cardSky', 'card', 'Clouds', 600], ['cardRainbow', 'card', 'Rainbow', 900, { st: 'smiles_250', how: 'Serve 250 customers' }],
+  ['cardStars', 'card', 'Night sky', 400], ['cardSky', 'card', 'Clouds', 600], ['cardRainbow', 'card', 'Rainbow', 900, { st: 'smiles_250', how: 'Serve 250 customers', tip: 'Serve 250 guests' }],
   ['cardGold', 'card', 'Gold frame', 2500, { lv: 33 }]
 ].map(([id, slot, name, price, gate, col]) => ({ id, slot, name, price, gate: gate || null, col: col || null }));
 const WARD_BY = Object.fromEntries(WARD.map(it => [it.id, it]));
 // where each slot is kept on the chef's profile
-const WARD_KEY = { hat: 'wh', clip: 'wl', face: 'wf', blush: 'wb', neck: 'wn', held: 'wi', card: 'wk' };
+// (ws, the cheek sticker, is new on Dec 18: before then a sticker was worn in the face slot, wf; wc was the unreleased
+// first draft's fabric, so it isn't reused)
+const WARD_KEY = { hat: 'wh', clip: 'wl', face: 'wf', cheek: 'ws', blush: 'wb', neck: 'wn', held: 'wi', card: 'wk' };
 const WARD_TABS = [
-  { id: 'hat', name: 'Hats', slots: ['hat', 'clip'], col: '#ff8fb3' }, { id: 'face', name: 'Face', slots: ['face', 'blush'], col: '#ffb03a' },
+  { id: 'hat', name: 'Hats', slots: ['hat', 'clip'], col: '#ff8fb3' }, { id: 'face', name: 'Face', slots: ['face', 'cheek', 'blush'], col: '#ffb03a' },
   { id: 'held', name: 'Hold & pins', slots: ['held', 'neck'], col: '#ef9a2a' }, { id: 'card', name: 'Card', slots: ['card'], col: '#4fb86a' }];
 const OLD_HAT = ['toque', 'beanie', 'bow', 'flower', 'nohat'];
 const kindOf = k => KINDS.find(q => q.kind === k) || KINDS[0];
 const goodHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 // The chef's whole look, from the profile. Old saves (the hat number) map across; an item no longer in the table is nothing.
+// A look from before the sticker slot (a star or heart sticker worn as wf) keeps its sticker, now in the cheek slot.
 function lookOf(pr) {
   pr = pr || {};
   const pick = (slot, v, def) => (WARD_BY[v] && WARD_BY[v].slot === slot ? v : def);
   const kind = kindOf(pr.kind).kind;
   return {
     kind, col: goodHex(pr.col) ? pr.col : kindOf(kind).cols[0],
-    hat: pick('hat', pr.wh, OLD_HAT[pr.hat | 0] || 'toque'), clip: pick('clip', pr.wl, 'noclip'), face: pick('face', pr.wf, 'noface'), blush: pick('blush', pr.wb, 'blushPink'),
+    hat: pick('hat', pr.wh, OLD_HAT[pr.hat | 0] || 'toque'), clip: pick('clip', pr.wl, 'noclip'), face: pick('face', pr.wf, 'noface'),
+    cheek: pick('cheek', pr.ws, pick('cheek', pr.wf, 'nocheek')), blush: pick('blush', pr.wb, 'blushPink'),
     neck: pick('neck', pr.wn, 'noneck'), held: pick('held', pr.wi, 'nohold'), card: pick('card', pr.wk, 'cardPlain')
   };
 }
-// the profile fields for a look (and the old hat number when it's one of the first five, for an older game reading a synced look)
+// the profile fields for a look (and the old hat number when it's one of the first five, for an older game reading a synced look;
+// with no glasses on, the sticker goes in wf too, where an older game looks for it)
 function lookFields(L) {
   const o = {}; for (const s in WARD_KEY) o[WARD_KEY[s]] = L[s];
   const h = OLD_HAT.indexOf(L.hat); if (h >= 0) o.hat = h;
+  if (o.wf === 'noface' && o.ws && o.ws !== 'nocheek') o.wf = o.ws;
   return o;
 }
 // whether the look is wearing an item, and putting one on
@@ -97,20 +103,29 @@ function wardOpen(it) {
 const wardShown = it => !(it.gate?.pre && isKids() && !wardOwns(it));
 function wardLockText(it) {
   const g = it.gate; if (!g) return '';
-  if (g.lv) return 'Opens at Lv ' + g.lv;
+  if (g.lv) return 'Unlocks at Lv ' + g.lv;
   if (g.st) return g.how;
   const c = wardSet(it); return c ? 'Open the ' + c.name + ' set' : 'Earned, never sold';
+}
+// the same rule, short enough for a tile's second line
+function wardLockTip(it) {
+  const g = it.gate; if (!g) return '';
+  if (g.lv) return 'Unlocks at Lv ' + g.lv;
+  if (g.st) return g.tip || g.how;
+  const c = wardSet(it); return c ? c.name + ' set' : 'Earned';
 }
 // A prestige piece is kept in the save the first time it's seen earned, so it stays owned.
 function wardKeepEarned() {
   const add = WARD.filter(it => it.gate?.pre && !wardList().includes(it.id) && wardEarned(it)).map(it => it.id);
   if (add.length) { save.ward = [...wardList(), ...add]; persist(); }
 }
+// Buying: coins only, once. The new save is written and read back before anything changes in the game; if that fails the
+// old save is written back, so a chef is never charged without the item (or given it free). Nothing is put on.
 function wardBuy(it) {
   if (wardOwns(it) || !it.price || !wardOpen(it) || save.coins < it.price) return false;
   const next = { ...save, coins: save.coins - it.price, ward: [...wardList(), it.id] };
   if (!Number.isSafeInteger(next.coins) || next.coins < 0) return false;
-  if (!writeVerified(SAVE_KEY, next)) { saveNotice(false); return false; }
+  if (!writeVerified(SAVE_KEY, next)) { writeVerified(SAVE_KEY, save); saveNotice(false); return false; }
   save = next; return true;
 }
 
@@ -232,7 +247,7 @@ function wardClip(id, F, R) {
 }
 // face pieces on the measured eyes (turned with the head's tilt), stickers on the right cheek
 function wardFace(id, H, R, tilt) {
-  if (id === 'noface' || !WARD_BY[id]) return;
+  if (id === 'noface' || id === 'nocheek' || !WARD_BY[id]) return;
   const F = H.fit, lw = Math.max(1.5, R * 0.055);
   if (id === 'starcheek' || id === 'heartcheek') {
     const mx = H.eyes ? (H.eyes.l + H.eyes.r) / 2 : H.x; // (a little in from the cheek's middle, so it stays on the face)
@@ -295,10 +310,20 @@ function drawChefLook(L, x, y, r, o = {}) { picChefLook(L, x, y, r, o); }
 function dressedChef(pr, x, y, r) { drawChefLook(lookOf(pr), x, y, r, { noHat: pr.capOn }); }
 // The head only (the title's chef button): no outfit below the button's circle.
 function chefHead(pr, x, y, r, mood) { drawChefLook(lookOf(pr), x, y, r, { full: false, mood }); }
-// Kitchens: the playing chef's head from a cached sprite, so a shift draws no critter or pieces every frame.
+// Kitchens: the playing chef's head from a cached sprite, so a shift draws no critter or pieces every frame. Face and
+// headwear only (nothing held). Room for 2.3r above the middle: a look that reaches higher (a witch hat, the bunny's ears
+// with a hat) is drawn a little smaller so nothing is cut off, sized for the taller of the toque and the look worn, so
+// changing between the toque and another hat doesn't make the face jump.
 function chefFace(pr, x, y, r, mood = 'happy') {
-  const L = lookOf(pr), key = 'chefFace|' + wardPicKey() + [L.kind, L.col, L.hat, L.clip, L.face, L.blush, L.neck, mood, r].join('|');
-  blit(sprite(key, r * 3.2, r * 3.4, (cx, cy) => { const T0 = T; T = 0; try { drawChefLook(L, cx, cy + r * 0.2, r, { full: false, mood }); } finally { T = T0; } }), x, y - r * 0.2, r * 3.2, r * 3.4);
+  const L = lookOf(pr), up = r * 2.3, dn = r * 1.5, w = r * 3.2, key = 'chefFace2|' + wardPicKey() + [L.kind, L.col, L.hat, L.clip, L.face, L.cheek, L.blush, L.neck, mood, r].join('|');
+  blit(sprite(key, w, up + dn, (cx, cy) => {
+    const T0 = T; T = 0;
+    try {
+      const L0 = { ...L, held: 'nohold' }, o = { full: false, mood }, reach = Z => { const B = wardLookBox(Z, 0, 0, r, o); return B ? -B.t : up; };
+      const k = Math.max(0.8, Math.min(1, up * 0.98 / Math.max(reach(L0), reach({ ...L0, hat: 'toque' }))));
+      drawChefLook(L0, cx, cy - (up + dn) / 2 + up, r * k, o);
+    } finally { T = T0; }
+  }), x, y - up + (up + dn) / 2, w, up + dn);
 }
 // The chef card's background.
 function wardCard(id, x, y, w, h, rad = 24) {
@@ -317,8 +342,8 @@ function wardCard(id, x, y, w, h, rad = 24) {
 }
 
 /* ---- the grid: shared by the wardrobe and the Shop's Chef tab ---- */
-const WD = { tab: 0, page: 0, draft: null, sel: null, mode: '', chef: -1 };
-function wardReset(mode) { Object.assign(WD, { page: 0, draft: lookOf(PROF.list[PROF.cur]), sel: null, mode, chef: PROF.cur }); wardKeepEarned(); }
+const WD = { tab: 0, page: 0, draft: null, sel: null, mode: '', chef: -1, boughtAt: 0 };
+function wardReset(mode) { Object.assign(WD, { page: 0, draft: lookOf(PROF.list[PROF.cur]), sel: null, mode, chef: PROF.cur, boughtAt: 0 }); wardKeepEarned(); }
 const wardEnsure = mode => { if (WD.mode !== mode || WD.chef !== PROF.cur || !WD.draft) wardReset(mode); };
 // The tabs: 4 across, 222 wide (the row is as wide as the preview and grid), SP.m apart, under the header (and under the Back button where it reaches lower).
 const WT_W = 222, WT_N = WARD_TABS.length, WT_ROW = WT_N * WT_W + (WT_N - 1) * SP.m;
@@ -328,55 +353,116 @@ const wardTabY = () => wardTop().top + 44;
 // below the tabs: the preview card on the left, the item grid on the right, down to 16 CSS px inside the safe area
 const wardBot = () => Math.min(608, Math.floor((H - safe.b - HUD_M - OY) / SC));
 const wardBox = () => { const t = wardTop().top + 88 + SP.m, b = wardBot(); return { t, b, px: 500 - WT_ROW / 2, pw: 272, gx: 500 - WT_ROW / 2 + 272 + SP.m, gw: WT_ROW - 272 - SP.m }; };
-const WG_COLS = 4, WG_ROWS = 3;
+// 3 tiles across (Dec 18: room for a big close-up, the name and its price or rule at full size), 3 rows where they're
+// at least 128 tall, else 2 (phones)
+const WG_COLS = 3, wgRows = () => { const B = wardBox(); return (B.b - B.t - 2 * SP.m) / 3 >= 128 ? 3 : 2; };
 function wardItems(mode) {
-  const tab = WARD_TABS[WD.tab], list = WARD.filter(it => tab.slots.includes(it.slot) && wardShown(it) && (mode === 'shop' || wardOwns(it)));
+  const tab = WARD_TABS[WD.tab], list = WARD.filter(it => tab.slots.includes(it.slot) && wardShown(it) && (mode === 'shop' || wardOwns(it)))
+    .map((it, i) => [it, i]).sort((p, q) => tab.slots.indexOf(p[0].slot) - tab.slots.indexOf(q[0].slot) || p[1] - q[1]).map(p => p[0]); // (slot by slot)
   return mode === 'shop' ? list : [...list, { id: 'toShop', slot: '', name: 'Get more' }];
 }
 function wardGrid(mode) {
-  const items = wardItems(mode), per = WG_COLS * WG_ROWS, B = wardBox();
-  const tw = Math.floor((B.gw - (WG_COLS - 1) * SP.m) / WG_COLS), th = Math.floor((B.b - B.t - (WG_ROWS - 1) * SP.m) / WG_ROWS);
+  const rows = wgRows(), items = wardItems(mode), per = WG_COLS * rows, B = wardBox();
+  const tw = Math.floor((B.gw - (WG_COLS - 1) * SP.m) / WG_COLS), th = Math.floor((B.b - B.t - (rows - 1) * SP.m) / rows);
   const paged = items.length > per, each = paged ? per - 1 : per, pages = Math.max(1, Math.ceil(items.length / each));
   WD.page = clamp(WD.page, 0, pages - 1);
   const show = items.slice(WD.page * each, WD.page * each + each);
   const at = j => ({ x: B.gx + (j % WG_COLS) * (tw + SP.m) + tw / 2, y: B.t + ((j / WG_COLS) | 0) * (th + SP.m) + th / 2 });
   return { tiles: show.map((it, j) => ({ it, ...at(j) })), more: paged ? { ...at(per - 1), last: WD.page === pages - 1 } : null, tw, th, pages };
 }
-// what an item's tile shows, as a cached picture (the chef's animal, colour and fabric go into the key)
+/* ---- a tile's close-up (Dec 18: the item itself, big, instead of the whole small chef) ----
+   The item is shown worn by the chef's own animal, zoomed to the part of the picture it sits on: a hat with the top of the
+   head, glasses on the eyes, a sticker on the cheek, a clip beside the ear, a pin on the knot, a held item in the paw. A
+   blush is a labelled swatch, a card its own pattern. wardFocus gives the look to draw and the box to zoom to, both for a
+   standing chef drawn at (0, 0) with r 1 (standing pictures scale in a straight line with r). */
+const WARD_BARE = { hat: 'nohat', clip: 'noclip', face: 'noface', cheek: 'nocheek', neck: 'noneck', held: 'nohold', blush: 'blushPink' };
+function wardFocus(it, L) {
+  const look = { ...L, ...WARD_BARE }; look[it.slot] = it.id;
+  const toque = look.hat === 'toque', c = picChefCritter(look, { stand: true }), H = chPicHead(c, 0, 0, 1); if (!H) return null;
+  const F = H.fit, R = H.w / 2, I = H.img, E = H.eyes || { l: H.x - R * 0.42, r: H.x + R * 0.42 };
+  const box = (x, y, w, h) => ({ l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 }), U = (A, Bx) => (Bx ? { l: Math.min(A.l, Bx.l), r: Math.max(A.r, Bx.r), t: Math.min(A.t, Bx.t), b: Math.max(A.b, Bx.b) } : A);
+  let f;
+  if (it.slot === 'hat') {
+    f = { l: H.x - R * 1.05, r: H.x + R * 1.05, t: H.top, b: H.eye + R * 0.25 }; // (the top of the head, down to just under the eyes)
+    if (toque) f.t = I.oy;
+    else if (look.hat !== 'nohat' && F) { const own = wearBox(H, look.hat); if (own) f = U(f, own); else { const S = wardSeat(F), bx = wardHatBox(look.hat, S); if (bx) { const c0 = Math.cos(S.a), s0 = Math.sin(S.a); for (const [px, py] of [[bx.l, bx.t], [bx.r, bx.t], [bx.l, bx.b], [bx.r, bx.b]]) f = U(f, box(S.x + px * c0 - py * s0, S.y + px * s0 + py * c0, 0, 0)); } } }
+  } else if (it.slot === 'face') f = U(box((E.l + E.r) / 2, H.eye + R * (look.face === 'monocle' ? 0.12 : 0.02), E.r - E.l + R * 0.9, R * (look.face === 'monocle' ? 1.0 : 0.7)), wearBox(H, look.face));
+  else if (it.slot === 'cheek') f = U(box(F ? F.kr.x * 0.8 + (E.l + E.r) / 2 * 0.2 : H.x + R * 0.5, F ? F.kr.y : H.eye + R * 0.3, R * 0.75, R * 0.6), wearBox(H, look.cheek));
+  else if (it.slot === 'clip') f = U(box(F ? F.cl.x : H.x, F ? F.cl.y : H.top, R * 0.8, R * 0.65), wearBox(H, look.clip));
+  else if (it.slot === 'neck') f = U(box(F ? F.pn.x : H.x, (F ? F.pn.y : H.chin) + R * 0.12, R * 0.95, R * 0.8), wearBox(H, look.neck));
+  else if (it.slot === 'held') {
+    const G = F && F.gp; if (!G) return null;
+    f = look.held === 'nohold' ? box(G.x - G.paw, G.y - G.paw * 1.5, G.paw * 7, G.paw * 6) : box(G.x, G.y, G.paw * 2.4, G.paw * 2.4);
+    const own = wearBox(H, look.held);
+    if (own) f = U(f, own);
+    else if (WARD_HELD_BOX[look.held]) { const [l, r0, t] = WARD_HELD_BOX[look.held], c0 = Math.cos(G.a), s0 = Math.sin(G.a); for (const [px, py] of [[l * R, t * R], [r0 * R, t * R], [l * R, R * 0.3], [r0 * R, R * 0.3]]) f = U(f, box(G.x + px * c0 - py * s0, G.y + px * s0 + py * c0, 0, 0)); }
+  } else return null;
+  return { look, box: f };
+}
+// a blush swatch: a round pan of the colour in a cream compact, with a soft shine
+function wardSwatch(it, cx, cy, R) {
+  const col = it.col || '#ff7896';
+  circ(cx, cy, R, '#fff8f0', Math.max(2, R * 0.06), '#c9a48c');
+  const g = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.25, 0, cx, cy, R * 0.8); g.addColorStop(0, shade(col, 0.35)); g.addColorStop(0.6, col); g.addColorStop(1, shade(col, -0.12));
+  circ(cx, cy, R * 0.78, g, Math.max(1.5, R * 0.04), shade(col, -0.35));
+  ell(cx - R * 0.28, cy - R * 0.34, R * 0.22, R * 0.1, 'rgba(255,255,255,.6)', 0);
+}
+// what an item's tile shows, as a cached picture (the chef's animal goes into the key)
 function wardThumb(it, L, w, h) {
-  const key = 'wthumb|' + wardPicKey() + [it.id, L.kind, L.col, w, h].join('|');
+  const key = 'wthumb2|' + wardPicKey() + [it.id, L.kind, L.col, w, h].join('|');
   return sprite(key, w, h, (cx, cy) => {
     const T0 = T; T = 0;
     try {
-      const base = { ...L, hat: 'nohat', clip: 'noclip', face: 'noface', neck: 'noneck', held: 'nohold', blush: 'blushPink' }, r = Math.min(w / 2.6, h / 2.7);
       if (it.id === 'toShop') { const R = Math.min(w, h) * 0.36; circ(cx, cy, R, '#ffc23d', 2, shade('#ffc23d', -0.2)); glyph('shop', cx, cy, R * 1.15, '#ffc23d'); return; }
-      if (it.slot === 'card') { wardCard(it.id, cx - w * 0.3, cy - h * 0.42, w * 0.6, h * 0.84, 10); return; }
-      if (it.slot === 'held') { drawChefLook({ ...base, held: it.id }, cx - w * 0.08, cy - h * 0.06, h * 0.3); return; }
-      const one = { ...base }; one[it.slot] = it.id;
-      const tall = it.slot === 'hat' && (WARD_HAT_UP[it.id] ?? 0.25) >= 0.5; // (a tall hat, its head a little lower and smaller so the hat fits the tile)
-      drawChefLook(one, cx, cy + r * (tall ? 0.5 : it.slot === 'hat' || it.slot === 'clip' ? 0.36 : it.slot === 'neck' ? -0.12 : 0.12), r * (tall ? 0.76 : it.slot === 'hat' || it.slot === 'clip' ? 0.88 : 1), { full: false });
+      if (it.slot === 'card') { const cw = Math.min(w * 0.7, h * 0.95 * 0.72), ch = cw / 0.72; wardCard(it.id, cx - cw / 2, cy - ch / 2, cw, ch, 10); return; }
+      if (it.slot === 'blush') { wardSwatch(it, cx, cy, Math.min(w, h) * 0.42); return; }
+      const fo = wardFocus(it, L); if (!fo) return;
+      const B = fo.box, bw = (B.r - B.l) * 1.08, bh = (B.b - B.t) * 1.08, k = Math.min(w / bw, h / bh);
+      ctx.save(); ctx.beginPath(); ctx.rect(cx - w / 2, cy - h / 2, w, h); ctx.clip();
+      drawChefLook(fo.look, cx - (B.l + B.r) / 2 * k, cy - (B.t + B.b) / 2 * k, k, { stand: true });
+      ctx.restore();
     } finally { T = T0; }
   });
 }
+// A tile: the close-up, the item's name, and under it the price, the lock and its rule, Owned or Equipped. Its state is
+// shown by a shape as well as a colour: a thick dashed outline on what's being tried on, a tick and "Equipped" on what's
+// worn, a lock on what can't be had yet, a small tick and "Owned" on what's owned.
+function wardTileState(it, mode) {
+  if (it.id === 'toShop') return { kind: 'more' };
+  const worn = lookOf(PROF.list[PROF.cur]), own = wardOwns(it), eq = worn[it.slot] === it.id, trying = !eq && wearsIt(WD.draft, it);
+  if (eq) return { kind: 'equipped', trying };
+  if (own) return { kind: 'owned', trying };
+  if (!wardOpen(it)) return { kind: 'locked', trying, text: wardLockTip(it) };
+  return { kind: 'price', trying, text: it.price + ' coins', can: save.coins >= it.price };
+}
+const WT_LINE = 25; // the tile's two text lines, centre to centre
 function wardTile(t, tw, th, mode) {
-  const it = t.it, L = WD.draft, on = it.id !== 'toShop' && wearsIt(L, it), own = it.id === 'toShop' || wardOwns(it), open = wardOpen(it), picked = WD.sel === it.id;
+  const it = t.it, st = wardTileState(it, mode), L = WD.draft, eq = st.kind === 'equipped';
   ctx.save(); ctx.translate(t.x, t.y);
-  rr(-tw / 2, -th / 2, tw, th, 18); fs(on ? '#fff1c8' : own || mode !== 'shop' ? '#ffffff' : '#fbf4ee', on || picked ? 4 : 2, on ? '#f0a020' : picked ? '#c98b6a' : '#e6cbb9');
-  const nameY = th / 2 - 8 - TY.min / 2, picH = th - TY.min - 24;
-  blit(wardThumb(it, L, tw - 16, picH), 0, -th / 2 + 8 + picH / 2, tw - 16, picH);
-  if (mode === 'shop' && !own) {
-    // the price, or the lock and what opens it
-    if (!open) { lockIcon(-tw / 2 + 20, -th / 2 + 20, 0.42); fittedLabel(it.gate.lv ? 'Lv ' + it.gate.lv : it.gate.pre ? 'Earned' : 'Sticker', 0, nameY, tw - 16, TY.min, '#876e60', 700); }
-    else { ctx.font = `700 ${TY.min}px ${FONT}`; const s = String(it.price), pw = ctx.measureText(s).width + 26; coinIcon(-pw / 2 + 9, nameY, 9); fittedLabel(s, 13, nameY, pw - 20, TY.min, save.coins >= it.price ? '#653603' : '#a08070', 700); }
-  } else fittedLabel(it.name, 0, nameY, tw - 16, TY.min, it.id === 'toShop' ? '#a0600a' : mode === 'shop' && it.price ? '#257449' : INK, 700);
-  if (on) selectionMark(tw / 2 - 16, -th / 2 + 16);
-  else if (mode === 'shop' && own && it.price) { circ(-tw / 2 + 16, -th / 2 + 16, 11, '#52c581', 2, '#ffffff'); line(-tw / 2 + 11, -th / 2 + 16, -tw / 2 + 15, -th / 2 + 20, 3, '#fff'); line(-tw / 2 + 15, -th / 2 + 20, -tw / 2 + 21, -th / 2 + 12, 3, '#fff'); } // owned: a green tick, away from the picture
+  rr(-tw / 2, -th / 2, tw, th, 18); fs(eq ? '#fff1c8' : st.kind === 'locked' || st.kind === 'price' ? '#fbf4ee' : '#ffffff', eq ? 4 : 2, eq ? '#f0a020' : '#e6cbb9');
+  if (st.trying) { ctx.save(); ctx.setLineDash([10, 7]); rr(-tw / 2 + 3, -th / 2 + 3, tw - 6, th - 6, 15); fs(null, 4.5, '#8a52c8'); ctx.restore(); }
+  const stateY = th / 2 - 6 - TY.min / 2, nameY = stateY - WT_LINE, top = -th / 2 + 8, picH = Math.max(20, nameY - TY.min / 2 - 4 - top);
+  blit(wardThumb(it, L, tw - 16, picH), 0, top + picH / 2, tw - 16, picH);
+  if (st.kind === 'more') { fittedLabel(it.name, 0, nameY + WT_LINE / 2, tw - 16, TY.min, '#a0600a', 700); ctx.restore(); return; }
+  fittedLabel(it.name, 0, nameY, tw - 12, TY.min, INK, 700);
+  // the second line, with its own shape in front: a lock, a coin, a tick
+  const line2 = (s, col, icon) => { ctx.font = `700 ${TY.min}px ${FONT}`; const iw = icon ? 22 : 0, tw2 = Math.min(tw - 12 - iw, ctx.measureText(s).width), x0 = -(tw2 + iw) / 2;
+    if (icon) icon(x0 + 8, stateY); fittedLabel(s, x0 + iw + tw2 / 2, stateY, tw - 12 - iw, TY.min, col, 700); };
+  const tick = (x, y) => { circ(x, y, 8.5, '#25855a', 0); line(x - 4.5, y, x - 1, y + 3.5, 2.6, '#fff'); line(x - 1, y + 3.5, x + 5, y - 3.5, 2.6, '#fff'); };
+  if (st.kind === 'equipped') line2('Equipped', '#25855a', tick);
+  else if (st.kind === 'owned') line2(mode === 'shop' ? 'Owned' : st.trying ? 'Trying on' : 'Owned', mode === 'shop' || !st.trying ? '#257449' : '#7a46b0', mode === 'shop' || !st.trying ? tick : null);
+  else if (st.kind === 'locked') line2(st.text, '#7a6258', (x, y) => lockIcon(x, y + 1, 0.4));
+  else line2(st.text, st.can ? '#653603' : '#8a6a5c', (x, y) => coinIcon(x, y, 8.5));
+  if (eq) selectionMark(tw / 2 - 16, -th / 2 + 16);
   ctx.restore();
 }
-// the button under the preview: Wear it in the wardrobe; in the Shop, Buy for the item last tapped, then Wear it
+// the button under the preview: Wear it in the wardrobe; in the Shop, Buy for the item last tapped, then Wear it.
+// Just after a purchase it says "Bought!" for a moment and takes no taps, so a double tap can't buy and wear in one go.
+const wardNow = () => performance.now();
 function wardAction(mode) {
   const B = wardBox(), y = B.b - SP.m - 36, worn = lookOf(PROF.list[PROF.cur]), same = WARD_TABS.every(t => t.slots.every(s => WD.draft[s] === worn[s]));
   const it = WD.sel && WARD_BY[WD.sel], w = B.pw - 2 * SP.m, x = B.px + B.pw / 2;
+  if (mode === 'shop' && WD.boughtAt && wardNow() - WD.boughtAt < 900) return { x, y, w, kind: 'bought', label: 'Bought!', col: '#9fd8b8' };
   if (mode === 'shop' && it && !wardOwns(it)) {
     if (!wardOpen(it)) return { x, y, w, kind: 'locked', label: wardLockText(it), col: '#cdbfb8' };
     if (save.coins < it.price) return { x, y, w, kind: 'short', label: (it.price - save.coins) + ' more coins', col: '#e0d4cc' };
@@ -399,15 +485,15 @@ function wardDraw(mode) {
   wardCard(WD.draft.card, B.px, B.t, B.pw, ph);
   const room = ph - 88 - SP.m - SP.s;
   drawChefIn(WD.draft, B.px + SP.m, B.t + SP.m, B.pw - 2 * SP.m, room - SP.m);
-  ctx.save(); ctx.translate(act.x, act.y);
+  ctx.save(); ctx.translate(act.x, act.y); const kb = bS('wact').v; ctx.scale(kb, kb);
   button(0, 0, act.w, 72, act.col);
   if (act.kind === 'buy') { coinIcon(-act.w / 2 + 40, -4, 15); fittedLabel(act.label, 16, -4, act.w - 72, 26, '#ffffff', 700, shade(act.col, -0.5)); }
-  else if (act.kind === 'locked' || act.kind === 'short') { if (act.kind === 'locked') lockIcon(-act.w / 2 + 24, -4, 0.5); wrapLabel(act.label, act.kind === 'locked' ? 14 : 0, -4, act.w - 64, TY.min, '#6a5a54', 700, 2, 24); }
+  else if (act.kind === 'locked' || act.kind === 'short') { if (act.kind === 'locked') lockIcon(-act.w / 2 + 24, -4, 0.5); else coinIcon(-act.w / 2 + 26, -4, 13); wrapLabel(act.label, 14, -4, act.w - 64, TY.min, '#6a5a54', 700, 2, 24); }
   else fittedLabel(act.label, 0, -4, act.w - 28, 26, '#ffffff', 700, shade(act.col, -0.5));
   ctx.restore();
   // the grid, on a soft tray as wide as a full page
   // (as tall as the rows shown, and never under 150 so the preview and grid stay one centred group)
-  const G = wardGrid(mode), rows = Math.ceil((G.tiles.length + (G.more ? 1 : 0)) / WG_COLS), trayH = Math.max(150, rows * G.th + (rows - 1) * SP.m);
+  const G = wardGrid(mode), rows = G.more ? wgRows() : Math.ceil(G.tiles.length / WG_COLS), trayH = Math.max(150, rows * G.th + (rows - 1) * SP.m);
   rr(B.gx, B.t, B.gw, Math.min(B.b - B.t, trayH), 22); fs('rgba(255,255,255,.4)', 0);
   G.tiles.forEach(t => wardTile(t, G.tw, G.th, mode));
   if (G.more) { const m = G.more, d = m.last ? -1 : 1; ctx.save(); ctx.translate(m.x, m.y); rr(-G.tw / 2, -G.th / 2, G.tw, G.th, 18); fs('#f3e8ff', 2, '#c8a8f0');
@@ -415,16 +501,17 @@ function wardDraw(mode) {
     fittedLabel((m.last ? 'Back' : 'More') + '  ' + (WD.page + 1) + '/' + G.pages, 0, G.th / 2 - 8 - TY.min / 2, G.tw - 16, TY.min, '#6a4aa8'); ctx.restore(); }
 }
 function wardTap(it, mode, x, y) {
+  // Get more: the Shop's Chef tab on the same tab (Hats, Face, ...), and the Shop's Back comes back here
   if (it.id === 'toShop') { sfx.pop(1.1); backTo = 'wardrobe'; shopTab = 4; WD.mode = ''; go('shop'); return; }
   WD.sel = it.id;
   if (mode !== 'shop' && !wardOwns(it)) { sfx.no(); return; }
-  putOn(WD.draft, it); sfx.pop(1.05);
+  putOn(WD.draft, it); sfx.pop(1.05); // (trying on: only the preview changes, nothing is saved or spent)
   if (!S().reduceMotion) burst(x, y - 20, 6, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#ff8fb3'], speed: 160, g: 200, size: 9, life: 0.6 });
 }
 function wardWear(next) {
   const dressed = { ...PROF.list[PROF.cur], ...lookFields(next) };
   const prof = { ...PROF, list: PROF.list.map((p, i) => (i === PROF.cur ? dressed : p)) };
-  if (!saveProfiles(prof)) { saveNotice(false); return false; }
+  if (!saveProfiles(prof)) { saveProfiles(PROF); saveNotice(false); return false; } // (the old look written back: nothing half-saved)
   PROF = prof; useChefLook();
   // a copy in the save too, so a new look alone counts as a change and Save & Sync sends it (the look itself travels on the profile)
   save.look = lookFields(next); persist();
@@ -438,17 +525,19 @@ function wardDown(s, mode) {
   if (inBox(s, act.x, act.y, act.w + 8, 88)) {
     if (act.kind === 'buy') {
       const it = WARD_BY[WD.sel];
-      if (!wardBuy(it)) { sfx.no(); return true; }
+      if (!wardBuy(it)) { bS('wact').kick(-4); sfx.no(); return true; }
+      WD.boughtAt = wardNow();
       sfx.buy(); buzz(20); burst(act.x, act.y - 120, 24, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#4fcf7a'], speed: 360, g: 300, size: 12 });
       popup(act.x, act.y - 70, it.name + '!', '#ffffff', 28);
     } else if (act.kind === 'wear') {
       // only what's owned is put on: anything just tried on in the Shop goes back to what was worn
       const worn = lookOf(PROF.list[PROF.cur]), next = { ...WD.draft };
       for (const it of WARD) if (wearsIt(next, it) && !wardOwns(it)) next[it.slot] = worn[it.slot];
-      if (!wardWear(next)) return true;
+      if (!wardWear(next)) { bS('wact').kick(-4); sfx.no(); return true; }
       WD.draft = lookOf(PROF.list[PROF.cur]); WD.sel = null; sfx.fanfare(); saveNotice(true, 'Looking good!');
       if (mode === 'wardrobe') go('chefs');
-    } else { bS('wact').kick(-4); sfx.no(); }
+    } else if (act.kind === 'short') { bS('wact').kick(-4); sfx.no(); popup(act.x, act.y - 70, 'Keep cooking to earn ' + (WARD_BY[WD.sel].price - save.coins) + ' more!', '#ffffff', 24); }
+    else { bS('wact').kick(-4); if (act.kind !== 'bought') sfx.no(); }
     return true;
   }
   const G = wardGrid(mode);
@@ -476,7 +565,7 @@ SHOP_TABS.push([4, 0, 'Chef', '#b07ae0']);
 {
   const sh = screens.shop, e0 = sh.enter, u0 = sh.update;
   sh.enter = function () { e0.call(this); WD.mode = ''; }; // a fresh try-on each visit
-  sh.update = function (dt) { u0.call(this, dt); for (let i = 0; i < WT_N; i++) bS('wtab' + i).update(dt); bS('wact').update(dt); };
+  sh.update = function (dt) { u0.call(this, dt); if (shopTab !== 4 && WD.mode === 'shop') WD.mode = ''; for (let i = 0; i < WT_N; i++) bS('wtab' + i).update(dt); bS('wact').update(dt); }; // (another Shop tab drops the try-on)
 }
 
 /* ---- the chef screen: the playing chef's own place, and the family's chefs to switch to ---- */
@@ -669,14 +758,27 @@ function picPiecesBack(L, H, o = {}) {
   if (!L.hat || o.noHat || !H.fit) return;
   if (!wearDraw(H, L.hat, 'back') && WARD_BACK[L.hat]) wardHatBack(L.hat, wardSeat(H.fit));
 }
+// Hats and clips together (Dec 18): a hat that covers the clip's spot (a beanie's band, a brim, a beret, a flower crown)
+// moves the clip down to just under its edge, on the hair beside it, so both show. The table is how low each such hat
+// reaches at the sides, in its seat frame (units of half the seat, down is positive), from the drawings in wardHat.
+const WARD_CLIP_UNDER = { beanie: 0.06, nightcap: 0.06, santa: 0.06, cap: 0.08, visor: 0.06, headband: 0.08, sunhat: 0.22, witch: 0.2, beret: -0.12, flowercrown: -0.04, flower: -0.22 };
+function wardClipSpot(hat, F) {
+  const under = WARD_CLIP_UNDER[hat]; if (under === undefined) return F.cl;
+  const S = wardSeat(F), c = Math.cos(S.a), s = Math.sin(S.a), dx = F.cl.x - S.x, dy = F.cl.y - S.y;
+  let lx = (dx * c + dy * s) / S.u, ly = (-dx * s + dy * c) / S.u; const need = under + 0.17;
+  if (ly >= need) return F.cl;
+  ly = need; lx = Math.sign(lx || -1) * Math.min(Math.abs(lx), 0.8);
+  return { x: S.x + (lx * c - ly * s) * S.u, y: S.y + (lx * s + ly * c) * S.u, a: F.cl.a };
+}
 function picPieces(L, H, o = {}) {
   const F = H.fit; if (!F) return;
   const R = H.w / 2, S0 = wardSeat(F), tilt = H.picture.startsWith('chef-') ? 0 : S0.a; // (the toque chefs' seat is a guess from the head: no tilt)
   if (L.blush && L.blush !== 'blushPink' && !wearDraw(H, L.blush, 'front')) for (const k of [F.kl, F.kr]) { const g = ctx.createRadialGradient(k.x, k.y, 0, k.x, k.y, R * 0.2); g.addColorStop(0, hexA(wardBlush(L), 0.55)); g.addColorStop(1, hexA(wardBlush(L), 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(k.x, k.y, R * 0.2, R * 0.13, tilt, 0, TAU); ctx.fill(); }
   if (L.neck && !wearDraw(H, L.neck, 'front')) wardNeck(L.neck, F, R);
   if (L.face && !wearDraw(H, L.face, 'front')) wardFace(L.face, H, R, tilt);
+  if (L.cheek && !wearDraw(H, L.cheek, 'front')) wardFace(L.cheek, H, R, tilt);
   if (L.hat && !o.noHat && !wearDraw(H, L.hat, 'front')) wardHat(L.hat, S0);
-  if (L.clip && !wearDraw(H, L.clip, 'front')) wardClip(L.clip, F, R);
+  if (L.clip) { const cl = L.hat && !o.noHat ? wardClipSpot(L.hat, F) : F.cl; ctx.save(); ctx.translate(cl.x - F.cl.x, cl.y - F.cl.y); if (!wearDraw(H, L.clip, 'front')) wardClip(L.clip, F, R); ctx.restore(); }
   if (L.held && H.layout === 'stand' && !wearDraw(H, L.held, 'front')) wardHeld(L.held, H, R);
 }
 // The outline each hat reaches, in its seat frame (stage units: x left/right of the seat's middle, y up is negative), from
@@ -705,23 +807,30 @@ function wardLookBox(L, x, y, r, o = {}) {
   const add = (bx, ox, oy, a) => { const c0 = Math.cos(a), s0 = Math.sin(a); for (const [px, py] of [[bx.l, bx.t], [bx.r, bx.t], [bx.l, bx.b], [bx.r, bx.b]]) { const X = ox + px * c0 - py * s0, Y = oy + px * s0 + py * c0; out.l = Math.min(out.l, X); out.r = Math.max(out.r, X); out.t = Math.min(out.t, Y); out.b = Math.max(out.b, Y); } };
   const own = id => { const b = wearBox(H, id); if (b) add({ l: b.l, r: b.r, t: b.t, b: b.b }, 0, 0, 0); return !!b; };
   if (H.fit && !toque && L.hat && !o.noHat && !own(L.hat)) { const S = wardSeat(H.fit), bx = wardHatBox(L.hat, S); if (bx) add(bx, S.x, S.y, S.a); }
-  if (H.fit) for (const id of [L.face, L.clip, L.neck]) if (id) own(id);
+  if (H.fit) for (const id of [L.face, L.cheek, L.clip, L.neck]) if (id) own(id);
   if (H.fit && H.layout === 'stand' && L.held && own(L.held)) { /* (the animal's own drawing) */ }
   else if (H.fit && H.layout === 'stand' && WARD_HELD_BOX[L.held]) { const R = H.w / 2, [l, rr0, t] = WARD_HELD_BOX[L.held]; add({ l: l * R, r: rr0 * R, t: t * R, b: R * 0.3 }, H.fit.gp.x, H.fit.gp.y, H.fit.gp.a); }
   return out;
 }
 // The whole standing chef (ears, a painted toque, a drawn hat and a balloon included) fitted into a box, from its real
 // outline (wardLookBox), with a little room for the breathing and sway.
+// Steady (Dec 18): the chef is sized for the room the toque needs, with its feet on the same line, so changing between
+// the toque and most hats doesn't move or resize them; only a look that reaches past that room (a witch hat, a balloon,
+// bunny ears) makes the chef smaller to fit.
 function drawChefIn(L, x0, y0, bw, bh) {
-  const B = wardLookBox(L, 0, 0, 1); if (!B) return;
-  const pad = 0.025, w = (B.r - B.l) * (1 + pad * 2), h = (B.b - B.t) * (1 + pad * 2), r = Math.min(bw / w, bh / h);
-  drawChefLook(L, x0 + bw / 2 - (B.l + B.r) / 2 * r, y0 + bh / 2 - (B.t + B.b) / 2 * r, r);
+  const B0 = wardLookBox(L, 0, 0, 1); if (!B0) return;
+  const R0 = wardLookBox({ ...L, hat: 'toque' }, 0, 0, 1) || B0, pad = 0.025;
+  const fit = B => Math.min(bw / ((B.r - B.l) * (1 + pad * 2)), bh / ((B.b - B.t) * (1 + pad * 2)));
+  const U = { l: Math.min(R0.l, B0.l), r: Math.max(R0.r, B0.r), t: Math.min(R0.t, B0.t), b: Math.max(R0.b, B0.b) }, r = fit(U);
+  // centred on the steady box across, the feet a fixed way up from the bottom
+  const cx = (R0.l + R0.r) / 2, x = x0 + bw / 2 - cx * r, y = y0 + bh - (bh - (U.b - U.t) * r) / 2 - U.b * r;
+  drawChefLook(L, Math.min(Math.max(x, x0 - B0.l * r), x0 + bw - B0.r * r), y, r);
 }
 // how far each hat reaches above the top of the head, in head widths (the wardrobe tiles make room for the tall ones)
 const WARD_HAT_UP = { toque: 0, nohat: 0, witch: 1.0, partyhat: 0.85, santa: 0.5, nightcap: 0.5, hearts: 0.75, bunnyband: 0.75, crown: 0.35, tiara: 0.3, starcrown: 0.25, beanie: 0.45, cap: 0.35, sunhat: 0.35 };
 function picChefCritter(L, o) {
   const toque = L.hat === 'toque' && !o.noHat, full = o.full !== false, hatless = !toque && !!CHAR_SRC['chefb-' + L.kind];
-  return { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: toque || hatless, hatless, full, window: full && screenName === 'title' };
+  return { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: toque || hatless, hatless, full, window: full && !o.stand && screenName === 'title' };
 }
 function picChefLook(L, x, y, r, o = {}) {
   // Always a chef (Jared, Dec 17): the chef picture with the toque; with any other hat or none, the hatless chef picture
