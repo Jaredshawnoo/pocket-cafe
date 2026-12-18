@@ -9,12 +9,13 @@ docs/research/reports/Dress up accessory fitting.md).
   reach above the eyes is ear, tuft or horn) and its holding paw (flood-filled from the grip point FIT gives, up to the
   picture's own outlines, then grown a little to take the outline too). The game draws these again on top of an item
   (ears in front of a hat, the paw round a handle) or rubs the ears out under a knit hat. Masks are only ever the
-  picture's own pixels, so nothing is repainted.
+  picture's own pixels, so nothing is repainted. Each guest mood picture of an animal with ears (<kind>-happy|wait|upset)
+  gets its ears the same way, so hats on guests hide or show the ears as they do on the chef.
 - src/art/wear/paint.json holds the hand-set numbers: each item's anchor and size, each animal's ear rule per hat and
   any small nudges (fitted on the review sheets, tools/test/paint-sheets.mjs).
 
 Output: PAINT_SRC {id: [w, h, base64 webp]}, PAINT_LENS {id: [[x, y, r], ...]} (lens centres and radii, fractions of the
-item's width and height), PAINT_CHEF {picture: {ears: [[x, y, w, h, b64, b64 of its solid shape], ...] or [], paw: [x, y, w, h, b64] or null,
+item's width and height), PAINT_CHEF {picture: {ears: [[x, y, w, h, b64, b64 of its solid shape, (guests) b64 of the shape with its base], ...] or [], paw: [x, y, w, h, b64] or null,
 ec: [[x, y], ...]}} (fractions of the picture). build.py adds PAINT (paint.json itself) on every build, so a nudge needs no rebuild here. build.py runs it when an input is newer.
 Needs Pillow, numpy and scipy."""
 import glob, io, base64, os, json, re
@@ -25,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '..'
 ITEMS = os.path.join(SRC, 'art', 'wear', 'paint'); CHARS = os.path.join(SRC, 'art', 'characters'); OUT = os.path.join(SRC, 'o_paint.js')
 CFG = json.load(open(os.path.join(SRC, 'art', 'wear', 'paint.json')))
 CHEF_H = 420  # the chef pictures' height in o_charpics.js (tools/charpics.py)
+GUEST_H = 360  # the guests' (customers')
 
 def b64(im, q=88, lossless=False):
     buf = io.BytesIO(); im.save(buf, 'WEBP', quality=q, alpha_quality=100, method=6, lossless=lossless); return base64.b64encode(buf.getvalue()).decode()
@@ -73,17 +75,25 @@ def disk(r):
 
 def chef_layers(name, HEAD, FIT):
     im = Image.open(os.path.join(CHARS, name + '.webp')).convert('RGBA'); A = np.array(im); H, W = A.shape[:2]; al = A[:, :, 3] > 128
-    kind = name.split('-', 1)[1]; k = CHEF_H / H; out = {'ears': [], 'paw': None, 'ec': []}
-    def layer(m):
+    chef = name.startswith('chefb-'); kind = name.split('-', 1)[1] if chef else name.split('-', 1)[0]
+    k = (CHEF_H if chef else GUEST_H) / H; out = {'ears': [], 'paw': None, 'ec': []}
+    def layer(m, box=None):  # (box: a larger mask whose bounds the layer takes, so a hole that reaches further fits it)
         m = ndimage.binary_dilation(m, iterations=1) & (A[:, :, 3] > 0)
-        ys, xs = np.where(m); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        ys, xs = np.where(m if box is None else m | box); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         L = A[y0:y1, x0:x1].copy(); L[:, :, 3] = np.where(m[y0:y1, x0:x1], L[:, :, 3], 0)
         Li = Image.fromarray(L, 'RGBA'); Li = Li.resize((max(1, round(Li.size[0] * k)), max(1, round(Li.size[1] * k))), Image.LANCZOS)
         return [round(x0 / W, 5), round(y0 / H, 5), round((x1 - x0) / W, 5), round((y1 - y0) / H, 5), b64(Li, 92)]
     hd = HEAD[name]; hw = (hd[1] - hd[0]) * W; eye = hd[3] * H; chin = hd[4] * H
     if kind in CFG['eared']:
         r = int(hw * 0.26); up = al.copy(); up[int(chin):] = False; pad = r + 2
-        op = ndimage.binary_opening(np.pad(up, pad), structure=disk(r))[pad:-pad, pad:-pad]
+        f = min(1.0, 42 / r)  # (a big head is opened at a smaller size: the same shape, far quicker)
+        if f < 1:
+            sm = np.array(Image.fromarray(up.astype(np.uint8) * 255).resize((round(W * f), round(H * f)), Image.BILINEAR)) > 127
+            rs, ps = max(1, round(r * f)), max(1, round(r * f)) + 2
+            o = ndimage.binary_opening(np.pad(sm, ps), structure=disk(rs))[ps:-ps, ps:-ps]
+            op = np.array(Image.fromarray(o.astype(np.uint8) * 255).resize((W, H), Image.BILINEAR)) > 127
+        else:
+            op = ndimage.binary_opening(np.pad(up, pad), structure=disk(r))[pad:-pad, pad:-pad]
         ears = up & ~ndimage.binary_dilation(op, iterations=1); ears[int(eye):] = False
         lab, n = ndimage.label(ears); comps = []
         for i in range(1, n + 1):
@@ -95,10 +105,17 @@ def chef_layers(name, HEAD, FIT):
                 comps.append((xs.mean(), ys.mean(), m))
         comps.sort(key=lambda c: c[0])
         for x, y, m in comps:
-            L = layer(m); y0, x0 = round(L[1] * H), round(L[0] * W)  # and a solid copy of its shape, to rub the ear out cleanly
-            hole = np.zeros((round(L[3] * H), round(L[2] * W), 4), np.uint8); mm = ndimage.binary_dilation(m, iterations=2)[y0:y0 + hole.shape[0], x0:x0 + hole.shape[1]]
-            hole[mm] = (255, 255, 255, 255); Hi = Image.fromarray(hole, 'RGBA').resize((max(1, round(hole.shape[1] * k)), max(1, round(hole.shape[0] * k))), Image.LANCZOS)
-            out['ears'].append(L + [b64(Hi, 80)]); out['ec'].append([round(x / W, 4), round(y / H, 4)])
+            mm = ndimage.binary_dilation(m, iterations=2)  # and a solid copy of its shape, to rub the ear out cleanly
+            big = None
+            if not chef:  # (and for a guest under a hat, its ear base too: grown down into the top of the head, which the hat covers)
+                big = ndimage.binary_dilation(m, structure=disk(max(2, round(hw * 0.07)))) & (A[:, :, 3] > 0); big[int(hd[2] * H + (eye - hd[2] * H) * 0.45):] = False
+                big |= mm
+            L = layer(m, big); y0, x0 = round(L[1] * H), round(L[0] * W); hh, ww = round(L[3] * H), round(L[2] * W)
+            def solid(q):
+                hole = np.zeros((hh, ww, 4), np.uint8); hole[q[y0:y0 + hh, x0:x0 + ww]] = (255, 255, 255, 255)
+                return b64(Image.fromarray(hole, 'RGBA').resize((max(1, round(ww * k)), max(1, round(hh * k))), Image.LANCZOS), 80)
+            out['ears'].append(L + [solid(mm)] + ([solid(big)] if big is not None else [])); out['ec'].append([round(x / W, 4), round(y / H, 4)])
+    if 'grip' not in FIT.get(name, {}): return out  # (guests hold nothing)
     g = FIT[name]['grip']; cx, cy, R = g[0] * W, g[1] * H, g[3] * W * 2.2
     yy, xx = np.mgrid[:H, :W]; circ = (xx - cx) ** 2 + (yy - cy) ** 2 < R * R
     c0 = A[int(cy), int(cx), :3].astype(int); d = np.sqrt(((A[:, :, :3].astype(int) - c0) ** 2).sum(2))
@@ -117,6 +134,10 @@ def main():
     chefs = {}
     for f in sorted(glob.glob(os.path.join(CHARS, 'chefb-*.webp'))):
         n = os.path.basename(f)[:-5]; chefs[n] = chef_layers(n, HEAD, FIT)
+    for kind in CFG['eared']:  # each guest mood of an animal with ears: its ears too, for hats on guests
+        for mood in ('happy', 'wait', 'upset'):
+            n = kind + '-' + mood
+            if os.path.exists(os.path.join(CHARS, n + '.webp')) and n in HEAD: chefs[n] = chef_layers(n, HEAD, FIT)
     js = ('// Built by tools/paint.py from src/art/wear (the painted wardrobe). Do not edit.\n'
           'const PAINT_SRC = ' + json.dumps(src, separators=(',', ':')) + ';\n'
           'const PAINT_LENS = ' + json.dumps(lens, separators=(',', ':')) + ';\n'

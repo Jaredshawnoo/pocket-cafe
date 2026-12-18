@@ -800,7 +800,9 @@ function paintPlace(H, id, hat) {
   } else if (sp.by === 'sides' || sp.by === 'ears') {
     const lay = PAINT_LAY[H.picture], I = H.img, ec = sp.by === 'ears' && lay && lay.ec.length === 2 && lay.ec.map(q => ({ x: I.ox + q[0] * I.w, y: I.oy + q[1] * I.h }));
     // (earmuffs on an animal without two ears go on the sides of its head instead, a little smaller: ks)
-    const [v0, v1] = ec || [F.el, F.er], d = (sp.dy || 0) * H.w; m = paintTwo(P(sp.p[0]), P(sp.p[1]), { x: v0.x, y: v0.y + d }, { x: v1.x, y: v1.y + d }, ec || sp.by === 'sides' ? sp.k || 1 : sp.ks || 0.8);
+    // (on a guest's taller ears, gb moves the cups down toward the ears' base, the seat's ends)
+    const gb = ec && !H.picture.startsWith('chef') ? sp.gb || 0 : 0, lo = (q, e) => ({ x: q.x + (e.x - q.x) * gb, y: q.y + (e.y - q.y) * gb });
+    const [v0, v1] = ec ? [lo(ec[0], F.sl), lo(ec[1], F.sr)] : [F.el, F.er], d = (sp.dy || 0) * H.w; m = paintTwo(P(sp.p[0]), P(sp.p[1]), { x: v0.x, y: v0.y + d }, { x: v1.x, y: v1.y + d }, ec || sp.by === 'sides' ? sp.k || 1 : sp.ks || 0.8);
   } else {
     const W = WARD_BY[id], at = sp.by === 'clip' ? (hat && W?.slot === 'clip' ? wardClipSpot(hat, F) : F.cl) : sp.by === 'pin' ? F.pn : sp.by === 'cheek' ? F.kl : F.gp;
     const base = sp.by === 'grip' ? F.gp.a : sp.by === 'clip' && W?.slot === 'clip' ? F.cl.a : ang(F.sl, F.sr);
@@ -949,6 +951,7 @@ const WARD_PIC_RAW = drawCritter;
     if (c && !c.hatless && c.kind !== 'dog' && (c.chef || c.acc === 'chefhat' || c.outfit?.type === 'chef') && CHAR_SRC['chefb-' + c.kind] && PAINT_ART.toque) { c.hatless = true; c._toque = 1; }
     const a = c && !c.critic && !c.vip && PIC_ACC[c.acc], m = a || (c && c._toque && ['hat', 'toque']), H = m && chPicHead(c, x, y, r), L = m && { [m[0]]: m[1] };
     if (L && c._toque && !L.hat) L.hat = 'toque';
+    if (c && !c.chef && !c._toque) c.earsOff = a && L.hat && paintEar(c.kind, L.hat) === 'hidden' ? (paintSpec(c.kind, L.hat).by === 'seat' ? 2 : 1) : 0; // (a guest's ears under a hat: with their base; under headphones: the ears alone)
     if (H) picMood(c);
     if (H && L.hat) { ctx.save(); picFrame(c, x, y, r, sq, H); picPiecesBack(L, H); ctx.restore(); }
     WARD_PIC_RAW(c, x, y, r, sq);

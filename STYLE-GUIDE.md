@@ -420,20 +420,21 @@ Jared (Dec 18): "be sure it always looks the same." Every wardrobe piece is now 
 - `tools/paint.py` (run by `build.py` when an item picture, `paint.py`, `charpics.py` or a character picture changes; about 100 s) writes `src/o_paint.js`:
   - `PAINT_SRC`: the items;
   - `PAINT_LENS`: the glasses' lenses, found as the closed holes in each frame and filled with a soft tint and a glare stroke, so the eyes show through;
-  - `PAINT_CHEF`: for each chef, its **ear layers** (the parts of the hatless chef above the eye line that stick out of the head's round shape, with a solid "hole" mask a little larger than each ear) and its **paw layer** (the paw at the grip point, flood-filled by colour).
+  - `PAINT_CHEF`: for each chef, its **ear layers** (the parts of the hatless chef above the eye line that stick out of the head's round shape, with a solid "hole" mask a little larger than each ear) and its **paw layer** (the paw at the grip point, flood-filled by colour). The guests' mood pictures of the animals with ears (`<kind>-happy|wait|upset`) get ear layers too, with a second, larger hole that takes in the ear's base: a hat on a guest rubs out the whole ear (`earsOff` 2), headphones only the ear itself (`earsOff` 1), so the top of the head is never cut.
 - `build.py` puts `src/art/wear/paint.json` into the game as `PAINT` on every build (keys starting with `_` left out), so changing a number only needs a build.
 
 **Placing (`paint.json`, `paintPlace` in `zs_wardrobe.js`)**
 - Every item has a kind (`by`) and an anchor point `a` in its own picture: `seat` (hats on the `FIT` seat line; `on` moves toward the top of the skull for crowns and bands), `eyes` (each lens on an eye), `eye` (the monocle on the far eye), `sides` and `ears` (headphones and earmuffs), `clip`, `pin`, `cheek` and `grip` (held items, sized by `h`). The `_` key at the top of the file explains every number.
 - `ear` says what the animal's ears do with the item: `front` (crowns, bands, the toque: the ears drawn again over the item), `hidden` (beanies, brims, the witch hat: the ears rubbed out of the picture so the hat covers them) or `over`.
 - `kinds` holds per-animal changes (`*` for all its items): the bunny keeps its long ears through every hat; the frog's hats are larger; animals without ears wear earmuffs on the sides of the head.
+- Guests wear the same painted pieces as the chef (`PIC_ACC`: glasses, sunglasses, bows, flowers and the hats), with the same ear rules. Headphones on a guest's taller ears move down toward the ear's base (`gb`).
 - Drawing order (`picPieces`): blush, cheek sticker, neck pin, held item then the paw on it, glasses, hat then the ears (front), clip.
 - Anything not painted, or a picture not loaded yet, falls back to the older drawings (the wear reference below), so nothing is ever missing.
 
 **Checking**
 - `node tools/test/paint-grid.mjs $PWD/index.html out.jpg "<ids>" <cell>`: every animal wearing each item (or `LOOK` for full looks). Look at every cell: hats on the head, ears hidden or through as the item says, lenses on the eyes, handles in the paw, nothing over the face.
 - `node tools/test/paint-sheets.mjs $PWD/index.html <out> <animal>`: one animal's hats, face and blush, clips, pins and held items, full looks, guest moods, and the chef card, Shop tile and kitchen badge.
-- The Dec 18 review sheets are in `docs/review/paint/`.
+- The Dec 18 review sheets are in `docs/review/paint/` (every item on every chef, and every guest accessory on all ten animals in their three moods: `guests-1.jpg`, `guests-2.jpg`).
 
 ## Wear reference
 

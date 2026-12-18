@@ -1,5 +1,5 @@
 {
-  "_": "The painted wardrobe's numbers (tools/paint.py, zs_wardrobe.js paintPiece). items: how each piece sits. by: 'seat' (a hat on the seat line, FIT seat; on: 0 at the seat, 1 at the top of the skull), 'clip' (FIT clip), 'pin' (FIT pin), 'cheek' (the near cheek), 'eyes' (each lens on an eye), 'eye' (one lens on the far eye), 'sides' (two points on the sides of the head, FIT ears), 'ears' (two points on the ear layers, or the sides for an animal without ears), 'grip' (the paw, FIT grip). a: the item's point that goes there (fractions of the item picture); p: an item's two points for the two-point kinds; w: width (seat: of the seat line; others: of the head); h: height of a held item (of the head); r: an extra turn in degrees; dx, dy: a nudge (fractions of the seat line or head, down is positive); sc: a size factor for an animal's seat hats; ks: earmuffs' size on an animal without two ears (on the sides of its head); sy: squash up and down about the anchor (a headband's arch to the animal's dome); k: a size factor for the two-point kinds; ear: what the animal's ears do: front (drawn again on top), hidden (rubbed out under it), over (the item simply on top). kinds: per animal, '*' for every item, then per item; any of the item's numbers, or no: 1 for an item that can't look right on that animal (not offered).",
+  "_": "The painted wardrobe's numbers (tools/paint.py, zs_wardrobe.js paintPiece). items: how each piece sits. by: 'seat' (a hat on the seat line, FIT seat; on: 0 at the seat, 1 at the top of the skull), 'clip' (FIT clip), 'pin' (FIT pin), 'cheek' (the near cheek), 'eyes' (each lens on an eye), 'eye' (one lens on the far eye), 'sides' (two points on the sides of the head, FIT ears), 'ears' (two points on the ear layers, or the sides for an animal without ears), 'grip' (the paw, FIT grip). a: the item's point that goes there (fractions of the item picture); p: an item's two points for the two-point kinds; w: width (seat: of the seat line; others: of the head); h: height of a held item (of the head); r: an extra turn in degrees; dx, dy: a nudge (fractions of the seat line or head, down is positive); sc: a size factor for an animal's seat hats; gb: for 'ears' on a guest picture, how far the cups move from the ear's middle down to its base (the seat's end), 0 to 1; ks: earmuffs' size on an animal without two ears (on the sides of its head); sy: squash up and down about the anchor (a headband's arch to the animal's dome); k: a size factor for the two-point kinds; ear: what the animal's ears do: front (drawn again on top), hidden (rubbed out under it), over (the item simply on top). kinds: per animal, '*' for every item, then per item; any of the item's numbers, or no: 1 for an item that can't look right on that animal (not offered).",
   "eared": [
     "bear",
     "bunny",
@@ -381,7 +381,8 @@
         "k": 1.1,
         "sy": 0.75,
         "dy": 0.08,
-        "ear": "hidden"
+        "ear": "hidden",
+        "gb": 0.55
       }
     },
     "bunny": {
@@ -393,7 +394,8 @@
         "dy": 0.06
       },
       "partyhat": {
-        "w": 0.5
+        "w": 0.5,
+        "ear": "over"
       },
       "crown": {
         "w": 0.7
@@ -431,7 +433,8 @@
         "k": 1.1,
         "sy": 0.75,
         "dy": 0.08,
-        "ear": "hidden"
+        "ear": "hidden",
+        "gb": 0.55
       }
     },
     "chick": {
@@ -466,7 +469,8 @@
         "k": 1.1,
         "sy": 0.75,
         "dy": 0.08,
-        "ear": "hidden"
+        "ear": "hidden",
+        "gb": 0.55
       }
     },
     "frog": {
@@ -478,8 +482,8 @@
         "dy": 0.04
       },
       "phones": {
-        "k": 0.7,
-        "dy": -0.02
+        "k": 0.88,
+        "dy": -0.05
       }
     },
     "hedgehog": {
@@ -509,7 +513,8 @@
         "k": 1.1,
         "sy": 0.75,
         "dy": 0.08,
-        "ear": "hidden"
+        "ear": "hidden",
+        "gb": 0.55
       }
     },
     "penguin": {
