@@ -45,18 +45,6 @@ function picPlace(c, x, y, r, n) {
   let s, ox, oy;
   if (counter || small) { s = 2 * r * (small ? 1.04 : 0.96) / (A.hw * w); ox = x - A.hx * w * s; oy = y - r * (small ? 0.1 : 0.12) - A.hy * h * s; }
   else { s = 2.45 * r / ((A.foot - A.top) * h); ox = x - A.hx * w * s; oy = y - r - A.top * h * s; }
-  // The toque chef lines up with the hatless chef (Dec 18: switching between the toque and another hat mustn't make the
-  // chef jump). The two pictures frame the chef differently (the toque's top is its band), so the toque picture is placed
-  // from the hatless one's points: sized so the eyes are as far above the feet (the eyes are found by colour, the feet
-  // are the picture's bottom: the surest points on both), on the same feet standing, on the same eye line at the counter
-  // and in badges, and on the same middle.
-  const b = n.startsWith('chef-') && 'chefb-' + n.slice(5);
-  if (b && CHAR_SRC[b] && CHAR_ANCH[b]) {
-    const q = picPlace(c, x, y, r, b), B = q.A, eyeB = q.oy + B.eye * q.h * q.s;
-    s = q.s * ((B.foot - B.eye) * q.h) / ((A.foot - A.eye) * h);
-    oy = counter || small ? eyeB - A.eye * h * s : q.base - A.foot * h * s;
-    ox = x - A.hx * w * s;
-  }
   return { s, ox, oy, w, h, A, layout: counter ? 'counter' : small ? 'small' : 'stand', base: oy + A.foot * h * s };
 }
 /* Anchor points for the wardrobe (claude/chef-wardrobe). CH_PIC_ANCHOR[picture] holds each picture's points as fractions

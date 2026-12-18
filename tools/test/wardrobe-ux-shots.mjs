@@ -10,7 +10,7 @@
 //   badge        online Team Cook's bar with the same chef as the tiny kitchen badge (no relay: a stand-in socket)
 //   busy-moods   a busy bakery shift with the same fox guest in dark sunglasses three times: happy, waiting, upset
 //                (guests didn't change, so only the new build: the pictures would be the same)
-// Plus two sheets (toque-steady, badges): see SHEETS below.
+// Plus two sheets (toque-steady, badges): see SHEETS below (toque-steady is for the wear builder's alignment work).
 // Uses only the page's own storage: no real saves, relay or leaderboard. Fails on any page error.
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
