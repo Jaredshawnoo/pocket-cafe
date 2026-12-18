@@ -6,7 +6,9 @@ const db = new DatabaseSync(process.env.BOARD_DB || __dirname + '/leaderboard.sq
 // kept for games that haven't updated; 2 battle wins; 3-5 stars and 6-8 challenge on Easy, Normal and Hard.
 const columns = ['stars', 'challenge', 'wins', 'starsEasy', 'starsNormal', 'starsHard', 'chalEasy', 'chalNormal', 'chalHard'];
 const scores = columns.filter(c => c !== 'wins'), MODES = ['Easy', 'Normal', 'Hard'];
-const maxOf = col => col.startsWith('stars') ? 300 : 99999;
+// The old all-difficulty stars board counts the first five shops (300 stars). From v0.90 the Easy, Normal and Hard
+// boards count every kitchen, Food Street too (13 shops of 60 stars now); 1200 leaves room for new kitchens.
+const maxOf = col => col === 'stars' ? 300 : col.startsWith('stars') ? 1200 : 99999;
 const pageSize = 4;
 db.exec(`CREATE TABLE IF NOT EXISTS chefs (
   id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT UNIQUE NOT NULL,

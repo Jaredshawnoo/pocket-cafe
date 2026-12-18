@@ -9,6 +9,13 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Dress up and the Shop's Chef tab scroll as one list, with a heading and owned count for each kind of piece; bigger animal arrows
 - The walkers on the home page stroll as whole little figures
 
+## Food Street stars on the leaderboards (v0.90, needs the relay deployed first)
+
+- Jared (Dec 18): "My wife still says her stars don't match up on her leaderboard." Her save (checked on a local relay only): the game showed 480 stars, all won on Hard, and the Hard board showed 300. The Easy, Normal and Hard boards counted only the first five shops, so her 180 Food Street stars never reached the board, and with every first-five level done she was stuck at 300.
+- The difficulty boards now count every shop with a level map, the first five and the Food Street kitchens (`boardStarShops()` in `t_board.js`, the same shops as `totalStars()`), each on the setting it was won on. Relaxed stars still stay off. The old all-difficulty board that games older than v0.55 use keeps the first five shops (300 stars).
+- The relay (`server/board.js`) accepts up to 1200 stars on each difficulty board (13 kitchens of 60 now, room for more). **Deploy the relay before the game goes out**: a relay that hasn't been deployed refuses a total over 300, and the game would fall back to the old board until it is.
+- Tests: `board-stars.mjs` case 7 (Food Street Hard stars reach the Hard board; Relaxed ones and the old board don't change), `leaderboard.mjs` bounds (780 accepted, 1201 refused), `lost-stars.mjs` counts the map over every kitchen.
+
 ## Leaderboard chef and an easier Dress up page (v0.89)
 
 - Jared (Dec 18): "The leaderboards has an issue where your character isn't the same as the one you have on your screen." The board picked a face from the chef number for every row, yours included. Your panel and your YOU row now show your own chef, dressed, the same picture as the Online Clash and Team Cook bars. (The relay keeps no look, so other chefs keep the face from their number.)

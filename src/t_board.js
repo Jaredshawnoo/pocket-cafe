@@ -17,9 +17,13 @@ const boardTab = () => ranks.tab===2 || ranks.legacy ? ranks.tab : 3+ranks.tab*3
 const boardLevels = (s, shop) => (shop==='bakery' ? s.levels : s.lv?.[shop]) || {};
 // SHOPS lists every shop and kitchen except the bakery (Pocket Café), which has no entry there.
 const boardShop = shop => shop==='bakery' || !!SHOPS[shop];
+// The Easy, Normal and Hard boards count every shop with a level map: the first five and the Food Street
+// kitchens, the same shops as the stars the game shows (totalStars). (Jared, Dec 18: a chef with 480 stars,
+// 180 of them in Food Street, read 300 on the Hard board.) Relaxed stars still never count.
+const boardStarShops = () => [...SHOP_LIST, ...Object.keys(SHOPS).filter(id => SHOPS[id].district)];
 function modeStars(m, s=save) {
   let n=0;
-  for (const shop of SHOP_LIST) {
+  for (const shop of boardStarShops()) {
     const lv=s.ms?.[m]?.[shop]||{};
     for (let i=0;i<LEVEL_N;i++) {
       // Hard wins from before this board count one star each.
@@ -38,7 +42,8 @@ function modeChal(m, s=save) {
 function boardProfile(pr=boardChef(), s=save) {
   if (!pr || pr.kids || !pr.boardKey || pr.removing) return;
   let stars=0,challenge=0;
-  // Stars stay with the first five shops (the 300-star board); a challenge best can come from any kitchen.
+  // The old all-difficulty board (games older than v0.55) keeps the first five shops (300 stars); the difficulty
+  // boards count every kitchen (modeStars); a challenge best can come from any kitchen.
   for (const shop in s.chal||{}) if (boardShop(shop) && boardNumber(s.chal[shop],99999)) challenge=Math.max(challenge,s.chal[shop]);
   for (const shop of SHOP_LIST) {
     const levels=boardLevels(s,shop);

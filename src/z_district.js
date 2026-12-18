@@ -1,5 +1,6 @@
 /* The town kitchens share Food Street's engine, but stay outside the
-   five-shop campaign and its 300-star leaderboard. Each menu lists a base,
+   five-shop campaign (their stars count on the Easy, Normal and Hard
+   leaderboards from v0.90, t_board.js). Each menu lists a base,
    its fillings (three unless districtChoices says otherwise) and then the
    toppings, by market illustration number. Numbers from 100 are TOWN_EXTRA. */
 const districtMenus=[

@@ -73,10 +73,14 @@ try {
   assert(await b.evaluate('ranks.data.mine.place===2 && ranks.data.total===2'));
   assert(await a.evaluate(async()=>{
     const key='f'.repeat(64);
-    for (const bad of [{alias:'bad'},{alias:144},{stars:301},{challenge:-1}]) {
+    // The old all-difficulty board holds the first five shops (300 stars); the difficulty boards count every kitchen (up to 1200).
+    for (const bad of [{alias:'bad'},{alias:144},{stars:301},{challenge:-1},{modes:{stars:[0,0,1201],challenge:[0,0,0]}}]) {
       try { await boardRequest({op:'sync',key,page:0,tab:0,stars:3,challenge:20,alias:1,...bad}); return false; }
       catch {}
     }
+    const big=await boardRequest({op:'sync',key:'e'.repeat(64),page:0,tab:5,stars:300,challenge:0,alias:0,modes:{stars:[0,0,780],challenge:[0,0,0]}});
+    if (big.mine.score!==780) return false;
+    await boardRequest({op:'remove',key:'e'.repeat(64)});
     for (const [i,alias,stars] of [[1,0,287],[2,143,258],[3,117,258],[4,68,3]]) {
       await boardRequest({op:'sync',key:String(i).repeat(64),alias,stars,challenge:30,page:0,tab:0,wins:99,modes:{stars:[0,stars,0],challenge:[0,30,0]}});
     }

@@ -160,6 +160,22 @@ try {
   let r8 = null; try { r8 = await until(() => { const r = row(B); return r && r.starsHard === 63 && r; }, 7000, 'chef B'); } catch {}
   check('6c back on a grown-up chef, the other chef\'s new stars are sent', !!r8, `chef B starsHard ${row(B)?.starsHard} (want 63)`);
 
+  // 7. Food Street (Jared, Dec 18): a kitchen's stars count on the board of the setting they were won on, like the
+  //    first five shops' stars, so the board matches the stars the game shows. The old all-setting board keeps
+  //    the first five shops (300 stars), and Relaxed stars stay off every board.
+  const before7 = row(A);
+  await page.evaluate(`(() => {
+    const per = ((save.ms ||= {}).hard ||= {}).district0 = {}, best = save.lv.district0 = {}, rel = (save.ms.relaxed ||= {}).district1 = {};
+    for (let i = 0; i < LEVEL_N; i++) { per[i] = 3; best[i] = 3; rel[i] = 3; }
+    save.lv.district1 = { ...rel }; persist();
+  })()`);
+  let r9 = null; try { r9 = await until(() => { const r = row(A); return r && r.starsHard === before7.starsHard + 60 && r; }, 7000, 'Food Street stars'); } catch {}
+  check('7a Food Street stars on Hard reach the Hard board', !!r9, `starsHard ${row(A)?.starsHard} (want ${before7.starsHard + 60})`);
+  check('7b Relaxed Food Street stars stay off every board', !!r9 && r9.starsEasy === before7.starsEasy && r9.starsNormal === before7.starsNormal);
+  check('7c the old all-setting board keeps the first five shops', !!r9 && r9.stars === before7.stars, `stars ${r9?.stars} (was ${before7.stars})`);
+  const shown = await page.evaluate(async () => { ranks.tab = 0; ranks.diff = 2; await refreshBoard(); return ranks.data?.mine?.score; });
+  check('7d the Hard board shows them', shown === before7.starsHard + 60, `shows ${shown}`);
+
   // Nothing about the board is written to the device beyond what was there (the confirmed totals live in memory).
   const keys = await page.evaluate(() => Object.keys(localStorage).sort().join());
   check('no new storage keys', !/board|sent/i.test(keys), keys);

@@ -48,7 +48,7 @@ const LOOK = before => {
   }
   // The leaderboards count the first five shops from save.ms; the map must agree, leaving out save.oldStars.
   for (const m of BOARD_MODES) { out.board[m] = modeStars(m); let n = 0;
-    for (const id of SHOP_LIST) for (let i = 0; i < LEVEL_N; i++) { const best = levelsOf(id)[i] || 0; save.mode = m; n += Math.min(modeStarsAt(id, i, best), Math.max(save.ms?.[m]?.[id]?.[i] || 0, m === 'hard' && save.hard[id + ':' + i] ? 1 : 0)); }
+    for (const id of boardStarShops()) for (let i = 0; i < LEVEL_N; i++) { const best = levelsOf(id)[i] || 0; save.mode = m; n += Math.min(modeStarsAt(id, i, best), Math.max(save.ms?.[m]?.[id]?.[i] || 0, m === 'hard' && save.hard[id + ':' + i] ? 1 : 0)); }
     out.mapBoard[m] = n; }
   save.mode = was;
   // What the records say each level earned, worked out here the long way (fresh levels, same setting).
