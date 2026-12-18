@@ -386,7 +386,7 @@ function wardReset(mode) { Object.assign(WD, { scroll: 0, v: 0, drag: null, draf
 const wardEnsure = mode => { if (WD.mode !== mode || WD.chef !== PROF.cur || !WD.draft) wardReset(mode); };
 // The tabs: 4 across, 222 wide (the row is as wide as the preview and grid), SP.m apart, under the header (and under the Back button where it reaches lower).
 const WT_W = 222, WT_N = WARD_TABS.length, WT_ROW = WT_N * WT_W + (WT_N - 1) * SP.m;
-function wardTop() { const x0 = rowLeft(WT_ROW, HDR.row2); return x0 + WT_ROW <= hdrRight() ? { top: HDR.row2, x0 } : { top: Math.ceil(backBox().b + SP.m), x0: 500 - WT_ROW / 2 }; }
+function wardTop() { const x0 = rowLeft(WT_ROW, HDR.row2); return x0 + WT_ROW <= hdrRight() ? { top: HDR.y + 44, x0 } /* under the Shop tabs' 88 tap areas, not 4 into them (Dec 18 audit) */ : { top: Math.ceil(backBox().b + SP.m), x0: 500 - WT_ROW / 2 }; }
 const wardTabX = i => wardTop().x0 + i * (WT_W + SP.m) + WT_W / 2;
 const wardTabY = () => wardTop().top + 44;
 // below the tabs: the preview card on the left, the item grid on the right, down to 16 CSS px inside the safe area

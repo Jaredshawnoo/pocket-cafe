@@ -356,7 +356,7 @@ function drawMyMsg(x, y, w) {
 //   right: three rows of 160 x 86 tiles, SP.m apart, 8 from the panel's top and bottom.
 //   the top row picks a section (Sets, Colours, Pieces, Jared's pick of two options); the two rows under it show it.
 const MY_CL = MY_PL + SP.m, MY_CR = MY_PR - SP.m, MY_TW = 160, MY_RW = 3 * MY_TW + 2 * SP.m, MY_RL = MY_CR - MY_RW, MY_LW = MY_RL - SP.l - MY_CL;
-const MY_COLS = [0, 1, 2].map(i => MY_RL + MY_TW / 2 + i * (MY_TW + SP.m)), MY_ROWS3 = [0, 1, 2].map(i => MY_IN + 43 + i * (86 + SP.m)), MY_ROWS = MY_ROWS3.slice(1);
+const MY_COLS = [0, 1, 2].map(i => MY_RL + MY_TW / 2 + i * (MY_TW + SP.m)), MY_ROWS3 = [0, 1, 2].map(i => MY_IN + 43 + i * MY_STEP), MY_ROWS = MY_ROWS3.slice(1);
 const MY_PV_H = Math.round(MY_LW * 0.426), MY_PER = 5;
 // the paint names, by swatch (u_studio.js: wallPaint, fabrics, tops). 0 is the café's own colour.
 // (the curtains share their colour with the lamps)
@@ -469,7 +469,7 @@ Object.assign(decorTab, {
 // tiles (the piece on one line, its set on one line, TY.min). On the right one column, top down: the count, the page
 // arrows (when there are pages), the Sticker book and the Photo albums. With all four, the count and the arrows share
 // the top row.
-const MY_INV_L = 30, MY_INV_TW = 254, MY_INV_COLS = [0, 1].map(i => MY_INV_L + MY_INV_TW / 2 + i * (MY_INV_TW + SP.m)), MY_INV_ROWS = [MY_IN + 86 + SP.m + 43, MY_IN + 2 * (86 + SP.m) + 43], MY_INV_N = 4;
+const MY_INV_L = 30, MY_INV_TW = 254, MY_INV_COLS = [0, 1].map(i => MY_INV_L + MY_INV_TW / 2 + i * (MY_INV_TW + SP.m)), MY_INV_ROWS = [MY_IN + MY_STEP + 43, MY_IN + 2 * MY_STEP + 43], MY_INV_N = 4;
 const MY_INV_R = MY_INV_L + 2 * MY_INV_TW + 2 * SP.m, MY_INV_X = (MY_INV_R + 970) / 2; // the right column: 562 to 970
 function invColumn(paged, album) {
   const all4 = paged && album, parts = [...(all4 ? [] : ['text']), ...(paged ? ['pager'] : []), 'book', ...(album ? ['album'] : [])], at = {};
@@ -545,7 +545,7 @@ function rewardRecipeIcons(shop, x0, y, w) {
     if (done) { circ(x + step * 0.3, y + step * 0.3, 9, '#25855a', 2, '#fff'); line(x + step * 0.3 - 4, y + step * 0.3, x + step * 0.3 - 1, y + step * 0.3 + 3, 2.5, '#fff'); line(x + step * 0.3 - 1, y + step * 0.3 + 3, x + step * 0.3 + 4, y + step * 0.3 - 3, 2.5, '#fff'); }
   });
 }
-const MY_RW_BTN = MY_IN + 2 * (86 + SP.m) + 43; // the Rewards buttons sit on the panel's bottom row
+const MY_RW_BTN = MY_IN + 2 * MY_STEP + 43; // the Rewards buttons sit on the panel's bottom row
 MYCAFE_TABS.push({ id: 'rewards', label: 'Rewards', col: '#b48be8',
   targets(shop) {
     return [MY_NEON, MY_PLATES].map((bit, i) => {

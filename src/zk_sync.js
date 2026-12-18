@@ -548,7 +548,7 @@ screens.sync = {
     else if (SY.cloud.test) fittedLabel('Test mode: the cloud is pretend. Nothing leaves this device.', 500, 584, 800, TY.min, '#a07a6a', 600);
     else if (SY.page === 'main' && !SY.ask) fittedLabel(ACC.meta ? "Backups are locked with your password. We can't read them." : "Backups are locked with your family key. We can't read them.", 500, 584, 800, TY.min, '#a07a6a', 600);
     if (SY.ask) {
-      ctx.fillStyle = 'rgba(70,36,30,.45)'; ctx.fillRect(VX0, VY0, VX1 - VX0, VY1 - VY0);
+      dim(); // the same veil as every other card
       drawCard(600, 330); fittedLabel(SY.ask.title, 500, 205, 520, 32, '#923853');
       syWrap(SY.ask.text, 500, 258, 520, TY.min, INK);
       if (SY.ask.no) { ctx.save(); ctx.translate(374, 430); ctx.scale(bS('syN').v, bS('syN').v); cafeButton(0, 0, 220, SY.ask.no, '#9a8070', 62); ctx.restore(); }

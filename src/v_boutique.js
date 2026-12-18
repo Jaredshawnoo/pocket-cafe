@@ -625,8 +625,9 @@ screens.boutique={
       if(!got)coinIcon(big?x-32:x-26,y+32,big?7:9);
       fittedLabel(got?used[i]===c.id?'In use':'Yours':''+pieceCost(c,i),x+(got?0:big?7:10),y+32,got?78:big?66:54,TY.min,got?'#16754d':'#84420d');
     }
-    cafeButton(573,539,158,'All sets','#9161b7',60);
-    cafeButton(759,539,158,d.full?'One piece':'Try set','#318574',60);
+    // the bottom row lines up with the tiles (503 to 945), clear of the gold/diamond frame; the taps are the buttons' width, SP.m apart
+    cafeButton(582,539,158,'All sets','#9161b7',60);
+    cafeButton(756,539,158,d.full?'One piece':'Try set','#318574',60);
     circ(906,538,38,slot===10?c.pale:'#ffe3a3',3,'#bc7b32');
     pieceArt(c,10,906,538,0.93);
     if(n===10)selectionMark(933,515);
@@ -665,8 +666,8 @@ screens.boutique={
     const list=shownSets(),N=list.length,at=Math.max(0,list.indexOf(c));
     if(inBox(s,532,238,86,86))selectDecor({set:list[(at+N-1)%N].id-1,full:d.full});
     if(inBox(s,918,238,86,86))selectDecor({set:list[(at+1)%N].id-1,full:d.full});
-    if(inBox(s,573,539,166,86))selectDecor({book:true,page:Math.floor(at/12)});
-    if(inBox(s,759,539,166,86))selectDecor({full:!d.full});
+    if(inBox(s,582,539,158,86))selectDecor({book:true,page:Math.floor(at/12)});
+    if(inBox(s,756,539,158,86))selectDecor({full:!d.full});
     if(inBox(s,906,538,90,90))selectDecor({slot:10});
     if(inBox(s,248,509,348,86)){
       if(d.full){if(setCount(c)===10)decorCommit('set');else selectDecor({});}

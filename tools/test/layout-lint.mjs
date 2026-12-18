@@ -171,9 +171,11 @@ const MEASURE = `(kind) => {
     };
     // drawn buttons (button() is centred, offPill() is top-left), in CSS px, for the row and column rules
     const btnO = window.button, offO = window.offPill;
-    const btnRec = (x, y, w, h, kind) => { const L = window.__LL; if (!L || !L.on || ctx.canvas !== cv || ctx.globalAlpha < 0.4) return; const m = ctx.getTransform(); if (Math.abs(m.b) > 1e-6) return; const a = css(m, x, y), b = css(m, x + w, y + h); L.btns.push({ r: [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)], kind }); };
-    window.button = function (x, y, w, h) { btnRec(x - w / 2, y - h / 2, w, h, 'btn'); return btnO.apply(this, arguments); };
-    window.offPill = function (x, y, w, h) { btnRec(x, y, w, h, 'off'); return offO.apply(this, arguments); };
+    const btnRec = (x, y, w, h, kind) => { const L = window.__LL; if (!L || !L.on || ctx.canvas !== cv || ctx.globalAlpha < 0.4) return; const m = ctx.getTransform(); if (Math.abs(m.b) > 1e-6) return; const a = css(m, x, y), b = css(m, x + w, y + h); const q = { r: [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)], kind, o: L.n++ }; L.btns.push(q); return q; };
+    const btnEnd = q => { if (q) q.e = window.__LL.n; }; // (what the button draws of itself isn't a card over it)
+    window.button = function (x, y, w, h) { const q = btnRec(x - w / 2, y - h / 2, w, h, 'btn'); const v = btnO.apply(this, arguments); btnEnd(q); return v; };
+    window.offPill = function (x, y, w, h) { const q = btnRec(x, y, w, h, 'off'); const v = offO.apply(this, arguments); btnEnd(q); return v; };
+    for (const k of ['fillView', 'dim']) { const fv = window[k]; window[k] = function () { const L = window.__LL; if (L && L.on && ctx.canvas === cv) L.veil = L.n++; return fv.apply(this, arguments); }; } // a dimmed page under a card
     window.pill = function (x, y, w, h) { const L = window.__LL; if (L && L.on && ctx.canvas === cv) { const m = ctx.getTransform(), a = css(m, x, y), b = css(m, x + w, y + h); L.pills.push({ x, y, w, h, c: [a.x, a.y, b.x, b.y] }); } return pillO.apply(this, arguments); };
     window.coinPill = function (x0, y = 66, w = 170, h = 58) { const L = window.__LL; if (L && L.on && ctx.canvas === cv) { const m = ctx.getTransform(), a = css(m, x0, y), b = css(m, x0 + w, y + h); L.coins.push([a.x, a.y, b.x, b.y]); } return coinO.apply(this, arguments); };
     window.rr = function (x, y, w, h, r) { const L = window.__LL; if (L && L.on) { const m = ctx.getTransform(); lastRR = Math.abs(m.b) < 1e-6 ? { g: ctx, r: devRect(m, x, y, w, h), sw: w, sh: h } : null; }
@@ -204,7 +206,7 @@ const MEASURE = `(kind) => {
   const known = (x, y, w, h) => screenName === 'map' && Math.abs(x - 500) < 1 && Math.abs(y - sectionY) < 1 ? 'map-ribbon*'
     : screenName === 'boutique' && !decorStore.book && w === 87 && h === 108 ? 'piece-tile*' : null;
   ib.forEach(([x, y, w, h], i) => { if (!(w > 0 && h > 0) || x < -200 || x > 1200 || y < -200 || y > 900) return; const r = toCss({ x, y: y + (screenName === 'boutique' && !decorStore.book && y > 200 && typeof DC_DY === 'number' ? DC_DY : 0), w, h }), k = r.map(Math.round).join(); if (!seen.has(k)) { seen.add(k); out.targets.push({ id: known(x, y, w, h) || 'box' + i, r }); } });
-  out.btns = R.btns; out.panels = R.rects; out.geo = R.geo.filter(g => g.r[2] > 0 && g.r[0] < W && g.r[3] > 0 && g.r[1] < H);
+  out.btns = R.btns; out.veil = R.veil; out.panels = R.rects; out.geo = R.geo.filter(g => g.r[2] > 0 && g.r[0] < W && g.r[3] > 0 && g.r[1] < H);
   return out;
 }`;
 const DOM = `() => {
@@ -447,7 +449,8 @@ for (const size of [...SIZES.map(q => q[0]), ...MX_SIZES.map(q => q[0]), ...EXTR
       taps.forEach((b, j) => { if (j <= i) return;
         const dx = Math.max(a.r[0] - b.r[2], b.r[0] - a.r[2]), dy = Math.max(a.r[1] - b.r[3], b.r[1] - a.r[3]), g = Math.max(dx, dy);
         if (g < minGap && !a.id.endsWith('*') && !b.id.endsWith('*')) { minGap = g; gapPair = a.id + '/' + b.id; }
-        if ((/^small/.test(size) || size.includes('/')) && g < MIN_GAP - 0.01) P.push(`gap ${a.id}/${b.id} ${r1(g)} < ${MIN_GAP}`); });
+        if ((/^small/.test(size) || size.includes('/')) && g < MIN_GAP - 0.01) P.push(`gap ${a.id}/${b.id} ${r1(g)} < ${MIN_GAP}`);
+        else if (g < -0.5 && !a.id.endsWith('*') && !b.id.endsWith('*')) P.push(`tap areas ${a.id}/${b.id} overlap by ${r1(-g)}`); });
     });
     // (layout audit, Dec 17) rows and columns of drawn buttons (button() and offPill()), in CSS px:
     //   heights  buttons side by side in a row, or stacked in a column of one width, are drawn the same height
@@ -480,6 +483,33 @@ for (const size of [...SIZES.map(q => q[0]), ...MX_SIZES.map(q => q[0]), ...EXTR
         const ix = Math.max(0, Math.min(b.r[2], p[2]) - Math.max(b.r[0], p[0])), iy = Math.max(0, Math.min(b.r[3], p[3]) - Math.max(b.r[1], p[1]));
         if (ix * iy > 0.5 * bw(b) * bh(b) && (b.r[0] < p[0] - 1 || b.r[1] < p[1] - 1 || b.r[2] > p[2] + 1 || b.r[3] > p[3] + 1))
           tell(`a ${Math.round(bw(b))}x${Math.round(bh(b))} button pokes ${r1(Math.max(p[0] - b.r[0], p[1] - b.r[1], b.r[2] - p[2], b.r[3] - p[3]))} px out of its panel`);
+      }
+      // (spacing audit, Dec 18; Jared: "a couple that are too close to some borders. Or some are overlapped")
+      //   border   a button on a panel keeps SP.s (8 stage units) from the panel's edge (STYLE-GUIDE 4: padding 8-16)
+      //   overlap  drawn buttons never overlap, and buttons side by side or stacked keep SP.s apart
+      // (buttons under a card drawn later, such as the title's behind Settings or a level-up card, are left out)
+      const PAD = 8 * m.SC - 0.5, Bv = B.filter(b => !(m.veil != null && m.veil >= (b.e ?? b.o + 1)) && !(m.geo || []).some(g => g.o >= (b.e ?? b.o + 1) && (g.t === 'surf' || g.t === 'img') && g.r[0] <= b.r[0] + 0.5 && g.r[1] <= b.r[1] + 0.5 && g.r[2] >= b.r[2] - 0.5 && g.r[3] >= b.r[3] - 0.5));
+      for (const b of Bv) {
+        const holders = m.panels.filter(p => b.r[0] >= p[0] - 1 && b.r[1] >= p[1] - 1 && b.r[2] <= p[2] + 1 && b.r[3] <= p[3] + 1);
+        // the innermost panel it sits on (a card on a panel counts as the card)
+        const p = holders.sort((a, c) => (a[2] - a[0]) * (a[3] - a[1]) - (c[2] - c[0]) * (c[3] - c[1]))[0];
+        if (!p) continue;
+        const mg = Math.min(b.r[0] - p[0], b.r[1] - p[1], p[2] - b.r[2], p[3] - b.r[3]);
+        if (mg < PAD) tell(`a ${Math.round(bw(b))}x${Math.round(bh(b))} button ${r1(mg / m.SC)} from its panel's border (< 8)${V ? ' ' + JSON.stringify(b.r.map(Math.round)) : ''}`);
+      }
+      for (let i = 0; i < Bv.length; i++) for (let j = i + 1; j < Bv.length; j++) {
+        const a = Bv[i], c = Bv[j], dx = Math.max(a.r[0] - c.r[2], c.r[0] - a.r[2]), dy = Math.max(a.r[1] - c.r[3], c.r[1] - a.r[3]);
+        if (dx < -0.5 && dy < -0.5) {
+          if (a.r.every((v, k) => k < 2 ? v <= c.r[k] + 0.5 : v >= c.r[k] - 0.5) || c.r.every((v, k) => k < 2 ? v <= a.r[k] + 0.5 : v >= a.r[k] - 0.5)) continue; // one drawn inside the other (a pill in a card)
+          tell(`buttons overlap: ${Math.round(bw(a))}x${Math.round(bh(a))} and ${Math.round(bw(c))}x${Math.round(bh(c))}${V ? ' ' + JSON.stringify([a.r, c.r].map(r => r.map(Math.round))) : ''}`);
+        } else if (Math.max(dx, dy) >= -0.5 && Math.max(dx, dy) < PAD && (dx < 0 || dy < 0)) tell(`buttons ${r1(Math.max(dx, dy) / m.SC)} apart (< 8)${V ? ' ' + JSON.stringify([a.r, c.r].map(r => r.map(Math.round))) : ''}`);
+      }
+      //   corners  a round corner button's face doesn't cover a drawn button or a panel (it floats over the page's edge)
+      for (const h of m.hud) { const f = h.f; if (!f) continue;
+        for (const b of Bv) if (f[0] < b.r[2] - 0.5 && b.r[0] < f[2] - 0.5 && f[1] < b.r[3] - 0.5 && b.r[1] < f[3] - 0.5) tell(`the ${h.id} corner button covers a ${Math.round(bw(b))}x${Math.round(bh(b))} button`);
+        for (const p of m.panels) if (f[0] < p[2] - 0.5 && p[0] < f[2] - 0.5 && f[1] < p[3] - 0.5 && p[1] < f[3] - 0.5) tell(`the ${h.id} corner button covers a panel by ${r1(Math.min(f[2] - p[0], p[2] - f[0], f[3] - p[1], p[3] - f[1]))} px`);
+        if (m.title) { const t = m.title.c; if (f[0] < t[2] && t[0] < f[2] && f[1] < t[3] && t[1] < f[3]) tell(`the ${h.id} corner button covers the title`); }
+        if (m.coins) { const t = m.coins; if (h.id !== 'back' && f[0] < t[2] && t[0] < f[2] && f[1] < t[3] && t[1] < f[3]) tell(`the ${h.id} corner button covers the coins`); }
       }
     }
     // panels: their union is centred in the safe area and 16 inside it

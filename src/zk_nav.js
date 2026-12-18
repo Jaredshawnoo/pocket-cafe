@@ -223,8 +223,9 @@ screens.playhub = {
    so later work (live previews, themed decor sets) can add or swap a tab without touching the rest. */
 const myCafe = { shop: 'bakery', tab: 'decor', page: 0 };
 // Rows (STYLE-GUIDE 4.1): the café picker under the header, the tabs, then the panel, SP.m apart.
-const MY_ROW = HDR.row2 + 46, MY_TABY = MY_ROW + 46 + SP.m + 44, MY_TOP = MY_TABY + 44 + SP.s, MY_BOT = 606;
-const MY_IN = MY_TOP + SP.s; // the first tap row inside the panel
+const MY_ROW = HDR.row2 + 46, MY_TABY = MY_ROW + 46 + SP.m + 44, MY_TOP = MY_TABY + 44 + SP.xs, MY_BOT = 606; // (the tabs are drawn 72 tall, so they still end about SP.s above the panel)
+const MY_IN = MY_TOP + 12; // the first tap row's top: its button (drawn 80 in an 86 tap) starts 15 inside the panel (it was 11)
+const MY_STEP = 86 + SP.m; // row to row in the panel: the taps SP.m apart (8 CSS px on the smallest phone); the last row's button ends 11 above the panel's foot (it was 5; Dec 18 audit)
 const MY_PL = 18, MY_PR = 982; // the panel's left and right edges (the café row and tabs line up with them); 18 keeps it 16 px inside the screen on a 4:3 iPad, where the stage fills the width
 const MY_EQ_N = 6; // Equipment tiles a page
 const myCafeShops = () => streetIds().filter(id => id === 'bakery' || isOpen(id));
@@ -258,8 +259,8 @@ const MYCAFE_TABS = [
       // (STYLE-GUIDE 4.1) tiles 300 wide so every name fits on one line at TY.min with SP.m inside: three a row, six a page
       const all = myEquip(shop), pages = Math.max(1, Math.ceil(all.length / MY_EQ_N)); myCafe.page = Math.min(myCafe.page, pages - 1);
       // a single row of tiles and its Shop button sit together in the middle of the panel
-      const R = MY_IN + 44, one = pages === 1 && all.length > 0 && all.length <= 3, rowY = one ? [R + 50] : [R, R + 88 + SP.m], shopY = one ? R + 50 + 87 + SP.m : R + 2 * (88 + SP.m); // one row and its button: centred as a group
-      const list = all.slice(myCafe.page * MY_EQ_N, myCafe.page * MY_EQ_N + MY_EQ_N).map((u, i, a) => ({ id: 'e' + i, u, x: 500 + ((i % 3) - (Math.min(3, a.length - ((i / 3) | 0) * 3) - 1) / 2) * (300 + SP.m), y: rowY[(i / 3) | 0], w: 300, h: 88, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
+      const R = MY_IN + 43, one = pages === 1 && all.length > 0 && all.length <= 3, rowY = one ? [R + 50] : [R, R + MY_STEP], shopY = one ? R + 50 + 87 + SP.m : R + 2 * MY_STEP; // one row and its button: centred as a group
+      const list = all.slice(myCafe.page * MY_EQ_N, myCafe.page * MY_EQ_N + MY_EQ_N).map((u, i, a) => ({ id: 'e' + i, u, x: 500 + ((i % 3) - (Math.min(3, a.length - ((i / 3) | 0) * 3) - 1) / 2) * (300 + SP.m), y: rowY[(i / 3) | 0], w: 300, h: 86, fn: () => { bS('e' + u.id).kick(5); sfx.pop(1.2); } }));
       if (pages > 1) list.push({ id: 'ePrev', x: 106, y: shopY, w: 88, h: 86, label: '<', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + pages - 1) % pages; sfx.pop(); } },
         { id: 'eNext', x: 290, y: shopY, w: 88, h: 86, label: '>', col: '#9760ad', fn: () => { myCafe.page = (myCafe.page + 1) % pages; sfx.pop(); } });
       list.push({ id: 'eShop', x: pages > 1 ? 742 : 500, y: shopY, w: 380, h: 86, label: 'Get more in the Shop', col: '#e0a020', fn: () => navOpenShop(shop, 0) });
@@ -271,7 +272,7 @@ const MYCAFE_TABS = [
       T0.forEach(t => {
         if (!t.u) return navBtn(t);
         const u = t.u, lv = upNow(u), k = bS('e' + u.id).v; ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k);
-        rr(-t.w / 2, -t.h / 2, t.w, t.h, 18); fs('#ffffff', 3, '#e0c0b0');
+        rr(-t.w / 2, -t.h / 2 + 3, t.w, t.h - 6, 18); fs('#ffffff', 3, '#e0c0b0'); // drawn 80 tall in its 86 tap, like the buttons
         // the picture in a 56-wide space on the left, the name and its level on one line each, SP.m from the right edge
         // ("Speedy glazing rack", the longest, is 199 wide)
         ctx.save(); ctx.translate(-t.w / 2 + SP.m + 28, 2); ctx.scale(0.5, 0.5); upIcon(u.id, 0, 0); ctx.restore();

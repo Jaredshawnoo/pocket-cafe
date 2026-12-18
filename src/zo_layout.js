@@ -16,11 +16,15 @@
    The sides keep HUD_M (16), so the notch stays clear. The title (no header row), the Kids title and the in-game HUD
    keep their own places. */
 let hdrMemo = null;
+const MY_PANEL_X = 18; // the leftmost menu panel edge (My Café's MY_PL)
 function hdrFit() {
   const key = [W, H, safe.t, SC, OY].join();
   if (hdrMemo && hdrMemo.key === key) return hdrMemo;
   const B = hudB(), t = safe.t, cy = OY + HDR.y * SC;
-  const v = cy >= t + HUD_M + B / 2 ? B : Math.max(40, Math.min(B, 2 * (cy - t - SP.s)));
+  let v = cy >= t + HUD_M + B / 2 ? B : Math.max(40, Math.min(B, 2 * (cy - t - SP.s)));
+  // where the stage fills the width (a 4:3 iPad, the smallest phone) the Back button reaches over the menus' panels
+  // (they start at stage x 18 and y HDR.row2): it is drawn smaller there, so it ends SP.s above them (Dec 18 audit)
+  if (safe.l + HUD_M + B > OX + MY_PANEL_X * SC) v = Math.max(40, Math.min(v, 2 * (OY + (HDR.row2 - SP.s) * SC - cy)));
   return (hdrMemo = { key, v, cy: Math.max(cy, t + SP.s + v / 2), B });
 }
 const headerMenu = () => screenName !== 'title' && !gameHud();

@@ -229,7 +229,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
 One set of numbers for every screen outside the kitchens (Jared, Dec 17 2026: "look online for a proper layout for spacing ... apply those"). Constants are in `b_core.js`, helpers in `r_ui.js`. `tools/test/layout-lint.mjs` measures all of it on an iPhone 14 Pro Max (932x430 with its safe areas), an iPad (1180x820) and a 568x320 phone, and must pass. The kitchens and the in-game HUD are not part of it (bakery reference).
 
 **Spacing: an 8-point scale** (spec.fm 8-pt grid, Material spacing, Atlassian spacing). `SP = { xs: 4, s: 8, m: 16, l: 24, xl: 32, xxl: 48, xxxl: 64 }` in stage units. Gaps, padding and sizes come from it; 4 only for fine steps. No one-off 13, 22 or 27 for spacing.
-- **Internal ≤ external, proximity** (NN/g, Gestalt proximity). Padding inside a panel or card (8–16) is never bigger than the gap between groups (16). Rows of one group sit `SP.m` apart.
+- **Internal ≤ external, proximity** (NN/g, Gestalt proximity). Padding inside a panel or card (8–16) is never bigger than the gap between groups (16). Rows of one group sit `SP.m` apart. A drawn button keeps at least `SP.s` from its panel's border and from the next button, and a round corner button never covers a panel (layout-lint checks all three).
 
 **The header** (Unity mobile UI: "be consistent"). Every menu, the same way (`HDR = { y: 56, h: 48, top: 32, bot: 80, row2: 96 }`):
 - Back/Home top left, `HUD_M` = 16 CSS px inside the safe area at the sides (`zo_layout.js`). Top-right round buttons end 16 inside the right edge, 12 apart.

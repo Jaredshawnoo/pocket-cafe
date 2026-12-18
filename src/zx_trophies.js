@@ -65,7 +65,7 @@ screens.trophies = {
   draw() {
     drawMapBg(false);
     menuTitle('Trophy room', '#b07a10', null, [trWon() + '/' + trAll(), 64]);
-    boardPanel(MY_PL, 92, MY_PR - MY_PL, 514);
+    boardPanel(MY_PL, HDR.row2, MY_PR - MY_PL, 606 - HDR.row2); // from HDR.row2, like Goals, so the corner button clears it
     ['Cafés', 'Food Street', 'Decor sets'].forEach((t, r) => { trSign(t, TR_ROWS[r] + 8); trPlank(TR_ROWS[r]); });
     const mo = S().reduceMotion;
     trSpots().forEach((s, j) => {
