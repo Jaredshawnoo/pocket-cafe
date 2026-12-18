@@ -23,8 +23,7 @@ const boardShop = shop => shop==='bakery' || !!SHOPS[shop];
 // RELAY_V90: the relay on Fly.io takes Food Street stars (up to 1200 a board) and Knockout parties only from its
 // Dec 18 update. Until Jared deploys it, the live relay throws out a whole score over 300 stars, so the game keeps
 // the first five shops and hides the Knockout party button. Turn on in the release after the deploy.
-// (window.relayV90Test: the tests that run their own copy of the new relay turn it on before the game starts.)
-let RELAY_V90 = !!window.relayV90Test;
+let RELAY_V90 = true; // on from v0.91: Jared deployed the relay on Dec 18 and it answers party rooms (checked)
 const starShops = () => [...SHOP_LIST, ...Object.keys(SHOPS).filter(id => SHOPS[id].district)]; // every shop with stars
 const boardStarShops = () => RELAY_V90 ? starShops() : SHOP_LIST;
 function modeStars(m, s=save) {

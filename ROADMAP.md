@@ -3,6 +3,12 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.91 release
+
+- Knockout party · up to 10: friends on their own devices, one code, the lowest score out each round
+- Food Street stars now count on the Easy, Normal and Hard leaderboards
+- Smoother menus: panels' soft shadows are painted once (Goals, Play, the sticker albums, Online, Knockout, Save & Sync)
+
 ## v0.90 release
 
 - Crown days (3 stars, no guest lost, nothing burnt), Master shops and a gold trophy on the shelf
@@ -29,9 +35,10 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Jared (Dec 18): "Why is there a number beside the names on the leaderboards": each row showed the chef's relay number (#12) next to the name, which only repeated "Chef 12" and meant nothing once a name was approved. Rows now show the name, YOU on your own row, and the score; your panel says "Rank 3" without the number.
 - Housekeeping: `visits.mjs` reads the studio and Break tie buttons from the game again (they had moved), so every test passes.
 
-## Online Knockout and Food Street stars on the leaderboards (v0.91, after the relay deploy)
+## Online Knockout, Food Street stars on the leaderboards, smoother menus (v0.91)
 
-- Built, tested and already in the v0.90 game, but switched off (`RELAY_V90` in `src/t_board.js`): the live relay refuses a whole score over 300 stars and has no party rooms, so until it's deployed the boards count the first five shops and the Online screen is the v0.89 one. To release: Jared deploys the relay (`fly deploy --ha=false` in `server/`), check it, set `RELAY_V90 = true`, bump `CACHE`.
+- Built in v0.90 but switched off until the relay was updated (`RELAY_V90` in `src/t_board.js`). Jared deployed the relay on Dec 18; the live relay answered a party room (no leaderboard writes), and v0.91 turns both on.
+- **Smoother menus** (speed check of every screen, Dec 18): menu panels blurred their soft shadows live every frame, which is slow, Safari's canvas most of all. `softShadow()` (`r_ui.js`) paints the same shadow once, cast by the fill and the outline as before, and 33 menu panels use it (kitchen art, already cached, and see-through panels are unchanged). On a 3x phone in the test browser: Goals 40 → 22 ms a frame, the sticker albums 32 → 18, Play 27 → 20, Online 18 → 11. The collection book's cards are painted once too (v0.90).
 
 - **Online Knockout** (Jared asked for Knockout "up to 10 players"; the one-device version came first in v0.78). On the Online screen, under Make a code and Join a friend, **Knockout party · up to 10** makes a 4-number code; friends type it in with Join a friend. The party lobby shows every chef's animal (no names), how many are ready, and for the host the shop pills (the first five shops or Mix, a new shop each round) and Start, which needs two chefs.
 - Every chef cooks in their own kitchen at the same time, and only points go through the relay. When the clock runs out, the host adds them up and the lowest score is out (fewer slip-ups wins a tie), the same rule as one-device Knockout. The standings show for 7 seconds and the next round starts by itself (45 seconds with 2 or more than 6 chefs, 60 otherwise). A knocked-out chef watches the rest with Leave. Coins for the place reached, the Knockout stickers for the winner, and the host can Play again with the same party.
