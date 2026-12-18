@@ -416,18 +416,25 @@ Jared (Dec 17): "redesign each item for each set of character. Piece by piece. T
 - `tools/wear.py` builds them into `src/o_wear.js` (`build.py` runs it). Supported: path, circle, ellipse, rect, polygon, polyline, line; flat fills and strokes; linear and radial gradient fills (no gradient strokes, no gradientTransform); transforms; opacity. Standard library only.
 - Drawing (`zs_wardrobe.js`, `wearDraw`): a piece drawn on chefb is reused on the animal's other pictures, moved, sized and turned by their fit points (`FIT` in `tools/charpics.py`): hats by the seat, face and blush by the eyes, clips by the clip spot, pins by the knot, held items by the grip. A picture can have its own drawing of a piece instead (same id inside its own group). Nothing is drawn per frame in kitchens (`chefFace` sprite).
 
+**Anchors (Jared, Dec 18: "anchor glasses to both eyes, not to the width of the head")**
+- Every picture of an animal with wear art has measured `eyes` (each eye's centre and half-width) and `cheeks` in its `FIT` row. Glasses are drawn in two halves, each on its own eye: one scale (the eyes' distance) and one tilt (the angle between the eyes), the far lens a little smaller where that eye is drawn smaller (a turned face). Stickers and blush go on the measured cheeks the same way. Fix a measurement before adding an offset to one item.
+- The toque chef is placed from the hatless chef's placement, lined up at the eye line and the feet (`picPlace`), and the chef's box (`wardRoom`) is made for every hat at once, so swapping hats on the card, a tile, the preview or the badge never moves or resizes the chef.
+- Hats sit on the seat line between the ears: crowns, the tiara and the party hat stay between the ears; the beanie, nightcap and Santa hat may overlap them, with the ears drawn through (`over-ears`).
+- Pieces, the picture and its back layer share one transform (`picFrame`; the mood bounce starts before the back layer is drawn, `picMood`), so nothing drifts through the breathing, the sway or a mood change.
+- Check them on `docs/review/wear/anchors-debug.jpg` (`tools/test/wear-anchors.mjs`): the anchor dots on every picture, glasses, sunglasses, the witch hat and the whisk large and at the badge's size, the toque and hatless chefs over each other and in one card box, and a motion strip across happy, waiting and upset.
+
 **Style rules for the pieces**
 - Outline `#7a4b2c` (the pictures' soft dark brown), 3.5 px on the chefb picture's pixels; thinner (1.5–2.5) only for inner details.
 - Each shape: one highlight and one shade, as a three-stop gradient (highlight, body, shade) from the palette in the SVG's `defs`. An item uses the same palette on every animal (the beanie is always `blue`, the cap `coral`).
 - Hats follow that animal's head outline: domes hug the skull, brims and cuffs bow round the head (lower in the middle), never a straight bar across it; brims stop at the ears' outer edge. Ears come through via `over-ears`.
 - Headphones and earmuffs sit on the animal's own ears, the band over the top of the head.
-- Glasses sit on that animal's eyes, the bridge over the muzzle; arms stop at the head's outline.
+- Glasses sit on that animal's eyes, the bridge over the muzzle; frames outlined in the picture's line; arms short, ending inside the head. Sunglasses' lenses are half see-through, so a guest's eyes (its mood) still read, with the brows above the frame.
 - Stickers and blush on the cheek, inside the face. Clips on the head beside an ear. Pins on the neckerchief's knot (a medal's ribbon meets at the knot, the disc hangs under). Held items stand in the paw, the paw drawn over the handle (`over-paw`); a balloon floats beside the head, clear of the face.
 - Size pieces to read at the kitchen badge (r 24): small pieces (clips, stickers, bows) about a fifth of the head's width or more.
 
 **Doing a new animal**
 1. Copy `bear.svg`'s structure; set the `<image>` hrefs and sizes to the animal's pictures.
-2. Draw every piece on its chefb picture over a fine pixel grid (`tools/charpics.py`'s FIT points help); draw `over-ears` and `over-paw` for each of its pictures that needs them.
+2. Measure `eyes` and `cheeks` on every picture of the animal (its `FIT` rows). Draw every piece on its chefb picture over a fine pixel grid; draw `over-ears` and `over-paw` for each of its pictures that needs them. Run `tools/test/wear-anchors.mjs` with the animal and check the anchors first.
 3. `python3 tools/wear.py`, build, then `node tools/test/wear-sheets.mjs $PWD/index.html docs/review/wear <animal>` and look at every cell (hats, face and blush, clips/pins/held on both chefs, full looks, the guest moods, chef card, Shop tile, kitchen badge). Fix what doesn't look worn; where a mood's head differs too much, draw its own piece in that mood's group.
 4. `node tools/test/fit-sheets.mjs $PWD/index.html docs/review/fit-check`: its box check fails if any standing chef draws outside its box.
 

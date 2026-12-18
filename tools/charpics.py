@@ -81,6 +81,8 @@ EYES = {
 #   arc    (optional) the top of a headband's arc, where the top of the skull isn't the top of the head (the frog's eyes).
 #   clip   x, y and angle (degrees) of a hair clip on the upper side of the head.
 #   cheeks the left and right cheeks (blush, stickers on the right one).
+#   eyes   (measured per picture) the left and right eye centres and each eye's half-width (x, y, r): glasses are placed,
+#          sized and tilted by the two eyes, each lens on its own eye, the far lens smaller on a turned face.
 #   pin    the knot of the chef's neckerchief: a bow tie is tied on it, a medal's ribbon meets there and its disc hangs under.
 #   grip   x, y, angle (degrees, clockwise from upright) and the paw's radius (fraction of the width) of the hand on the
 #          viewer's right: a held item stands in the paw and the paw is drawn again over its handle, so the fingers wrap it.
@@ -88,16 +90,16 @@ EYES = {
 # seat, top and ears (they wear hats and glasses). Anything missing is made from HEAD, HAND and EYES (fit_of).
 # Fitting a new picture: add its row, run this file, run fit-sheets.mjs and look at every piece on it.
 FIT = {
-  'bear-happy': dict(seat=((.2, .185), (.83, .26)), top=(.52, .085), ears=((.15, .32), (.86, .36))),
-  'bear-upset': dict(seat=((.08, .22), (.86, .29)), top=(.45, .1), ears=((.03, .37), (.9, .4))),
-  'bear-wait': dict(seat=((.1, .21), (.86, .29)), top=(.48, .1), ears=((.03, .36), (.9, .4))),
+  'bear-happy': dict(seat=((.2, .185), (.83, .26)), top=(.52, .085), ears=((.15, .32), (.86, .36)), cheeks=((.2092, .3665), (.7113, .4426)), eyes=((.3096, .2946, .069), (.6402, .3596, .0837))),
+  'bear-upset': dict(seat=((.08, .22), (.86, .29)), top=(.45, .1), ears=((.03, .37), (.9, .4)), cheeks=((.1064, .3842), (.6738, .4492)), eyes=((.2246, .3136, .0827), (.5957, .3757, .0875))),
+  'bear-wait': dict(seat=((.1, .21), (.86, .29)), top=(.48, .1), ears=((.03, .36), (.9, .4)), cheeks=((.1064, .3722), (.6738, .4333)), eyes=((.2246, .2986, .0827), (.5957, .3583, .0875))),
   'bunny-happy': dict(seat=((.18, .3), (.68, .35)), top=(.39, .255), ears=((.11, .4), (.73, .45))),
   'bunny-upset': dict(seat=((.12, .32), (.67, .37)), top=(.45, .26), ears=((.05, .44), (.72, .47))),
   'bunny-wait': dict(seat=((.12, .31), (.69, .36)), top=(.45, .26), ears=((.06, .43), (.72, .46))),
   'cat-happy': dict(seat=((.22, .16), (.82, .24)), top=(.55, .145), ears=((.1, .33), (.9, .4))),
   'cat-upset': dict(seat=((.12, .21), (.88, .25)), top=(.5, .13), ears=((.02, .4), (.92, .42))),
   'cat-wait': dict(seat=((.13, .18), (.85, .25)), top=(.48, .13), ears=((.02, .37), (.9, .4))),
-  'chef-bear': dict(clip=(.25, .33, -30), cheeks=((.33, .5), (.93, .46)), pin=(.7, .6), grip=(.907, .73, 15, .055)),
+  'chef-bear': dict(clip=(.25, .33, -30), cheeks=((.371, .4814), (.8935, .4352)), pin=(.7, .6), grip=(.907, .73, 15, .055), eyes=((.4194, .4128, .0742), (.7806, .3994, .0645))),
   'chef-bunny': dict(clip=(.24, .38, -30), cheeks=((.4, .545), (.95, .505)), pin=(.67, .635), grip=(.91, .735, 15, .05)),
   'chef-cat': dict(clip=(.3, .29, -30), cheeks=((.34, .49), (.85, .455)), pin=(.63, .6), grip=(.88, .77, 15, .055)),
   'chef-chick': dict(clip=(.28, .39, -30), cheeks=((.39, .535), (.92, .465)), pin=(.72, .6), grip=(.94, .79, 15, .05)),
@@ -107,7 +109,7 @@ FIT = {
   'chef-hedgehog': dict(clip=(.3, .3, -30), cheeks=((.16, .49), (.65, .525)), pin=(.36, .645), grip=(.62, .76, 15, .055)),
   'chef-panda': dict(clip=(.32, .27, -30), cheeks=((.3, .47), (.89, .44)), pin=(.67, .595), grip=(.91, .725, 15, .055)),
   'chef-penguin': dict(clip=(.2, .31, -40), cheeks=((.14, .45), (.71, .47)), pin=(.4, .59), grip=(.86, .72, 15, .06)),
-  'chefb-bear': dict(seat=((.08, .2), (.91, .17)), top=(.5, .085), ears=((.04, .28), (.95, .27)), clip=(.24, .17, -35), cheeks=((.29, .42), (.9, .38)), pin=(.63, .555), grip=(.92, .735, 15, .06)),
+  'chefb-bear': dict(seat=((.08, .2), (.91, .17)), top=(.5, .085), ears=((.04, .28), (.95, .27)), clip=(.24, .17, -35), cheeks=((.3199, .4029), (.8923, .3672)), pin=(.63, .555), grip=(.92, .735, 15, .06), eyes=((.3973, .3351, .0707), (.7845, .3066, .0707))),
   'chefb-bunny': dict(seat=((.13, .33), (.87, .33)), top=(.52, .265), ears=((.11, .37), (.89, .37)), clip=(.21, .32, -30), cheeks=((.31, .52), (.9, .475)), pin=(.59, .635), grip=(.9, .8, 15, .055)),
   'chefb-cat': dict(seat=((.1, .21), (.89, .14)), top=(.45, .09), ears=((.07, .33), (.96, .29)), clip=(.27, .18, -45), cheeks=((.33, .405), (.85, .365)), pin=(.62, .53), grip=(.875, .705, 15, .055)),
   'chefb-chick': dict(seat=((.13, .215), (.87, .215)), top=(.5, .135), ears=((.04, .33), (.97, .33)), clip=(.2, .2, -35), cheeks=((.2, .43), (.88, .41)), pin=(.6, .575), grip=(.885, .77, 15, .055)),
@@ -181,6 +183,7 @@ def fit_of(n):
     grip = F.get('grip', (hx, hy, 15, 0.045))
     out = dict(sl=seat[0], sr=seat[1], tp=top, el=ears[0], er=ears[1], cl=clip, kl=cheeks[0], kr=cheeks[1], pn=pin, gp=grip)
     if 'arc' in F: out['ac'] = F['arc']
+    if 'eyes' in F: out['ey'] = list(F['eyes'][0]) + list(F['eyes'][1])
     out = {k: [round(v, 4) for v in p] for k, p in out.items()}
     if 'hat' in F: out['hs'] = F['hat']
     return out

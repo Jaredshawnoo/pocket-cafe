@@ -632,6 +632,15 @@ function wearPiece(H, id) {
   const bs = [P(A.sl), P(A.sr)], ts = [F.sl, F.sr], k0 = H.w / (A.hw * z[0]), dr = ang(ts[0], ts[1]) - ang(bs[0], bs[1]);
   let m;
   if (it.slot === 'hat') m = wearSim(mid(bs[0], bs[1]), mid(ts[0], ts[1]), Math.hypot(ts[1].x - ts[0].x, ts[1].y - ts[0].y) / Math.hypot(bs[1].x - bs[0].x, bs[1].y - bs[0].y), dr);
+  else if ((it.slot === 'face' || it.slot === 'blush') && A.ey && F.ey) {
+    // each half on its own eye or cheek: one scale (the eyes' distance) and one tilt (the eyes' angle) for both, the far
+    // lens a little smaller where one eye is drawn smaller (a turned face)
+    const be = [{ x: A.ey[0] * z[0], y: A.ey[1] * z[1], r: A.ey[2] * z[0] }, { x: A.ey[3] * z[0], y: A.ey[4] * z[1], r: A.ey[5] * z[0] }], te = [F.ey.l, F.ey.r];
+    const k = Math.hypot(te[1].x - te[0].x, te[1].y - te[0].y) / Math.hypot(be[1].x - be[0].x, be[1].y - be[0].y), rot = ang(te[0], te[1]) - ang(be[0], be[1]);
+    const cheek = it.slot === 'blush' || /cheek$/.test(id), bp = cheek ? [P(A.kl), P(A.kr)] : be, tp = cheek ? [F.kl, F.kr] : te;
+    const kl = te[0].r / be[0].r, kr = te[1].r / be[1].r, side = q => cheek ? 1 : clamp(q / ((kl + kr) / 2), 0.86, 1.1);
+    return { it, W, split: (bp[0].x + bp[1].x) / 2, halves: [wearSim(bp[0], tp[0], k * side(kl), rot), wearSim(bp[1], tp[1], k * side(kr), rot)] };
+  }
   else if (it.slot === 'face' || it.slot === 'blush') {
     const be = [{ x: A.elx * z[0], y: A.eye * z[1] }, { x: A.erx * z[0], y: A.eye * z[1] }], E = H.eyes || { l: H.x - H.w * 0.2, r: H.x + H.w * 0.2 }, te = [{ x: E.l, y: H.eye }, { x: E.r, y: H.eye }];
     m = wearSim(mid(be[0], be[1]), mid(te[0], te[1]), (te[1].x - te[0].x) / (be[1].x - be[0].x), H.picture.startsWith('chef-') ? 0 : dr);
@@ -654,17 +663,22 @@ function wearOver(H, W, name) {
 function wearDraw(H, id, layer) {
   const P = wearPiece(H, id); if (!P) return false;
   const ops = P.it[layer];
-  if (ops.length) { ctx.save(); ctx.transform(P.m[0], P.m[1], P.m[2], P.m[3], P.m[4], P.m[5]); wearOps(ops); ctx.restore(); }
+  if (ops.length && P.halves) P.halves.forEach((m, i) => { // each half clipped at the split, on its own anchor
+    ctx.save(); ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]); ctx.beginPath(); ctx.rect(i ? P.split : P.split - 4000, -4000, 4000, 8000); ctx.clip(); wearOps(ops); ctx.restore(); });
+  else if (ops.length) { ctx.save(); ctx.transform(P.m[0], P.m[1], P.m[2], P.m[3], P.m[4], P.m[5]); wearOps(ops); ctx.restore(); }
   if (layer === 'front' && P.it.over) wearOver(H, P.W, P.it.over);
   return true;
 }
 // the stage box a piece of the animal's art covers (for drawChefIn), or null
 function wearBox(H, id) {
   const P = wearPiece(H, id); if (!P) return null;
-  const [x0, y0, x1, y1] = P.it.box, m = P.m, out = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
-  for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { const X = m[0] * x + m[2] * y + m[4], Y = m[1] * x + m[3] * y + m[5]; out.l = Math.min(out.l, X); out.r = Math.max(out.r, X); out.t = Math.min(out.t, Y); out.b = Math.max(out.b, Y); }
+  const [x0, y0, x1, y1] = P.it.box, out = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
+  for (const m of P.halves || [P.m]) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { const X = m[0] * x + m[2] * y + m[4], Y = m[1] * x + m[3] * y + m[5]; out.l = Math.min(out.l, X); out.r = Math.max(out.r, X); out.t = Math.min(out.t, Y); out.b = Math.max(out.b, Y); }
   return out;
 }
+// The mood-change bounce (zr_chars.js) starts in the frame the picture changes; set it before the pieces behind the picture
+// are drawn, so the back layer, the picture and the front layer share one transform in every frame.
+function picMood(c) { const n = picName(c); if (n && c._pm !== n) { if (c._pm) c._pmT = T; c._pm = n; } }
 function picPiecesBack(L, H, o = {}) {
   if (!L.hat || o.noHat || !H.fit) return;
   if (!wearDraw(H, L.hat, 'back') && WARD_BACK[L.hat]) wardHatBack(L.hat, wardSeat(H.fit));
@@ -712,8 +726,17 @@ function wardLookBox(L, x, y, r, o = {}) {
 }
 // The whole standing chef (ears, a painted toque, a drawn hat and a balloon included) fitted into a box, from its real
 // outline (wardLookBox), with a little room for the breathing and sway.
+// For an animal whose chefs are lined up at the eyes and feet (measured eyes), the box is made for every hat at once, so
+// swapping hats on the card, a tile or the preview never moves or resizes the chef.
+const WARD_ROOM = new Map();
+function wardRoom(L) {
+  const A = CHAR_ANCH['chefb-' + L.kind]; if (!A || !A.ey) return wardLookBox(L, 0, 0, 1);
+  const key = [L.kind, L.face, L.clip, L.neck, L.held].join('|'); let B = WARD_ROOM.get(key);
+  if (!B) { for (const it of WARD) if (it.slot === 'hat') { const b = wardLookBox({ ...L, hat: it.id }, 0, 0, 1); if (b) B = B ? { l: Math.min(B.l, b.l), t: Math.min(B.t, b.t), r: Math.max(B.r, b.r), b: Math.max(B.b, b.b) } : b; } if (B && wardPicKey() === 'p|') WARD_ROOM.set(key, B); }
+  return B;
+}
 function drawChefIn(L, x0, y0, bw, bh) {
-  const B = wardLookBox(L, 0, 0, 1); if (!B) return;
+  const B = wardRoom(L); if (!B) return;
   const pad = 0.025, w = (B.r - B.l) * (1 + pad * 2), h = (B.b - B.t) * (1 + pad * 2), r = Math.min(bw / w, bh / h);
   drawChefLook(L, x0 + bw / 2 - (B.l + B.r) / 2 * r, y0 + bh / 2 - (B.t + B.b) / 2 * r, r);
 }
@@ -728,7 +751,7 @@ function picChefLook(L, x, y, r, o = {}) {
   // (chefb-<kind>, c.hatless) with the hat drawn on.
   const toque = L.hat === 'toque' && !o.noHat, c = picChefCritter(L, o), worn = { ...L, hat: toque ? 'nohat' : L.hat };
   const H = chPicHead(c, x, y, r);
-  if (H) { ctx.save(); picFrame(c, x, y, r, 1, H); picPiecesBack(worn, H, o); ctx.restore(); }
+  if (H) { picMood(c); ctx.save(); picFrame(c, x, y, r, 1, H); picPiecesBack(worn, H, o); ctx.restore(); }
   WARD_PIC_RAW(c, x, y, r);
   if (!H) return;
   ctx.save(); picFrame(c, x, y, r, 1, H); picPieces(worn, H, o); ctx.restore();
@@ -740,6 +763,7 @@ const WARD_PIC_RAW = drawCritter;
 {
   drawCritter = function (c, x, y, r, sq = 1) {
     const m = c && !c.critic && !c.vip && PIC_ACC[c.acc], H = m && chPicHead(c, x, y, r), L = m && { [m[0]]: m[1] };
+    if (H) picMood(c);
     if (H && L.hat) { ctx.save(); picFrame(c, x, y, r, sq, H); picPiecesBack(L, H); ctx.restore(); }
     WARD_PIC_RAW(c, x, y, r, sq);
     if (!H) return;

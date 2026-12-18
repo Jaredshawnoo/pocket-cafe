@@ -40,6 +40,15 @@ function picName(c) {
 }
 // Where the picture goes for a critter drawn at (x, y) with radius r: its scale (stage units a picture pixel) and top left.
 function picPlace(c, x, y, r, n) {
+  // The toque chef is placed by the hatless chef's placement, lined up at the eye line and the feet (and the eyes' middle
+  // across), so swapping the toque for another hat doesn't make the chef jump (where both pictures have measured eyes).
+  const bn = n.startsWith('chef-') && 'chefb-' + n.slice(5), Ab = bn && CHAR_ANCH[bn], Ac = CHAR_ANCH[n];
+  if (Ab && Ab.ey && Ac.ey) {
+    const pb = picPlace(c, x, y, r, bn), [wc, hc] = CHAR_SRC[n], eyY = A => (A.ey[1] + A.ey[4]) / 2, eyX = A => (A.ey[0] + A.ey[3]) / 2;
+    const eb = pb.oy + eyY(Ab) * pb.h * pb.s, fb = pb.oy + Ab.foot * pb.h * pb.s, xb = pb.ox + eyX(Ab) * pb.w * pb.s;
+    const s = (fb - eb) / ((Ac.foot - eyY(Ac)) * hc), oy = eb - eyY(Ac) * hc * s, ox = xb - eyX(Ac) * wc * s;
+    return { s, ox, oy, w: wc, h: hc, A: Ac, layout: pb.layout, base: oy + Ac.foot * hc * s };
+  }
   const [w, h] = CHAR_SRC[n], A = CHAR_ANCH[n], walker = c.hopT !== undefined;
   const counter = !walker && (c.state !== undefined || c.window), small = !counter && !walker && !c.full && r <= 30;
   let s, ox, oy;
@@ -59,7 +68,7 @@ function chPicHead(c, x, y, r) {
   const n = picName(c); if (!n) return null; const p = picPlace(c, x, y, r, n), A = p.A, X = v => p.ox + v * p.w * p.s, Y = v => p.oy + v * p.h * p.s;
   const P = q => q && { x: X(q[0]), y: Y(q[1]) }, W = p.w * p.s;
   // the fit points (FIT in tools/charpics.py) in stage units: seat ends, top, ear sides, arc top, clip, cheeks, pin, grip
-  const fit = A.sl && { sl: P(A.sl), sr: P(A.sr), tp: P(A.tp), el: P(A.el), er: P(A.er), ac: P(A.ac), cl: { ...P(A.cl), a: A.cl[2] * Math.PI / 180 },
+  const fit = A.sl && { sl: P(A.sl), sr: P(A.sr), tp: P(A.tp), el: P(A.el), er: P(A.er), ac: P(A.ac), ey: A.ey && { l: { x: X(A.ey[0]), y: Y(A.ey[1]), r: A.ey[2] * W }, r: { x: X(A.ey[3]), y: Y(A.ey[4]), r: A.ey[5] * W } }, cl: { ...P(A.cl), a: A.cl[2] * Math.PI / 180 },
     kl: P(A.kl), kr: P(A.kr), pn: P(A.pn), hs: A.hs, gp: { ...P(A.gp), a: A.gp[2] * Math.PI / 180, paw: A.gp[3] * W } };
   return { x: X(A.hx), y: Y(A.hy), w: A.hw * W, top: Y(A.top), eye: Y(A.eye), chin: Y(A.chin), eyes: A.elx === undefined ? null : { l: X(A.elx), r: X(A.erx), w: A.ew * W }, hand: { x: X(A.handx), y: Y(A.handy) }, base: p.base, picture: n, layout: p.layout, scale: p.s,
     fit, img: { ox: p.ox, oy: p.oy, w: W, h: p.h * p.s } };
