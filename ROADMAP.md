@@ -3,10 +3,14 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Premium set pages (not released yet)
+## Premium set pages, Buy all and Online at sign-up (not released yet)
 
 - **The set page wears its grade** (Jared, Dec 19: the decor should make you want to grind; the book looked premium but a set's own page didn't). Looks only: prices, unlocks and saves are the same. On the decor shop's set page, every everyday set shows its grade tag (Common, Rare or Epic) beside how many sets of that grade are done ("3 of 12 done", "All 12 done!" in green). Rare sets get a brass frame and brass-rimmed tiles; Epic sets add a pink line inside the brass, a pink line in each tile and three twinkles (none with Reduce motion). Common stays plain, so each step up looks richer. The Premium, Legendary and Mythic sets keep their own frames.
   - Tests: layout-lint (back to the 31 known findings), boutique, gold-decor and smooth.
+- **Buy all** (Jared, Dec 19). In the decor shop's Try set view, the big button reads "Buy all for N" (N is only what the missing pieces cost, same prices as one at a time) once a set is open. It always asks first: a card shows the set, "The N missing pieces and the bonus clock", and the sum (coins - cost = left). Short of coins, it says how many more are needed and offers "Choose a piece" instead. Buying puts the whole set up in that shop, clears a decor goal for that set, and opens the set's finished card (grade card or rank card). Locked sets can't be bought this way.
+  - Tests: new `tools/test/buy-all.mjs` (14 checks), boutique, gold-decor, trophies, mastery, navigation, smooth; layout-lint has the card (decor-buyall-card), 31 known findings.
+- **Online play on at sign-up** (Jared, Dec 19; CLAUDE.md updated). When a grown-up makes an account, Online play switches on for that device's chefs: every chef that isn't a Kids chef, and new chefs made later. Kids mode still never shows it, and Settings can switch it off per chef. Signing in to an account made elsewhere doesn't change anything. The sign-up card says so.
+  - Tests: accounts.mjs (guest starts off; sign-up turns on the current chef, other non-Kids chefs and new chefs; Kids chefs and sign-in stay off).
 
 ## v0.92 release
 

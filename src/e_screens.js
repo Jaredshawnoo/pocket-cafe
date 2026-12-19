@@ -1516,7 +1516,7 @@ function clearReset() {
   document.getElementById('resetMsg').textContent = '';
 }
 function openParent() {
-  document.getElementById('optOnline').checked = !!S().online;
+  document.getElementById('optOnline').checked = onlineOn();
   optKids.checked = isKids();
   optBoard.checked = !!boardProfile(); optTie.checked=!!boardChef().ties; boardOptions();
   document.getElementById('optVoice').value = S().voice || 'kids';

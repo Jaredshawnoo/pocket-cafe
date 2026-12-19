@@ -60,6 +60,7 @@ const LIST = [
   ['decor-collections', `mkShop = 'bakery'; at('boutique')`, 'menu'],
   ['decor-setbook', `mkShop = 'bakery'; at('boutique'); decorStore.book = true`, 'menu'],
   ['decor-locked', `mkShop = 'bakery'; at('boutique'); Object.assign(decorStore, { set: 22, slot: 0 })`, 'menu'],
+  ['decor-buyall-card', `mkShop = 'bakery'; at('boutique'); save.coins = 9000; Object.assign(decorStore, { set: 10, slot: 0, full: true, confirm: 'all' })`, 'overlay'],
   ['decor-prestige', `mkShop = 'bakery'; at('boutique'); Object.assign(decorStore, { set: collections.findIndex(c => c.icon === 'diamond'), slot: 0, full: true })`, 'menu'],
   ['decor-setbook-3', `mkShop = 'bakery'; at('boutique'); decorStore.book = true; decorStore.page = 2`, 'menu'],
   ['studio', `mkShop = 'bakery'; at('studio')`, 'menu'],
@@ -179,7 +180,7 @@ const MEASURE = `(kind) => {
     window.pill = function (x, y, w, h) { const L = window.__LL; if (L && L.on && ctx.canvas === cv) { const m = ctx.getTransform(), a = css(m, x, y), b = css(m, x + w, y + h); L.pills.push({ x, y, w, h, c: [a.x, a.y, b.x, b.y] }); } return pillO.apply(this, arguments); };
     window.coinPill = function (x0, y = 66, w = 170, h = 58) { const L = window.__LL; if (L && L.on && ctx.canvas === cv) { const m = ctx.getTransform(), a = css(m, x0, y), b = css(m, x0 + w, y + h); L.coins.push([a.x, a.y, b.x, b.y]); } return coinO.apply(this, arguments); };
     window.rr = function (x, y, w, h, r) { const L = window.__LL; if (L && L.on) { const m = ctx.getTransform(); lastRR = Math.abs(m.b) < 1e-6 ? { g: ctx, r: devRect(m, x, y, w, h), sw: w, sh: h } : null; }
-      if (L && L.on && ctx.canvas === cv && w >= 260 && h >= 150) { const m = ctx.getTransform(); if (Math.abs(m.b) < 1e-6) { const a = css(m, x, y), b = css(m, x + w, y + h); L.rects.push([a.x, a.y, b.x, b.y]); } } return rrO.apply(this, arguments); };
+      if (L && L.on && ctx.canvas === cv && w >= 260 && h >= 150) { const m = ctx.getTransform(); if (Math.abs(m.b) < 1e-6) { const a = css(m, x, y), b = css(m, x + w, y + h); L.rects.push([a.x, a.y, b.x, b.y, L.n++]); /* the 5th: draw order, to tell a card's panel from the dimmed page under it */ } } return rrO.apply(this, arguments); };
   }
   spriteCache.clear(); bgCache.clear(); R.on = true; frame(last); R.on = false;
   // sprite text sizes: a sprite's own text size is px * its scale; on screen it is that times the blit's device px per sprite px
@@ -479,7 +480,8 @@ for (const size of [...SIZES.map(q => q[0]), ...MX_SIZES.map(q => q[0]), ...EXTR
       for (const b of [...B].sort((a, c) => a.r[1] - c.r[1])) { const col = cols.find(c => Math.abs(cxx(c[0]) - cxx(b)) < 2 && Math.abs(bw(c[0]) - bw(b)) < 2 && b.r[1] >= c.at(-1).r[3] - 1); if (col) col.push(b); else cols.push([b]); }
       for (const c of cols) if (c.length > 1) { const hs = c.map(bh); if (Math.max(...hs) - Math.min(...hs) > 2) tell(`buttons in a column are ${Math.round(Math.min(...hs))} and ${Math.round(Math.max(...hs))} tall`); }
       // inside: mostly on a panel means wholly on it
-      for (const b of B) for (const p of m.panels) {
+      const veiled = (b, p) => m.veil != null && p[4] != null && (p[4] < m.veil) !== (b.o < m.veil); // one under the dimmed page, the other on its card
+      for (const b of B) for (const p of m.panels) { if (veiled(b, p)) continue;
         const ix = Math.max(0, Math.min(b.r[2], p[2]) - Math.max(b.r[0], p[0])), iy = Math.max(0, Math.min(b.r[3], p[3]) - Math.max(b.r[1], p[1]));
         if (ix * iy > 0.5 * bw(b) * bh(b) && (b.r[0] < p[0] - 1 || b.r[1] < p[1] - 1 || b.r[2] > p[2] + 1 || b.r[3] > p[3] + 1))
           tell(`a ${Math.round(bw(b))}x${Math.round(bh(b))} button pokes ${r1(Math.max(p[0] - b.r[0], p[1] - b.r[1], b.r[2] - p[2], b.r[3] - p[3]))} px out of its panel`);

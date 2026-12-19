@@ -95,8 +95,21 @@ async function acctSyncAll() {
   SY.list = null; useChefLook();
   return { added, backed, left: left.length };
 }
+// (Jared, Dec 19) a grown-up who makes an account has turned online play on, for this device: every chef that isn't in
+// Kids mode, and every chef made later, starts with Online play on (Online Clash and Knockout; the leaderboard stays its
+// own choice). A chef's own Settings switch still wins (a grown-up can switch it off), and Kids mode never sees it.
+function onlineForFamily() {
+  try { localStorage.setItem(FAMILY_ONLINE, '1'); } catch (e) {}
+  for (const p of PROF.list) { // the chefs already here (a saved Settings page keeps Online play off until now)
+    if (p.kids) continue;
+    if (p.id === curChefId()) { S().online = true; persist(); continue; }
+    const key = profKey(p.id); let s = null; try { s = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+    if (s && typeof s === 'object' && s.settings && s.settings.online === false) { s.settings.online = true; writeVerified(key, s); }
+  }
+}
 async function acctSignedIn(email, token, key, made = false) {
   ACC.meta = { email, token }; saveAcc();
+  if (made) onlineForFamily(); // before the first sync, so the backups carry it
   await syncUseKey(key);
   if (made) keyCard('recovery'); // a new account: write the recovery key down now
   ACC.summary = { busy: true };
@@ -121,7 +134,7 @@ function acctSummary() {
 const acEl = document.getElementById('acct'), acMsg = document.getElementById('acMsg'), acIn = id => document.getElementById(id);
 const AC_MODES = {
   signin: ['Grown-up account', "Sign in to sync every chef across your family's phones and tablets.", 'Sign in', 'Make an account'],
-  signup: ['Make an account', 'For grown-ups: your email and a password (8 letters or more).', 'Make account', 'I have an account'],
+  signup: ['Make an account', 'For grown-ups: your email and a password (8 letters or more). Online play gets switched on (not in Kids mode); Settings can switch it off.', 'Make account', 'I have an account'],
   confirm: ['Check your email', 'We sent a 6-digit code. Type it here to finish making your account.', 'Finish', 'Back'],
   forgot: ['Forgot your password?', 'Type your email, the recovery key you wrote down, and a new password. Your cafés stay as they are.', 'Reset password', 'Back'],
   mail: ['Email me a code', "We'll send a 6-digit code to your email.", 'Send code', 'Back'],

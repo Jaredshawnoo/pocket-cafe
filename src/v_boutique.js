@@ -411,6 +411,8 @@ function goalNotice(){
   const c=collections[w.set], left=pieceCost(c,w.slot)-save.coins;
   saveNotice(true,c.name+' '+pieces[w.slot]+(left>0?'  /  '+left+' coins to go':'  /  Ready to buy!'));
 }
+// the pieces of a set not owned yet (the ten, not the bonus clock) and what they cost together
+const setLeft=c=>[0,1,2,3,4,5,6,7,8,9].filter(i=>!hasPiece(c,i)), setLeftCost=c=>setLeft(c).reduce((a,i)=>a+pieceCost(c,i),0);
 function decorCommit(action){
   const {id,set,slot}=decorStore,c=collections[set],owned=hasPiece(c,slot);
   const cost=pieceCost(c,slot), fitted=fittedPieces(id), next={...save};
@@ -425,11 +427,17 @@ function decorCommit(action){
       const mask=((save.stock?.[c.id]||0)&1023)|(1<<slot);
       next.stock={...save.stock,[c.id]:mask===1023?2047:mask};
       if(save.decorGoal?.set===set && save.decorGoal.slot===slot)next.decorGoal=null;
+    } else if(action==='buyall'){ // (Jared, Dec 19) every piece still missing, in one go; the set goes up in this shop
+      const cost=setLeftCost(c);
+      if(!setLeft(c).length || !setOpen(c) || !boardNumber(save.coins) || save.coins<cost)return false;
+      next.coins-=cost; next.stock={...save.stock,[c.id]:2047};
+      if(save.decorGoal?.set===set)next.decorGoal=null;
+      fitted.fill(c.id);
     } else if(action==='set'){
       if(setCount(c)!==10)return false;
       fitted.fill(c.id);
     } else if(action!=='toggle' || !owned)return false;
-    if(action!=='set')fitted[slot]=action==='toggle' && fitted[slot]===c.id?0:c.id;
+    if(action!=='set' && action!=='buyall')fitted[slot]=action==='toggle' && fitted[slot]===c.id?0:c.id;
     next.fitted={...save.fitted,[id]:fitted};
   }
   if(!writeVerified(SAVE_KEY,next)){saveNotice(false,'Could not save. Check device storage.');return false;}
@@ -437,7 +445,7 @@ function decorCommit(action){
   decorStore.confirm=false;decorStore.full=false;
   decorStore.current=action!=='pin';
   decorStore.lock=T+0.35;
-  if(action==='buy'){
+  if(action==='buy'||action==='buyall'){
     sfx.buy();buzz(20);
     burst(250,330,28,{shape:'star',colors:CONFETTI,speed:230,g:330,size:11});
     if(setCount(c)===10){decorStore.slot=10;decorStore.current=false;sfx.fanfare();saveNotice(true,c.gold?'Solid Gold complete! You did it!':c.prestige?c.name+' complete! Amazing!':'Set complete! Bonus clock unlocked.');if(c.gold)award('solid_gold');if(c.prestige)award(c.icon+'_set');}
@@ -554,6 +562,20 @@ function lockLine(c,x,y){
   rr(x-188,y-5,96,10,5);fs('#efdecb',0);rr(x-188,y-5,Math.max(10,96*k.f),10,5);fs(c.prestige||c.gold?c.edge:'#e6a23a',0);
   fittedLabel(t,x+58,y,286,TY.min,'#825641');
 }
+// Buy all: the set's badge, what's left, the sum, and Cancel / Buy all (or back to the pieces when coins are short)
+function decorConfirmAll(c){
+  const d=decorStore, left=setLeft(c).length, cost=setLeftCost(c), ready=save.coins>=cost;
+  fillView('rgba(64,29,33,.56)');boardPanel(213,84,574,446);
+  fittedLabel(c.name+' collection',500,134,519,32,c.gold?'#8a5200':INK);
+  rankTag(c,500,99);
+  circ(500,218,59,c.pale,3,c.a);emblem(c,500,218,40);
+  fittedLabel(ready?'The '+left+' missing piece'+(left>1?'s':'')+' and the bonus clock':(cost-save.coins)+' more coins needed',500,310,527,24,'#85513d');
+  fittedLabel(ready?'Put up in '+SHOP_NAME(d.id)+' now':'Or buy one piece at a time',500,348,516,22);
+  if(ready)fittedLabel(save.coins+' coins  -  '+cost+'  =  '+(save.coins-cost)+' left',500,388,514,23,'#207355');
+  else fittedLabel('Replay levels or try Chef Challenge',500,388,514,21,'#207355');
+  cafeButton(361,466,218,'Cancel','#9462b8',62);
+  cafeButton(631,466,240,ready?'Buy all':'Choose a piece',ready?'#bf6727':'#218265',62);
+}
 function decorConfirm(c){
   const d=decorStore, cost=pieceCost(c,d.slot), w=pinnedPiece(), ready=save.coins>=cost;
   const pinned=w?.set===d.set && w.slot===d.slot && w.id===d.id;
@@ -606,9 +628,9 @@ screens.boutique={
     fittedLabel(d.full?c.name+' collection':c.name+' '+pieces[slot],248,449,401,25);
     const price=pieceCost(c,slot), open=setOpen(c), label=owned?equipped?'Remove':'Use free':slot===10?'Collect all 10':!open?setNeedText(c):save.coins>=price?'Buy for '+price:'Pin goal  /  '+(price-save.coins)+' left';
     const goal=pinnedPiece(), pinned=goal?.set===set && goal.slot===slot && goal.id===id;
-    cafeButton(248,509,331,d.full?n===10?'Use full set':open?'Choose a piece':setNeedText(c):pinned && price>save.coins?'Pinned  /  '+(price-save.coins)+' left':label,!open&&!owned?'#98705d':(!owned && slot!==10 && !d.full)?'#bf6727':'#258362',58);
+    cafeButton(248,509,331,d.full?n===10?'Use full set':open?'Buy all for '+setLeftCost(c):setNeedText(c):pinned && price>save.coins?'Pinned  /  '+(price-save.coins)+' left':label,d.full?(n===10?'#258362':open?'#bf6727':'#98705d'):!open&&!owned?'#98705d':(!owned && slot!==10)?'#bf6727':'#258362',58);
     if(!open&&!owned)lockLine(c,248,562);
-    else fittedLabel(d.full?'Includes the bonus clock':owned?'Yours in every shop':slot===10?'Bonus for finishing this set':'Buy once for every shop',248,562,398,TY.min,'#825641');
+    else fittedLabel(d.full?(n<10&&open?(10-n)+' pieces and the bonus clock':'Includes the bonus clock'):owned?'Yours in every shop':slot===10?'Bonus for finishing this set':'Buy once for every shop',248,562,398,TY.min,'#825641');
     boardPanel(482,186,485,405);
     if(c.gold||c.prestige){rr(488,192,473,393,24);fs(null,6,c.gold?goldMetal(192,585):prestMetal(c,192,585));rr(488,192,473,393,24);fs(null,1.5,c.edge);goldTwinkle([[505,215,7],[945,300,6],[505,570,6]]);}
     // (Dec 19, Jared: the set page should look as premium as the book) the everyday sets' grade: a brass frame for Rare,
@@ -650,15 +672,15 @@ screens.boutique={
       roomPreview(id,room,67,142,866);
       fittedLabel('Tap to go back',500,536,560,TY.body);
     }
-    if(d.confirm)decorConfirm(c);
+    if(d.confirm==='all')decorConfirmAll(c); else if(d.confirm)decorConfirm(c);
   },
   down({s}){
     const d=decorStore,{id,slot,set}=d,c=collections[set];
     if(T<d.lock)return true;
     if(d.zoom){d.zoom=false;return true;}
     if(d.confirm){
-      if(inBox(s,361,466,228,70))d.confirm=false;
-      if(inBox(s,631,466,250,70))decorCommit(save.coins>=pieceCost(c,slot)?'buy':'pin');
+      if(inBox(s,361,466,228,88))d.confirm=false; // (88 tall: 44 px on the smallest phone)
+      if(inBox(s,631,466,250,88)){ if(d.confirm==='all'){ if(save.coins>=setLeftCost(c))decorCommit('buyall'); else selectDecor({}); } else decorCommit(save.coins>=pieceCost(c,slot)?'buy':'pin'); }
       return true;
     }
     if(d.book){
@@ -680,7 +702,7 @@ screens.boutique={
     if(inBox(s,756,539,158,86))selectDecor({full:!d.full});
     if(inBox(s,906,538,90,90))selectDecor({slot:10});
     if(inBox(s,248,509,348,86)){
-      if(d.full){if(setCount(c)===10)decorCommit('set');else selectDecor({});}
+      if(d.full){if(setCount(c)===10)decorCommit('set');else if(setOpen(c))d.confirm='all';else selectDecor({});}
       else if(hasPiece(c,slot))decorCommit('toggle');
       else if(slot===10)selectDecor({full:true});
       else if(!setOpen(c)){sfx.no();buzz(8);}

@@ -500,7 +500,7 @@ function lxGlints(spots) {
 { const dc = decorCommit;
   decorCommit = function (action) {
     const c = collections[decorStore.set], had = c ? setCount(c) : 0, ok = dc(action);
-    if (ok && action === 'buy' && c.rank && had === 9 && setCount(c) === 10 && screenName === 'boutique') {
+    if (ok && (action === 'buy' && had === 9 || action === 'buyall') && c.rank && setCount(c) === 10 && screenName === 'boutique') {
       const shop = decorStore.id;
       navBought = { party: c, shop, t: T, equipped: () => fittedPieces(shop).every((n, i) => i > 9 || n === c.id) };
       if (!S().reduceMotion) { burst(500, 200, 60, { shape: 'star', colors: c.gold ? ['#ffd23d', '#fff3b0', '#ffffff', '#e8a90f'] : CONFETTI, speed: 520, g: 380, size: 13, life: 1.8 }); }

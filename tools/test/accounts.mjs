@@ -95,6 +95,7 @@ try {
 
   /* 2. Sign up */
   const A = await device({ seed: PLAYED });
+  assert.equal(await A.evaluate(() => onlineOK()), false, 'a guest starts with Online play off');
   await A.evaluate(() => go('sync')); await A.waitForTimeout(900);
   await tap(A, await A.evaluate(() => hdrRight() - 104), await A.evaluate(() => HDR.y)); await passGate(A);
   await A.waitForSelector('#acct:not(.hidden)'); await A.click('#acAlt');
@@ -122,6 +123,19 @@ try {
   await A.waitForFunction(() => SY.ask && SY.ask.title === 'Signed in', null, { polling: 50 });
   assert.match(await A.evaluate(() => SY.ask.text), /Every chef here syncs to your account/);
   await tap(A, 500, 430);
+  // (Jared, Dec 19) making an account switches Online play on for this device's chefs, not Kids mode
+  assert.deepEqual(await A.evaluate(() => [onlineOK(), S().online, familyOnline()]), [true, true, true], 'sign-up turns Online play on');
+  { const U = await device({ seed: PLAYED });
+    const r = await U.evaluate(() => {
+      const keep = PROF; PROF = { cur: 0, list: [...PROF.list, { id: 7, kind: 'frog', col: '#8ad47a' }, { id: 8, kind: 'cat', col: '#ffffff', kids: true }] };
+      for (const id of [7, 8]) localStorage.setItem(profKey(id), JSON.stringify({ ...freshSave(), settings: { ...freshSave().settings, online: false } }));
+      S().online = false; onlineForFamily();
+      const read = id => JSON.parse(localStorage.getItem(profKey(id))).settings.online, out = [S().online, read(7), read(8)];
+      PROF = keep; for (const id of [7, 8]) localStorage.removeItem(profKey(id)); return out; });
+    assert.deepEqual(r, [true, true, false], 'every chef here gets Online play on, but not a Kids mode chef');
+    const nw = await U.evaluate(() => { const s0 = save.settings; delete s0.online; const a = onlineOK(); s0.online = false; const b = onlineOK(); PROF.list[PROF.cur].kids = true; s0.online = true; const c = onlineOK(); PROF.list[PROF.cur].kids = false; return [a, b, c]; });
+    assert.deepEqual(nw, [true, false, false], 'a new chef starts with it on; Settings can switch it off; Kids mode never sees it');
+    await U.context().close(); }
   console.log('2 sign up passed');
 
   /* 3. Sign out, sign in, wrong password, lockout */
@@ -150,6 +164,7 @@ try {
   await B.evaluate(() => acctCard('signin'));
   await fillCard(B, { acEmail: 'grownup@example.com', acPass: 'maple-syrup-42' });
   await signedIn(B); await settle(B);
+  assert.equal(await B.evaluate(() => familyOnline()), false, 'signing in on another device leaves Online play as it was');
   assert.deepEqual(await B.evaluate(() => [PROF.list.length, save.coins, syncState()]), [1, 437, 'synced'], "the new device's blank chef takes the café");
   await B.waitForFunction(() => SY.ask && SY.ask.title === 'Signed in', null, { polling: 50 });
   assert.match(await B.evaluate(() => SY.ask.text), /1 café added from your account/);

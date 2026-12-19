@@ -2,14 +2,18 @@
    ONLINE CLASH (v0.25): a Kitchen Clash between two devices.
    One player makes a code (4 numbers, 0 to 9; Dec 2026, was 4 food pictures), the other types it in. Each player cooks in their own full-screen
    kitchen; a bar at the top shows both players' hearts, the clock and the Rush button.
-   Kid-safe: off until a parent switches it on (parent area), never shown to Kids mode chefs, no names, no chat,
+   Kid-safe: off until a parent switches it on (parent area, or by making a grown-up account), never shown to Kids mode chefs, no names, no chat,
    no accounts. The relay persists only opt-in leaderboard records. The player who made the code (the host) decides the timer and the winner.
    ===================================================================== */
 const ONLINE_HOST = 'pocket-cafe-battle.fly.dev';
 const onlineURL = () => { try { const o = localStorage.getItem('pocketcafe.devserver'); if (o) return o; } catch (e) {} return 'wss://' + ONLINE_HOST; };
 const CODE_FOODS = [['first_cup', 'Cupcake'], ['first_cookie', 'Cookie'], ['first_juice', 'Juice'], ['first_pizza', 'Pizza'], ['first_taco', 'Taco'], ['first_pasta', 'Pasta'], ['first_burger', 'Burger'], ['first_fries', 'Fries']];
 const ONLINE = { ws: null, st: 'menu', code: null, entry: [], host: false, other: null, err: '', t: 0, tries: 0, pingT: 0, sendT: 0, remote: null, half: null, then: null };
-const onlineOK = () => !!S().online && !isKids();
+// Online play: the chef's own Settings switch, or (never set) on once a grown-up has made an account here (zp_account.js)
+const FAMILY_ONLINE = 'pocketcafe.familyOnline';
+const familyOnline = () => { try { return localStorage.getItem(FAMILY_ONLINE) === '1'; } catch (e) { return false; } };
+const onlineOn = () => (typeof S().online === 'boolean' ? S().online : familyOnline());
+const onlineOK = () => onlineOn() && !isKids();
 // the online part needs the real website (the home-screen app); the Claude preview can't reach the internet
 const onlineWhere = () => /github\.io$|^localhost$|^127\./.test(location.hostname) || (() => { try { return !!localStorage.getItem('pocketcafe.devserver'); } catch (e) { return false; } })();
 const myLook = () => { const pr = PROF.list[PROF.cur]; return { kind: pr.kind, col: pr.col }; };

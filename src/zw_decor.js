@@ -267,7 +267,7 @@ function gradeCheck() { for (let g = 0; g < 3; g++) if (gradeSets(g).every(c => 
 { const dc = decorCommit;
   decorCommit = function (action) {
     const c = collections[decorStore.set], had = c ? setCount(c) : 0, ok = dc(action);
-    if (ok && action === 'buy' && c && !c.rank && had === 9 && setCount(c) === 10) {
+    if (ok && (action === 'buy' && had === 9 || action === 'buyall') && c && !c.rank && setCount(c) === 10) {
       gradeCheck();
       if (screenName === 'boutique') {
         const shop = decorStore.id, g = decorRank(c);
