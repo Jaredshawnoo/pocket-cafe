@@ -1221,6 +1221,11 @@ Café Town adds 80 quick-order levels, daily goals, festivals, mystery orders, s
   - Players challenge each other (Jared, Dec 16, "eventually"). Done so far: Online Clash (invite by game number, Team Cook, off until a parent switches it on), same-device Team Cook and Kitchen Clash, and Beat a friend's score codes (v0.58, no server). Upgrades count in Kitchen Clash since v0.60
   - Online Clash server is live on Fly (pocket-cafe-battle.fly.dev, region iad, deployed Dec 15). Emulated phone-to-tablet match passed through the live relay (Dec 16, `tools/test/live-clash.mjs`); a match on two real devices is still pending
   - App Store (see `APP-STORE.md`)
+  - **Real-money purchases, later** (Jared, Dec 19: "add in some stuff for purchasing items with real money when we get the app looking better"). Not started. CLAUDE.md still says "no purchases", so that rule changes first, when Jared decides to build this. Things to settle then (check each against Apple's current rules):
+    - Where: probably only in the App Store version, through Apple's In-App Purchase (required for digital items there). Apple handles payment and parents' approval, so the game never sees card details. The web version would need its own payment provider and server checks, so it could stay free.
+    - Kids rules: every purchase behind the parent gate (Kids Category), nothing that collects a child's details, and no pop-ups pushing kids to buy.
+    - What to sell: one-time unlocks such as premium decor or chef outfit packs, rather than coin packs or random boxes. Nothing that wins Online Clash or the leaderboards, so play stays fair.
+    - Save & Sync: purchases restore on a new device (Apple's Restore Purchases) and stay with the chef that bought them.
 - [x] **Battle mode mockup** for Jared, due in the morning (Jared's idea, 10:05pm). Done: a design canvas called Kitchen Clash battle mode mockup
   - Invite a friend by code, pick an arena (cooking style), Guitar Hero-style heart battle; last one standing wins
   - Extras: combos send "rush attacks" to the other player, power-ups, sudden death
