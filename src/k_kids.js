@@ -112,8 +112,8 @@ function titleTap(p) {
     return true;
   }
   // tap a critter strolling by: it hops and giggles
-  const w = screens.title.walkers.find(w => Math.abs(p.s.x - w.x) < 38 && p.s.y > 440 && p.s.y < 534); /* (the whole little figure) */
-  if (w) { w.hopT = 0.5; sfx.giggle(1 + Math.random() * 0.3); burst(w.x, 470, 6, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 160, g: -60, size: 10, life: 0.7 }); return true; }
+  const w = screens.title.walkers.find(w => Math.abs(p.s.x - w.x) < 38 && p.s.y > TITLE_WALK_Y - 84 && p.s.y < TITLE_WALK_Y + 4); /* (the whole little figure) */
+  if (w) { w.hopT = 0.5; sfx.giggle(1 + Math.random() * 0.3); burst(w.x, TITLE_WALK_Y - 54, 6, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 160, g: -60, size: 10, life: 0.7 }); return true; }
   return false;
 }
 

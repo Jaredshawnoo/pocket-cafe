@@ -41,6 +41,7 @@ function pressBtn(id) { bS(id).kick(-5); sfx.pop(1.1); buzz(); }
 const inBox = (s, x, y, w, h) => Math.abs(s.x - x) < w / 2 && Math.abs(s.y - y) < h / 2;
 
 /* ---------- title ---------- */
+const TITLE_WALK_Y = 495; // where the title's strolling critters stand: on the pavement, clear of the buttons (their tops at 500)
 const chef = { kind: 'bunny', col: '#fff3f6', acc: 'none', mood: 'happy', blink: 0 };
 screens.title = {
   walkers: [],
@@ -74,7 +75,9 @@ screens.title = {
     const cy = 401 + (S().reduceMotion ? 0 : Math.abs(Math.sin(T * 2.2)) * -8);
     couture(682,cy-41,26);
     ctx.restore();
-    this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 6 + (w.hopT > 0 ? Math.sin(w.hopT / 0.5 * Math.PI) * 40 : 0); ell(w.x, 524, 20, 5, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, 524 - 1.45 * 28 - hop, 28); }); /* (a standing picture's feet are 1.45r under y: on the shadow) */
+    // the critters stroll along the pavement in front of the café, just above the four big buttons (they used to walk at 524,
+    // which the buttons now cover, so they passed behind them half hidden)
+    this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 6 + (w.hopT > 0 ? Math.sin(w.hopT / 0.5 * Math.PI) * 40 : 0); ell(w.x, TITLE_WALK_Y, 20, 5, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, TITLE_WALK_Y - 1.45 * 28 - hop, 28); }); /* (a standing picture's feet are 1.45r under y: on the shadow) */
     drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 60, 3.2);
     drawTitleButtons();
     drawParts();

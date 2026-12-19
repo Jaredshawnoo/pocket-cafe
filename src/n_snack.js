@@ -182,13 +182,13 @@ STICKERS.push(
    a waggy tail, a spin, a jump, a roll-over or a sit-up-and-beg.
    Biscuit wears the season's hat too.
    ===================================================================== */
-const PUP = { x: 100, y: 446, trick: null, t: 0, n: 0, sq: new Spring(1), look: 1 };
+const PUP = { x: 56, y: 452, /* feet on the pavement (y + 0.95r), left of the plant pot */ trick: null, t: 0, n: 0, sq: new Spring(1), look: 1 };
 const PUP_TRICKS = ['wag', 'spin', 'jump', 'roll', 'beg'];
 function pupBark() { tone(520, 0.08, { type: 'square', lp: 1400, slide: -180, vol: 0.12 }); tone(600, 0.1, { type: 'square', lp: 1400, slide: -220, vol: 0.12, delay: 0.14 }); }
 // (Biscuit is drawn from his picture: drawPuppy in zr_chars.js)
 { const tUpd = screens.title.update, tDraw = screens.title.draw, tDown = screens.title.down;
   screens.title.update = function (dt) {
-    tUpd.call(this, dt); PUP.sq.update(dt); PUP.x = Math.min(100, VX0 + 130);
+    tUpd.call(this, dt); PUP.sq.update(dt); PUP.x = Math.min(56, VX0 + 130); // (56: clear of the left plant pot on a 4:3 iPad, where the stage is the whole width)
     if (PUP.trick) { PUP.t += dt; if (PUP.t > (PUP.trick === 'beg' || PUP.trick === 'wag' ? 1.2 : 0.95)) PUP.trick = null; }
     // Biscuit turns to look at whoever walks by
     const w = this.walkers[0]; PUP.look = w ? (w.x < PUP.x ? -1 : 1) : 1;
@@ -198,7 +198,7 @@ function pupBark() { tone(520, 0.08, { type: 'square', lp: 1400, slide: -180, vo
     const sq = PUP.sq.v; ctx.save(); ctx.translate(PUP.x, PUP.y); ctx.scale(1 / sq, sq); drawPuppy(0, 0, 38, { trick: PUP.trick, t: PUP.t, look: PUP.look, blink: Math.sin(T * 0.8 + 2) > 0.97 ? 1 : 0 }); ctx.restore();
   };
   screens.title.down = function (p) {
-    if (dist(p.s.x, p.s.y, PUP.x + 8, PUP.y - 6) < 60) {
+    if (p.s.y < 498 && dist(p.s.x, p.s.y, PUP.x + 8, PUP.y - 6) < 60) { // (never the top of the Play button, at 500)
       PUP.trick = PUP_TRICKS[PUP.n % PUP_TRICKS.length]; PUP.n++; PUP.t = 0; PUP.sq.kick(4); pupBark(); buzz();
       burst(PUP.x + 14, PUP.y - 40, 7, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5', '#ffd23d'], speed: 170, g: -60, size: 11, life: 0.8 });
       if (isKids()) Voice.say(pick(['Woof woof!', 'Good puppy!', 'Biscuit loves you!']));

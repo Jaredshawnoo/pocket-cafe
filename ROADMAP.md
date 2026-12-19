@@ -3,6 +3,12 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Home screen characters (after v0.94)
+
+- The critters strolling past the café walked at y 524, behind the four big buttons (500 to 612), so only their ears showed. They now walk at `TITLE_WALK_Y` (495, in `e_screens.js`), on the pavement just above the buttons, in front of the café. The Kids-mode tap that makes one hop and giggle uses the same line.
+- Biscuit the puppy stood on the left plant pot on a 4:3 iPad (x 100). He now sits at x 56 (or 130 in from the left edge of a wide screen) with his feet on the pavement (y 452). His tap stops above the Play button.
+- `smooth.mjs` pins `ordersFixed` so it measures the same orders its budgets were set for. It had been flagging kitchens since random orders.
+
 ## v0.94 release
 
 - Shop fronts: 35 sets of pieces for the café on the title screen, bought like the decor

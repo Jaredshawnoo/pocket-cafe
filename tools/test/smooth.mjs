@@ -99,7 +99,7 @@ async function open(w, h, dpr, manual = true) {
   await p.goto(url);
   await p.waitForFunction(() => typeof ART !== 'undefined' && Object.keys(ART).every(n => artOK(n)), null, { polling: 50 });
   await p.evaluate(() => document.fonts.ready);
-  await p.evaluate(PRE + `wnShow = false; Math.random = mulberry32(7); T = 0;`);
+  await p.evaluate(PRE + `wnShow = false; Math.random = mulberry32(7); ordersFixed = 1; T = 0; // ordersFixed: the same orders the budgets were set for (levels are random since v0.94)`);
   return p;
 }
 async function measure(page, view, name, throttle) {
