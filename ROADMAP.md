@@ -8,7 +8,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
 - Jared (Dec 19): "All of our collection sets should be in the same location. The front shop is not in the same spot on the indoor shop."
 - The shop front sets now live on the Decor collections page with the decor sets: its row of cafés (Pocket Café, Pizza Place, Taco Town, Pasta Palace, Burger Bar) ends with a **Shop front** button. The shop front page has the same title and row, with Shop front picked, and a café's button goes straight back to that café's decor sets. They switch at once, like tabs. Back still goes wherever you opened the page from (the Shop, My Café or the title).
 - The Shop's Decor tab buttons and My Café's Get more fronts open the same page, on the Shop front button.
-- On the smallest phone the row uses short names (Café, Pizza, Tacos, Pasta, Burgers) so the words stay readable. Kids mode keeps the five café buttons, since it has no shop fronts.
+- Jared: "Fix the spacing on the buttons as well." The café buttons now use short names (Café, Pizza, Tacos, Pasta, Burgers, then Shop front, or Front on the smallest phone) with proper room either side of the words; the whole names filled them edge to edge. On both pages' set panel the set's name and its grade line ("Common  0 of 8 done") moved up, so the grade tag no longer touches the tiles. Kids mode keeps the five café buttons, since it has no shop fronts.
 - Tests: `fronts.mjs` has three new checks (29 in all): switching both ways, Back from either page, and Kids mode's five buttons. layout-lint, navigation, my-cafe, boutique and smooth pass.
 
 ## v0.97 release

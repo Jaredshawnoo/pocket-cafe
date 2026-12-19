@@ -419,12 +419,12 @@ screens.fronts = {
     if (gr > 0) { rr(488, 192, 473, 393, 24); fs(null, 4, dpBrass(192, 585, 488, 585)); if (gr === 2) { rr(490, 194, 469, 389, 22); fs(null, 2, GRADE_COL[2][1]); goldTwinkle([[505, 215, 6], [945, 215, 5], [505, 570, 5]]); } }
     cafeButton(532, 238, 66, '<', '#9760ad', 54);
     cafeButton(918, 238, 66, '>', '#9760ad', 54);
-    fittedLabel(c.name, 725, 224, 290, 28, c.edge);
+    fittedLabel(c.name, 725, 216, 290, 28, c.edge);
     if (gr >= 0) {
       const done = frontGradeDone(gr), all = frontGradeSets(gr).length, tx = done >= all ? 'All ' + all + ' done!' : done + ' of ' + all + ' done', tg = gradeTagW(c, 0.8);
       ctx.font = `700 ${TY.min}px ${FONT}`; const tw = Math.min(283 - tg - SP.s, ctx.measureText(tx).width), x0 = 725 - (tg + SP.s + tw) / 2;
-      gradeTag(c, x0 + tg / 2, 255, 0.8); fittedLabel(tx, x0 + tg + SP.s + tw / 2, 255, tw, TY.min, done >= all ? '#207355' : '#78513d');
-    } else fittedLabel(c.rank + ' set  /  ' + n + ' owned', 725, 255, 283, TY.min, c.gold ? '#8a5200' : c.prestige ? shade(c.edge, -0.2) : '#6a3fa0');
+      gradeTag(c, x0 + tg / 2, 246, 0.8); fittedLabel(tx, x0 + tg + SP.s + tw / 2, 246, tw, TY.min, done >= all ? '#207355' : '#78513d');
+    } else fittedLabel(c.rank + ' set  /  ' + n + ' owned', 725, 246, 283, TY.min, c.gold ? '#8a5200' : c.prestige ? shade(c.edge, -0.2) : '#6a3fa0');
     for (let i = 0; i < 10; i++) {
       const x = 544 + (i % 5) * 90, y = i < 5 ? 323 : 435, got = hasFront(c, i), on = slot === i && !d.full;
       rr(x - 41, y - 51, 82, 103, 14); fs(on ? c.pale : c.gold ? '#fff6d6' : c.prestige ? '#f8fbff' : gr > 0 ? '#fffaf0' : '#fff1dc', on ? 3.5 : c.sheen ? 2.5 : gr > 0 ? 2.5 : 1.5, on ? c.edge : c.gold ? '#d9a414' : c.prestige ? shade(c.a, 0.3) : gr > 0 ? dpBrass(y - 51, y + 52) : '#e0b792');

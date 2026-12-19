@@ -468,11 +468,13 @@ const dcChips = () => rowFit(isKids() ? 5 : 6, 934, SP.m, HDR.row2); // (Kids mo
 // is the five cafés and then Shop front, the title café's shop front sets (screens.fronts in zy_fronts.js). The decor
 // page and the shop front page draw the same row and swap at once, like one page with six tabs.
 const DC_FRONT = 'Shop front';
-// the cafés' whole names where every one fits at 11 px or more (iPhone, iPad), otherwise every button its short name (the
-// 568 x 320 phone, where the row narrows for the Back button), so the row never mixes the two
+// the cafés' short names, with the buttons' usual side room (Jared, Dec 19: "fix the spacing on the buttons"): their
+// whole names only fitted edge to edge, six to a row
 const DC_SHORT = { bakery: 'Café', pizza: 'Pizza', taco: 'Tacos', pasta: 'Pasta', burger: 'Burgers' };
-function dcName(shop) { ctx.font = `700 ${11.2 / SC}px ${FONT}`; const room = dcChips().c - 5 - SP.s; return SHOP_LIST.every(id => ctx.measureText(SHOP_NAME(id)).width <= room) ? SHOP_NAME(shop) : DC_SHORT[shop] || SHOP_NAME(shop); }
-function dcRow(on) { SHOP_LIST.forEach((shop, i) => cafeButton(dcChips().x(i), DC_ROW, dcChips().c - 5, dcName(shop), shop === on ? '#238773' : '#98705d', 54, SP.s)); if (!isKids()) cafeButton(dcChips().x(5), DC_ROW, dcChips().c - 5, DC_FRONT, on === 'front' ? '#238773' : '#98705d', 54, SP.s); }
+const dcName = shop => DC_SHORT[shop] || SHOP_NAME(shop);
+// Shop front, or Front where the row narrows for the Back button (the 568 x 320 phone) and it would drop under 11 px
+const dcFrontName = () => { ctx.font = `700 ${11.2 / SC}px ${FONT}`; return ctx.measureText(DC_FRONT).width <= dcChips().c - 5 - 28 ? DC_FRONT : 'Front'; };
+function dcRow(on) { SHOP_LIST.forEach((shop, i) => cafeButton(dcChips().x(i), DC_ROW, dcChips().c - 5, dcName(shop), shop === on ? '#238773' : '#98705d', 54)); if (!isKids()) cafeButton(dcChips().x(5), DC_ROW, dcChips().c - 5, dcFrontName(), on === 'front' ? '#238773' : '#98705d', 54); }
 const dcRowHit = s => { for (let i = 0; i < (isKids() ? 5 : 6); i++) if (inBox(s, dcChips().x(i), DC_ROW, dcChips().c, 88)) return i; return -1; };
 // switch between the decor page and the shop front page with no wipe, the way the row's other buttons switch
 function dcSwap(name) {
@@ -654,12 +656,12 @@ screens.boutique={
     if(gr>0){rr(488,192,473,393,24);fs(null,4,dpBrass(192,585,488,585));if(gr===2){rr(490,194,469,389,22);fs(null,2,GRADE_COL[2][1]); /* (just inside the brass: the arrows keep 8 from it) */goldTwinkle([[505,215,6],[945,215,5],[505,570,5]]);}}
     cafeButton(532,238,66,'<','#9760ad',54);
     cafeButton(918,238,66,'>','#9760ad',54);
-    fittedLabel(c.name,725,224,290,28,c.edge);
+    fittedLabel(c.name,725,216,290,28,c.edge);
     if(gr>=0){ // the grade's tag and how many sets of that grade are finished, centred as one
       const done=gradeDone(gr),all=gradeSets(gr).length,t=done>=all?'All '+all+' done!':done+' of '+all+' done',tg=gradeTagW(c,0.8);
       ctx.font=`700 ${TY.min}px ${FONT}`;const tw=Math.min(283-tg-SP.s,ctx.measureText(t).width),x0=725-(tg+SP.s+tw)/2;
-      gradeTag(c,x0+tg/2,255,0.8);fittedLabel(t,x0+tg+SP.s+tw/2,255,tw,TY.min,done>=all?'#207355':'#78513d');
-    } else fittedLabel((c.rank?c.rank+' set':'Set '+(set+1)+' of '+collections.length)+'  /  '+n+' owned',725,255,283,TY.min,c.gold?'#8a5200':c.prestige?shade(c.edge,-0.2):c.rank?'#6a3fa0':'#78513d');
+      gradeTag(c,x0+tg/2,246,0.8);fittedLabel(t,x0+tg+SP.s+tw/2,246,tw,TY.min,done>=all?'#207355':'#78513d');
+    } else fittedLabel((c.rank?c.rank+' set':'Set '+(set+1)+' of '+collections.length)+'  /  '+n+' owned',725,246,283,TY.min,c.gold?'#8a5200':c.prestige?shade(c.edge,-0.2):c.rank?'#6a3fa0':'#78513d');
     for(let i=0;i<10;i++){
       const x=544+(i%5)*90,y=i<5?323:435, got=hasPiece(c,i);
       const on=slot===i&&!d.full;
