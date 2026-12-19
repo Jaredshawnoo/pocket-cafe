@@ -5667,10 +5667,11 @@ screens.title = {
     nyRibbon(); // "Party at midnight!" on Dec 31, "Happy New Year 2027!" in the New Year look
     // the chef waves from the door window
     ctx.save(); ctx.beginPath(); rr(622, 306, 120, 90, 14); ctx.clip();
-    // the whole chef, hat to shoes (r 21: about 3.25r tall with the toque, the feet just above the window's bottom at 396),
-    // with a small hop (it used to be drawn bigger and cut at the chest, as if behind a counter that isn't there)
-    const cy = 360 - (S().reduceMotion ? 0 : Math.abs(Math.sin(T * 2.2)) * 3);
-    couture(682,cy,21);
+    // The chef stands in the window, seen from the middle up (Jared, Dec 19 2026). The whole standing chef is drawn and the
+    // window's bottom edge (396) hides the rest, so no cut edge can show: at the top of the hop the feet (y + 1.45r) are
+    // still 6 below the window. The hat's top (about y - 1.95r) stays inside the window's top (306) at the hop's peak.
+    const WIN_HOP = 5, cy = 370 - (S().reduceMotion ? 0 : Math.abs(Math.sin(T * 2.2)) * WIN_HOP);
+    couture(682,cy,26);
     ctx.restore();
     // the critters stroll along the pavement in front of the café, just above the four big buttons (they used to walk at 524,
     // which the buttons now cover, so they passed behind them half hidden)
