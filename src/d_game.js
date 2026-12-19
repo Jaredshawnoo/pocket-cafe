@@ -23,8 +23,18 @@ function levelSpec(i) {
     patience: patienceOf(i) * D().pat, gap: gapOf(i) * (1 - 0.05 * cafeTier()) * (relaxed() ? 1 : D().gap) };
 }
 const itemPrice = it => (it.t === 'main' ? (P && P.g ? P.g.price : 10) + 2 * it.tops.length : it.t === 'cup' ? PRICE.cup + (it.spr ? 2 : 0) + (it.cherry ? 2 : 0) : PRICE[it.t]);
+// Orders (Dec 19, Jared's wife: "each order should be random as when she starts the level it's always the same thing"):
+// an ordinary level draws fresh guests and orders every time it starts (and Chef Challenge and Team Cook every time they
+// top up). The level still decides how many guests, how big the orders get and which new food to show off, and the star
+// goals are worked out from the orders actually drawn, so every try is as fair as the last. Games played side by side
+// keep the level's own fixed orders, so every player gets the same guests: Kitchen Clash, Online Clash and Knockout.
+// (ordersFixed: the old-stars fix in zj_stars.js rebuilds a level's star goals from its fixed orders, as they were when
+// those stars were won.)
+let ordersFixed = 0;
+const sharedOrders = () => ordersFixed > 0 || (typeof BATTLE !== 'undefined' && BATTLE.on) || (typeof KO !== 'undefined' && KO.on);
+const orderRng = seed => mulberry32(sharedOrders() ? seed : (Math.random() * 4294967296) >>> 0);
 function genCustomers(sp) {
-  const r = mulberry32(4242 + sp.i * 977), pk = a => a[(r() * a.length) | 0];
+  const r = orderRng(4242 + sp.i * 977), pk = a => a[(r() * a.length) | 0];
   const frosts = sp.have.filter(h => FROST[h]), list = [];
   for (let k = 0; k < sp.n; k++) {
     const kd = pk(KINDS), nItems = Math.max(1, 1 + ((r() * sp.maxItems) | 0) - (r() < 0.3 && sp.maxItems > 1 ? 1 : 0)), items = [];

@@ -16,11 +16,11 @@ const STAR_MODES = ['easy', 'normal', 'hard'];
 function goalsFor(s, shop, i, mode) {
   const P0 = P, save0 = save, m0 = s.mode;
   try {
-    save = s; s.mode = mode;
+    save = s; s.mode = mode; ordersFixed++; // (the goals the level had then: its fixed orders, not a fresh draw)
     if (shop === 'bakery') startLevel(i); else if (SHOPS[shop]) startLevelG(shop, i); else return null;
     return P.goals.slice();
   } catch (e) { return null; }
-  finally { P = P0; save = save0; s.mode = m0; }
+  finally { P = P0; save = save0; s.mode = m0; ordersFixed--; }
 }
 function placeOldStars(s) {
   if (!s || s.stars1) return s;

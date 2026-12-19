@@ -179,7 +179,7 @@ function newInfo(ni) {
   const it = g.choices.find(c => c.id === id) || g.tops.find(t => t.id === id); return it ? it.name : id;
 }
 function genCustomersG(sp) {
-  const g = SHOPS[sp.shop], r = mulberry32(9100 + sp.i * 613 + sp.shop.length * 77 + (g.index || 0) * 353), pk = a => a[(r() * a.length) | 0];
+  const g = SHOPS[sp.shop], r = orderRng(9100 + sp.i * 613 + sp.shop.length * 77 + (g.index || 0) * 353), pk = a => a[(r() * a.length) | 0];
   const ch = g.choices.filter(c => sp.have.includes(c.id)).map(c => c.id), tp = g.tops.filter(t => sp.have.includes(t.id)).map(t => t.id), list = [];
   for (let k = 0; k < sp.n; k++) {
     const kd = pk(KINDS), nItems = Math.max(1, 1 + ((r() * sp.maxItems) | 0) - (r() < 0.3 && sp.maxItems > 1 ? 1 : 0)), items = [];

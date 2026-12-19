@@ -35,7 +35,8 @@ try {
       // points, not coins: coins are the shift's points x payK() rounded once, so 16.4 shows 16 and 32.8 shows 33
       const before = P.score || 0; try { payCustomer(g); } finally { Math.random = rnd0; } return +((P.score || 0) - before).toFixed(3);
     };
-    save.up.pizza_lucky = 1; out.lucky = [pay('pizza', false), pay('pizza', true), pay('taco', true), pay('taco', false)];
+    // (each pay() starts the level again, so the same first order is wanted every time: orders are random since Dec 19)
+    save.up.pizza_lucky = 1; ordersFixed++; out.lucky = [pay('pizza', false), pay('pizza', true), pay('taco', true), pay('taco', false)]; ordersFixed--;
     // Off in Chef Challenge and battles
     startAny('pizza', 2); P.chal = { shop: 'pizza' }; out.chal = [perk('warmer'), perk('lucky'), +(BURN() / base).toFixed(2)];
     // Old saves: a shop with nothing bought reads 0 for every new helper

@@ -404,6 +404,10 @@ My Café holds every look: Decor (the inside), Front, Chef, then Kitchen, Items 
 
 The Shop's Kitchen, Guests and Decor tabs scroll once a list has more than six cards (`SHOP_SC`, `shopView`, `shopMax`, `shopShow`, `shopSeen` in e_screens.js). Two rows show at once, and the list clips to its window. Cards are tapped when the finger lifts without moving (12 units), so tests press and lift (`down` then `up`). There is a scroll bar and a bobbing arrow while more is below. Don't add More cards or pages to the Shop again.
 
+## Orders
+
+Orders are random each time a level starts (`orderRng` in d_game.js, used by `genCustomers` and `genCustomersG`). The level decides only the guest count, the order size cap, the new food (every other guest asks for it) and the VIP and critic; star goals are worked out from the orders drawn. Anything played side by side must use the shared fixed list (`sharedOrders()`: Kitchen Clash, Online Clash, Knockout), and code that needs a level's historic goals wraps itself in `ordersFixed++ / --` (the old-stars fix, tests that start a level twice and compare). Never make a test depend on the first order of a fresh start.
+
 ## Chef Level
 
 The stars as 34 numbered levels (`LV_STARS` in `h_challenge.js`): small steps early (3 to 5 stars), 40 to 60 at the top, ending at 780. The steps sit on the totals that open decor sets and on the rank totals, so most levels open a set and the rank names (`RANKS`) are titles across bands of levels (`lvTitle`). Kids mode scales them to its 300 stars (`lvStars`). The rank stickers still go by raw stars (`checkRanks`).
