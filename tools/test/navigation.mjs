@@ -91,19 +91,24 @@ try {
     const pillAt = id => { const i = pillRow().indexOf(id); return { x: mkPillX(i), y: sectionY }; };
     screen().down({ s: pillAt('taco') }); step(4); out.lockedShop = mkShop;
     out.locked = tabUps().every(upLocked); out.why = lockWhy('taco');
-    const c0 = save.coins; shopShow(0); tapCard(shopPos(0)); step(4); out.noBuy = save.coins === c0 && !navBought;
+    const c0 = save.coins; shopShow(0); tapCard(shopPos(0)); step(4); out.noBuy = save.coins === c0 && !buyAsk;
     screen().draw();
+    // buying asks first (Jared, Dec 19: "are you sure", and no card after buying)
     screen().down({ s: pillAt('bakery') }); step(4); const i1 = tabUps().findIndex(u => upNow(u) < u.max);
-    const before = save.coins; shopShow(i1); tapCard(shopPos(i1)); out.bought = save.coins < before && !!navBought && navBought.equipped();
-    tapCard(shopPos(i1)); out.noDouble = !!navBought; step(10);
-    screen().draw(); tapT(navBoughtTargets(), 'bView'); out.view = screenName + ':' + myCafe.tab + ':' + myCafe.shop;
-    at('shop'); const i2 = tabUps().findIndex(u => upNow(u) < u.max); shopShow(i2); tapCard(shopPos(i2)); step(10);
-    tapT(navBoughtTargets(), 'bKeep'); out.keep = screenName + ':' + !navBought;
-    // decor collections: buying puts the piece up; the card offers Equip now when it isn't
+    const before = save.coins; shopShow(i1); tapCard(shopPos(i1)); out.asked = save.coins === before && !!buyAsk;
+    screen().draw(); out.hudHidden = hudButtons().length === 0;
+    screen().down({ s: { x: 631, y: 466 } }); out.quickTap = save.coins === before && !!buyAsk; step(30); // a quick second tap doesn't buy
+    tapT(buyAskTargets(), 'askNo'); out.cancel = save.coins === before && !buyAsk;
+    tapCard(shopPos(i1)); step(30); screen().down({ s: { x: 120, y: 600 } }); out.outside = save.coins === before && !buyAsk;
+    tapCard(shopPos(i1)); step(30); tapT(buyAskTargets(), 'askYes'); out.bought = save.coins < before && !buyAsk && !navBought && screenName === 'shop';
+    // the makeover asks too
+    shopTab = 2; mkShop = 'bakery'; save.coins = 99999; const mk0 = save.up[mkId("bakery")] || 0; step(4);
+    screen().down({ s: { x: 500, y: MAKEOVER_BUY_Y } }); out.mkAsk = !!buyAsk && (save.up[mkId("bakery")] || 0) === mk0; step(30);
+    tapT(buyAskTargets(), 'askYes'); out.mkBought = (save.up[mkId("bakery")] || 0) === mk0 + 1 && !navBought; shopTab = 0;
+    // decor collections: the set page asks first (decorConfirm), and buying puts the piece up with no card after
     mkShop = 'bakery'; at('boutique'); Object.assign(decorStore, { id: 'bakery', set: 0, slot: 1 });
-    decorCommit('buy'); out.decorBought = !!navBought && navBought.equipped();
-    decorCommit('toggle'); step(10); out.equipNow = navBoughtTargets()[0].id; tapT(navBoughtTargets(), 'bEquip'); out.equipped = navBought.equipped();
-    screen().draw(); navBought = null;
+    decorCommit('buy'); out.decorBought = !navBought && fittedPieces('bakery')[1] === collections[0].id;
+    screen().draw();
     // --- end of a shift: one next goal, Get it opens that exact item
     save.coins = 0; save.up = {}; save.decorGoal = null; save.mode = 'relaxed'; startAny('bakery', 1); at('play'); P.intro = false; P.served = 6; P.coins = 40; P.lost = 0; finishLevel(); P.result.t = 2;
     out.goal = goalText(P.result.goal); screen().draw();
@@ -131,8 +136,8 @@ try {
   eq('book', 'book'); eq('bookBack', 'mycafe'); eq('decor', 'boutique'); eq('decorBack', 'mycafe');
   eq('listed', true); eq('gridOk', true);
   eq('lockedShop', 'taco'); eq('locked', true); assert.match(r.why, /^Locked: .*Taco Town/); eq('noBuy', true);
-  eq('bought', true); eq('noDouble', true); eq('view', 'mycafe:equipment:bakery'); eq('keep', 'shop:true');
-  eq('decorBought', true); eq('equipNow', 'bEquip'); eq('equipped', true);
+  eq('asked', true); eq('hudHidden', true); eq('quickTap', true); eq('cancel', true); eq('outside', true); eq('bought', true);
+  eq('mkAsk', true); eq('mkBought', true); eq('decorBought', true);
   assert.match(r.goal, /^\d+ coins until the /); assert(!r.btns.includes('get'), r.btns);
   assert.match(r.ready, /^You can get the /); assert(r.btns2.includes('get') && r.btns2.endsWith('next'), r.btns2);
   assert.match(r.get, /^shop:\d:bakery:true$/);
@@ -183,9 +188,9 @@ try {
         at('playhub'); out.push(A('play' + L));
         for (const t of MYCAFE_TABS) { myCafe.tab = t.id; at('mycafe'); screen().draw(); out.push(A('my café ' + t.id + L)); }
         save.up.tips = 2; myCafe.tab = 'equipment'; at('mycafe'); out.push(A('my café equipment, owned' + L));
-        at('shop'); navBought = { name: 'Test', shop: 'bakery', tab: 'equipment', icon: 'ovenSpeed', t: -9, line: '', equipped: () => true };
-        screens.shop.targets = navBoughtTargets; out.push(A('bought card' + L)); navBought.equipped = () => false; navBought.equip = () => {}; out.push(A('bought card, equip' + L));
-        screen().draw(); navBought = null; delete screens.shop.targets;
+        at('shop'); askBuyUp(tabUps()[0], 0, () => {}); buyAsk.t = -9;
+        screens.shop.targets = buyAskTargets; out.push(A('are you sure card' + L));
+        screen().draw(); buyAsk = null; delete screens.shop.targets;
       }
       return out; })()`);
     const bad = res.flatMap(x => x.bad);
@@ -196,5 +201,5 @@ try {
   console.log(lines.join('\n'));
   assert(!lines.some(l => l.startsWith('   ')), 'tap area problems');
   assert.deepEqual(errors, []);
-  console.log('Navigation: four places on the title, Save & Sync, Settings with Family Settings behind the gate, Play, My Café, Shop states and the after-purchase card, next goal after a shift, Kids mode kept, all tap areas OK');
+  console.log('Navigation: four places on the title, Save & Sync, Settings with Family Settings behind the gate, Play, My Café, Shop states and "are you sure?" before buying, next goal after a shift, Kids mode kept, all tap areas OK');
 } finally { await browser.close(); }

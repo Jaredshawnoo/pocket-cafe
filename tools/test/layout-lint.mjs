@@ -25,7 +25,7 @@ const MIN_TEXT = 11, MIN_TAP = 44, MIN_GAP = 8, SAFE_IN = 16, CENTRE_TOL = 4;
 const SIZES = [['iphone', 932, 430, '0px 59px 21px 59px', 3], ['ipad', 1180, 820, '24px 0px 20px 0px', 2], ['small', 568, 320, null, 2]];
 const HELPERS = `
   var step = (n = 30) => { for (let i = 0; i < n; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); } };
-  var at = id => { trans = null; navCard = null; navBought = null; if (typeof lvCard !== 'undefined') lvCard = null; screenName = id; screen().enter?.(); step(2); };
+  var at = id => { trans = null; navCard = null; navBought = null; if (typeof buyAsk !== 'undefined') buyAsk = null; if (typeof lvCard !== 'undefined') lvCard = null; screenName = id; screen().enter?.(); step(2); };
   var own = (name, slots) => { const c = collections.find(c => c.name === name); save.stock = { ...save.stock, [c.id]: slots.reduce((m, s) => m | (1 << s), save.stock?.[c.id] | 0) }; return c; };
 `;
 const SEED = `(() => {
@@ -38,7 +38,7 @@ const SEED = `(() => {
   save.seen = null; if (typeof mySeen === 'function') mySeen(); S().reduceMotion = true; Math.random = mulberry32(7); T = 10; curShop = 'pizza';
   })()`;
 // [name, setup, kind]: 'menu' screens follow the header standard; 'overlay' cards follow the card rules; 'dom' is HTML
-const NAVB = `navBought = { name: 'Turbo oven', shop: 'bakery', tab: 'equipment', icon: 'ovenSpeed', t: -9, line: 'Yours to use in this shop.', equipped: () => true }`;
+const NAVB = `askBuyUp(tabUps()[0], 0, () => {}); buyAsk.t = -9`;
 const WARD_TAB_IDS = ['hats', 'face', 'hold', 'card'];
 const LIST = [
   ['title', `at('title')`, 'title'],
@@ -96,7 +96,7 @@ const LIST = [
   ['goals-kids', `PROF.list[PROF.cur].kids = true; goalsTab = 'day'; at('goals')`, 'menu'],
   ['settings', `at('title'); navCard = 'settings'`, 'overlay'],
   ['online-off', `at('title'); S().online = false; navCard = 'online'`, 'overlay'],
-  ['after-purchase', `mkShop = 'bakery'; shopTab = 0; at('shop'); ${NAVB}`, 'overlay'],
+  ['are-you-sure', `mkShop = 'bakery'; shopTab = 0; at('shop'); ${NAVB}`, 'overlay'],
   ['level-card', `startAny('bakery', 3); at('play'); P.intro = true; P.introT = 1`, 'overlay'],
   ['pause', `startAny('bakery', 3); at('play'); P.intro = false; P.paused = true`, 'overlay'],
   ['results', `save.mode = 'normal'; startAny('bakery', 3); at('play'); P.intro = false; P.served = 6; P.coins = 60; P.lost = 0; finishLevel(); P.result.t = 3; step(20)`, 'overlay'],
@@ -199,7 +199,7 @@ const MEASURE = `(kind) => {
   out.hud = hudButtons().map(b => { const v = b.v || b.w, cx = b.x + b.w / 2, cy = b.cyv ?? b.y + b.h / 2; return { id: b.id, r: [b.x, b.y, b.x + b.w, b.y + b.h], f: [cx - v / 2, cy - v / 2, cx + v / 2, cy + v / 2] }; });
   // an overlay on a kitchen only takes its own taps (the kitchen's are asleep under it)
   const tg = kind === 'overlay' && screenName === 'play' ? [] : (screen().targets ? screen().targets() : []);
-  const extra = (typeof navBought !== 'undefined' && navBought && typeof navBoughtTargets === 'function') ? navBoughtTargets() : [];
+  const extra = (typeof navBought !== 'undefined' && navBought && typeof navBoughtTargets === 'function') ? navBoughtTargets() : (typeof buyAsk !== 'undefined' && buyAsk) ? buyAskTargets() : [];
   const toCss = t => [OX + (t.x - t.w / 2) * SC, OY + (t.y - t.h / 2) * SC, OX + (t.x + t.w / 2) * SC, OY + (t.y + t.h / 2) * SC];
   out.targets = tg.concat(extra).map(t => ({ id: t.id, r: toCss(t) }));
   if (kind === 'overlay' && P && screenName === 'play') { const rb = (P.result && typeof resultButtons === 'function') ? resultButtons() : []; out.targets.push(...rb.map(t => ({ id: t.id, r: toCss(t) }))); }

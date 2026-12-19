@@ -654,10 +654,14 @@ function wardDown(s, mode, p) {
   if (inBox(s, act.x, act.y, act.w + 8, 88)) {
     if (act.kind === 'buy') {
       const it = WARD_BY[WD.sel];
-      if (!wardBuy(it)) { bS('wact').kick(-4); sfx.no(); return true; }
-      WD.boughtAt = wardNow();
-      sfx.buy(); buzz(20); burst(act.x, act.y - 120, 24, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#4fcf7a'], speed: 360, g: 300, size: 12 });
-      popup(act.x, act.y - 70, it.name + '!', '#ffffff', 28);
+      askBuy({ name: it.name, cost: it.price, line: 'Yours to keep', sub: 'Then tap Wear it to put it on',
+        pic: (x, y) => blit(wardThumb(it, WD.draft, 104, 104), x, y, 104, 104),
+        yes: () => {
+          if (!wardBuy(it)) { bS('wact').kick(-4); sfx.no(); return; }
+          WD.boughtAt = wardNow();
+          sfx.buy(); buzz(20); burst(act.x, act.y - 120, 24, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#4fcf7a'], speed: 360, g: 300, size: 12 });
+          popup(act.x, act.y - 70, it.name + '!', '#ffffff', 28);
+        } });
     } else if (act.kind === 'wear') {
       // only what's owned is put on: anything just tried on in the Shop goes back to what was worn
       const worn = lookOf(PROF.list[PROF.cur]), next = { ...WD.draft };

@@ -518,7 +518,8 @@ screens.shop = {
       if (!townUps && mkOpen().length > 1) for (const [d, x] of [[-1, 70], [1, 930]]) if (dist(p.s.x, p.s.y, x, MK_PICY) < 48) { const L = mkOpen(), i = Math.max(0, L.indexOf(mkShop)); mkShop = L[(i + d + L.length) % L.length]; bS('mk' + d).kick(-5); sfx.pop(); return true; }
       const u = UPS.find(q => q.id === mkId(mkShop)), lv = save.up[u.id] || 0;
       if (lv < u.max && (inBox(p.s, 500, MAKEOVER_BUY_Y, 300, 88) || inBox(p.s, 710, MK_PICY, 260, 174))) {
-        if (canBuy(u)) { if (!buyTier(u, lv)) return true; award('makeover'); if (save.up.cafe >= 3) award('grand'); bgCache.clear(); bS('makeover').kick(6); sfx.fanfare(); buzz(30); burst(710, 300, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 420, size: 13, life: 1.6 }); makeoverReceipt = { id: mkShop, text: tierName(mkShop, lv + 1) + '!', until: T + 1.6 }; }
+        if (canBuy(u)) { const id = mkShop; askBuy({ name: tierName(id, lv + 1), cost: u.cost[lv], line: 'Your café gets its new look', sub: 'Makeover ' + (lv + 1) + ' of ' + u.max, box: true, pic: (x, y) => { const w = 168, h = 112, bak = id === 'bakery'; ctx.save(); rr(x - w / 2, y - h / 2, w, h, 16); ctx.clip(); blit(bak ? storeMini(lv + 1, frontLook()) : shopMini(id, lv + 1), x, y, 300, bak ? 200 : 230, w / 298); ctx.restore(); rr(x - w / 2, y - h / 2, w, h, 16); fs(null, 3, '#c98b6a'); },
+          yes: () => { if ((save.up[u.id] || 0) !== lv || !canBuy(u) || !buyTier(u, lv)) return; award('makeover'); if (save.up.cafe >= 3) award('grand'); bgCache.clear(); bS('makeover').kick(6); sfx.fanfare(); buzz(30); burst(710, 300, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 420, size: 13, life: 1.6 }); makeoverReceipt = { id, text: tierName(id, lv + 1) + '!', until: T + 1.6 }; } }); }
         else { bS('makeover').kick(-4); sfx.no(); }
         return true;
       }
@@ -558,7 +559,7 @@ function shopCardTap(s) {
       if (shopSeen(i, true) && inBox(s, c.x, c.y, 284 * K, shopCardH() * K)) {
         if (upLocked(u)) { bS('u' + u.id).kick(-4); sfx.no(); popup(c.x, c.y - 60, 'Locked', '#ffffff', 26); return true; }
         const lv = upNow(u);
-        if (canBuy(u)) { if (!buyTier(u, lv)) return true; if (u.tab !== 1) award('upgrade'); if (u.tab === 1 && ['bunting', 'plants', 'lights', 'wallpaper'].every(k => upLv(k, u.shop))) award('decorator'); if (u.tab === 1) bgCache.clear(); bS('u' + u.id).kick(6); sfx.buy(); buzz(20); burst(c.x, c.y, 24, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#4fcf7a'], speed: 360, g: 300, size: 12 }); }
+        if (canBuy(u)) askBuyUp(u, lv, () => { if (!buyTier(u, lv)) return; const c = shopPos(i); if (u.tab !== 1) award('upgrade'); if (u.tab === 1 && ['bunting', 'plants', 'lights', 'wallpaper'].every(k => upLv(k, u.shop))) award('decorator'); if (u.tab === 1) bgCache.clear(); bS('u' + u.id).kick(6); sfx.buy(); buzz(20); burst(c.x, c.y, 24, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#4fcf7a'], speed: 360, g: 300, size: 12 }); });
         else { bS('u' + u.id).kick(-4); sfx.no(); }
         return true;
       }

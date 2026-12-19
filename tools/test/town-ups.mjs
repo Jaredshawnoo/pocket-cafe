@@ -25,8 +25,9 @@ try {
     out.cold = UPS.some(u => u.shop === districtId(1) && u.base === 'warmer');
     // tap the first Guests card (Comfy music) and buy it
     shopTab = 3; step(2); const c = shopPos(0); screens.shop.down({ s: { x: c.x, y: c.y } }); step(10);
-    // the "It's yours!" card comes up after buying; Keep shopping closes it
-    if (!navBought) throw Error('no card after buying'); navBoughtTargets().find(b => b.id === 'bKeep').fn();
+    // "Are you sure?" first; Buy buys it, with no card after
+    if (!buyAsk) throw Error('no "are you sure?" card'); step(30); screens.shop.down({ s: buyAskTargets()[1] }); step(4);
+    if (navBought || buyAsk) throw Error('a card after buying');
     out.bought = [upLv('patience', d), upLv('patience', districtId(5)), upLv('patience', 'pizza'), save.coins];
     // pills for the five shops are hidden; their upgrades aren't on this screen
     out.pill = mkPillAt({ x: 500, y: sectionY });

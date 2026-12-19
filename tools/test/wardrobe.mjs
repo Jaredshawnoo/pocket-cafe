@@ -46,6 +46,8 @@ async function device({ prof = null, test = true, seed = null } = {}) {
 }
 // a real tap at stage (x, y)
 const tap = async (page, q) => { const p = await page.evaluate(q => toScreen(q.x, q.y), q); await page.mouse.click(p.x, p.y); await page.waitForTimeout(90); };
+// Buy, then the "Are you sure?" card's Buy (Jared, Dec 19: every purchase asks first)
+const buy = async page => { await tap(page, await action(page, 'shop')); ok(await page.evaluate(() => !!buyAsk), 'Buy asks "are you sure?" first'); await page.waitForTimeout(400); await tap(page, await page.evaluate(() => buyAskTargets()[1])); };
 const go = async (page, id, js = '') => { await page.evaluate(([id, js]) => { trans = null; navCard = null; navBought = null; if (typeof lvCard !== 'undefined') lvCard = null; eval(js); go(id); }, [id, js]); await page.waitForFunction(id => screenName === id && !trans, id, { polling: 50 }); await page.waitForTimeout(150); };
 const tile = (page, mode, id) => page.evaluate(([mode, id]) => { const t = wardGrid(mode).tiles.find(q => q.it.id === id); return t ? { x: t.x, y: t.y } : null; }, [mode, id]);
 const tabTo = async (page, i) => tap(page, await page.evaluate(i => ({ x: wardTabX(i), y: wardTabY() }), i));
@@ -117,7 +119,7 @@ try {
   { const t = await findTile(A, 'shop', 0, 'partyhat'); await tap(A, t); }
   { const r = await A.evaluate(() => ({ hat: WD.draft.hat, act: wardAction('shop'), prof: JSON.parse(localStorage.getItem('pocketcafe.profiles')).list[0].wh, coins: save.coins }));
     eq([r.hat, r.act.kind, r.act.price, r.prof, r.coins], ['partyhat', 'buy', 300, 'beanie', 1000], 'tried on, priced, nothing bought or worn yet'); }
-  await tap(A, await action(A, 'shop'));
+  await buy(A);
   { const r = await A.evaluate(() => ({ coins: save.coins, ward: save.ward, act: wardAction('shop').kind, stored: JSON.parse(localStorage.getItem(SAVE_KEY)).ward }));
     eq([r.coins, r.ward, r.act, r.stored], [700, ['partyhat'], 'bought', ['partyhat']], 'Buy takes 300 coins and the hat is owned ("Bought!" for a moment)'); }
   // a second tap can't buy it again (and, just after buying, doesn't put it on either)
@@ -296,6 +298,8 @@ try {
   { await tap(D, await findTile(D, 'shop', 0, 'witch'));
     const c0 = await D.evaluate(() => save.coins), a = await action(D, 'shop'); eq(a.kind, 'buy', 'Buy is offered');
     const p = await D.evaluate(q => toScreen(q.x, q.y), a); await D.mouse.dblclick(p.x, p.y); await D.waitForTimeout(150);
+    eq(await D.evaluate(() => [!!buyAsk, save.coins]), [true, c0], 'a double tap on Buy only asks');
+    await D.waitForTimeout(400); const y = await D.evaluate(() => toScreen(buyAskTargets()[1].x, buyAskTargets()[1].y)); await D.mouse.dblclick(y.x, y.y); await D.waitForTimeout(150);
     const r = await D.evaluate(() => ({ coins: save.coins, own: wardOwns(WARD_BY.witch), n: save.ward.filter(i => i === 'witch').length, worn: lookOf(PROF.list[PROF.cur]).hat, stored: JSON.parse(localStorage.getItem(SAVE_KEY)), act: wardAction('shop').kind }));
     eq([c0 - r.coins, r.own, r.n, r.worn, r.stored.coins, r.act], [900, true, 1, 'beanie', r.coins, 'bought'], 'a double tap on Buy charges 900 once, adds it, and does not put it on');
     await D.waitForTimeout(1000);
@@ -311,7 +315,7 @@ try {
   // a save that fails: no coins taken, nothing given, no success; then Wear it failing keeps the old look
   await D.evaluate(() => { save.coins = 5000; persist(); }); await tap(D, await findTile(D, 'shop', 0, 'santa'));
   { await D.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === SAVE_KEY || k === PROF_KEY) throw new Error('QuotaExceededError'); return window.__set.call(this, k, v); }; popups.length = 0; });
-    await tap(D, await action(D, 'shop'));
+    await buy(D);
     const r = await D.evaluate(() => ({ coins: save.coins, own: wardOwns(WARD_BY.santa), stored: JSON.parse(localStorage.getItem(SAVE_KEY)), act: wardAction('shop').kind, said: popups.map(q => q.txt), note: document.getElementById('saveStatus').textContent }));
     eq([r.coins, r.own, r.stored.coins, (r.stored.ward || []).includes('santa'), r.act], [5000, false, 5000, false, 'buy'], 'a failed save charges nothing and gives nothing');
     ok(!r.said.some(s => /Santa/.test(s)) && /Could not save/.test(r.note), 'no success shown, and the save problem is said');
@@ -367,7 +371,7 @@ try {
   await E.evaluate(() => { backTo='title'; shopTab=4; save.coins=1500; persist(); });
   await go(E,'shop');
   await tap(E,await findTile(E,'shop',2,'cocoa'));
-  await tap(E,await action(E,'shop'));
+  await buy(E);
   await E.waitForTimeout(950);
   await tap(E,await findTile(E,'shop',0,'beanie'));
   await tap(E,await findTile(E,'shop',1,'glasses'));

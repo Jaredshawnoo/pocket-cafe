@@ -58,9 +58,11 @@ try {
       trans = null; townUps = SHOPS[s]?.district ? s : null; go('shop'); trans = null; screenName = 'shop'; mkShop = s; shopTab = 0; adv(10);
       save.stickers.upgrade = 1; // (the first upgrade's sticker pays 10 coins)
       const i = tabUps().findIndex(u => (u.base || u.id) === id); shopShow(i); const c = shopPos(i), coins = save.coins, cost = tabUps()[i].cost[0];
-      tap(c); adv(4);
-      check(upLv(id, s) === 1 && save.coins === coins - cost, `${s} ${id} bought by a tap (${coins} -> ${save.coins}, cost ${cost})`);
-      check(!!navBought, s + ' ' + id + ': the "is yours!" card'); navBought = null;
+      tap(c); adv(30);
+      check(!!buyAsk && save.coins === coins, s + ' ' + id + ': "are you sure?" first, nothing spent yet');
+      tap(buyAskTargets()[1]); adv(4);
+      check(upLv(id, s) === 1 && save.coins === coins - cost, `${s} ${id} bought by a tap and Buy (${coins} -> ${save.coins}, cost ${cost})`);
+      check(!navBought && !buyAsk, s + ' ' + id + ': no card after buying');
       check(upLv(id, 'pizza') === 0, s + ' ' + id + ' is that shop\'s own');
     }
     townUps = null; all.forEach(s => own(s, 0));

@@ -29,7 +29,7 @@ try {
     hudButtons().find(b=>b.id==='back').tap();
     shopTab=0;hudButtons().find(b=>b.id==='shop').tap();advance(20);
     check(screenName==='shop'&&mkShop==='district6'&&shopTab===0,'upgrade screen '+[screenName,mkShop,shopTab,plaza.page,!!trans]);
-    {const i=tabUps().findIndex(u=>u.base==='ovenSlot'),c=shopPos(i);screen().draw();shopShow(i);const c2=shopPos(i);screens.shop.down({s:c2,s0:c2});screens.shop.up({s:c2,s0:c2,vy:0});advance(14);check(!!navBought,'card after buying');navBoughtTargets().find(b=>b.id==='bKeep').fn();}
+    {const i=tabUps().findIndex(u=>u.base==='ovenSlot'),c=shopPos(i);screen().draw();shopShow(i);const c2=shopPos(i);screens.shop.down({s:c2,s0:c2});screens.shop.up({s:c2,s0:c2,vy:0});advance(30);check(!!buyAsk,'are you sure first');screens.shop.down({s:buyAskTargets()[1]});advance(4);check(!navBought&&!buyAsk,'no card after buying');}
     check(save.coins<=2010-coinCost(150) && save.coins>=2000-coinCost(150) && upLv('ovenSlot','district6')===1 && !upLv('ovenSlot','district7'),'upgrade');
     hudButtons().find(b=>b.id==='back').tap();advance(40);
     check(screenName==='plaza'&&plaza.page==='levels'&&plaza.shop===6,'back to levels');

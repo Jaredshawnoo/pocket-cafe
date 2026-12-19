@@ -141,11 +141,10 @@ document.getElementById('doneBtn').addEventListener('click', () => { const a = n
 document.getElementById('gclose').addEventListener('click', () => { navAfterGate = null; });
 
 /* ---------- top buttons: Save & Sync beside the chef, Settings on the gear, Back on the new screens ---------- */
-let navBought = null; // the "It's yours!" card after buying something
 { const hud = hudButtons;
   hudButtons = function () {
     if (screenName === 'title' && navCard) return [];
-    if (navBought && (screenName === 'shop' || screenName === 'boutique')) return [];
+    if ((navBought || buyAsk) && (screenName === 'shop' || screenName === 'boutique')) return [];
     const list = hud(), B = hudB(), m = 14, back = tap => ({ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap });
     if (screenName === 'playhub') return [back(() => go('title'))];
     if (screenName === 'mycafe') return [back(() => { const r = myCafe.from; myCafe.from = null; go(r && screens[r] ? r : 'title'); })]; // back to the Shop when opened from it
@@ -340,55 +339,55 @@ screens.mycafe = {
 { const sb = studioBack; studioBack = function () { const r = navReturn; navReturn = null; if (r) return go(r); sb(); }; }
 { const db = decorBack; decorBack = function () { const d = decorStore; if (!d.zoom && !d.confirm && !d.book && navReturn) { const r = navReturn; navReturn = null; return go(r); } db(); }; }
 
-/* ---------- after buying: it's yours, and where to see it ---------- */
-{ const bt = buyTier;
-  buyTier = function (u, lv) {
-    const ok = bt(u, lv);
-    if (ok && screenName === 'shop') navBought = { name: u.name || tierName(u.shop || mkShop, lv + 1), shop: u.shop || mkShop, tab: u.tab === 1 || u.tab === 2 ? 'decor' : 'equipment', icon: u.tab === 2 ? null : u.id, t: T,
-      line: u.tab === 1 ? 'It\'s up in your café now.' : u.tab === 2 ? 'Your café has its new look.' : 'It\'s switched on in your kitchen.', equipped: () => true };
-    return ok;
-  };
-}
-{ const dc = decorCommit;
-  decorCommit = function (action) {
-    const { id, set, slot } = decorStore, ok = dc(action);
-    if (ok && action === 'buy' && screenName === 'boutique') { const c = collections[set];
-      navBought = { name: c.name + ' ' + pieces[slot], shop: id, tab: 'decor', piece: [c, slot], t: T, line: 'Bought once, yours in every shop.',
-        equipped: () => fittedPieces(id)[slot] === c.id, equip: () => { Object.assign(decorStore, { id, set, slot }); dc('toggle'); } }; }
-    return ok;
-  };
-}
-function navBoughtTargets() {
-  const b = navBought, y = cardBtnY(400), view = { id: 'bView', y, w: 300, h: 88, label: 'View in My Café', col: '#ff8fb3', fn: () => { myCafe.shop = b.shop; myCafe.tab = b.tab; myCafe.page = 0; navBought = null; go('mycafe'); } };
-  if (!b.equipped()) return centreRow([{ id: 'bEquip', y, w: 230, h: 88, label: 'Equip now', col: '#4fcf7a', fn: () => { b.equip(); sfx.pop(1.2); } }, { ...view }]);
-  return centreRow([{ ...view }, { id: 'bKeep', y, w: 236, h: 88, label: 'Keep shopping', col: '#4fcf7a', fn: () => { navBought = null; sfx.pop(0.9); } }]);
-}
-function drawBought() {
-  const b = navBought, k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, (T - b.t) * 3));
-  dim(); ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
-  drawCard(620, 400);
-  circ(500, 196, 52, '#fff1dc', 3, '#e0b792');
-  if (b.icon) { ctx.save(); ctx.translate(500, 198); ctx.scale(0.8, 0.8); upIcon(b.icon, 0, 0); ctx.restore(); }
-  else if (b.piece) decorThumb(b.piece[0], b.piece[1], 500, 200);
-  else { ctx.save(); ctx.translate(500, 200); homeIcon(0, 0, '#ff8fb3', 1); ctx.restore(); }
-  fittedLabel(b.name + ' is yours!', 500, 276, 540, 34, '#ff5a7a', 700, '#ffffff');
-  fittedLabel(b.line, 500, 312, 540, TY.body, '#8a5a4a', 600);
-  const on = b.equipped(); rr(400, 330, 200, 36, 18); fs(on ? '#52c581' : '#e2d8d2', 2.5, on ? '#257449' : '#a8968c');
-  if (on) selectionMark(424, 348); txt(on ? 'Equipped' : 'Not on show', on ? 514 : 500, 348, TY.min, on ? '#ffffff' : '#6a5a54', 'center', 700);
-  navBoughtTargets().forEach(navBtn);
+/* ---------- before buying: "Are you sure?" ----------
+   Jared, Dec 19: no card after buying that asks to stay or leave, just an "are you sure" before. Every coin purchase
+   asks first: the decor and shop front pages have their own cards (decorConfirm, frontConfirm); the Shop's Kitchen,
+   Guests and Decor cards, the Makeovers buy and the Chef tab's Buy use this one, drawn like those. Nothing is spent
+   until Buy is tapped; Cancel or a tap outside closes it (the corner buttons hide while it's open). The only card after buying is the party for a finished
+   decor set (zm_luxe.js, zw_decor.js), and it stays on this page. */
+let buyAsk = null; // { name, cost, line, sub, pic(x, y), box, yes(), t }
+function askBuy(o) { buyAsk = { ...o, t: T }; sfx.pop(); }
+function drawBuyAsk() {
+  const b = buyAsk, k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, (T - b.t) * 4)), left = save.coins - b.cost;
+  fillView('rgba(64,29,33,.56)'); ctx.save(); ctx.translate(500, 307); ctx.scale(k, k); ctx.translate(-500, -307);
+  boardPanel(213, 84, 574, 446);
+  fittedLabel('Buy ' + b.name + '?', 500, 134, 519, 32, INK);
+  if (!b.box) circ(500, 218, 59, '#fff1dc', 3, '#e0b792'); b.pic(500, 218); // (box: the picture brings its own frame)
+  fittedLabel(b.line, 500, 310, 527, 24, '#85513d');
+  if (b.sub) fittedLabel(b.sub, 500, 348, 516, TY.min);
+  fittedLabel(save.coins + ' coins  -  ' + b.cost + '  =  ' + left + ' left', 500, 388, 514, 23, '#207355');
+  cafeButton(361, 466, 218, 'Cancel', '#9462b8', 62);
+  cafeButton(631, 466, 240, 'Buy for ' + b.cost, '#218265', 62);
   ctx.restore();
 }
-function boughtDown(s) {
-  if (T - navBought.t < 0.35) return true; // a quick second tap from the purchase doesn't close it
-  if (!navTap(navBoughtTargets(), s) && !inBox(s, 500, 320, 620, 400)) { navBought = null; sfx.pop(0.9); }
+function buyAskDown(s) {
+  if (T - buyAsk.t < 0.3) return true; // a quick second tap from the one that opened it doesn't buy
+  const b = buyAsk, [no, yes] = buyAskTargets();
+  if (inBox(s, yes.x, yes.y, yes.w, yes.h)) { buyAsk = null; if (save.coins >= b.cost) b.yes(); else sfx.no(); return true; }
+  if (inBox(s, no.x, no.y, no.w, no.h) || !inBox(s, 500, 307, 574, 446)) { buyAsk = null; sfx.pop(0.9); }
   return true;
 }
+// the card's two tap areas, a little wider than the buttons and 88 tall (44 px on the smallest phone)
+function buyAskTargets() { return [{ id: 'askNo', x: 361, y: 466, w: 228, h: 88 }, { id: 'askYes', x: 631, y: 466, w: 250, h: 88 }]; }
+// what a Shop card asks: its name, what it does, and which level it is
+function askBuyUp(u, lv, yes) {
+  const info = u.info || UP_INFO[u.base || u.id] || (u.tab === 1 ? 'It goes up in your café' : 'It works in your kitchen');
+  askBuy({ name: u.name || tierName(u.shop || mkShop, lv + 1), cost: u.cost[lv], line: info, sub: u.max > 1 ? 'Level ' + (lv + 1) + ' of ' + u.max : '',
+    pic: (x, y) => { ctx.save(); ctx.translate(x, y + 2); ctx.scale(0.9, 0.9); upIcon(u.id, 0, 0); ctx.restore(); },
+    yes: () => { if (upNow(u) === lv && canBuy(u)) yes(); } });
+}
+// the party card for a finished decor set (zm_luxe.js, zw_decor.js draw it; nothing else opens a card after buying)
+let navBought = null;
+function navBoughtTargets() { return []; }
+function drawBought() {}
+function boughtDown() { navBought = null; return true; }
 for (const name of ['shop', 'boutique']) {
   const sc = screens[name], d0 = sc.draw, dn = sc.down;
-  sc.draw = function () { d0.call(this); if (navBought) drawBought(); };
-  sc.down = function (p) { if (navBought) return boughtDown(p.s); return dn.call(this, p); };
+  sc.draw = function () { d0.call(this); if (navBought) drawBought(); if (buyAsk) drawBuyAsk(); };
+  sc.down = function (p) { if (buyAsk) return buyAskDown(p.s); if (navBought) return boughtDown(p.s); return dn.call(this, p); };
 }
-{ const sh = screens.shop.hint; screens.shop.hint = function () { if (!navBought) sh.call(this); }; }
+{ const sh = screens.shop.hint; screens.shop.hint = function () { if (!navBought && !buyAsk) sh.call(this); }; }
+{ const en = screens.shop.enter; screens.shop.enter = function (...a) { buyAsk = null; return en?.apply(this, a); }; }
 
 /* ---------- end of a shift: one next goal, and "Try it" / "Get it" for what just opened ---------- */
 // The cheapest thing still to buy for this shop (a pinned decor piece comes first), or else the next shop to open.

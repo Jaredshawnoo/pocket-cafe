@@ -12,7 +12,7 @@ await mkdir(out, { recursive: true });
 const ALL = { iphone: [932, 430, '0px 0px 21px 59px', 3], small: [568, 320, null, 2], ipad: [1180, 820, '24px 0px 20px 0px', 2] };
 const HELPERS = `
   var step = (n = 30) => { for (let i = 0; i < n; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); } };
-  var at = id => { trans = null; navCard = null; navBought = null; if (typeof lvCard !== 'undefined') lvCard = null; screenName = id; screen().enter?.(); step(2); };
+  var at = id => { trans = null; navCard = null; navBought = null; if (typeof buyAsk !== 'undefined') buyAsk = null; if (typeof lvCard !== 'undefined') lvCard = null; screenName = id; screen().enter?.(); step(2); };
   var own = (name, slots) => { const c = collections.find(c => c.name === name); save.stock = { ...save.stock, [c.id]: slots.reduce((m, s) => m | (1 << s), save.stock?.[c.id] | 0) }; return c; };
   var kids = () => { PROF.list[PROF.cur].kids = true; };
   var busy = (shop, lvl) => { trans = null; screenName = 'play'; save.mode = 'normal'; timers.length = 0; T = 0; Math.random = mulberry32(342);
@@ -32,7 +32,7 @@ const SEED = `(() => {
   save.up.ovenSpeed = 2; save.up.ovenSlot = 1; save.up.patience = 1; save.up.bunting = 1;
   save.seen = null; if (typeof mySeen === 'function') mySeen(); S().reduceMotion = true; Math.random = mulberry32(7); T = 10; curShop = 'pizza';
   })()`;
-const NAVB = `navBought = { name: 'Turbo oven', shop: 'bakery', tab: 'equipment', icon: 'ovenSpeed', t: -9, line: 'Yours to use in this shop.', equipped: () => true }`;
+const NAVB = `askBuyUp(tabUps()[0], 0, () => {}); buyAsk.t = -9`;
 const XMAS = `clockNow = () => new Date(2026, 11, 17, 12); seasonMemo.t = -1;`;
 const KITCH = ['bakery', 'pizza', 'taco', 'pasta', 'burger', ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => 'D' + i)];
 const LIST = [
@@ -68,7 +68,7 @@ const LIST = [
   ['shop-decor', `mkShop = 'bakery'; shopTab = 1; at('shop')`],
   ['shop-makeovers', `mkShop = 'bakery'; shopTab = 2; at('shop')`],
   ['shop-guests', `mkShop = 'bakery'; shopTab = 3; at('shop')`],
-  ['after-purchase', `mkShop = 'bakery'; shopTab = 0; at('shop'); ${NAVB}`],
+  ['are-you-sure', `mkShop = 'bakery'; shopTab = 0; at('shop'); ${NAVB}`],
   ['boutique', `mkShop = 'bakery'; at('boutique')`],
   ['boutique-setbook', `mkShop = 'bakery'; at('boutique'); decorStore.book = true`],
   ['boutique-locked', `mkShop = 'bakery'; at('boutique'); Object.assign(decorStore, { set: 22, slot: 0 })`],

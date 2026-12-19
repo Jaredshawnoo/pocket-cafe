@@ -513,10 +513,11 @@ function lxGlints(spots) {
     const b = navBought;
     if (!b?.party) return nt();
     const c = b.party, shop = b.shop;
+    // (Jared, Dec 19: no "View in My Café" or "keep shopping" after buying; the card stays on this page)
+    const done = { id: 'bKeep', x: b.equipped() ? 500 : 644, y: 522, w: 236, h: 80, label: 'Hooray!', col: '#4fcf7a', fn: () => { navBought = null; sfx.pop(0.9); } };
     return [
       ...(b.equipped() ? [] : [{ id: 'bPutUp', x: 352, y: 522, w: 270, h: 80, label: 'Put it all up', col: c.gold ? '#d9a414' : '#9b6ad0', fn: () => { Object.assign(decorStore, { id: shop, set: c.id - 1, full: true }); decorCommit('set'); sfx.fanfare(); } }]),
-      { id: 'bView', x: b.equipped() ? 352 : 644, y: 522, w: 270, h: 80, label: 'View in My Café', col: '#ff8fb3', fn: () => { myCafe.shop = shop; myCafe.tab = 'decor'; myCafe.page = 0; navBought = null; go('mycafe'); } },
-      ...(b.equipped() ? [{ id: 'bKeep', x: 644, y: 522, w: 236, h: 80, label: 'Hooray!', col: '#4fcf7a', fn: () => { navBought = null; sfx.pop(0.9); } }] : [])];
+      done];
   };
 }
 { const db = drawBought;
