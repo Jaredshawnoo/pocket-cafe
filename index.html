@@ -10668,13 +10668,23 @@ screens.boutique={
     else fittedLabel(d.full?'Includes the bonus clock':owned?'Yours in every shop':slot===10?'Bonus for finishing this set':'Buy once for every shop',248,562,398,TY.min,'#825641');
     boardPanel(482,186,485,405);
     if(c.gold||c.prestige){rr(488,192,473,393,24);fs(null,6,c.gold?goldMetal(192,585):prestMetal(c,192,585));rr(488,192,473,393,24);fs(null,1.5,c.edge);goldTwinkle([[505,215,7],[945,300,6],[505,570,6]]);}
+    // (Dec 19, Jared: the set page should look as premium as the book) the everyday sets' grade: a brass frame for Rare,
+    // brass with an Epic-pink line and a few twinkles for Epic; Common keeps the plain panel
+    const gr=c.rank?-1:decorRank(c);
+    if(gr>0){rr(488,192,473,393,24);fs(null,4,dpBrass(192,585,488,585));if(gr===2){rr(490,194,469,389,22);fs(null,2,GRADE_COL[2][1]); /* (just inside the brass: the arrows keep 8 from it) */goldTwinkle([[505,215,6],[945,215,5],[505,570,5]]);}}
     cafeButton(532,238,66,'<','#9760ad',54);
     cafeButton(918,238,66,'>','#9760ad',54);
     fittedLabel(c.name,725,224,290,28,c.edge);
-    fittedLabel((c.rank?c.rank+' set':'Set '+(set+1)+' of '+collections.length)+'  /  '+n+' owned',725,255,283,TY.min,c.gold?'#8a5200':c.prestige?shade(c.edge,-0.2):c.rank?'#6a3fa0':'#78513d');
+    if(gr>=0){ // the grade's tag and how many sets of that grade are finished, centred as one
+      const done=gradeDone(gr),all=gradeSets(gr).length,t=done>=all?'All '+all+' done!':done+' of '+all+' done',tg=gradeTagW(c,0.8);
+      ctx.font=`700 ${TY.min}px ${FONT}`;const tw=Math.min(283-tg-SP.s,ctx.measureText(t).width),x0=725-(tg+SP.s+tw)/2;
+      gradeTag(c,x0+tg/2,255,0.8);fittedLabel(t,x0+tg+SP.s+tw/2,255,tw,TY.min,done>=all?'#207355':'#78513d');
+    } else fittedLabel((c.rank?c.rank+' set':'Set '+(set+1)+' of '+collections.length)+'  /  '+n+' owned',725,255,283,TY.min,c.gold?'#8a5200':c.prestige?shade(c.edge,-0.2):c.rank?'#6a3fa0':'#78513d');
     for(let i=0;i<10;i++){
       const x=544+(i%5)*90,y=i<5?323:435, got=hasPiece(c,i);
-      rr(x-41,y-51,82,103,14);fs(slot===i&&!d.full?c.pale:c.gold?'#fff6d6':c.prestige?'#f8fbff':'#fff1dc',slot===i&&!d.full?3.5:c.sheen?2.5:1.5,slot===i&&!d.full?c.edge:c.gold?'#d9a414':c.prestige?shade(c.a,0.3):'#e0b792');
+      const on=slot===i&&!d.full;
+      rr(x-41,y-51,82,103,14);fs(on?c.pale:c.gold?'#fff6d6':c.prestige?'#f8fbff':gr>0?'#fffaf0':'#fff1dc',on?3.5:c.sheen?2.5:gr>0?2.5:1.5,on?c.edge:c.gold?'#d9a414':c.prestige?shade(c.a,0.3):gr>0?dpBrass(y-51,y+52):'#e0b792');
+      if(gr===2&&!on){rr(x-37,y-47,74,95,11);fs(null,1.5,GRADE_COL[2][0]);} // Epic tiles: brass with a pink inner line
       // the piece's name is on the left panel when it's picked; the tile keeps its picture and a TY.min status line
       decorThumb(c,i,x,y-12);
       // five-digit prices (the Legendary and Mythic sets) get a smaller coin so the number keeps TY.min
@@ -22543,6 +22553,8 @@ function dpWallPattern(c, x0, y0, w, h, k, L, swatch = false) {
 /* ---------- the collection book: each everyday set's grade on its card (Common, Rare, Epic) ---------- */
 // c.rank stays for the top sets only (it means "draws its own pieces" elsewhere); the grade is just the label.
 const GRADE_COL = [['#9cc9a8', '#5e9a72', '#2f6a45'], ['#8cc4f2', '#4a8fd6', '#1f4f8a'], ['#f4a0cf', '#cf5aa0', '#7a1f5e']];
+// the tag's drawn width at scale k (the set page lines its count up beside it)
+function gradeTagW(c, k = 1) { const f = Math.max(18, TY.min / k); ctx.font = `700 ${f}px ${FONT}`; return k * Math.max(96, ctx.measureText(DECOR_RANKS[decorRank(c)]).width + 24); }
 function gradeTag(c, x, y, k = 1) {
   const g = decorRank(c), [t, m, e] = GRADE_COL[g], label = DECOR_RANKS[g];
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);

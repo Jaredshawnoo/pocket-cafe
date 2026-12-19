@@ -225,6 +225,8 @@ function dpWallPattern(c, x0, y0, w, h, k, L, swatch = false) {
 /* ---------- the collection book: each everyday set's grade on its card (Common, Rare, Epic) ---------- */
 // c.rank stays for the top sets only (it means "draws its own pieces" elsewhere); the grade is just the label.
 const GRADE_COL = [['#9cc9a8', '#5e9a72', '#2f6a45'], ['#8cc4f2', '#4a8fd6', '#1f4f8a'], ['#f4a0cf', '#cf5aa0', '#7a1f5e']];
+// the tag's drawn width at scale k (the set page lines its count up beside it)
+function gradeTagW(c, k = 1) { const f = Math.max(18, TY.min / k); ctx.font = `700 ${f}px ${FONT}`; return k * Math.max(96, ctx.measureText(DECOR_RANKS[decorRank(c)]).width + 24); }
 function gradeTag(c, x, y, k = 1) {
   const g = decorRank(c), [t, m, e] = GRADE_COL[g], label = DECOR_RANKS[g];
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
