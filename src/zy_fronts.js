@@ -233,44 +233,10 @@ function frontSignSprite(t, c) {
 
 /* ---------- the café, with its front ---------- */
 { const ds = drawStorefront;
+  // a bought piece in its spot, else the café's own piece (drawStorefront in c2_art.js asks for each spot)
   drawStorefront = function (t, F) {
     if (!F || !F.some(Boolean)) return ds(t);
-    const c = CAFE[t], P = slot => { const s = F[slot]; if (s) fWith(s, () => F_DRAW[slot](s)); return !!s; };
-    if (!P(9) && t >= 3) { ctx.beginPath(); ctx.moveTo(600, 484); ctx.lineTo(764, 484); ctx.lineTo(780, 502); ctx.lineTo(584, 502); ctx.closePath(); fs(vgrad(484, 502, '#ff5a6a', '#c8303f'), 3, '#8a1a2a'); }
-    if (!P(1)) { shadowOn(20, 10, 0.3); rr(180, 150, 640, 340, 20); fs(vgrad(150, 490, c.wall[0], c.wall[1]), 5, c.edge); shadowOff(); for (let x = 200; x < 820; x += 40) line(x, 270, x, 488, 2, 'rgba(0,0,0,.08)'); }
-    if (t >= 3) { rr(180, 262, 640, 10, 4); fs('#ffd23d', 3, '#9a6a0a'); }
-    if (!P(3)) {
-      rr(228, 286, 290, 194, 18); fs(vgrad(286, 480, '#ffe9b8', '#ffc98a'), 5, c.edge);
-      ctx.save(); rr(228, 286, 290, 194, 18); ctx.clip(); displayWindow(c);
-      const cups = t >= 2 ? [['straw', 274, 1], ['choc', 340, 0], ['vanilla', 406, 1], ['straw', 472, 0]] : [['straw', 293, 1], ['choc', 373, 1], ['vanilla', 453, 1]], size = t >= 2 ? 0.64 : 0.78;
-      for (const [frost, x, cherry] of cups) { ell(x, 442, 42 * size, 6, 'rgba(92,40,20,.19)', 0); drawCupcake({ frost, spr: true, cherry: t >= 1 && cherry, state: 'baked' }, x, 442 - 43 * size, size); }
-      ctx.restore(); rr(228, 286, 290, 194, 18); fs(null, 5, c.edge);
-    }
-    if (!P(5) && t >= 1) { rr(220, 474, 306, 22, 8); fs(vgrad(474, 496, '#c98a5a', '#9a6438'), 3.5, '#6a3a1a'); for (let i = 0; i < 11; i++) { const fx = 236 + i * 27.5; circ(fx, 470 - (i % 2) * 5, 8, ['#ff8fb3', '#ffd56b', '#ffffff', '#c3a2f2'][i % 4], 2.5, 'rgba(0,0,0,.35)'); circ(fx, 470 - (i % 2) * 5, 2.5, '#ff9a2a', 0); } }
-    if (!P(2)) {
-      rr(592, 286, 180, 202, 16); fs(vgrad(286, 488, c.door[0], c.door[1]), 5, c.doorEdge); rr(622, 306, 120, 90, 14); fs('#f2fffb', 4, c.doorEdge); circ(748, 420, 9, '#ffd56b', 3, '#8a6416');
-      rr(612, 418, 140, 54, 10); fs(null, 3, 'rgba(0,0,0,.18)');
-      for (const x of [641, 656]) line(x, 355, x + 26, 317, 6, '#c7ebe8');
-      rr(607, 468, 150, 9, 4); fs(shade(c.door[1], -0.25), 0);
-    }
-    ctx.fillStyle = vgrad(230, 284, 'rgba(92,40,17,.3)', 'rgba(92,40,17,0)'); ctx.fillRect(183, 230, 634, 54); // the awning's shadow
-    if (!P(6)) for (const x of [555, 791]) { rr(x - 9, 310, 18, 37, 7); fs('#fff2ad', 4, c.edge); rr(x - 13, 305, 26, 10, 4); fs('#db913b', 3, c.edge); line(x - 9, 347, x + 9, 347, 5, c.edge); }
-    if (!P(0)) {
-      for (let i = 0; i < 12; i++) { const x = 158 + i * 57; ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x + 57, 196); ctx.lineTo(x + 57, 230); ctx.arc(x + 28.5, 230, 28.5, 0, Math.PI); ctx.closePath(); const color = c.awn[i % 2]; fs(vgrad(196, 258, shade(color, -0.14), color), 4, c.awnEdge); line(x + 8, 211, x + 8, 231, 4, 'rgba(255,255,255,.38)'); }
-      rr(150, 182, 700, 22, 10); fs(c.bar, 4, c.awnEdge);
-    }
-    if (!P(8) && t >= 2) for (let i = 0; i < 14; i++) { const bx = 170 + i * 50, by = 278 + (i % 2) * 4; circ(bx, by, 6, ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0'][i % 4], 2, 'rgba(0,0,0,.3)'); }
-    if (!P(7)) for (const px of [150, 850]) {
-      if (t >= 2) {
-        const ux = px === 150 ? 110 : 890;
-        line(ux, 372, ux, 470, 5, '#8a6a5a'); ctx.beginPath(); ctx.moveTo(ux - 66, 384); ctx.quadraticCurveTo(ux, 320, ux + 66, 384); ctx.closePath(); fs(vgrad(330, 384, c.awn[0], shade(c.awn[0], -0.2)), 4, c.awnEdge);
-        for (let k = -2; k <= 2; k++) line(ux, 336, ux + k * 26, 384, 2, 'rgba(255,255,255,.55)');
-        ell(ux, 468, 40, 10, '#ffffff', 3.5, '#8a6a5a'); line(ux, 470, ux, 488, 5, '#8a6a5a'); ell(ux, 489, 22, 5, '#8a6a5a', 0);
-        for (const sx of [-52, 52]) { rr(ux + sx - 13, 456, 26, 30, 6); fs(c.door[0], 3, c.doorEdge); }
-      } else { rr(px - 26, 444, 52, 48, 10); fs(vgrad(444, 492, '#e98a5f', '#c96a40'), 4, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 20 + k * 10, 424 - (k % 2) * 18, 18, (k - 2) * 0.4); fs('#6fc25c', 3, '#2f7a2a'); } }
-    }
-    if (t >= 3) [[836, 226, '#ff8fb3'], [860, 196, '#ffd56b'], [882, 232, '#9fd6ff']].forEach(b => { line(b[0], b[1] + 25, 846, 300, 2, '#8a6a5a'); ell(b[0], b[1], 20, 25, glow(b[0], b[1], 22, b[2]), 3, shade(b[2], -0.5)); gloss(b[0] - 7, b[1] - 9, 4, 7, 0.7); });
-    P(10);
+    return ds(t, slot => { const s = F[slot]; if (s && F_DRAW[slot]) fWith(s, () => F_DRAW[slot](s)); return !!s; });
   };
 }
 { const sg = signSprite; signSprite = function (t, F) { const c = F && F[4]; return c ? frontSignSprite(t, c) : sg(t); }; }

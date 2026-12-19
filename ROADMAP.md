@@ -3,6 +3,13 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Home screen café redesign (after v0.95)
+
+Jared (Dec 19): "fix up the shop on the main menu. Have it match the new theme as the chairs and umbrella look outdated and the store could be slightly better looking."
+- The café makeovers' sidewalk sets (level 2 and up) were a flat umbrella over a white oval with two squares for chairs. Each side now has a market umbrella (striped panels under a dome, a frilled edge, a brass knob, a wooden pole), a round marble-top bistro table on an iron stand with a coffee and a mini cupcake, and two curved-back café chairs with a heart in the back and a cushion in the café's colour (`sfBistro` in `c2_art.js`).
+- The building: a roof ledge, corner columns, a skirting band along the bottom of the wall, a soft light from the upper left, frames round the window and the door, shaded door panels with a lit edge, a sill under the window (until the flower box replaces it), richer flower box flowers, lamps with a glow, piping on the awning's scallops, string lights on a drooping wire, terracotta planters with leaves and flowers, and a soft shadow where the café meets the pavement. Every makeover keeps its own colours (the frames use each look's `wains`).
+- The pieces are one set of functions (`sf*`); `drawStorefront(t, P)` asks the shop fronts for each spot, so the plain café and a café wearing some front pieces share one drawing (the copy in `zy_fronts.js` is gone).
+
 ## v0.95 release
 
 - Home screen: the animals walking past are in front of the café instead of hidden behind the buttons, and Biscuit is off the plant pot

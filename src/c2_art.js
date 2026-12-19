@@ -379,48 +379,153 @@ function shopTrim(c) {
     line(x-9,347,x+9,347,5,c.edge);
   }
 }
-function drawStorefront(t) {
-  const c = CAFE[t];
-  // tier 3: red carpet up to the door
-  if (t >= 3) { ctx.beginPath(); ctx.moveTo(600, 484); ctx.lineTo(764, 484); ctx.lineTo(780, 502); ctx.lineTo(584, 502); ctx.closePath(); fs(vgrad(484, 502, '#ff5a6a', '#c8303f'), 3, '#8a1a2a'); }
+/* The café on the title (Jared, Dec 19 2026: "match the new theme ... the chairs and umbrella look outdated and the store
+   could be slightly better looking"). Each piece is its own function so the shop fronts (zy_fronts.js) draw the café's own
+   piece in any spot without a bought one: drawStorefront(t, P) asks P(slot) first (slot numbers as FRONT_PIECES) and
+   draws the café's piece when P says no. Same storefront units as before: walls 180..820 x 150..490, window 228,286
+   290 x 194, door 592,286 180 x 202 (its glass 622,306 120 x 90), the pavement from 488. */
+const SF_IRON = '#5a3a2e';
+function sfGround() { // where the café meets the pavement
+  ctx.fillStyle = vgrad(486, 506, 'rgba(70,45,70,.24)', 'rgba(70,45,70,0)'); ctx.fillRect(168, 488, 664, 18);
+}
+function sfCarpet() {
+  ctx.beginPath(); ctx.moveTo(600, 484); ctx.lineTo(764, 484); ctx.lineTo(780, 502); ctx.lineTo(584, 502); ctx.closePath(); fs(vgrad(484, 502, '#ff5a6a', '#c8303f'), 3, '#8a1a2a');
+  line(606, 488, 758, 488, 2, 'rgba(255,214,120,.8)');
+}
+function sfWalls(c) {
   shadowOn(20, 10, 0.3); rr(180, 150, 640, 340, 20); fs(vgrad(150, 490, c.wall[0], c.wall[1]), 5, c.edge); shadowOff();
-  for (let x = 200; x < 820; x += 40) line(x, 270, x, 488, 2, 'rgba(0,0,0,.08)');
-  if (t >= 3) { rr(180, 262, 640, 10, 4); fs('#ffd23d', 3, '#9a6a0a'); }
-  // window with three cupcakes on its ledge
+  ctx.save(); rr(180, 150, 640, 340, 20); ctx.clip();
+  for (let x = 200; x < 820; x += 40) { line(x, 262, x, 452, 2, 'rgba(0,0,0,.07)'); line(x + 2, 262, x + 2, 452, 1.5, 'rgba(255,255,255,.18)'); } // boards, each with a lit edge
+  ctx.fillStyle = vgrad(452, 490, c.wains[0], c.wains[1]); ctx.fillRect(180, 452, 640, 38); // a deeper skirting band
+  line(180, 452, 820, 452, 4, shade(c.wains[1], -0.18)); line(180, 456, 820, 456, 2, 'rgba(255,255,255,.4)');
+  const lit = ctx.createRadialGradient(330, 300, 20, 330, 300, 420); lit.addColorStop(0, 'rgba(255,255,255,.16)'); lit.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = lit; ctx.fillRect(180, 150, 640, 340); // soft light from the upper left
+  ctx.restore();
+  for (const x of [182, 788]) { // corner columns
+    rr(x, 236, 30, 252, 8); fs(vgrad(236, 488, shade(c.wall[0], 0.18), c.wall[1]), 4, c.edge);
+    line(x + 8, 252, x + 8, 474, 3, 'rgba(255,255,255,.35)'); line(x + 23, 252, x + 23, 474, 3, 'rgba(0,0,0,.08)');
+    rr(x - 4, 236, 38, 13, 5); fs(vgrad(236, 249, shade(c.wains[0], 0.3), c.wains[1]), 3.5, c.edge);
+    rr(x - 4, 474, 38, 14, 5); fs(vgrad(474, 488, shade(c.wains[1], 0.1), shade(c.wains[1], -0.12)), 3.5, c.edge);
+  }
+  rr(166, 138, 668, 20, 9); fs(vgrad(138, 158, shade(c.wains[0], 0.3), shade(c.wains[1], -0.06)), 4, c.edge); // the roof ledge
+  line(176, 143, 824, 143, 2.5, 'rgba(255,255,255,.5)');
+}
+function sfGoldBand() { rr(180, 262, 640, 10, 4); fs('#ffd23d', 3, '#9a6a0a'); line(186, 265, 814, 265, 1.5, 'rgba(255,255,255,.6)'); }
+function sfWindow(c, t) {
+  rr(220, 278, 306, 208, 22); fs(vgrad(278, 486, shade(c.wains[0], 0.2), c.wains[1]), 4, c.edge); // the window's frame
   rr(228, 286, 290, 194, 18); fs(vgrad(286, 480, '#ffe9b8', '#ffc98a'), 5, c.edge);
   ctx.save(); rr(228, 286, 290, 194, 18); ctx.clip();
   displayWindow(c);
   const cups = t >= 2 ? [['straw', 274, 1], ['choc', 340, 0], ['vanilla', 406, 1], ['straw', 472, 0]] : [['straw', 293, 1], ['choc', 373, 1], ['vanilla', 453, 1]];
   const size = t >= 2 ? 0.64 : 0.78;
-  for (const [frost, x, cherry] of cups) {
-    ell(x, 442, 42 * size, 6, 'rgba(92,40,20,.19)', 0);
-    drawCupcake({ frost, spr: true, cherry: t >= 1 && cherry, state: 'baked' }, x, 442 - 43 * size, size);
-  }
+  for (const [frost, x, cherry] of cups) { ell(x, 442, 42 * size, 6, 'rgba(92,40,20,.19)', 0); drawCupcake({ frost, spr: true, cherry: t >= 1 && cherry, state: 'baked' }, x, 442 - 43 * size, size); }
   ctx.restore(); rr(228, 286, 290, 194, 18); fs(null, 5, c.edge);
-  // tier 1+: flower box under the window
-  if (t >= 1) { rr(220, 474, 306, 22, 8); fs(vgrad(474, 496, '#c98a5a', '#9a6438'), 3.5, '#6a3a1a'); for (let i = 0; i < 11; i++) { const fx = 236 + i * 27.5; circ(fx, 470 - (i % 2) * 5, 8, ['#ff8fb3', '#ffd56b', '#ffffff', '#c3a2f2'][i % 4], 2.5, 'rgba(0,0,0,.35)'); circ(fx, 470 - (i % 2) * 5, 2.5, '#ff9a2a', 0); } }
-  // door
-  rr(592, 286, 180, 202, 16); fs(vgrad(286, 488, c.door[0], c.door[1]), 5, c.doorEdge); rr(622, 306, 120, 90, 14); fs('#f2fffb', 4, c.doorEdge); circ(748, 420, 9, '#ffd56b', 3, '#8a6416');
-  rr(612, 418, 140, 54, 10); fs(null, 3, 'rgba(0,0,0,.18)');
-  shopTrim(c);
-  // awning
-  for (let i = 0; i < 12; i++) { const x = 158 + i * 57; ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x + 57, 196); ctx.lineTo(x + 57, 230); ctx.arc(x + 28.5, 230, 28.5, 0, Math.PI); ctx.closePath(); const color = c.awn[i%2]; fs(vgrad(196,258,shade(color,-0.14),color),4,c.awnEdge);
-    line(x+8,211,x+8,231,4,'rgba(255,255,255,.38)'); }
-  rr(150, 182, 700, 22, 10); fs(c.bar, 4, c.awnEdge);
-  // tier 2+: lights along the awning
-  if (t >= 2) for (let i = 0; i < 14; i++) { const bx = 170 + i * 50, by = 278 + (i % 2) * 4; circ(bx, by, 6, ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0'][i % 4], 2, 'rgba(0,0,0,.3)'); }
-  // sidewalk: plants (tiers 0-1) or café tables with umbrellas (tier 2+)
-  for (const px of [150, 850]) {
-    if (t >= 2) {
-      const ux = px === 150 ? 110 : 890;
-      line(ux, 372, ux, 470, 5, '#8a6a5a'); ctx.beginPath(); ctx.moveTo(ux - 66, 384); ctx.quadraticCurveTo(ux, 320, ux + 66, 384); ctx.closePath(); fs(vgrad(330, 384, c.awn[0], shade(c.awn[0], -0.2)), 4, c.awnEdge);
-      for (let k = -2; k <= 2; k++) line(ux, 336, ux + k * 26, 384, 2, 'rgba(255,255,255,.55)');
-      ell(ux, 468, 40, 10, '#ffffff', 3.5, '#8a6a5a'); line(ux, 470, ux, 488, 5, '#8a6a5a'); ell(ux, 489, 22, 5, '#8a6a5a', 0);
-      for (const sx of [-52, 52]) { rr(ux + sx - 13, 456, 26, 30, 6); fs(c.door[0], 3, c.doorEdge); }
-    } else { rr(px - 26, 444, 52, 48, 10); fs(vgrad(444, 492, '#e98a5f', '#c96a40'), 4, '#7a3a1a'); for (let k = 0; k < 5; k++) { leafPath(px - 20 + k * 10, 424 - (k % 2) * 18, 18, (k - 2) * 0.4); fs('#6fc25c', 3, '#2f7a2a'); } }
+}
+function sfSill(c) { rr(214, 474, 318, 13, 6); fs(vgrad(474, 487, shade(c.wains[0], 0.4), shade(c.wains[1], -0.08)), 3.5, c.edge); line(222, 477, 524, 477, 2, 'rgba(255,255,255,.55)'); }
+function sfFlowerBox() {
+  for (let i = 0; i < 11; i++) { const fx = 236 + i * 27.5; leafPath(fx + 9, 472, 8, 0.7); fs('#5fbf5a', 2, '#2f7a2a'); leafPath(fx - 8, 474, 7, -0.7); fs('#6fcb62', 2, '#2f7a2a'); }
+  for (let i = 0; i < 11; i++) { const fx = 236 + i * 27.5, fy = 468 - (i % 2) * 6, col = ['#ff8fb3', '#ffd56b', '#ffffff', '#c3a2f2'][i % 4];
+    for (let k = 0; k < 5; k++) { const a = k * TAU / 5 - Math.PI / 2; circ(fx + Math.cos(a) * 5.5, fy + Math.sin(a) * 5.5, 4.6, col, 1.6, 'rgba(90,40,40,.55)'); }
+    circ(fx, fy, 3.2, '#ff9a2a', 1.2, '#a8541a'); }
+  rr(220, 474, 306, 22, 8); fs(vgrad(474, 496, '#d0915e', '#9a6438'), 3.5, '#6a3a1a');
+  line(226, 478, 520, 478, 2.5, 'rgba(255,230,190,.55)'); for (const x of [298, 373, 448]) line(x, 480, x, 492, 2, 'rgba(90,50,20,.3)');
+}
+function sfDoor(c, t) {
+  rr(582, 276, 200, 214, 20); fs(vgrad(276, 490, shade(c.wains[0], 0.2), c.wains[1]), 4, c.edge); // the door's frame
+  rr(592, 286, 180, 202, 16); fs(vgrad(286, 488, c.door[0], c.door[1]), 5, c.doorEdge);
+  ctx.save(); rr(592, 286, 180, 202, 16); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(596, 286, 16, 202); ctx.restore(); // a lit edge
+  rr(622, 306, 120, 90, 14); fs(vgrad(306, 396, '#f7fffd', '#dff4ef'), 4, c.doorEdge);
+  for (const x of [641, 656]) line(x, 355, x + 26, 317, 6, 'rgba(199,235,232,.9)');
+  for (const x of [612, 688]) { rr(x, 414, 64, 56, 10); fs(vgrad(414, 470, shade(c.door[1], -0.06), shade(c.door[1], 0.06)), 3, shade(c.doorEdge, 0.25)); line(x + 8, 418, x + 56, 418, 2, 'rgba(255,255,255,.35)'); }
+  rr(598, 474, 168, 10, 4); fs(t >= 3 ? vgrad(474, 484, '#ffe58a', '#d9a62a') : shade(c.door[1], -0.25), t >= 3 ? 2 : 0, '#8a6416');
+  circ(756, 404, 9, glow(753, 401, 9, '#ffd56b'), 3, '#8a6416'); gloss(753, 401, 3, 2, 0.8);
+}
+function sfAwningShadow() { ctx.fillStyle = vgrad(230, 284, 'rgba(92,40,17,.3)', 'rgba(92,40,17,0)'); ctx.fillRect(183, 230, 634, 54); }
+function sfLamps(c) {
+  for (const x of [555, 791]) {
+    const halo = ctx.createRadialGradient(x, 328, 4, x, 328, 34); halo.addColorStop(0, 'rgba(255,240,170,.55)'); halo.addColorStop(1, 'rgba(255,240,170,0)'); ctx.fillStyle = halo; ctx.fillRect(x - 34, 294, 68, 68);
+    rr(x - 5, 296, 10, 10, 3); fs(c.lamp[2], 0);
+    rr(x - 9, 310, 18, 37, 7); fs(glow(x - 2, 322, 18, '#fff6c8'), 4, c.edge); line(x - 3, 316, x - 3, 340, 2, 'rgba(255,255,255,.7)');
+    rr(x - 13, 305, 26, 10, 4); fs(vgrad(305, 315, '#f0aa50', '#c97c2a'), 3, c.edge);
+    line(x - 9, 347, x + 9, 347, 5, c.edge);
   }
-  // tier 3: balloons by the door
-  if (t >= 3) [[836, 226, '#ff8fb3'], [860, 196, '#ffd56b'], [882, 232, '#9fd6ff']].forEach(b => { line(b[0], b[1] + 25, 846, 300, 2, '#8a6a5a'); ell(b[0], b[1], 20, 25, glow(b[0], b[1], 22, b[2]), 3, shade(b[2], -0.5)); gloss(b[0] - 7, b[1] - 9, 4, 7, 0.7); });
+}
+function sfAwning(c) {
+  for (let i = 0; i < 12; i++) {
+    const x = 158 + i * 57, color = c.awn[i % 2];
+    ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x + 57, 196); ctx.lineTo(x + 57, 230); ctx.arc(x + 28.5, 230, 28.5, 0, Math.PI); ctx.closePath();
+    fs(vgrad(196, 258, shade(color, -0.14), color), 4, c.awnEdge);
+    line(x + 8, 211, x + 8, 231, 4, 'rgba(255,255,255,.38)');
+    ctx.beginPath(); ctx.arc(x + 28.5, 230, 23, 0.25, Math.PI - 0.25); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke(); // piping along the scallop
+  }
+  rr(150, 182, 700, 22, 10); fs(vgrad(182, 204, shade(c.bar, 0.22), shade(c.bar, -0.08)), 4, c.awnEdge);
+  line(160, 187, 840, 187, 2.5, 'rgba(255,255,255,.45)');
+}
+function sfLights() { // string lights on a drooping wire
+  const Y = x => 276 + Math.sin(((x - 170) / 100) * Math.PI) ** 2 * 8;
+  ctx.beginPath(); ctx.moveTo(166, Y(166)); for (let x = 170; x <= 834; x += 6) ctx.lineTo(x, Y(x)); ctx.lineWidth = 2; ctx.strokeStyle = '#6a4a3a'; ctx.stroke();
+  for (let i = 0; i < 14; i++) { const bx = 170 + i * 50, by = Y(bx) + 8, col = ['#ffd56b', '#ff8fb3', '#9fd6ff', '#b5f0a0'][i % 4];
+    rr(bx - 3, by - 9, 6, 5, 1.5); fs('#8a6a5a', 0); circ(bx, by, 6, glow(bx - 2, by - 2, 7, col), 2, shade(col, -0.45)); gloss(bx - 2, by - 2.5, 1.8, 1.4, 0.8); }
+}
+function sfPlanter(px) {
+  ell(px, 490, 32, 6, 'rgba(60,30,20,.16)', 0);
+  for (let k = 0; k < 7; k++) { const a = (k - 3) * 0.36; leafPath(px + (k - 3) * 7, 420 - Math.cos(a * 1.6) * 16, 20, a); fs(glow(px, 410, 30, k % 2 ? '#74c860' : '#5fb552'), 2.5, '#2f7a2a'); }
+  for (const [u, w, col] of [[-12, 402, '#ff8fb3'], [10, 396, '#ffd56b'], [1, 384, '#ffffff']]) { for (let q = 0; q < 5; q++) { const a = q * TAU / 5; circ(px + u + Math.cos(a) * 4, w + Math.sin(a) * 4, 3.6, col, 1.2, 'rgba(90,40,40,.5)'); } circ(px + u, w, 2.4, '#ff9a2a', 0); }
+  ctx.beginPath(); ctx.moveTo(px - 25, 450); ctx.lineTo(px + 25, 450); ctx.lineTo(px + 19, 490); ctx.lineTo(px - 19, 490); ctx.closePath(); fs(vgrad(450, 490, '#ec9467', '#c2643c'), 3.5, '#7a3a1a');
+  line(px - 16, 456, px - 12, 484, 3, 'rgba(255,220,190,.45)');
+  rr(px - 30, 440, 60, 13, 5); fs(vgrad(440, 453, '#f2a77c', '#cf6f45'), 3.5, '#7a3a1a'); line(px - 24, 443, px + 22, 443, 2, 'rgba(255,230,210,.6)');
+}
+function sfBistro(ux, c) { // a market umbrella over a round café table and two chairs
+  ell(ux, 490, 82, 9, 'rgba(60,30,20,.17)', 0);
+  // pole, behind the table top
+  line(ux, 330, ux, 452, 6, '#7a5236'); line(ux - 1.5, 334, ux - 1.5, 450, 1.5, 'rgba(255,220,180,.6)');
+  // chairs (one each side, facing the table): curved back with a heart, cushioned seat, slim legs
+  for (const j of [-1, 1]) {
+    const cx = ux + j * 50, bx = cx + j * 9;
+    line(cx - 9, 458, cx - 11, 486, 3, shade(SF_IRON, 0.25)); line(cx + 9, 458, cx + 11, 486, 3, shade(SF_IRON, 0.25)); // back legs
+    ctx.beginPath(); ctx.moveTo(bx - 13, 452); ctx.lineTo(bx - 13, 424); ctx.quadraticCurveTo(bx - 13, 408, bx, 408); ctx.quadraticCurveTo(bx + 13, 408, bx + 13, 424); ctx.lineTo(bx + 13, 452);
+    ctx.lineWidth = 9; ctx.strokeStyle = SF_IRON; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = shade(SF_IRON, 0.35); ctx.stroke(); ctx.lineCap = 'butt';
+    heartPath(bx, 430, 7); fs(c.awn[0], 2, SF_IRON);
+    rr(cx - 18, 452, 36, 8, 4); fs(shade(SF_IRON, 0.1), 2, SF_IRON); // the seat's edge
+    ell(cx, 451, 18, 6, glow(cx - 5, 449, 18, shade(c.awn[0], 0.15)), 2.5, shade(c.awn[0], -0.5)); gloss(cx - 6, 449, 6, 1.8, 0.6);
+    line(cx - 13, 460, cx - 16, 488, 3.5, SF_IRON); line(cx + 13, 460, cx + 16, 488, 3.5, SF_IRON); // front legs
+  }
+  // table: pedestal and marble top, with a coffee and a mini cupcake
+  ell(ux, 487, 18, 4.5, SF_IRON, 0); line(ux, 456, ux, 486, 6, SF_IRON); line(ux - 1.5, 458, ux - 1.5, 484, 1.5, 'rgba(255,255,255,.3)');
+  rr(ux - 36, 446, 72, 9, 4.5); fs(vgrad(446, 455, '#e6ddd8', '#c9bbb4'), 2.5, '#8a6a5a');
+  ell(ux, 446, 36, 8, vgrad(438, 454, '#ffffff', '#f1ebe8'), 2.5, '#8a6a5a'); gloss(ux - 14, 444, 10, 2, 0.8);
+  ell(ux - 12, 444, 9, 2.6, '#ffffff', 1.5, '#9a8a84'); rr(ux - 18, 432, 12, 11, 3); fs(vgrad(432, 443, '#ffffff', '#efe6e2'), 1.5, '#9a8a84');
+  ctx.beginPath(); ctx.arc(ux - 5, 437, 3.5, -Math.PI / 2, Math.PI / 2); ctx.lineWidth = 1.5; ctx.strokeStyle = '#9a8a84'; ctx.stroke(); ell(ux - 12, 433, 5, 1.4, '#8a5a3a', 0);
+  drawCupcake({ frost: 'straw', spr: true, cherry: true, state: 'baked' }, ux + 13, 444 - 43 * 0.2, 0.2);
+  // canopy: striped panels under a dome, a frilled edge and a knob on top
+  const L = ux - 76, R = ux + 76, B = 374, top = 322;
+  const dome = () => { ctx.beginPath(); ctx.moveTo(L, B); ctx.quadraticCurveTo(L + 8, top + 14, ux, top); ctx.quadraticCurveTo(R - 8, top + 14, R, B); ctx.closePath(); };
+  dome(); ctx.save(); ctx.clip();
+  for (let k = 0; k < 6; k++) { const x0 = L + k * (R - L) / 6, x1 = L + (k + 1) * (R - L) / 6; ctx.beginPath(); ctx.moveTo(ux, top - 4); ctx.lineTo(x0, B + 2); ctx.lineTo(x1, B + 2); ctx.closePath(); fs(c.awn[k % 2], 0); }
+  ctx.fillStyle = vgrad(top, B, 'rgba(255,255,255,.22)', 'rgba(60,20,30,.18)'); ctx.fillRect(L, top - 4, R - L, B - top + 6);
+  ctx.restore(); dome(); fs(null, 4, c.awnEdge);
+  for (let k = 0; k < 6; k++) { const x = L + (k + 0.5) * (R - L) / 6; ctx.beginPath(); ctx.moveTo(x - 12.6, B); ctx.arc(x, B, 12.6, 0, Math.PI); ctx.closePath(); fs(vgrad(B, B + 12, shade(c.awn[k % 2], -0.12), c.awn[k % 2]), 3, c.awnEdge); }
+  for (let k = 1; k < 6; k++) line(ux, top + 2, L + k * (R - L) / 6, B, 1.5, 'rgba(0,0,0,.12)');
+  ctx.beginPath(); ctx.moveTo(ux - 40, 350); ctx.quadraticCurveTo(ux - 30, 330, ux - 6, 328); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineCap = 'butt';
+  circ(ux, top - 3, 6, glow(ux - 2, top - 5, 6, '#ffd56b'), 2.5, '#8a6416');
+}
+function sfSidewalk(c, t) { if (t >= 2) { sfBistro(110, c); sfBistro(890, c); } else { sfPlanter(150); sfPlanter(850); } }
+function sfBalloons() { [[836, 226, '#ff8fb3'], [860, 196, '#ffd56b'], [882, 232, '#9fd6ff']].forEach(b => { line(b[0], b[1] + 25, 846, 300, 2, '#8a6a5a'); ell(b[0], b[1], 20, 25, glow(b[0], b[1], 22, b[2]), 3, shade(b[2], -0.5)); gloss(b[0] - 7, b[1] - 9, 4, 7, 0.7); }); }
+function drawStorefront(t, P) {
+  const c = CAFE[t], own = slot => !(P && P(slot));
+  sfGround();
+  if (own(9) && t >= 3) sfCarpet();
+  if (own(1)) sfWalls(c);
+  if (t >= 3) sfGoldBand();
+  if (own(3)) sfWindow(c, t);
+  if (own(5)) { if (t >= 1) sfFlowerBox(); else sfSill(c); }
+  if (own(2)) sfDoor(c, t);
+  sfAwningShadow();
+  if (own(6)) sfLamps(c);
+  if (own(0)) sfAwning(c);
+  if (own(8) && t >= 2) sfLights();
+  if (own(7)) sfSidewalk(c, t);
+  if (t >= 3) sfBalloons();
+  if (P) P(10);
 }
 function signSprite(t) {
   const c = CAFE[t];
