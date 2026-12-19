@@ -79,7 +79,9 @@ function navCardTargets() {
   // (STYLE-GUIDE 4.1) every card's buttons: 88 tall, SP.m apart, one centred row SP.xl above the card's bottom
   if (navCard === 'settings') return [
     ...centreRow(navToggles().map(([id, label, on], i) => ({ id: 't' + id, y: 248, w: 196, h: 104, label, on, fn: () => navToggle(id) }))),
-    { id: 'family', x: 500, y: 364, w: 440, h: 96, fn: () => { navCard = null; sfx.pop(1.1); openGate(); } },
+    // How to play (Grandma's lesson, zz_tutorial.js) beside Family Settings
+    ...centreRow([{ id: 'howto', y: 364, w: isKids() ? 280 : 296, h: 96, fn: () => { navCard = null; sfx.pop(1.1); startTutorial({ kind: 'title' }); } },
+      { id: 'family', y: 364, w: isKids() ? 280 : 296, h: 96, fn: () => { navCard = null; sfx.pop(1.1); openGate(); } }]),
     { id: 'done', x: 500, y: cardBtnY(460), w: 240, h: 88, label: 'Done', col: '#4fcf7a', fn: close }];
   if (navCard === 'sync') return [{ id: 'done', x: 500, y: cardBtnY(460), w: 240, h: 88, label: 'OK', col: '#4fcf7a', fn: close }];
   if (navCard === 'online') return centreRow([
@@ -96,7 +98,11 @@ function drawNavCard() {
     T0.forEach(t => {
       if (t.id === 'done') return navBtn(t);
       ctx.save(); ctx.translate(t.x, t.y);
-      if (t.id === 'family') {
+      if (t.id === 'howto') {
+        button(0, 0, t.w, t.h, '#ff9a6a'); drawCritter({ kind: 'bunny', col: '#fff3f6', acc: 'glasses', mood: 'happy', blink: 0, arr: 3 }, -t.w / 2 + 46, 10, 24);
+        fittedLabel('How to play', 24, -14, t.w - 120, 30, '#ffffff', 700, '#9a3a1a');
+        fittedLabel('With Grandma', 24, 20, t.w - 120, TY.min, '#fff0e6', 700);
+      } else if (t.id === 'family') {
         button(0, 0, t.w, t.h, '#9a6ad8'); soft(() => lockIcon(-t.w / 2 + 46, 4, 0.9), '#9a6ad8');
         fittedLabel('Family Settings', 24, -14, t.w - 120, 30, '#ffffff', 700, '#4a2a8a');
         fittedLabel('For grown-ups', 24, 20, t.w - 120, TY.min, '#f3e8ff', 700);
@@ -185,6 +191,7 @@ document.getElementById('gclose').addEventListener('click', () => { navAfterGate
 /* ---------- Play: Food Street, Free Kitchen and 2 Players ---------- */
 // The three cards are centred in the room between the header and the note at the bottom.
 const PLAY_Y = 320;
+let PLAY_NOTE_Y = 560; // the note under the cards (zz_tutorial.js moves it down to make room for How to play)
 function navCardFrame(id, x, k, title, sub, bg, art) {
   const s = bS(id).v * k, four = k < 0.8; ctx.save(); ctx.translate(x, PLAY_Y); ctx.scale(s, s);
   softShadow(-180, -170, 360, 340, 32, 14, 6, 0.25, 5); rr(-180, -170, 360, 340, 32); fs('#fff8f0', 5, '#c98b6a');
@@ -219,7 +226,7 @@ screens.playhub = {
       else if (c.id === 'pStory') { ell(-40, 22, 50, 6, 'rgba(100,54,27,.2)', 0); drawCritter({ ...GRAN, mood: 'happy', blink: 0, arr: 4 }, -50, -30, 48); storyBook(62, -18, 0.95, true); }
       else { drawCritter({ ...c1, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 1 }, -60, -36, 44); drawCritter({ ...c2, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 2 }, 60, -36, 44); heartIcon(0, -86, 18, true); }
     }));
-    fittedLabel('Online play with a friend far away is on the title, under Online.', 500, 560, 800, TY.min, '#8a5a4a', 600);
+    fittedLabel('Online play with a friend far away is on the title, under Online.', 500, PLAY_NOTE_Y, 800, TY.min, '#8a5a4a', 600);
     drawParts();
   },
   down(p) { return navTap(this.targets(), p.s); },

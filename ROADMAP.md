@@ -3,6 +3,17 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Grandma's lesson: a tutorial, and How to play on the Play page (after v0.99)
+
+- Jared (Dec 19): "Add a tutorial as well", then "Also add the how to play to the play page."
+- **The lesson:** Grandma Hazel teaches a new chef in the Bakery. She says hello. A chick arrives wanting a cupcake, and an arrow shows the order bubble. The glowing ring and the words at the top lead each step, and only the right tap works, as in recipe practice. After the cupcake comes a frog who wants a drink, then short pages on coins, the light-bulb hint, guests' happy faces and stars. The kitchen stands still while she talks; a tap goes on. Her panel moves to the top or bottom so it never covers what the arrow points at.
+- **When:** a new chef's first tap on the Bakery's level 1, on the map or as Story chapter 1. New means no level won in any mode and no lesson yet. It can be replayed any time from **How to play**: a button under the four cards on the Play page, and in Settings beside Family Settings.
+- **Skip** (top right) always works and goes where the chef was heading. It waits for a screen wipe to finish.
+- **Nothing counts:** no coins, stars, stickers, photos or records from the lesson's shift. Finishing it the first time gives 50 coins and the "Grandma's lesson" sticker (which pays its usual 10). The sticker isn't counted for the Diamond set.
+- **Kids mode:** the same lesson with kids' words, read aloud, without the light-bulb and timer pages.
+- Saved as `save.tut` (1 seen or skipped, 2 finished), written only when it ends. Looking at the map writes nothing: the "any stars?" check is read-only, because `levelsOf()` makes empty entries when it reads.
+- Tests: new `tutorial.mjs` (first tap starts it, the arrows, the kitchen standing still, both guests guided, no coins or stars, the gift once, Let's cook to level 1, Skip from Story to chapter 1 and mid-wipe, Settings and the Play page, chefs with stars, Kids mode). `story.mjs` marks the lesson seen. Layout-lint matches its baseline.
+
 ## Story mode: Grandma's lost recipe book (after v0.99)
 
 - Jared (Dec 19): "We need to add a story mode. My wife is almost already done all of the shops." He picked the lost recipe book story, 10 chapters of about 35 levels, special goals, and every reward kind (a story-only decor set, chef outfit pieces, trophies and stickers, coins).

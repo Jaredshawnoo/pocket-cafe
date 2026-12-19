@@ -22,9 +22,9 @@ try {
     const at = id => { trans = null; screenName = id; screen().enter?.(); step(2); };
     const tap = (x, y) => { screen().down({ s: { x, y }, s0: { x, y } }); step(8); };
     const draw = () => { screen().draw(); };
-    save.mode = 'normal'; save.coins = 0; delete save.story;
+    save.mode = 'normal'; save.coins = 0; delete save.story; save.tut = 2; // (Grandma's lesson is tutorial.mjs)
     // --- Play: the Story card first, four cards that keep SP.m between their tap areas
-    at('playhub'); const pt = screens.playhub.targets();
+    at('playhub'); const pt = screens.playhub.targets().filter(t => t.id !== 'pHow'); // (How to play: tutorial.mjs)
     out.cards = pt.map(t => t.id).join(',');
     out.cardGap = Math.min(...pt.slice(1).map((t, i) => (t.x - t.w / 2) - (pt[i].x + pt[i].w / 2)));
     draw(); tap(pt[0].x, pt[0].y); step(30); out.toStory = screenName;

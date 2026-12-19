@@ -302,6 +302,7 @@ One set of numbers for every screen outside the kitchens (Jared, Dec 17 2026: "l
 | `zw_decor.js` | Premium look for the everyday decor sets: grades (`decorRank`, `DECOR_RANKS`, `gradeTag`, `gradeTagW`; the set page in v_boutique.js draws the grade's tag, count, frame and tile rims), the brass and tassel helpers (`dpBrass`, `dpMedal`, `dpTassel`), the redrawn pieces (`DECOR_PLUS` by slot), the wallpaper pattern (`dpWallPattern`) wrappers on `pieceArt`, `boutiqueWall` and `boutiqueCounter` that leave the LUXE sets alone, and the set-complete card and grade stickers (`gradeCheck`, `gradeGem`) |
 | `zy_fronts.js` | Shop fronts: the title café's collection (35 sets x ten pieces and a Crest, `FRONT_PIECES`, `frontCost`, `save.fstock` bit masks, `save.front` eleven set ids, `frontFitted`, `frontLook`, `frontSig`), the piece art in storefront units (`fAwning` … `fCrest`, `F_DRAW`), wrappers that give `drawStorefront`, `signSprite` and `storeMini` a front (none: the café exactly as before), `screens.fronts` (laid out like the decor set page, with its book), the title tap, and My Café's Front and Chef tabs (`frontTab`, `chefTab`, `cycleFront`, `plainFront`) |
 | `zz_story.js` | Story mode: Grandma's lost recipe book. `STORY` (10 chapters: shop, host critter, page, coins, wardrobe piece, levels as [goal, kitchen level, guests], story lines), `STORY_GOALS`, `save.story` via `storyS()` (writes) and `storyR()` (reads only), `startStory`/`finishStory`/`storyReward`, the wrappers on the shift (welcome, spawn, pay, intro, HUD, result, pause), `screens.story` (map, chapter card, story card, reward card, secret recipe), the story stickers, `RELAY_SETS`/`relayRoom`. Built last. |
+| `zz_tutorial.js` | Grandma's lesson: `tutDue` (read-only), `startTutorial(from)`, `tutPages` (her words for each moment, with arrow and picture), `tutBeat`/`tutNext`, `tutLeave` (Skip and the last card), the wrappers on the shift (pay, update, down, draw, HUD, finish, result), How to play on the Play page, the lesson sticker. Built last, after Story. |
 | `zx_trophies.js` | Trophy room (`screens.trophies`), opened from the gold trophy corner button in My Café: a trophy per shop on the Cafés and Food Street shelves (gold once mastered, a pale cut-out until then, each a cached sprite), stars then crowns under it, a gem per decor grade plus a gold one for the top sets, and a card on tap (read out by Voice). Reads the save only. |
 | `zk_sync.js` | Save & Sync: the family key (16 numbers with a Damm check digit; testers' word keys still open), `screens.sync`, `syncStatus()`, the sync layer (`syncPush`, `syncCheck`, `syncResolve`) and the pretend cloud `fakeCloud()`. Recovery copies (`keepBackup`, `SAVE_FLAGS`) live in `b_core.js`: add the flag of any new one-time save fix to `SAVE_FLAGS`. |
 
@@ -404,6 +405,15 @@ The café on the title screen wears a shop front (`zy_fronts.js`), sold like the
 My Café holds every look: Decor (the inside), Front, Chef, then Kitchen, Items and Rewards. A new kind of look gets its own tab or section there rather than a new menu. The Shop sells; My Café is where you put things on.
 
 The Shop's Kitchen, Guests and Decor tabs scroll once a list has more than six cards (`SHOP_SC`, `shopView`, `shopMax`, `shopShow`, `shopSeen` in e_screens.js). Two rows show at once, and the list clips to its window. Cards are tapped when the finger lifts without moving (12 units), so tests press and lift (`down` then `up`). There is a scroll bar and a bobbing arrow while more is below. Don't add More cards or pages to the Shop again.
+
+## Grandma's lesson (tutorial)
+
+`zz_tutorial.js` runs on the recipe practice, so the ring and the words at the top lead every step and nothing counts.
+
+- **Her panel** is 880 wide, 196 tall, with Grandma in a round window on the left. It sits at the bottom, or at the top (below the Skip button) when the arrow points at something low. Her words are TY.label in at most three lines; keep each page under about 12 words where you can.
+- **One idea a page,** and point at it: the arrow for something in the kitchen, a picture on the right (coins, the hint button, the faces) for something that isn't there yet.
+- The kitchen stands still while she talks. A tap within 0.35 s of a page appearing is ignored, so a tap meant for the kitchen doesn't skip her words.
+- **Skip** is always there and never mid-wipe. The lesson writes the save only when it ends.
 
 ## Story mode
 
