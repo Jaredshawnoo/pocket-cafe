@@ -3,7 +3,14 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Shop fronts, one place for every look, and a Shop that scrolls (not released yet)
+## v0.94 release
+
+- Shop fronts: 35 sets of pieces for the café on the title screen, bought like the decor
+- My Café holds every look: Decor, Front, Chef, then Kitchen, Items and Rewards
+- The Shop's lists scroll instead of using More pages
+- Random orders: every level has new guests and orders each time it starts (games played together keep one shared list)
+
+### Shop fronts, one place for every look, a Shop that scrolls, and random orders
 
 - **Shop fronts** (Jared, Dec 19: "Can we do more customization for the main screen shop ... Do it how the decor collections is. Give it a ton of options you can buy."; `src/zy_fronts.js`). The café on the title screen now has its own collection, built like the decor sets: 35 sets (one for each decor collection), each with ten pieces (Awning, Walls, Door, Window, Sign, Flower box, Lanterns, Planters, Bunting, Doormat) and a bonus Crest for finishing it. That's 350 pieces. The same Chef Level opens a set (prestige sets by their feat, Solid Gold last). They use the same grades, Common, Rare (brass) and Epic (brass, pink and beads), and they cost coins only. You can mix and match piece by piece, use Buy all (asks first), or Use full set. Nothing owned is ever lost. A spot left empty keeps the café makeover's own look. To open it: tap the café on the title (not in Kids mode), Shop fronts on the Shop's Decor tab, or My Café's Front tab. Back goes back to where it was opened from. Two new stickers: "New shop front" and "Fancy front". Food Street's bakery card and My Café's café card show the front too; the Makeovers tab and stickers keep the plain makeover pictures. Saved per chef in `save.fstock` and `save.front`. Nothing goes to the relay.
 - **My Café is the one place for every look** (Jared, Dec 19: "Let's have a customization page for all of our custom stuff ... Keep it my cafe but add in the customization stuff there."). It has six tabs: Decor, Front, Chef, Kitchen, Items, Rewards (Equipment and Inventory are now called Kitchen and Items, so six fit on one row).
