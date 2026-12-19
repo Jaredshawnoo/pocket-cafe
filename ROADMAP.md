@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.96 release
+
+- Released Dec 19 2026: the redesigned Home screen café (bistro tables, market umbrellas, café chairs and a nicer building) and the strolling critters at the size of your chef. `CACHE` is `pocket-cafe-v0.96`.
+
 ## Home screen café redesign (after v0.95)
 
 Jared (Dec 19): "fix up the shop on the main menu. Have it match the new theme as the chairs and umbrella look outdated and the store could be slightly better looking."
