@@ -3,6 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.98 release
+
+- Released Dec 19 with everything since v0.97: all collection sets on one Decor collections page (with the Shop front button), short café names and better spacing on its buttons, page numbers beside each set's name, and shop fronts and kitchen equipment shown in the previews. Every purchase now asks "are you sure?" first, with no card afterwards, and Donut Dock needs just one tap on a dough to start a donut.
+- `CACHE` in `sw.js` is `pocket-cafe-v0.98`; `WN_VER` is `v0.98` (no What's new items, per Jared).
+
 ## Every collection set in one place (after v0.97)
 
 - Jared (Dec 19): "All of our collection sets should be in the same location. The front shop is not in the same spot on the indoor shop."
