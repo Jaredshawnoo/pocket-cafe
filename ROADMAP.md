@@ -3,7 +3,13 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Premium set pages, Buy all and Online at sign-up (not released yet)
+## v0.93 release
+
+- Rare and Epic set pages look premium (brass frames, grade tags, sets done)
+- Buy all: buy a decor set's missing pieces in one go, after a card that asks first
+- Online play switches on when a grown-up makes an account (never in Kids mode; Settings can switch it off)
+
+### Premium set pages, Buy all and Online at sign-up
 
 - **The set page wears its grade** (Jared, Dec 19: the decor should make you want to grind; the book looked premium but a set's own page didn't). Looks only: prices, unlocks and saves are the same. On the decor shop's set page, every everyday set shows its grade tag (Common, Rare or Epic) beside how many sets of that grade are done ("3 of 12 done", "All 12 done!" in green). Rare sets get a brass frame and brass-rimmed tiles; Epic sets add a pink line inside the brass, a pink line in each tile and three twinkles (none with Reduce motion). Common stays plain, so each step up looks richer. The Premium, Legendary and Mythic sets keep their own frames.
   - Tests: layout-lint (back to the 31 known findings), boutique, gold-decor and smooth.
