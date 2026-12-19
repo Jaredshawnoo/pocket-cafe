@@ -4,7 +4,7 @@
 // on the title or Shop fronts on the Shop's Decor tab opens them; Back goes back there. A piece is bought once and goes up
 // straight away; tapping it again takes it down; Buy all buys what's missing; a finished set's Use full set puts all of it
 // up. Locked sets and short coins buy nothing. It's saved, Kids mode doesn't open it, and the plain makeover pictures
-// (Makeovers tab, stickers) don't change.
+// (stickers) don't change; the Makeovers tab shows the café's front (Dec 19).
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve, join } from 'node:path';
@@ -121,6 +121,16 @@ try {
   check('Decor collections: Shop front shows the front sets in the same page, a café button goes back to its decor', row.boutique && row.front && row.pizza, JSON.stringify(row));
   check('Decor collections: Back from either goes where the page was opened from (the Shop, the title)', row.back && row.toCafe && row.back2, JSON.stringify(row));
   check('Kids mode: the decor page keeps its five café buttons (no shop fronts)', row.kids, JSON.stringify(row));
+  // the upgrades in the previews (Jared, Dec 19): the Makeovers tab's Now and Next pictures wear the café's front, and the
+  // decor preview is the real kitchen (its own draw code, painted once), leaving the page's state as it was
+  const pv = await run(() => { const f = frontFitted(); f[0] = 1; save.fstock[1] = (save.fstock[1] | 0) | 1; save.front = f; const t = cafeTier();
+    go('shop'); step(30); shopTab = 2; mkShop = 'bakery'; screen().draw(); const sig = frontSig(frontLook());
+    const mk = sig !== '' && [...spriteCache.keys()].some(k => k === 'storeMini' + t + '|' + sig || k === 'storeMini' + (t + 1) + '|' + sig);
+    mkShop = 'bakery'; navReturn = 'shop'; go('boutique'); step(30); for (const k of [...spriteCache.keys()]) if (k.startsWith('once|rp|')) spriteCache.delete(k);
+    screen().draw(); const kit = [...spriteCache.keys()].some(k => k.startsWith('once|rp|k|bakery|'));
+    return { mk, kit, same: P === null && screenName === 'boutique' && VX1 - VX0 < 1500 && !KSHOT }; });
+  check('Makeovers tab: the Now and Next pictures wear the café\'s shop front', pv.mk, JSON.stringify(pv));
+  check('decor preview: the real kitchen with its upgrades, and the page is left as it was', pv.kit && pv.same, JSON.stringify(pv));
   await run(() => { const f = frontFitted(); f.fill(1); save.front = f; writeVerified(SAVE_KEY, save); });
 
   // 8. saved

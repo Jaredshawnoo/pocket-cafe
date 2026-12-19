@@ -35,26 +35,43 @@ function editRoom(shop) {
   const id=(SHOPS[shop]?.district||SHOP_LIST.includes(shop))?shop:'bakery';
   studio={id,room:roomDrafts[id] ||= shopRoom(id)};
 }
-function roomPreview(id,room,x,y,width) {
-  const prev=P;
-  ctx.save();
-  try {
-    P={shop:id,g:SHOPS[id],room,lvl:7,t:0};
-    ctx.translate(x,y);ctx.scale(width/1000,width/1000);
-    // About 1500 shapes, too slow to paint every frame on a phone: the still layers are painted once per look (paintOnce)
-    // and only what moves stays live between them (the swaying lamps, a luxe set's sky and glints). Copies are let go on
-    // every screen change (go() in e_screens.js).
-    const key='rp|'+id+'|'+room.join('-')+'|'+(xmas()?'x':season())+'|'+JSON.stringify(previewExtras||0)+'|'+(typeof wallPhotoKey==='function'?wallPhotoKey(id):'')+'|'+(S().reduceMotion?1:0);
-    const inside=fn=>{const pr=previewRoom;previewRoom=true;ctx.save();rr(0,0,1000,426,34);ctx.clip();try{fn();}finally{ctx.restore();previewRoom=pr;}};
-    const still=(n,fn)=>paintOnce(key+'|'+n,0,0,1000,426,()=>inside(fn));
-    if(!luxeUp().size){ still('a',()=>{drawWallBg();drawDecor();}); inside(drawLamps); still('b',()=>{furnishings(false);drawFrontBg();furnishings(true);}); }
-    else {
-      still('a',()=>drawWallBg());inside(()=>luxeLive('sky'));still('b',()=>drawDecor());inside(drawLamps);
-      still('c',()=>furnishings(false));inside(()=>luxeLive('wall'));
-      still('d',()=>{drawFrontBg();furnishings(true);});inside(()=>luxeLive('front'));
+// The decor previews show the café's real kitchen (Jared, Dec 19: "Be sure the upgrades are added to the previews"): the
+// kitchen equipment and play upgrades the chef has bought, at the level they'd play next, with the decor being tried, as a
+// wide phone shows it. The preview box (1000 x 426) has the same shape as the stage from x -250 to 1250 and y 0 to 640,
+// so the kitchen is drawn there by its own draw code (screens.play.draw, without its top bar) into a picture painted once
+// per look (kitchenShot). Copies are let go on every screen change (go() in e_screens.js drops 'once|rp|' keys).
+const KSHOT_X0 = -250, KSHOT_W = 1500;
+let KSHOT = false; // while a kitchen picture is painted: the background layers draw straight in (bgLayer caches screen-sized layers)
+function kitchenShotLevel(id) { const l = levelsOf(id); for (let i = 0; i < LEVEL_N; i++) if (!l[i]) return i; return LEVEL_N - 1; }
+function kitchenShot(id, room, w) {
+  const lvl = kitchenShotLevel(id), h = w * 426 / 1000;
+  const key = 'once|rp|k|' + id + '|' + room.join('-') + '|' + (xmas() ? 'x' : season()) + '|' + JSON.stringify(previewExtras || 0) + '|' + (typeof wallPhotoKey === 'function' ? wallPhotoKey(id) : '') + '|' + JSON.stringify(save.up) + '|' + JSON.stringify(save.mycafe?.[id] || 0) + '|' + JSON.stringify(levelsOf(id)) + '|' + lvl + '|' + Math.round(w) + '|' + (S().leftHand ? 1 : 0) + '|' + (S().reduceMotion ? 1 : 0);
+  return sprite(key, w, h, () => {
+    const keep = { P, screenName, VX0, VX1, VY0, VY1, hint, BTN_LBL, lastInteract, pr: previewRoom, parts: parts.slice(), popups: popups.slice(), hud: drawPlayHud, ms: drawMilestone, undo: drawUndo, mx: myExtraShop };
+    const ex = previewExtras;
+    ctx.save();
+    try {
+      P = null; VX0 = KSHOT_X0; VX1 = KSHOT_X0 + KSHOT_W; VY0 = 0; VY1 = 640; previewRoom = false; KSHOT = true;
+      startAny(id, lvl); P.intro = false; P.nextSpawn = 1e9; P.room = room.slice(); screenName = 'play';
+      drawPlayHud = drawMilestone = drawUndo = () => {};
+      if (ex) myExtraShop = bit => ex[extraKey(bit)] ? ex.shop : null; // My Café's sign and plates as they'd be after Apply
+      ctx.scale(w / KSHOT_W, w / KSHOT_W); ctx.translate(-KSHOT_X0, 0);
+      screens.play.draw();
+    } finally {
+      ctx.restore();
+      ({ P, screenName, VX0, VX1, VY0, VY1, hint, BTN_LBL, lastInteract } = keep); previewRoom = keep.pr; KSHOT = false;
+      parts.length = 0; parts.push(...keep.parts); popups.length = 0; popups.push(...keep.popups);
+      drawPlayHud = keep.hud; drawMilestone = keep.ms; drawUndo = keep.undo; myExtraShop = keep.mx;
     }
-    inside(()=>{rr(0,0,1000,426,34);fs(null,10,'#985c42');}); // the frame's inner half, as before
-  } finally { P=prev;ctx.restore(); }
+  });
+}
+function roomPreview(id,room,x,y,width) {
+  ctx.save();
+  ctx.translate(x,y);ctx.scale(width/1000,width/1000);
+  const pic=kitchenShot(id,room,width);
+  ctx.save();rr(0,0,1000,426,34);ctx.clip();ctx.drawImage(pic,0,0,1000,426);ctx.restore();
+  rr(0,0,1000,426,34);fs(null,10,'#985c42'); // the frame's inner half, as before
+  ctx.restore();
 }
 // Switching a surface back to a swatch puts its design back in the collection.
 function studioSwatch(room,row,value){

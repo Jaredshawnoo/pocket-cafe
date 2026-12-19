@@ -473,7 +473,7 @@ screens.shop = {
     const mini = (t, x, y, width) => {
       const height = width * 0.67;
       ctx.save(); rr(x - width / 2, y - height / 2, width, height, 22); ctx.clip();
-      blit(bak ? storeMini(t) : shopMini(id, t), x, y, 300, bak ? 200 : 230, width / 298);
+      blit(bak ? storeMini(t, frontLook()) : shopMini(id, t), x, y, 300, bak ? 200 : 230, width / 298); // the café's own shop front pieces on both makeovers (Jared, Dec 19: the upgrades in the previews)
       ctx.restore();
       rr(x - width / 2, y - height / 2, width, height, 22); fs(null, 4, '#c98b6a');
     };

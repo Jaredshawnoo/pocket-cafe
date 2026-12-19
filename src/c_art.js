@@ -426,7 +426,7 @@ function mapIcon(x, y, s) {
 /* ---------- café backgrounds (cached once per screen size) ---------- */
 let BGC = null; // a battle kitchen brings its own background cache (it draws into its own half-screen canvas)
 function bgLayer(key, draw) {
-  if (previewRoom) return draw();
+  if (previewRoom || (typeof KSHOT !== 'undefined' && KSHOT)) return draw(); // (KSHOT: the decor previews' kitchen picture, u_studio.js)
   const cache = BGC || bgCache, cw = ctx.canvas.width, ch = ctx.canvas.height;
   let c = cache.get(key);
   if (!c || c.width !== cw || c.height !== ch) { c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); withCtx(g, draw); if (key.includes('|ph')) for (const k of [...cache.keys()]) if (k.includes('|ph')) cache.delete(k); cache.set(key, c);
