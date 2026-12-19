@@ -3,6 +3,10 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.97 release
+
+- Released Dec 19 2026: the Diamond decor set's goal back at 115 stickers, and a bigger Biscuit by the café door. `CACHE` is `pocket-cafe-v0.97`.
+
 ## Tests tidied, Diamond goal fixed, Biscuit bigger (after v0.96)
 
 - Jared (Dec 19): "1 and 2" (fix the old test failures; a bigger Biscuit).
