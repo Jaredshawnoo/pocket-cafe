@@ -39,7 +39,7 @@ function editRoom(shop) {
 // kitchen equipment and play upgrades the chef has bought, at the level they'd play next, with the decor being tried, as a
 // wide phone shows it. The preview box (1000 x 426) has the same shape as the stage from x -250 to 1250 and y 0 to 640,
 // so the kitchen is drawn there by its own draw code (screens.play.draw, without its top bar) into a picture painted once
-// per look (kitchenShot). Copies are let go on every screen change (go() in e_screens.js drops 'once|rp|' keys).
+// per look (kitchenShot). Copies are let go on every screen change (updateTrans in e_screens.js drops 'once|rp|' keys once the wipe covers the screen).
 const KSHOT_X0 = -250, KSHOT_W = 1500;
 let KSHOT = false; // while a kitchen picture is painted: the background layers draw straight in (bgLayer caches screen-sized layers)
 function kitchenShotLevel(id) { const l = levelsOf(id); for (let i = 0; i < LEVEL_N; i++) if (!l[i]) return i; return LEVEL_N - 1; }

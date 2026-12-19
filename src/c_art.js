@@ -13,6 +13,7 @@ function withCtx(g, fn) { const prev = ctx; ctx = g; try { fn(); } finally { ctx
 // within a budget (about 48 MB of small drawings and four full-screen backgrounds) and redraw the rest when needed.
 // 3x phones draw everything 2.25 times bigger in pixels, so their budget grows to match (they're newer, with more memory).
 const SPRITE_PX = 12e6, BG_KEEP = 4;
+let CACHE_BUILDS = 0; // drawings built so far (sprite, paintOnce, bgLayer): the screen wipe holds while a new screen is still building them (e_screens.js updateTrans)
 const spriteBudget = () => SPRITE_PX * Math.max(1, DPR * DPR / 4);
 function keepRecent(cache, key, c) { cache.delete(key); cache.set(key, c); }
 function trimSprites() {
@@ -24,7 +25,7 @@ function sprite(key, w, h, draw) {
   if (c) keepRecent(spriteCache, key, c);
   else {
     const density = /^(shopMini|storeMini|cupA|station)/.test(key) ? Math.max(1.5, RS) : RS;
-    c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * density)); c.height = Math.max(1, Math.ceil(h * density));
+    CACHE_BUILDS++; c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * density)); c.height = Math.max(1, Math.ceil(h * density));
     const g = c.getContext('2d'); g.scale(density, density); withCtx(g, () => draw(w / 2, h / 2)); spriteCache.set(key, c); trimSprites();
   }
   return c;
@@ -429,7 +430,7 @@ function bgLayer(key, draw) {
   if (previewRoom || (typeof KSHOT !== 'undefined' && KSHOT)) return draw(); // (KSHOT: the decor previews' kitchen picture, u_studio.js)
   const cache = BGC || bgCache, cw = ctx.canvas.width, ch = ctx.canvas.height;
   let c = cache.get(key);
-  if (!c || c.width !== cw || c.height !== ch) { c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); withCtx(g, draw); if (key.includes('|ph')) for (const k of [...cache.keys()]) if (k.includes('|ph')) cache.delete(k); cache.set(key, c);
+  if (!c || c.width !== cw || c.height !== ch) { CACHE_BUILDS++; c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); withCtx(g, draw); if (key.includes('|ph')) for (const k of [...cache.keys()]) if (k.includes('|ph')) cache.delete(k); cache.set(key, c);
     for (const k of cache.keys()) { if (cache.size <= BG_KEEP) break; cache.delete(k); } }
   else keepRecent(cache, key, c);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
@@ -449,7 +450,7 @@ function paintOnce(key, x0, y0, x1, y1, draw) {
   let c = spriteCache.get(k);
   if (c) keepRecent(spriteCache, k, c);
   else {
-    c = document.createElement('canvas'); c.width = pw; c.height = ph;
+    CACHE_BUILDS++; c = document.createElement('canvas'); c.width = pw; c.height = ph;
     const g = c.getContext('2d'); g.setTransform(t.a, 0, 0, t.d, fx - px0, fy - py0);
     withCtx(g, draw); spriteCache.set(k, c); trimSprites();
   }

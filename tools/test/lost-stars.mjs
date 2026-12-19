@@ -56,7 +56,8 @@ const LOOK = before => {
   for (const [k, r] of Object.entries(save.records || {})) {
     const [shop, m, i] = k.split('/'); if (!BOARD_MODES.includes(m) || !(+i >= 0)) continue;
     const best = levelsOf(shop)[+i] || 0; if (!best) continue;
-    save.mode = m; startAny(shop, +i); out.fromRecords[k] = Math.min(best, P.goals.filter(g => r.coins >= g).length);
+    save.mode = m; ordersFixed++; try { startAny(shop, +i); } finally { ordersFixed--; } // (the level's fixed orders, as the fix uses: a fresh draw has other goals)
+    out.fromRecords[k] = Math.min(best, P.goals.filter(g => r.coins >= g).length);
   }
   save.mode = was; P = null;
   return out;

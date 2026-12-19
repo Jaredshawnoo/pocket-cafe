@@ -3,6 +3,14 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Smoother screen changes (after v0.98)
+
+- Jared picked the speed idea from the "not shipped yet" list: the first frame of a new screen builds its cached drawings. On an iPhone-sized screen that's a full-screen background at 30-65 ms, My Café's kitchen preview at about 70 ms and the Play page's pictures at about 30 ms.
+- **The wipe holds while it's covered:** the new screen is first drawn at the wipe's middle, when the screen is fully covered and the cupcake stands still. The wipe now waits there until a frame builds nothing new (at most 8 frames), then opens from the start. Before, it jumped ahead after the slow frame, and a second slow frame could land as it opened.
+- **Leaving a screen no longer repaints its previews:** My Café and the decor pages dropped their room previews the moment you tapped away, while the old screen was still showing for half the wipe, so it painted them again (up to 70 ms) as the wipe began. They're now dropped when the wipe covers the screen.
+- **Numbers** (the slowest frame you can see during a wipe, iPhone 14 Pro Max size, test browser): to the map 146 → 26 ms, to My Café 101 → 18, back to the title 61-70 → 17-21, the map again 51 → 25. The still cover lasts 1-3 frames longer on a first visit. `CACHE_BUILDS` in `c_art.js` counts built drawings; `updateTrans` in `e_screens.js` holds.
+- Tests: about 50 tests run against this. `lost-stars.mjs` had been passing or failing by luck since random orders (a fresh start draws new star goals), so its check now starts levels on their fixed orders, as the game's own star fix does. The game itself was fine.
+
 ## v0.98 release
 
 - Released Dec 19 with everything since v0.97: all collection sets on one Decor collections page (with the Shop front button), short café names and better spacing on its buttons, page numbers beside each set's name, and shop fronts and kitchen equipment shown in the previews. Every purchase now asks "are you sure?" first, with no card afterwards, and Donut Dock needs just one tap on a dough to start a donut.

@@ -764,6 +764,7 @@ function withCtx(g, fn) { const prev = ctx; ctx = g; try { fn(); } finally { ctx
 // within a budget (about 48 MB of small drawings and four full-screen backgrounds) and redraw the rest when needed.
 // 3x phones draw everything 2.25 times bigger in pixels, so their budget grows to match (they're newer, with more memory).
 const SPRITE_PX = 12e6, BG_KEEP = 4;
+let CACHE_BUILDS = 0; // drawings built so far (sprite, paintOnce, bgLayer): the screen wipe holds while a new screen is still building them (e_screens.js updateTrans)
 const spriteBudget = () => SPRITE_PX * Math.max(1, DPR * DPR / 4);
 function keepRecent(cache, key, c) { cache.delete(key); cache.set(key, c); }
 function trimSprites() {
@@ -775,7 +776,7 @@ function sprite(key, w, h, draw) {
   if (c) keepRecent(spriteCache, key, c);
   else {
     const density = /^(shopMini|storeMini|cupA|station)/.test(key) ? Math.max(1.5, RS) : RS;
-    c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * density)); c.height = Math.max(1, Math.ceil(h * density));
+    CACHE_BUILDS++; c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * density)); c.height = Math.max(1, Math.ceil(h * density));
     const g = c.getContext('2d'); g.scale(density, density); withCtx(g, () => draw(w / 2, h / 2)); spriteCache.set(key, c); trimSprites();
   }
   return c;
@@ -1180,7 +1181,7 @@ function bgLayer(key, draw) {
   if (previewRoom || (typeof KSHOT !== 'undefined' && KSHOT)) return draw(); // (KSHOT: the decor previews' kitchen picture, u_studio.js)
   const cache = BGC || bgCache, cw = ctx.canvas.width, ch = ctx.canvas.height;
   let c = cache.get(key);
-  if (!c || c.width !== cw || c.height !== ch) { c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); withCtx(g, draw); if (key.includes('|ph')) for (const k of [...cache.keys()]) if (k.includes('|ph')) cache.delete(k); cache.set(key, c);
+  if (!c || c.width !== cw || c.height !== ch) { CACHE_BUILDS++; c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); withCtx(g, draw); if (key.includes('|ph')) for (const k of [...cache.keys()]) if (k.includes('|ph')) cache.delete(k); cache.set(key, c);
     for (const k of cache.keys()) { if (cache.size <= BG_KEEP) break; cache.delete(k); } }
   else keepRecent(cache, key, c);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
@@ -1200,7 +1201,7 @@ function paintOnce(key, x0, y0, x1, y1, draw) {
   let c = spriteCache.get(k);
   if (c) keepRecent(spriteCache, k, c);
   else {
-    c = document.createElement('canvas'); c.width = pw; c.height = ph;
+    CACHE_BUILDS++; c = document.createElement('canvas'); c.width = pw; c.height = ph;
     const g = c.getContext('2d'); g.setTransform(t.a, 0, 0, t.d, fx - px0, fy - py0);
     withCtx(g, draw); spriteCache.set(k, c); trimSprites();
   }
@@ -5712,7 +5713,6 @@ let backTo = 'map';
 let townUps = null, townNext = null;
 let shopPop = false; // the Shop opened My Café's Colours (its Colours button): coming back keeps the town kitchen
 function go(name, cx, cy) {
-  if (name !== screenName) for (const k of [...spriteCache.keys()]) if (k.startsWith('once|rp|')) spriteCache.delete(k); // room previews (u_studio.js) are painted afresh on each screen
   if ((name === 'book' || name === 'shop') && (screenName === 'town' || screenName === 'map')) backTo = screenName;
   const next = townNext; townNext = null;
   if (trans || name === screenName) return;
@@ -5724,9 +5724,21 @@ function go(name, cx, cy) {
   cancelGestures();
   trans = { t: 0, to: name, cx: cx != null ? cx : W / 2, cy: cy != null ? cy : H / 2, switched: false }; sfx.whoosh();
 }
+// The first frame of a new screen builds its cached drawings (backgrounds, previews: 30-100 ms on a phone). It's drawn at
+// the wipe's middle, when the screen is fully covered and the cupcake stands still, and the wipe holds there until a frame
+// builds nothing new (at most 8 frames), then opens from the start: the slow frames hide behind a still picture instead
+// of making the wipe jump. Room previews (u_studio.js) are dropped here too, not when the wipe starts, so the old
+// screen doesn't paint them again on its way out.
 function updateTrans(dt) {
-  if (!trans) return; const dur = S().reduceMotion ? 0.4 : 0.7; trans.t += dt;
-  if (!trans.switched && trans.t >= dur / 2) { trans.switched = true; screenName = trans.to; parts.length = 0; popups.length = 0; hint = null; lastInteract = T; if (screen().enter) screen().enter(); trans.cx = W / 2; trans.cy = H / 2; }
+  if (!trans) return; const dur = S().reduceMotion ? 0.4 : 0.7;
+  if (trans.hold) {
+    if (CACHE_BUILDS !== trans.builds && trans.holdN < 8) { trans.builds = CACHE_BUILDS; trans.holdN++; return; }
+    trans.hold = false; dt = Math.min(dt, 1 / 60);
+  }
+  trans.t += dt;
+  if (!trans.switched && trans.t >= dur / 2) { trans.t = dur / 2; trans.hold = true; trans.holdN = 0;
+    if (trans.to !== screenName) for (const k of [...spriteCache.keys()]) if (k.startsWith('once|rp|')) spriteCache.delete(k);
+    trans.switched = true; screenName = trans.to; parts.length = 0; popups.length = 0; hint = null; lastInteract = T; if (screen().enter) screen().enter(); trans.cx = W / 2; trans.cy = H / 2; trans.builds = CACHE_BUILDS; }
   if (trans.t >= dur) trans = null;
 }
 function drawTrans() {
@@ -10160,7 +10172,7 @@ function editRoom(shop) {
 // kitchen equipment and play upgrades the chef has bought, at the level they'd play next, with the decor being tried, as a
 // wide phone shows it. The preview box (1000 x 426) has the same shape as the stage from x -250 to 1250 and y 0 to 640,
 // so the kitchen is drawn there by its own draw code (screens.play.draw, without its top bar) into a picture painted once
-// per look (kitchenShot). Copies are let go on every screen change (go() in e_screens.js drops 'once|rp|' keys).
+// per look (kitchenShot). Copies are let go on every screen change (updateTrans in e_screens.js drops 'once|rp|' keys once the wipe covers the screen).
 const KSHOT_X0 = -250, KSHOT_W = 1500;
 let KSHOT = false; // while a kitchen picture is painted: the background layers draw straight in (bgLayer caches screen-sized layers)
 function kitchenShotLevel(id) { const l = levelsOf(id); for (let i = 0; i < LEVEL_N; i++) if (!l[i]) return i; return LEVEL_N - 1; }

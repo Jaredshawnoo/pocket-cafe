@@ -9,7 +9,6 @@ let backTo = 'map';
 let townUps = null, townNext = null;
 let shopPop = false; // the Shop opened My Café's Colours (its Colours button): coming back keeps the town kitchen
 function go(name, cx, cy) {
-  if (name !== screenName) for (const k of [...spriteCache.keys()]) if (k.startsWith('once|rp|')) spriteCache.delete(k); // room previews (u_studio.js) are painted afresh on each screen
   if ((name === 'book' || name === 'shop') && (screenName === 'town' || screenName === 'map')) backTo = screenName;
   const next = townNext; townNext = null;
   if (trans || name === screenName) return;
@@ -21,9 +20,21 @@ function go(name, cx, cy) {
   cancelGestures();
   trans = { t: 0, to: name, cx: cx != null ? cx : W / 2, cy: cy != null ? cy : H / 2, switched: false }; sfx.whoosh();
 }
+// The first frame of a new screen builds its cached drawings (backgrounds, previews: 30-100 ms on a phone). It's drawn at
+// the wipe's middle, when the screen is fully covered and the cupcake stands still, and the wipe holds there until a frame
+// builds nothing new (at most 8 frames), then opens from the start: the slow frames hide behind a still picture instead
+// of making the wipe jump. Room previews (u_studio.js) are dropped here too, not when the wipe starts, so the old
+// screen doesn't paint them again on its way out.
 function updateTrans(dt) {
-  if (!trans) return; const dur = S().reduceMotion ? 0.4 : 0.7; trans.t += dt;
-  if (!trans.switched && trans.t >= dur / 2) { trans.switched = true; screenName = trans.to; parts.length = 0; popups.length = 0; hint = null; lastInteract = T; if (screen().enter) screen().enter(); trans.cx = W / 2; trans.cy = H / 2; }
+  if (!trans) return; const dur = S().reduceMotion ? 0.4 : 0.7;
+  if (trans.hold) {
+    if (CACHE_BUILDS !== trans.builds && trans.holdN < 8) { trans.builds = CACHE_BUILDS; trans.holdN++; return; }
+    trans.hold = false; dt = Math.min(dt, 1 / 60);
+  }
+  trans.t += dt;
+  if (!trans.switched && trans.t >= dur / 2) { trans.t = dur / 2; trans.hold = true; trans.holdN = 0;
+    if (trans.to !== screenName) for (const k of [...spriteCache.keys()]) if (k.startsWith('once|rp|')) spriteCache.delete(k);
+    trans.switched = true; screenName = trans.to; parts.length = 0; popups.length = 0; hint = null; lastInteract = T; if (screen().enter) screen().enter(); trans.cx = W / 2; trans.cy = H / 2; trans.builds = CACHE_BUILDS; }
   if (trans.t >= dur) trans = null;
 }
 function drawTrans() {
