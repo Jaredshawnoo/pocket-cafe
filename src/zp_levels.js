@@ -18,9 +18,9 @@ const lvCardOpen = () => !!lvCard;
 { const sa = stickersAfterLevel; stickersAfterLevel = function (...a) { lvDue = true; return sa.apply(this, a); }; }
 // What reaching levels from+1 to L opens.
 function lvGains(from, L) {
-  const sets = collections.filter(c => !c.prestige && setLv(c) > from && setLv(c) <= L);
+  const sets = collections.filter(c => !c.prestige && !c.story && setLv(c) > from && setLv(c) <= L);
   const title = lvTitle(L) !== lvTitle(Math.max(1, from)) ? lvTitle(L) : null;
-  const next = collections.find(c => !c.prestige && setLv(c) > L);
+  const next = collections.find(c => !c.prestige && !c.story && setLv(c) > L);
   return { sets, title, next };
 }
 // force: check now even without a finished shift (tests and the review pictures use it)

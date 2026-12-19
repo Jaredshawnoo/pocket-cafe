@@ -258,7 +258,7 @@ try {
     function checkPairs(look) {
       const pose={stand:true}, x=110, y=154, r=74;
       const H=chPicHead(picChefCritter(look,pose),x,y,r);
-      const ids=slot=>WARD.filter(it=>it.slot===slot && it.id!==WARD_BARE[slot]).map(it=>it.id);
+      const ids=slot=>WARD.filter(it=>it.slot===slot && it.id!==WARD_BARE[slot] && PAINT.items[it.id]).map(it=>it.id); // (the painted pieces; the Story pieces are drawn in code)
       for (const [slot,other] of [['neck','held'],['cheek','face']]) {
         for (const id of ids(slot)) for (const accessory of ids(other)) {
           const L={...look,[slot]:id,[other]:accessory};
@@ -308,7 +308,7 @@ try {
       checkBills(L);
       checkPairs(L);
       for (const { id, slot } of WARD) {
-        if (slot === 'card' || slot === 'blush' || id === WARD_BARE[slot]) continue;
+        if (slot === 'card' || slot === 'blush' || id === WARD_BARE[slot] || !PAINT.items[id]) continue; // (the Story pieces are drawn in code from the fit points)
         check(H, id, bare, chef({ ...L, [slot]: id }), true);
         chefs++;
       }

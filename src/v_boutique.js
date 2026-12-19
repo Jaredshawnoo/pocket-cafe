@@ -41,10 +41,13 @@ const collections=[
   // its own feat instead of stars (PRESTIGE below), each with its own sheen. Mythic: tier 60 and up. Hidden in Kids mode.
   ['Crystal','#c86fd6','#3fb5bd','crystal',60],
   ['Platinum','#7d8da3','#3f5e86','platinum',66],
-  ['Diamond','#3fa9d8','#8f6fe0','diamond',72]
-].map(([name,a,b,icon,tier],i)=>{const prestige=['crystal','platinum','diamond'].includes(icon);
-  return {name,a,b,icon,tier,id:i+1,need:SET_NEED[i],gold:icon==='trophy',prestige,sheen:icon==='trophy'?'gold':prestige?icon:null,
-  edge:icon==='trophy'?'#7d4a06':shade(a,-0.45),pale:shade(a,0.74),rank:prestige?'Mythic':tier>=40?'Legendary':tier>=24?'Premium':''};});
+  ['Diamond','#3fa9d8','#8f6fe0','diamond',72],
+  // Story mode (Dec 19, zz_story.js): Grandma's Kitchen, one piece for each chapter finished, never sold.
+  // Not one the relay knows yet (relayRoom sends it as no piece). Its rank 'Story' keeps it out of the grades.
+  ['Grandma\'s Kitchen','#d9505e','#e8a94a','book',5]
+].map(([name,a,b,icon,tier],i)=>{const prestige=['crystal','platinum','diamond'].includes(icon),story=icon==='book';
+  return {name,a,b,icon,tier,id:i+1,need:SET_NEED[i]||0,story,gold:icon==='trophy',prestige,sheen:icon==='trophy'?'gold':prestige?icon:null,
+  edge:icon==='trophy'?'#7d4a06':shade(a,-0.45),pale:shade(a,0.74),rank:story?'Story':prestige?'Mythic':tier>=40?'Legendary':tier>=24?'Premium':''};});
 // Prices already paid stay paid: a price only applies to a piece when it's bought, so owners keep every piece.
 // The richer gold used inside the gold pieces (the wall paint stays the soft pale so food still stands out).
 const GOLD_RICH='#ffd65a';
@@ -55,8 +58,9 @@ STICKERS.push({id:'solid_gold',name:'Solid gold',how:'Collect every Solid Gold p
 const setLv=c=>lvFor(c.need);
 const setStars=c=>lvStars(setLv(c));
 // Solid Gold's "every other set": the prestige sets come after it and never count.
-const otherSetsDone=c=>collections.every(o=>o===c||o.prestige||setCount(o)===10);
+const otherSetsDone=c=>collections.every(o=>o===c||o.prestige||o.story||setCount(o)===10);
 function setOpen(c){
+  if(c.story)return false; // never sold: its pieces come from the Story (owned ones are still used freely)
   if(setCount(c)>0)return true;
   if(c.prestige)return !isKids()&&prestigeDone(c);
   return totalStars()>=setStars(c)&&(!c.gold||otherSetsDone(c));
@@ -64,10 +68,11 @@ function setOpen(c){
 // The button's words on a locked set.
 function setNeedText(c){
   if(c.prestige)return PRESTIGE[c.icon].short;
+  if(c.story)return 'Found in Story mode';
   return totalStars()<setStars(c)?'Opens at Lv '+setLv(c):c.gold&&!otherSetsDone(c)?'Finish every other set':'';
 }
 // The sets a chef sees in the book and with the arrows: Kids mode hides the prestige sets (unless one is started).
-const shownSets=()=>collections.filter(c=>!c.prestige||!isKids()||setCount(c)>0);
+const shownSets=()=>collections.filter(c=>!(c.prestige||c.story)||!isKids()||setCount(c)>0);
 /* ---------- prestige sets: earned by a feat, each one possible offline, alone, on any day ----------
    Diamond: every sticker that can be earned that way. Left out: the season and date ones (snow, season_* with New Year's, the advent
    calendar's two, a critter's birthday, 5 days of Dish of the day), Online Clash (online_play), Snack Time's three (a Kids
@@ -88,6 +93,7 @@ const prestigeDone=c=>{const p=PRESTIGE[c.icon];return p.have()>=p.need();};
 // "Stickers 97/115" and how far along, for the locked cards
 function lockInfo(c){
   if(c.prestige){const p=PRESTIGE[c.icon],h=Math.min(p.have(),p.need());return {text:p.unit+' '+h+'/'+p.need(),f:h/p.need()};}
+  if(c.story){const h=setCount(c);return {text:'Pages '+h+'/10',f:h/10};}
   const L=setLv(c),s=totalStars(),f=clamp(s/Math.max(1,setStars(c)),0,1);
   if(s>=setStars(c))return {text:c.gold?'Finish every other set':'Open',f:1};
   return {text:c.gold?'Lv '+L+' + all sets':'Opens at Lv '+L,f};
@@ -201,6 +207,9 @@ function emblem(c,x,y,r) {
         ctx.beginPath();ctx.moveTo(u-w,13);ctx.lineTo(u-w,13-h+w);ctx.lineTo(u,13-h);ctx.lineTo(u+w,13-h+w);ctx.lineTo(u+w,13);ctx.closePath();
         fs(vgrad(13-h,13,shade(col,0.55),col),1.6,e);line(u,13-h,u,12,1,'rgba(255,255,255,.7)');}
       ell(0,14,13,2.6,shade(a,-0.2),1,e);starPath(-11,-8,3,4,0.3);fs(ivory,0);break;
+    case 'book':
+      rr(-11,-13,22,27,3);fs(vgrad(-13,14,shade(a,0.2),a),1.8,e);rr(-9,-13,3,27,1);fs('rgba(0,0,0,.18)',0);
+      rr(8,-11,4,23,1);fs(ivory,1.2,e);heartPath(1,-1,5.5);fs(gold,1.2,shade(gold,-0.45));break;
     case 'trophy':{
       const metal=ctx.createLinearGradient(-11,-12,11,6);
       for(const [t,col] of [[0,'#fff6c4'],[0.3,'#ffd23d'],[0.55,'#e39a06'],[0.75,'#ffe680'],[1,'#b86e00']])metal.addColorStop(t,col);
@@ -532,7 +541,7 @@ function setBook(){
   const d=decorStore;
   decorHeading('Collections   '+collectionSize()+' / '+collections.length*10);
   shownSets().slice(d.page*12,d.page*12+12).forEach((c,i)=>{
-    const {x,y}=sbPos(i),n=setCount(c),open=setOpen(c),shiny=c.gold||c.prestige,h=sbW()/216,X=v=>x+v*h,done=n===10;
+    const {x,y}=sbPos(i),n=setCount(c),open=setOpen(c)||c.story&&n>0,shiny=c.gold||c.prestige,h=sbW()/216,X=v=>x+v*h,done=n===10;
     // (Dec 18, premium decor) an everyday set's card wears its own colours and wallpaper across the top, its badge in a
     // medallion; a finished set gets a gold frame and a shine; a locked one shows its colours dimmed behind the lock.
     // The card and its words are each painted once (paintOnce) and reused; only the shine and the twinkles move.
@@ -577,13 +586,13 @@ function setBook(){
 const sbRow=()=>rowFit(4,4*216+3*SP.m,SP.m,HDR.row2,Math.max(150,204*Math.min(1,11.5/(TY.min*SC)))),sbW=()=>sbRow().c;
 const sbPos=i=>({x:sbRow().x(i%4),y:HDR.row2+66+Math.floor(i/4)*(132+SP.m)});
 const SB_PAGEY=HDR.row2+3*132+3*SP.m+43;
-const bookPages=()=>{const n=shownSets().length;return Array.from({length:Math.ceil(n/12)},(_,i)=>'Sets '+(i*12+1)+' to '+Math.min(n,i*12+12));};
+const bookPages=(list=shownSets())=>{const n=list.length;return Array.from({length:Math.ceil(n/12)},(_,i)=>'Sets '+(i*12+1)+' to '+Math.min(n,i*12+12));};
 const bookPageX=i=>500+(i-(bookPages().length-1)/2)*(250+SP.m);
 // The locked set's line under its button: a small bar and how far along ("You're Lv 18  /  42 more \u2605", "Stickers 97/115").
 function lockLine(c,x,y){
   const k=lockInfo(c), s=totalStars();
   let t;
-  if(c.prestige)t=k.text;
+  if(c.prestige||c.story)t=k.text;
   else if(s<setStars(c))t='You\'re Lv '+chefLevel()+'  /  '+(setStars(c)-s)+' more \u2605'+(c.gold?'  /  then every set':'');
   else t='Then finish every other set';
   rr(x-188,y-5,96,10,5);fs('#efdecb',0);rr(x-188,y-5,Math.max(10,96*k.f),10,5);fs(c.prestige||c.gold?c.edge:'#e6a23a',0);
@@ -653,7 +662,7 @@ screens.boutique={
     circ(424,271,18,'#fffdf3',2,'#794830');
     circ(421,268,7,null,2.5,INK);line(426,273,433,280,3,INK);
     fittedLabel(d.full?c.name+' collection':c.name+' '+pieces[slot],248,449,401,25);
-    const price=pieceCost(c,slot), open=setOpen(c), label=owned?equipped?'Remove':'Use free':slot===10?'Collect all 10':!open?setNeedText(c):save.coins>=price?'Buy for '+price:'Pin goal  /  '+(price-save.coins)+' left';
+    const price=pieceCost(c,slot), open=setOpen(c), label=owned?equipped?'Remove':'Use free':slot===10?'Collect all 10':c.story?'Story chapter '+(slot+1):!open?setNeedText(c):save.coins>=price?'Buy for '+price:'Pin goal  /  '+(price-save.coins)+' left';
     const goal=pinnedPiece(), pinned=goal?.set===set && goal.slot===slot && goal.id===id;
     cafeButton(248,509,331,d.full?n===10?'Use full set':open?'Buy all for '+setLeftCost(c):setNeedText(c):pinned && price>save.coins?'Pinned  /  '+(price-save.coins)+' left':label,d.full?(n===10?'#258362':open?'#bf6727':'#98705d'):!open&&!owned?'#98705d':(!owned && slot!==10)?'#bf6727':'#258362',58);
     if(!open&&!owned)lockLine(c,248,562);
@@ -680,9 +689,10 @@ screens.boutique={
       // the piece's name is on the left panel when it's picked; the tile keeps its picture and a TY.min status line
       decorThumb(c,i,x,y-12);
       // five-digit prices (the Legendary and Mythic sets) get a smaller coin so the number keeps TY.min
-      const big=!got&&pieceCost(c,i)>=10000;
-      if(!got)coinIcon(big?x-32:x-26,y+32,big?7:9);
-      fittedLabel(got?used[i]===c.id?'In use':'Yours':''+pieceCost(c,i),x+(got?0:big?7:10),y+32,got?78:big?66:54,TY.min,got?'#16754d':'#84420d');
+      const big=!got&&!c.story&&pieceCost(c,i)>=10000;
+      if(!got&&!c.story)coinIcon(big?x-32:x-26,y+32,big?7:9);
+      if(!got&&c.story)fittedLabel('Ch '+(i+1),x,y+32,78,TY.min,'#84420d');
+      else fittedLabel(got?used[i]===c.id?'In use':'Yours':''+pieceCost(c,i),x+(got?0:big?7:10),y+32,got?78:big?66:54,TY.min,got?'#16754d':'#84420d');
     }
     // the bottom row lines up with the tiles (503 to 945), clear of the gold/diamond frame; the taps are the buttons' width, SP.m apart
     cafeButton(582,539,158,'All sets','#9161b7',60);

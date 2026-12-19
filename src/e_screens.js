@@ -1731,7 +1731,7 @@ document.getElementById('doneBtn').addEventListener('click', () => {
 /* ---- main loop ---- */
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; T += dt; /* a frame stamped before the page loaded would step the clock back */
   SPR_COLS = xmas() ? SPR_XMAS : SPR_NORMAL;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (portrait()) { if (typeof liveMatch === 'function' && liveMatch() && !link.local) holdLocal(true); drawRotate(); requestAnimationFrame(frame); return; } // an online match pauses for both, as when the app is hidden

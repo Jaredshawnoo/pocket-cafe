@@ -18,6 +18,8 @@ await page.goto(pathToFileURL(resolve(process.argv[2] || 'index.html')).href);
 await page.waitForFunction(() => typeof collections === 'object');
 const r = await page.evaluate(() => {
   const out = {};
+  // the bought sets (Grandma's Kitchen comes from Story mode and is never sold: story.mjs)
+  const collections = globalThis.eval('collections').filter(c => !c.story);
   const OLD = [1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,7,8,9,10,11,12,13,14,15,16,18,20];
   const NEW = { 'Candy Castle': 24, 'Northern Lights': 30, 'Solid Gold': 60, Crystal: 60, Platinum: 66, Diamond: 72 }; // the prestige sets (Chef Level work) come after Solid Gold
   out.tiers = collections.every((c, i) => c.tier === (NEW[c.name] || OLD[i]));

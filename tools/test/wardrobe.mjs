@@ -62,7 +62,7 @@ try {
   { const P = await device();
     const r = await P.evaluate(() => ({ n: WARD.length, ids: new Set(WARD.map(i => i.id)).size, slots: Object.keys(WARD_KEY),
       starters: Object.keys(WARD_KEY).every(s => WARD.some(i => i.slot === s && !i.price && !i.gate)),
-      prices: WARD.filter(i => i.price).map(i => i.price), pre: WARD.filter(i => i.gate?.pre).map(i => [i.id, i.price, i.gate.pre]),
+      prices: WARD.filter(i => i.price).map(i => i.price), pre: WARD.filter(i => i.gate?.pre).map(i => [i.id, i.price, i.gate.pre]), story: WARD.filter(i => i.gate?.story !== undefined).map(i => [i.id, i.price, i.gate.story]),
       gated: WARD.filter(i => i.gate && !i.gate.pre).length, tabs: WARD_TABS.map(t => t.name), covered: Object.keys(WARD_KEY).every(s => WARD_TABS.some(t => t.slots.includes(s))),
       back: ['apron', 'coat', 'sweater', 'overalls', 'fab0', 'fabGold', 'fur0', 'furSilver', 'scarf', 'bandana', 'pearls'].filter(id => WARD_BY[id]),
       slots2: [...new Set(WARD.map(i => i.slot))].sort(), cheek: WARD.filter(i => i.slot === 'cheek').map(i => i.id), face: WARD.filter(i => i.slot === 'face').map(i => i.id) }));
@@ -70,11 +70,12 @@ try {
     ok(r.starters, 'every slot has a free starter');
     ok(r.prices.every(p => p >= 150 && p <= 2500), 'prices 150 to 2,500 coins');
     eq(r.pre, [['tiara', 0, 'crystal'], ['diamondspecs', 0, 'diamond'], ['platmedal', 0, 'platinum']], 'one earned piece per prestige set, never sold');
+    eq(r.story, [['pageclip', 0, 1], ['grannyspecs', 0, 3], ['cardRecipe', 0, 5], ['recipebook', 0, 7], ['storymedal', 0, 9]], 'a piece for Story chapters 2, 4, 6, 8 and 10, never sold');
     ok(r.gated >= 5, 'a few specials open by Chef Level or a sticker');
     eq(r.tabs, ['Hats', 'Face', 'Hold & pins', 'Card'], 'four tabs: Hats, Face, Hold & pins, Card');
     eq(r.slots2, ['blush', 'card', 'cheek', 'clip', 'face', 'hat', 'held', 'neck'], 'nothing worn on the body: no outfits, fabrics or fur');
     eq(r.cheek, ['nocheek', 'starcheek', 'heartcheek'], 'the cheek stickers have their own slot, with a None');
-    eq(r.face, ['noface', 'glasses', 'shades', 'pinkspecs', 'diamondspecs', 'monocle', 'goldspecs'], 'eyewear in one slot, with a None');
+    eq(r.face, ['noface', 'glasses', 'shades', 'pinkspecs', 'diamondspecs', 'monocle', 'goldspecs', 'grannyspecs'], 'eyewear in one slot, with a None');
     eq(r.back, [], 'no outfits, fabrics, fur colours or neck wraps for sale');
     ok(r.covered, 'every slot is on a tab');
     await P.context().close(); }
@@ -350,7 +351,7 @@ try {
     await D.evaluate(() => { WD.scroll = -60; WD.v = 0; for (let i = 0; i < 40; i++) screen().update(0.05); }); ok(await D.evaluate(() => Math.abs(WD.scroll) < 1), 'pulled past the top, it springs back');
     await D.evaluate(() => { WD.scroll = wardGrid('shop').max + 60; for (let i = 0; i < 40; i++) screen().update(0.05); }); ok(await D.evaluate(() => Math.abs(WD.scroll - wardGrid('shop').max) < 1), 'and past the end');
     await tabTo(D, 1); eq(await D.evaluate(() => [WD.scroll, wardGrid('shop').heads.map(h => h.label)]), [0, ['Glasses', 'Stickers', 'Blush']], 'a new tab starts at the top, with its headings');
-    eq(await D.evaluate(() => wardGrid('shop').heads[0].n), 6, 'a heading counts the pieces, not the None choice'); }
+    eq(await D.evaluate(() => wardGrid('shop').heads[0].n), 7, 'a heading counts the pieces, not the None choice (Grandma\'s specs from the Story too)'); }
   // switching chefs and a reload: each chef keeps their own items and look
   { await D.evaluate(() => { PROF.cur = 0; saveProfiles(); });
     const r0 = await D.evaluate(() => switchChef(1));

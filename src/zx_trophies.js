@@ -17,14 +17,16 @@ let trBig = null; // the open card: { kind: 'shop', shop } or { kind: 'gem', g }
 const trGroups = () => [SHOP_LIST, Object.keys(SHOPS).filter(id => SHOPS[id].district)];
 const trStars = shop => { let n = 0; for (let i = 0; i < LEVEL_N; i++) n += timedStarsAt(shop, i); return n; };
 // the decor gems: the three grades, then the top sets (they have their own names, so they're counted together)
-const trGemSets = g => g < 3 ? gradeSets(g) : collections.filter(c => c.rank);
+const trGemSets = g => g < 3 ? gradeSets(g) : collections.filter(c => c.rank && !c.story);
 const trGemDone = g => trGemSets(g).filter(c => setCount(c) === 10).length;
 const trGemName = g => g < 3 ? DECOR_RANKS[g] : 'Top';
 // Every spot on the shelves, in stage units: the trophy or gem stands on (x, y), the bottom of its picture.
 function trSpots() {
   const out = [];
   trGroups().forEach((list, r) => list.forEach((shop, i) => out.push({ kind: 'shop', shop, x: TR_L + (i + 0.5) * (TR_R - TR_L) / list.length, y: TR_ROWS[r], r })));
-  for (let g = 0; g < 4; g++) out.push({ kind: 'gem', g, x: TR_L + (g + 0.5) * (TR_R - TR_L) / 4, y: TR_ROWS[2], r: 2 });
+  // the decor gems and, since Story mode (Dec 19), the Story book: five spots on the bottom shelf
+  for (let g = 0; g < 4; g++) out.push({ kind: 'gem', g, x: TR_L + (g + 0.5) * (TR_R - TR_L) / 5, y: TR_ROWS[2], r: 2 });
+  out.push({ kind: 'story', g: 'story', x: TR_L + 4.5 * (TR_R - TR_L) / 5, y: TR_ROWS[2], r: 2 });
   return out;
 }
 // A trophy is drawn once (its soft shadow too) and copied: gold for a mastered shop, a pale cut-out until then.
@@ -56,8 +58,8 @@ function trProgress(shop, x, y) {
   if (won) drawCrown(x0 + 12, y - 1, 0.25); else starIcon(x0 + 12, y, 11, true);
   fittedLabel(t, x0 + 24 + SP.xs + tw / 2, y, tw, TY.min, won ? '#9a6a0a' : '#8a5a4a');
 }
-const trWon = () => starShops().filter(mastered).length + [0, 1, 2, 3].filter(g => trGemDone(g) === trGemSets(g).length).length;
-const trAll = () => starShops().length + 4;
+const trWon = () => starShops().filter(mastered).length + [0, 1, 2, 3].filter(g => trGemDone(g) === trGemSets(g).length).length + (storyPages() === STORY_N ? 1 : 0);
+const trAll = () => starShops().length + 5;
 
 screens.trophies = {
   enter() { Snd.setMood('menu'); trBig = null; },
@@ -77,11 +79,15 @@ screens.trophies = {
         if (won && !mo) { const a = Math.max(0, Math.sin(T * 2.2 + j * 1.7)); if (a > 0.2) { ctx.globalAlpha *= a; starPath(14, -58, 7, 4, 0.35); fs('#ffffff', 0); ctx.globalAlpha = 1; } }
         if (s.r === 0) { fittedLabel(SHOP_NAME(s.shop), 0, 38, 140, TY.min); trProgress(s.shop, 0, 64); }
         else trProgress(s.shop, 0, 38);
+      } else if (s.kind === 'story') {
+        const n = storyPages(); blit(trStoryBook(n === STORY_N), 0, -42, 86, 86);
+        fittedLabel('Story book', 0, 38, 140, TY.min);
+        fittedLabel(n + '/' + STORY_N + ' pages', 0, 64, 140, TY.min, n === STORY_N ? '#257449' : '#8a5a4a', 600);
       } else {
         const done = trGemDone(s.g), all = trGemSets(s.g).length;
         blit(trGem(s.g, 36, done === all), 0, -42, 86, 86);
-        fittedLabel(trGemName(s.g) + ' sets', 0, 38, 170, TY.min);
-        fittedLabel(done + ' of ' + all + ' complete', 0, 64, 170, TY.min, done === all ? '#257449' : '#8a5a4a', 600);
+        fittedLabel(trGemName(s.g) + ' sets', 0, 38, 140, TY.min);
+        fittedLabel(done + ' of ' + all + ' done', 0, 64, 140, TY.min, done === all ? '#257449' : '#8a5a4a', 600);
       }
       ctx.restore();
     });
@@ -98,6 +104,12 @@ screens.trophies = {
       starIcon(410, 324, 15, true); fittedLabel(st + ' of ' + LEVEL_N * 3 + ' stars', 520, 324, 180, TY.body, INK, 700);
       drawCrown(410, 364, 0.3); fittedLabel(cr + ' of ' + LEVEL_N + ' crowns', 520, 364, 180, TY.body, INK, 700);
       wrapLabel(trShopLine(b.shop), 500, 424, 540, TY.min, '#8a5a4a', 600);
+    } else if (b.kind === 'story') {
+      const n = storyPages();
+      blit(trStoryBook(n === STORY_N), 500, 186, 86 * 1.4, 86 * 1.4);
+      fittedLabel('Grandma\'s recipe book', 500, 278, 520, TY.head, '#b03a4a');
+      fittedLabel(n + ' of ' + STORY_N + ' pages found', 500, 330, 520, TY.body, INK, 700);
+      wrapLabel(trStoryLine(), 500, 400, 540, TY.min, '#8a5a4a', 600);
     } else {
       const done = trGemDone(b.g), all = trGemSets(b.g).length;
       blit(trGem(b.g, 36, done === all), 500, 186, 86 * 1.4, 86 * 1.4);
@@ -117,14 +129,27 @@ screens.trophies = {
       if (!inBox(s, (TR_L + TR_R) / 2, (y0 + y1) / 2, TR_R - TR_L + 20, y1 - y0)) continue;
       const p = spots.filter(q => q.r === r).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0];
       bS('tr' + (p.shop || p.g)).kick(5); sfx.pop(1.2);
-      trBig = p.kind === 'shop' ? { kind: 'shop', shop: p.shop } : { kind: 'gem', g: p.g };
-      Voice.say(p.kind === 'shop' ? SHOP_NAME(p.shop) + '. ' + trShopLine(p.shop) : trGemName(p.g) + ' decor sets. ' + trGemLine(p.g));
+      trBig = p.kind === 'shop' ? { kind: 'shop', shop: p.shop } : p.kind === 'story' ? { kind: 'story' } : { kind: 'gem', g: p.g };
+      Voice.say(p.kind === 'shop' ? SHOP_NAME(p.shop) + '. ' + trShopLine(p.shop) : p.kind === 'story' ? 'Grandma\'s recipe book. ' + trStoryLine() : trGemName(p.g) + ' decor sets. ' + trGemLine(p.g));
       return true;
     }
     return false;
   },
   hint() {}
 };
+// the Story book: gold with every page found (Story mode, zz_story.js)
+function trStoryBook(won) {
+  return sprite('trStory|' + (won ? 1 : 0), 86, 86, (cx, cy) => {
+    storyBook(cx, cy, 0.9, won);
+    if (!won) { ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(238,224,210,.6)'; ctx.fillRect(cx - 43, cy - 43, 86, 86); ctx.restore(); }
+  });
+}
+function trStoryLine() {
+  const n = storyPages();
+  if (n >= STORY_N) return 'Every page is home. Grandma says thank you!';
+  if (isKids()) return 'Grandma\'s pages are found in Story mode, when Kids mode is off.'; // Story has no Kids mode screen
+  return n ? `${STORY_N - n} more pages are still out on Food Street. Play > Story.` : 'Find Grandma\'s lost recipe pages in Play > Story.';
+}
 function trShopLine(shop) {
   if (!mastered(shop)) return '3 stars on every level wins the gold trophy.';
   if (crownCount(shop) < LEVEL_N) return 'Mastered! Now crown every level: 3 stars, every guest served, nothing burnt.';

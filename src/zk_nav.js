@@ -186,35 +186,44 @@ document.getElementById('gclose').addEventListener('click', () => { navAfterGate
 // The three cards are centred in the room between the header and the note at the bottom.
 const PLAY_Y = 320;
 function navCardFrame(id, x, k, title, sub, bg, art) {
-  const s = bS(id).v * k; ctx.save(); ctx.translate(x, PLAY_Y); ctx.scale(s, s);
+  const s = bS(id).v * k, four = k < 0.8; ctx.save(); ctx.translate(x, PLAY_Y); ctx.scale(s, s);
   softShadow(-180, -170, 360, 340, 32, 14, 6, 0.25, 5); rr(-180, -170, 360, 340, 32); fs('#fff8f0', 5, '#c98b6a');
-  stitch(-171, -161, 342, 322, 25); playWindow(300, 190, -144, bg); art();
-  // the line under the title wraps rather than shrinks, so it stays TY.min or more on screen (27 x 0.84 = 22.7)
-  txt(title, 0, 78, 36, INK, 'center', 700); wrapLabel(sub, 0, 127, 300, 27, '#77432d', 600, 2, 29);
+  stitch(-171, -161, 342, 322, 25);
+  // Four cards (Story, Dec 19): the cards are smaller, so the window is shorter and the words keep TY.min on screen
+  // (TY.min / scale); the line under the title wraps onto two lines.
+  if (four) { const f = TY.min / k; playWindow(300, 150, -150, bg); ctx.save(); ctx.translate(0, -24); ctx.scale(0.86, 0.86); art(); ctx.restore();
+    txt(title, 0, 38, Math.max(36, f + 4), INK, 'center', 700); wrapLabel(sub, 0, 112, 320, f, '#77432d', 600, 2, f * 1.08); }
+  else { playWindow(300, 190, -144, bg); art();
+    // the line under the title wraps rather than shrinks, so it stays TY.min or more on screen (27 x 0.84 = 22.7)
+    txt(title, 0, 78, 36, INK, 'center', 700); wrapLabel(sub, 0, 127, 300, 27, '#77432d', 600, 2, 29); }
   ctx.restore();
 }
 const PLAY_CARDS = [
   { id: 'pStreet', x: 180, title: 'Food Street', sub: 'Levels, stars and new shops', bg: '#ffe2cc', go: () => { townFree = false; go('town'); } },
   { id: 'pFree', x: 500, title: 'Free Kitchen', sub: 'Cook anything. No timer.', bg: '#ffe4ee', go: () => { townFree = true; go('town'); } },
   { id: 'pDuo', x: 820, title: '2 Players', sub: 'On this device. No internet.', bg: '#dcefff', go: () => { duoPick = null; go('duo'); } }];
+// Three cards at 0.84 (centred 320 apart), or four at 0.62 (centred 239 apart, the tap areas SP.m apart).
+const playK = () => (PLAY_CARDS.length > 3 ? 0.62 : 0.84);
+const playX = i => { const n = PLAY_CARDS.length, step = n > 3 ? 239 : 320; return 500 + (i - (n - 1) / 2) * step; };
 screens.playhub = {
   enter() { Snd.setMood('menu'); },
   update(dt) { PLAY_CARDS.forEach(c => bS(c.id).update(dt)); },
-  targets() { return PLAY_CARDS.map(c => ({ id: c.id, x: c.x, y: PLAY_Y, w: 302, h: 286, fn: () => { pressBtn(c.id); later(0.15, c.go); } })); },
+  targets() { const k = playK(); return PLAY_CARDS.map((c, i) => ({ id: c.id, x: playX(i), y: PLAY_Y, w: 360 * k - 4, h: 340 * k, fn: () => { pressBtn(c.id); later(0.15, c.go); } })); },
   draw() {
     drawMapBg(false);
     menuTitle('Play');
     const [c1, c2] = duoChefs();
-    PLAY_CARDS.forEach(c => navCardFrame(c.id, c.x, 0.84, c.title, c.sub, c.bg, () => {
+    PLAY_CARDS.forEach((c, i) => navCardFrame(c.id, playX(i), playK(), c.title, c.sub, c.bg, () => {
       if (c.id === 'pStreet') { blit(storeMini(cafeTier(), frontLook()), -62, -54, 300, 200, 0.4); blit(shopMini('pizza'), 66, -54, 300, 230, 0.36); }
-      else if (c.id === 'pFree') { ell(0, 16, 40, 5, 'rgba(100,54,27,.24)', 0); drawCupcake({ frost: 'straw', tf: ['vanilla', 'straw', 'choc'], spr: true, state: 'baked' }, -54, 0, 0.42); drawCupcake({ frost: 'choc', spr: true, cherry: true, state: 'baked' }, 54, 0, 0.42); }
+      else if (c.id === 'pFree') { ell(0, 16, 40, 5, 'rgba(100,54,27,.24)', 0); drawCupcake({ frost: 'straw', tf: ['vanilla', 'straw', 'choc'], spr: true, cherry: true, state: 'baked' }, -54, 0, 0.42); drawCupcake({ frost: 'choc', spr: true, cherry: true, state: 'baked' }, 54, 0, 0.42); }
+      else if (c.id === 'pStory') { ell(-40, 22, 50, 6, 'rgba(100,54,27,.2)', 0); drawCritter({ ...GRAN, mood: 'happy', blink: 0, arr: 4 }, -50, -30, 48); storyBook(62, -18, 0.95, true); }
       else { drawCritter({ ...c1, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 1 }, -60, -36, 44); drawCritter({ ...c2, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 2 }, 60, -36, 44); heartIcon(0, -86, 18, true); }
     }));
     fittedLabel('Online play with a friend far away is on the title, under Online.', 500, 560, 800, TY.min, '#8a5a4a', 600);
     drawParts();
   },
   down(p) { return navTap(this.targets(), p.s); },
-  hint() { showHint({ type: 'tap', x: 180, y: PLAY_Y + 70 }); }
+  hint() { showHint({ type: 'tap', x: playX(0), y: PLAY_Y + 70 }); }
 };
 
 /* ---------- My Café: pick a café, then Decor, Equipment or Inventory ----------

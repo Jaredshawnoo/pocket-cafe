@@ -301,6 +301,7 @@ One set of numbers for every screen outside the kitchens (Jared, Dec 17 2026: "l
 | `zv_mastery.js` | Mastery: crown days (`save.crown[shop]` bits; Normal or Hard, 3 stars, no guest lost, nothing burnt), mastered shops (`mastered`: 3 timed stars on all 20 levels, never Relaxed), the gold trophy on the kitchen shelf (`masterTrophy`, `masterShelf`, `masterWallKey`), the Master pill (`masterPill` in `e_screens.js`) and four stickers kept out of Diamond |
 | `zw_decor.js` | Premium look for the everyday decor sets: grades (`decorRank`, `DECOR_RANKS`, `gradeTag`, `gradeTagW`; the set page in v_boutique.js draws the grade's tag, count, frame and tile rims), the brass and tassel helpers (`dpBrass`, `dpMedal`, `dpTassel`), the redrawn pieces (`DECOR_PLUS` by slot), the wallpaper pattern (`dpWallPattern`) wrappers on `pieceArt`, `boutiqueWall` and `boutiqueCounter` that leave the LUXE sets alone, and the set-complete card and grade stickers (`gradeCheck`, `gradeGem`) |
 | `zy_fronts.js` | Shop fronts: the title café's collection (35 sets x ten pieces and a Crest, `FRONT_PIECES`, `frontCost`, `save.fstock` bit masks, `save.front` eleven set ids, `frontFitted`, `frontLook`, `frontSig`), the piece art in storefront units (`fAwning` … `fCrest`, `F_DRAW`), wrappers that give `drawStorefront`, `signSprite` and `storeMini` a front (none: the café exactly as before), `screens.fronts` (laid out like the decor set page, with its book), the title tap, and My Café's Front and Chef tabs (`frontTab`, `chefTab`, `cycleFront`, `plainFront`) |
+| `zz_story.js` | Story mode: Grandma's lost recipe book. `STORY` (10 chapters: shop, host critter, page, coins, wardrobe piece, levels as [goal, kitchen level, guests], story lines), `STORY_GOALS`, `save.story` via `storyS()` (writes) and `storyR()` (reads only), `startStory`/`finishStory`/`storyReward`, the wrappers on the shift (welcome, spawn, pay, intro, HUD, result, pause), `screens.story` (map, chapter card, story card, reward card, secret recipe), the story stickers, `RELAY_SETS`/`relayRoom`. Built last. |
 | `zx_trophies.js` | Trophy room (`screens.trophies`), opened from the gold trophy corner button in My Café: a trophy per shop on the Cafés and Food Street shelves (gold once mastered, a pale cut-out until then, each a cached sprite), stars then crowns under it, a gem per decor grade plus a gold one for the top sets, and a card on tap (read out by Voice). Reads the save only. |
 | `zk_sync.js` | Save & Sync: the family key (16 numbers with a Damm check digit; testers' word keys still open), `screens.sync`, `syncStatus()`, the sync layer (`syncPush`, `syncCheck`, `syncResolve`) and the pretend cloud `fakeCloud()`. Recovery copies (`keepBackup`, `SAVE_FLAGS`) live in `b_core.js`: add the flag of any new one-time save fix to `SAVE_FLAGS`. |
 
@@ -403,6 +404,17 @@ The café on the title screen wears a shop front (`zy_fronts.js`), sold like the
 My Café holds every look: Decor (the inside), Front, Chef, then Kitchen, Items and Rewards. A new kind of look gets its own tab or section there rather than a new menu. The Shop sells; My Café is where you put things on.
 
 The Shop's Kitchen, Guests and Decor tabs scroll once a list has more than six cards (`SHOP_SC`, `shopView`, `shopMax`, `shopShow`, `shopSeen` in e_screens.js). Two rows show at once, and the list clips to its window. Cards are tapped when the finger lifts without moving (12 units), so tests press and lift (`down` then `up`). There is a scroll bar and a bobbing arrow while more is below. Don't add More cards or pages to the Shop again.
+
+## Story mode
+
+Play > Story (`zz_story.js`) is Grandma Hazel's lost recipe book: 10 chapters, one kitchen each, 3 or 4 levels per chapter, 35 in all.
+
+- **Levels are ordinary shifts with one goal.** Reuse the kitchen's own level for the menu and change only the guest count, pace (rush), order size (giant), the VIP or the picky eater. Don't add new cooking rules for the story. A "nothing burnt" goal never goes in a cold kitchen (nothing burns there).
+- **Gentle failure:** a missed goal is "So close!" and a free Try again. The coins earned are kept. Relaxed keeps no timers, so its goals are the ones that can't be lost to the clock.
+- **Story cards** use the shop window, the critter on the left and the chef on the right, and one speech bubble at a time (`wrapLabel`, body size). Keep each line short enough for three lines on the small phone.
+- **Rewards are once per chapter** (`save.story.got`): coins, one Grandma's Kitchen piece (set 36, `story: true`, never sold), the chapter sticker, and on even chapters a wardrobe piece (WARD gate `{ story: n }`, price 0). Story stickers are left out of the Diamond count, and the story set is left out of every "all sets" rule, shop fronts, chef levels and online rooms (`relayRoom`). Adding a chapter means adding its piece, sticker and the counts in `story.mjs`, `trophies.mjs` and `chef-levels.mjs`.
+- **Reading never writes:** screens read through `storyR()`. Only finishing a level or a story card writes, through `storyS()`.
+- Not in Kids mode, and Kids mode hides the story set unless a piece is owned.
 
 ## Orders
 

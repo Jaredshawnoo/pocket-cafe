@@ -80,7 +80,11 @@ const WARD = [
   // the chef card's background
   ['cardPlain', 'card', 'Plain card', 0], ['cardDots', 'card', 'Dots', 200], ['cardStripes', 'card', 'Stripes', 200], ['cardHearts', 'card', 'Hearts', 400],
   ['cardStars', 'card', 'Night sky', 400], ['cardSky', 'card', 'Clouds', 600], ['cardRainbow', 'card', 'Rainbow', 900, { st: 'smiles_250', how: 'Serve 250 customers', tip: 'Serve 250 guests' }],
-  ['cardGold', 'card', 'Gold frame', 2500, { lv: 33 }]
+  ['cardGold', 'card', 'Gold frame', 2500, { lv: 33 }],
+  // Story mode (Dec 19): earned by finishing a chapter (STORY in zz_story.js, chapter index c), never sold
+  ['pageclip', 'clip', 'Recipe page clip', 0, { story: 1 }], ['grannyspecs', 'face', 'Grandma\'s specs', 0, { story: 3 }],
+  ['cardRecipe', 'card', 'Recipe page', 0, { story: 5 }], ['recipebook', 'held', 'Recipe book', 0, { story: 7 }],
+  ['storymedal', 'neck', 'Story medal', 0, { story: 9 }]
 ].map(([id, slot, name, price, gate, col]) => ({ id, slot, name, price, gate: gate || null, col: col || null }));
 const WARD_BY = Object.fromEntries(WARD.map(it => [it.id, it]));
 // where each slot is kept on the chef's profile
@@ -124,22 +128,23 @@ const wardEarned = it => { const c = wardSet(it); try { return !!c && prestigeDo
 function wardOwns(it) {
   if (!it) return false;
   if (!it.price && !it.gate) return true; // a free starter
-  return wardList().includes(it.id) || (!!it.gate?.pre && wardEarned(it));
+  return wardList().includes(it.id) || (!!it.gate?.pre && wardEarned(it)) || (it.gate?.story !== undefined && typeof storyChDone === 'function' && storyChDone(it.gate.story));
 }
 // can it be bought now (its Chef Level reached or its sticker won)?
 function wardOpen(it) {
   const g = it.gate; if (!g) return true;
   if (g.lv) return chefLevel() >= g.lv;
   if (g.st) return !!save.stickers?.[g.st];
-  return false;
+  return false; // prestige and story pieces are earned
 }
 // Kids mode: the prestige pieces stay hidden unless already earned (a kids chef can't play Hard, and many stickers sit
 // outside Kids mode), as the prestige decor sets are. Level unlocks use Kids mode's own scale (lvStars).
-const wardShown = it => !(it.gate?.pre && isKids() && !wardOwns(it));
+const wardShown = it => !((it.gate?.pre || it.gate?.story !== undefined) && isKids() && !wardOwns(it));
 function wardLockText(it) {
   const g = it.gate; if (!g) return '';
   if (g.lv) return 'Unlocks at Lv ' + g.lv;
   if (g.st) return g.how;
+  if (g.story !== undefined) return 'Finish Story chapter ' + (g.story + 1);
   const c = wardSet(it); return c ? 'Open the ' + c.name + ' set' : 'Earned, never sold';
 }
 // the same rule, short enough for a tile's second line
@@ -147,6 +152,7 @@ function wardLockTip(it) {
   const g = it.gate; if (!g) return '';
   if (g.lv) return 'Unlocks at Lv ' + g.lv;
   if (g.st) return g.tip || g.how;
+  if (g.story !== undefined) return 'Story chapter ' + (g.story + 1);
   const c = wardSet(it); return c ? c.name + ' set' : 'Earned';
 }
 // A prestige piece is kept in the save the first time it's seen earned, so it stays owned.
@@ -272,6 +278,7 @@ function wardClip(id, F, R) {
   ctx.save(); ctx.translate(F.cl.x, F.cl.y); ctx.rotate(F.cl.a);
   if (id === 'starclip') { starPath(0, 0, R * 0.15, 5, 0.5); fs(glow(-R * 0.03, -R * 0.03, R * 0.15, '#ffd23d'), lw, '#a8760a'); }
   else if (id === 'cherryclip') { line(-R * 0.08, R * 0.02, 0, -R * 0.14, lw, '#3f8a3a'); line(R * 0.08, R * 0.02, 0, -R * 0.14, lw, '#3f8a3a'); for (const sg of [-1, 1]) circ(sg * R * 0.09, R * 0.06, R * 0.08, glow(sg * R * 0.09 - R * 0.02, R * 0.04, R * 0.08, '#ff4a5a'), lw, '#8a1428'); }
+  else if (id === 'pageclip') { ctx.rotate(-0.25); ctx.translate(0, -R * 0.05); ctx.scale(0.78, 0.78); rr(-R * 0.11, -R * 0.14, R * 0.22, R * 0.28, R * 0.03); fs('#fffaf0', lw, '#a8743a'); line(-R * 0.06, R * 0.02, R * 0.06, R * 0.02, Math.max(1, lw * 0.6), 'rgba(168,116,58,.6)'); line(-R * 0.06, R * 0.07, R * 0.06, R * 0.07, Math.max(1, lw * 0.6), 'rgba(168,116,58,.6)'); heartPath(0, -R * 0.06, R * 0.05); fs('#ff5a7a', 0); }
   else if (id === 'pearlclip') { rr(-R * 0.17, -R * 0.04, R * 0.34, R * 0.08, R * 0.04); fs('#e8d0b8', lw, '#a8866a'); for (const k of [-1, 0, 1]) circ(k * R * 0.11, 0, R * 0.06, glow(k * R * 0.11 - R * 0.015, -R * 0.015, R * 0.06, '#fff8f0'), lw * 0.8, '#b8a49a'); }
   ctx.restore();
 }
@@ -290,6 +297,7 @@ function wardFace(id, H, R, tilt) {
   ctx.save(); ctx.translate((E.l + E.r) / 2, H.eye); ctx.rotate(tilt);
   if (id === 'glasses' || id === 'pinkspecs') { const c = id === 'glasses' ? '#3a3a5a' : '#e0508a'; for (const sg of [-1, 1]) circ(sg * dx, 0, L, hexA(id === 'glasses' ? '#ffffff' : '#ffd0e4', 0.18), lw, c); line(-dx + L, -L * 0.1, dx - L, -L * 0.1, lw, c); }
   else if (id === 'shades') { for (const sg of [-1, 1]) { rr(sg * dx - L, -L * 0.6, 2 * L, L * 1.2, L * 0.5); fs('#2a2a3a', Math.max(1.5, R * 0.05), '#1a1a24'); ell(sg * dx - L * 0.4, -L * 0.25, L * 0.32, L * 0.14, 'rgba(255,255,255,.5)', 0); } line(-dx + L, -L * 0.2, dx - L, -L * 0.2, lw, '#1a1a24'); }
+  else if (id === 'grannyspecs') { for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * dx - L, 0); ctx.lineTo(sg * dx + L, 0); ctx.arc(sg * dx, 0, L, 0, Math.PI); ctx.closePath(); fs(hexA('#fff6d8', 0.3), lw, '#c8962a'); } line(-dx + L, -L * 0.05, dx - L, -L * 0.05, lw, '#c8962a'); for (const sg of [-1, 1]) line(sg * (dx + L), 0, sg * (dx + L * 1.25), -L * 0.15, lw, '#c8962a'); }
   else if (id === 'diamondspecs') { for (const sg of [-1, 1]) { ctx.save(); ctx.translate(sg * dx, 0); ctx.beginPath(); ctx.moveTo(0, -L * 1.05); ctx.lineTo(L * 1.1, 0); ctx.lineTo(0, L * 1.05); ctx.lineTo(-L * 1.1, 0); ctx.closePath(); fs(hexA('#8fdcff', 0.55), lw, '#2a7ab0'); ell(-L * 0.35, -L * 0.3, L * 0.3, L * 0.12, 'rgba(255,255,255,.75)', 0); ctx.restore(); } line(-dx + L * 1.1, 0, dx - L * 1.1, 0, lw, '#2a7ab0'); starPath(dx + L * 1.1, -L * 1.1, R * 0.07, 4, 0.35); fs('#ffffff', 1.5, '#2a7ab0'); }
   else if (id === 'monocle') { circ(dx, 0, L * 1.05, 'rgba(255,255,255,.18)', lw, '#c8a040'); ctx.beginPath(); ctx.moveTo(dx + L * 0.9, L * 0.5); ctx.quadraticCurveTo(dx + L * 1.6, L * 2.2, dx + L * 0.8, L * 3); ctx.lineWidth = Math.max(1.2, R * 0.025); ctx.strokeStyle = '#c8a040'; ctx.stroke(); }
   ctx.restore();
@@ -300,6 +308,11 @@ function wardNeck(id, F, R) {
   const lw = Math.max(1.5, R * 0.045);
   ctx.save(); ctx.translate(F.pn.x, F.pn.y);
   if (id === 'bowtie') { for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sg * R * 0.24, -R * 0.13); ctx.quadraticCurveTo(sg * R * 0.29, 0, sg * R * 0.24, R * 0.13); ctx.closePath(); fs(glow(sg * R * 0.1, -R * 0.04, R * 0.2, '#ff6f93'), lw, '#9a2a5a'); } circ(0, 0, R * 0.07, '#ff9ab5', lw, '#9a2a5a'); }
+  else if (id === 'storymedal') {
+    for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * R * 0.2, -R * 0.12); ctx.lineTo(sg * R * 0.03, R * 0.1); ctx.lineCap = 'round'; ctx.lineWidth = R * 0.11 + lw; ctx.strokeStyle = '#8a1a2a'; ctx.stroke(); ctx.lineWidth = R * 0.11; ctx.strokeStyle = '#e0505a'; ctx.stroke(); }
+    circ(0, R * 0.24, R * 0.15, glow(-R * 0.04, R * 0.2, R * 0.16, '#ffd23d'), lw, '#9a6a0a');
+    rr(-R * 0.08, R * 0.17, R * 0.16, R * 0.13, R * 0.02); fs('#e0505a', Math.max(1, lw * 0.6), '#6a1420'); heartPath(0, R * 0.235, R * 0.035); fs('#ffd65a', 0);
+  }
   else if (id === 'medal' || id === 'platmedal') {
     const gold = id === 'medal', disc = gold ? '#ffd23d' : '#dfe6f0', edge = gold ? '#9a6a0a' : '#5a6a84', rib = gold ? '#4a8ad8' : '#8f6fe0';
     for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * R * 0.2, -R * 0.12); ctx.lineTo(sg * R * 0.03, R * 0.1); ctx.lineCap = 'round'; ctx.lineWidth = R * 0.11 + lw; ctx.strokeStyle = shade(rib, -0.45); ctx.stroke(); ctx.lineWidth = R * 0.11; ctx.strokeStyle = rib; ctx.stroke(); }
@@ -310,7 +323,7 @@ function wardNeck(id, F, R) {
   ctx.restore();
 }
 // how far a held item reaches above the paw, in R (for drawChefIn's room)
-const WARD_HELD_UP = { balloon: 1.9, lollipop: 0.95, flowerheld: 0.8, spoon: 0.8, whisk: 0.95, goldwhisk: 0.95 };
+const WARD_HELD_UP = { recipebook: 0.7, balloon: 1.9, lollipop: 0.95, flowerheld: 0.8, spoon: 0.8, whisk: 0.95, goldwhisk: 0.95 };
 // something held: standing in the paw at the grip's angle, its handle centred on the grip, and the paw drawn again
 // over the handle (from the picture itself) so the fingers wrap it
 function wardHeld(id, H, R) {
@@ -324,6 +337,7 @@ function wardHeld(id, H, R) {
   } else if (id === 'spoon') { rr(-R * 0.05, -R * 0.5, R * 0.1, R * 0.74, R * 0.05); fs('#e8b884', lw, '#8a5a2a'); ell(0, -R * 0.62, R * 0.15, R * 0.2, glow(-R * 0.04, -R * 0.66, R * 0.16, '#f2c894'), lw, '#8a5a2a'); }
   else if (id === 'lollipop') { line(0, R * 0.24, 0, -R * 0.48, lw * 1.8, '#8a6a5a'); line(0, R * 0.24, 0, -R * 0.48, lw * 0.9, '#ffffff'); circ(0, -R * 0.68, R * 0.27, '#ff8fb3', lw, '#a8284a'); ctx.beginPath(); for (let a = 0; a < 9; a += 0.25) ctx.lineTo(Math.cos(a) * a * R * 0.029, -R * 0.68 + Math.sin(a) * a * R * 0.029); ctx.lineWidth = lw; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
   else if (id === 'flowerheld') { line(0, R * 0.24, 0, -R * 0.45, lw * 1.4, '#3f8a3a'); leafPath(R * 0.09, -R * 0.2, R * 0.16, 0.9); fs('#6fc25c', lw * 0.7, '#2f7a2a'); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; circ(Math.cos(a) * R * 0.14, -R * 0.62 + Math.sin(a) * R * 0.14, R * 0.12, '#ff8fb3', lw * 0.8, '#a8284a'); } circ(0, -R * 0.62, R * 0.085, '#ffd23d', lw * 0.8, '#a8760a'); }
+  else if (id === 'recipebook') { ctx.rotate(-0.15); rr(-R * 0.24, -R * 0.62, R * 0.48, R * 0.62, R * 0.06); fs(vgrad(-R * 0.62, 0, '#e0505a', '#a82a3a'), lw, '#6a1420'); rr(-R * 0.2, -R * 0.62, R * 0.05, R * 0.62, 1); fs('rgba(0,0,0,.18)', 0); heartPath(R * 0.03, -R * 0.33, R * 0.11); fs(glow(0, -R * 0.36, R * 0.12, '#ffd65a'), Math.max(1, lw * 0.6), '#9a6a0a'); rr(R * 0.18, -R * 0.58, R * 0.06, R * 0.54, 1); fs('#fffaf0', Math.max(1, lw * 0.5), '#a8743a'); }
   else if (id === 'balloon') { // (it floats out to the side, clear of the face)
     const bx = R * 0.7; ctx.beginPath(); ctx.moveTo(0, R * 0.02); ctx.bezierCurveTo(R * 0.1, -R * 0.3, bx - R * 0.2, -R * 0.55, bx, -R * 0.96); ctx.lineWidth = Math.max(1, lw * 0.6); ctx.strokeStyle = '#8a6a5a'; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bx, -R * 0.94); ctx.lineTo(bx - R * 0.06, -R * 0.86); ctx.lineTo(bx + R * 0.06, -R * 0.86); ctx.closePath(); fs('#5fc2ae', lw * 0.6, '#2a7a6a');
@@ -366,7 +380,7 @@ function chefFace(pr, x, y, r, mood = 'happy') {
 }
 // The chef card's background.
 function wardCard(id, x, y, w, h, rad = 24) {
-  const bg = { cardPlain: '#ffe2c9', cardDots: '#ffe3ee', cardStripes: '#e2f2ff', cardHearts: '#ffe4ec', cardStars: '#34407a', cardSky: '#cdebff', cardRainbow: '#fff6e8', cardGold: '#fff1c4' }[id] || '#ffe2c9';
+  const bg = { cardPlain: '#ffe2c9', cardDots: '#ffe3ee', cardStripes: '#e2f2ff', cardHearts: '#ffe4ec', cardStars: '#34407a', cardSky: '#cdebff', cardRainbow: '#fff6e8', cardGold: '#fff1c4', cardRecipe: '#fffaf0' }[id] || '#ffe2c9';
   ctx.save(); rr(x, y, w, h, rad); fs(id === 'cardSky' ? vgrad(y, y + h, '#a9dcff', '#eef8ff') : bg, 0); rr(x, y, w, h, rad); ctx.clip();
   const cx = x + w / 2;
   if (id === 'cardDots') for (let j = 0; j * 28 < h + 28; j++) for (let i = 0; i * 28 < w + 28; i++) circ(x + i * 28 + (j % 2) * 14, y + j * 28, 5, '#ffffff', 0);
@@ -374,6 +388,8 @@ function wardCard(id, x, y, w, h, rad = 24) {
   if (id === 'cardHearts') for (let j = 0; j * 44 < h + 44; j++) for (let i = 0; i * 44 < w + 44; i++) { ctx.save(); ctx.translate(x + 14 + i * 44 + (j % 2) * 22, y + 16 + j * 44); heartPath(0, 0, 12); fs('#ffc4d6', 0); ctx.restore(); }
   if (id === 'cardStars') for (let i = 0; i < 18; i++) { const sx = x + ((i * 53) % w), sy = y + ((i * 37 + (i * i) % 23) % h); starPath(sx, sy, 3 + (i % 3) * 2, 5, 0.45); fs('#ffe066', 0); }
   if (id === 'cardSky') for (const [a, b, k] of [[0.2, 0.18, 1], [0.78, 0.3, 0.8], [0.3, 0.78, 0.9], [0.86, 0.86, 0.7]]) { const px = x + a * w, py = y + b * h; for (const [ox, oy, q] of [[-16, 4, 14], [0, -4, 18], [16, 4, 13]]) circ(px + ox * k, py + oy * k, q * k, 'rgba(255,255,255,.95)', 0); }
+  if (id === 'cardRecipe') { for (let j = 1; j * 26 < h; j++) line(x, y + j * 26, x + w, y + j * 26, 1.5, 'rgba(120,160,210,.35)'); line(x + w * 0.16, y, x + w * 0.16, y + h, 2, 'rgba(230,90,110,.45)');
+    for (const [a, b2, q] of [[0.72, 0.16, 11], [0.86, 0.3, 8], [0.3, 0.84, 9]]) { heartPath(x + a * w, y + b2 * h, q); fs('#ffb0c0', 0); } }
   if (id === 'cardRainbow') ['#ff8a8a', '#ffc05a', '#ffe36a', '#8fdc8f', '#7fc4ff', '#b99af0'].forEach((c, i) => { ctx.beginPath(); ctx.arc(cx, y + h * 0.62, Math.max(1, w * (0.62 - i * 0.075)), Math.PI, TAU); ctx.lineWidth = w * 0.075; ctx.strokeStyle = hexA(c, 0.55); ctx.stroke(); });
   ctx.restore();
   if (id === 'cardGold') { rr(x + 6, y + 6, w - 12, h - 12, rad - 4); fs(null, 8, '#e3a91c'); rr(x + 6, y + 6, w - 12, h - 12, rad - 4); fs(null, 2.5, '#9a6a0a'); for (const [a, b] of [[x + 20, y + 20], [x + w - 20, y + 20], [x + 20, y + h - 20], [x + w - 20, y + h - 20]]) { starPath(a, b, 9, 5, 0.5); fs('#ffd23d', 2, '#9a6a0a'); } }
@@ -1196,7 +1212,7 @@ function picPieces(L, H, o = {}) {
   }
   if (hat && H.picture.startsWith('chefb-')) studioEarOpenings(H,hat);
   if (L.face && !paintDraw(H, L.face) && !wearDraw(H, L.face, 'front')) wardFace(L.face, H, R, tilt);
-  if (L.clip) { if (!paintDraw(H, L.clip, hat)) { const cl = hat ? wardClipSpot(hat, F) : F.cl; ctx.save(); ctx.translate(cl.x - F.cl.x, cl.y - F.cl.y); if (!wearDraw(H, L.clip, 'front')) wardClip(L.clip, F, R); ctx.restore(); } }
+  if (L.clip) { if (!paintDraw(H, L.clip, hat)) { const cl = hat && L.clip !== 'pageclip' ? wardClipSpot(hat, F) : F.cl; /* (the Story's page clip sits on the hat, as the painted clips do) */ ctx.save(); ctx.translate(cl.x - F.cl.x, cl.y - F.cl.y); if (!wearDraw(H, L.clip, 'front')) wardClip(L.clip, F, R); ctx.restore(); } }
 }
 // The outline each hat reaches, in its seat frame (stage units: x left/right of the seat's middle, y up is negative), from
 // the same sizes wardHat and wardHatBack draw with, so drawChefIn makes exactly the room a worn hat needs.

@@ -32,7 +32,7 @@ try {
       o.button = !!btn; o.buttonInView = !!btn && btn.x >= 0 && btn.x + btn.w <= W && btn.y >= 0 && btn.w >= 44;
       const back = hud('back'); o.noOverlap = !!btn && !!back && btn.x > back.x + back.w;
       tapHud('trophies'); o.opened = screenName === 'trophies';
-      const spots = trSpots(); o.shops = spots.filter(s => s.kind === 'shop').length; o.gems = spots.filter(s => s.kind === 'gem').length;
+      const spots = trSpots(); o.shops = spots.filter(s => s.kind === 'shop').length; o.gems = spots.filter(s => s.kind === 'gem').length; o.story = spots.filter(s => s.kind === 'story').length;
       o.count = trWon() + '/' + trAll();
       o.bakeryLine = mastered('bakery') && trStars('bakery') === 60 && crownCount('bakery') === 7;
       o.tacoStars = trStars('taco');
@@ -57,8 +57,8 @@ try {
     });
     check(`${view}: gold trophy button in My Café, top right, clear of Back`, r.button && r.buttonInView && r.noOverlap);
     check(`${view}: it opens the Trophy room`, r.opened);
-    check(`${view}: 13 shop trophies and 4 decor gems`, r.shops === 13 && r.gems === 4, `${r.shops} + ${r.gems}`);
-    check(`${view}: count shows bakery mastered and Common sets done`, r.count === '2/17', r.count);
+    check(`${view}: 13 shop trophies, 4 decor gems and the Story book`, r.shops === 13 && r.gems === 4 && r.story === 1, `${r.shops} + ${r.gems} + ${r.story}`);
+    check(`${view}: count shows bakery mastered and Common sets done`, r.count === '2/18', r.count);
     check(`${view}: bakery 60 stars and 7 crowns, taco 27 stars`, r.bakeryLine && r.tacoStars === 27, String(r.tacoStars));
     check(`${view}: every spot on the stage`, r.inside);
     check(`${view}: a trophy opens its card, a tap closes it`, r.card && r.closed && /crown every level/.test(r.cardLine), r.cardLine);
@@ -66,7 +66,7 @@ try {
     check(`${view}: a gem opens its card`, r.gemCard && /yours/.test(r.gemLine) && /Finish \d+ more/.test(r.rareLine), r.gemLine + ' | ' + r.rareLine);
     check(`${view}: Back closes the card, then goes to My Café`, r.backCloses && r.backHome);
     check(`${view}: looking changes nothing in the save`, r.saveSame);
-    check(`${view}: a new chef sees an empty room`, r.fresh === '0/17 trophies', r.fresh);
+    check(`${view}: a new chef sees an empty room`, r.fresh === '0/18 trophies', r.fresh);
     if (out) { await page.evaluate(() => { go('trophies'); for (let i = 0; i < 30; i++) frame(last + 16); }); await page.screenshot({ path: join(out, `trophies-${view}.png`) }); }
     await page.close();
   }

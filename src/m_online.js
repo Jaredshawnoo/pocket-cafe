@@ -205,7 +205,7 @@ function guestFallback() {
   B.guess = true;
 }
 function showHostShop() {
-  onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:shopRoom(duoShop),ups:clashUpsOn()}});
+  onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:relayRoom(shopRoom(duoShop)),ups:clashUpsOn()}});
 }
 function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', digits: true, recovery: true, profile: boardProfile(), look: myLook() })); }
 function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); onlineConnect(() => onlineSend({ t: 'join', code, party: true, recovery: true, profile: boardProfile(), look: myLook() })); }
@@ -233,7 +233,7 @@ function startOnlineBattle(shop,coop=false,room,ups=false) {
   ONLINE.half = { id: 0, label: coop?'Serve 12 together!':ONLINE.host?'Your shop!':'Visiting the host!', chef: myLook(), P, hp: BATTLE_HP, seenLost: 0, seenServed: 0, combo: 0, best: 0, rush: 0, sent: 0, attack: null, shield: false, freeze: 0, flip: false,
     power: null, powerT: rnd(14, 22), banner: null, hurt: 0, rk: new Spring(1) };
   ONLINE.remote = { hp: BATTLE_HP, served: 0, rush: 0, best: 0, sent: 0 }; ONLINE.sendT = 0;
-  if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'start', shop, coop, room:P.room, ups } });
+  if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'start', shop, coop, room:relayRoom(P.room), ups } });
   if (document.hidden) holdLocal(true);
   if (screenName !== 'play') { trans = null; go('play'); }
 }

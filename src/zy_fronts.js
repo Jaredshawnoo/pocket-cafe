@@ -24,7 +24,9 @@ function frontFitted() {
 const frontLook = (ids = frontFitted()) => ids.map(n => (n ? collections[n - 1] : null));
 const frontSig = (F = frontLook()) => (F.some(Boolean) ? F.map(c => (c ? c.id : 0)).join('.') : '');
 // Opens like the decor set: the same Chef Level, the prestige sets by their feat, Solid Gold once every other front is done.
-const frontOthersDone = c => collections.every(o => o === c || o.prestige || frontCount(o) === 10);
+// Grandma's Kitchen (Story mode) is a decor set only: it has no shop front.
+const frontSets = () => shownSets().filter(c => !c.story);
+const frontOthersDone = c => collections.every(o => o === c || o.prestige || o.story || frontCount(o) === 10);
 function frontOpen(c) {
   if (frontCount(c) > 0) return true;
   if (c.prestige) return !isKids() && prestigeDone(c);
@@ -366,8 +368,8 @@ function frontConfirm(c) {
 // across its top, its badge, its grade and how many pieces are yours (or what opens it).
 function frontBook() {
   const d = frontStore;
-  decorHeading('Shop fronts   ' + frontSize() + ' / ' + collections.length * 10);
-  shownSets().slice(d.page * 12, d.page * 12 + 12).forEach((c, i) => {
+  decorHeading('Shop fronts   ' + frontSize() + ' / ' + collections.filter(c => !c.story).length * 10);
+  frontSets().slice(d.page * 12, d.page * 12 + 12).forEach((c, i) => {
     const { x, y } = sbPos(i), n = frontCount(c), open = frontOpen(c), shiny = c.gold || c.prestige, h = sbW() / 216, X = v => x + v * h, done = n === 10, k = open ? null : frontLockInfo(c);
     const key = 'fbook|' + c.id + '|' + n + '|' + open + '|' + (k ? k.text + '|' + k.f.toFixed(3) : '') + '|' + h.toFixed(4), box = [X(-112), y - 69, X(112), y + 69];
     paintOnce(key, ...box, () => {
@@ -389,7 +391,7 @@ function frontBook() {
     });
     if (shiny || done) goldSweep(X(-106), y - 63, 212 * h, 126, 21);
   });
-  bookPages().forEach((label, i) => cafeButton(bookPageX(i), SB_PAGEY, 236, label, d.page === i ? '#24866c' : '#99715a', 57));
+  bookPages(frontSets()).forEach((label, i) => cafeButton(bookPageX(i), SB_PAGEY, 236, label, d.page === i ? '#24866c' : '#99715a', 57));
 }
 screens.fronts = {
   enter() { Snd.setMood('menu'); Object.assign(frontStore, { slot: 0, page: 0, book: false, zoom: false, full: false, current: false, confirm: false, lock: 0 }); if (!collections[frontStore.set]) frontStore.set = 0; },
@@ -459,16 +461,16 @@ screens.fronts = {
       return true;
     }
     if (d.book) {
-      const list = shownSets();
+      const list = frontSets();
       for (let i = 0; i < 12; i++) if (list[d.page * 12 + i] && inBox(s, sbPos(i).x, sbPos(i).y, sbW(), 132)) frontSelect({ set: list[d.page * 12 + i].id - 1, book: false, full: true, slot: 0 });
-      bookPages().forEach((_, i) => { if (inBox(s, bookPageX(i), SB_PAGEY, 250, 86)) d.page = i; });
+      bookPages(frontSets()).forEach((_, i) => { if (inBox(s, bookPageX(i), SB_PAGEY, 250, 86)) d.page = i; });
       return true;
     }
     const r = dcRowHit(s); if (r >= 0 && r < 5) { mkShop = SHOP_LIST[r]; navReturn = d.from || 'title'; dcSwap('boutique'); return true; } // a café's decor sets; Back still goes where this page was opened from
     s = { x: s.x, y: s.y - DC_DY };
     if (inBox(s, 248, 336, 402, 192)) { d.zoom = true; return true; }
     for (let i = 0; i < 10; i++) if (inBox(s, 544 + (i % 5) * 90, i < 5 ? 323 : 435, 87, 108)) frontSelect({ slot: i });
-    const list = shownSets(), N = list.length, at = Math.max(0, list.indexOf(c));
+    const list = frontSets(), N = list.length, at = Math.max(0, list.indexOf(c));
     if (inBox(s, 532, 238, 86, 86)) frontSelect({ set: list[(at + N - 1) % N].id - 1, full: d.full });
     if (inBox(s, 918, 238, 86, 86)) frontSelect({ set: list[(at + 1) % N].id - 1, full: d.full });
     if (inBox(s, 582, 539, 158, 86)) frontSelect({ book: true, page: Math.floor(at / 12) });

@@ -70,7 +70,7 @@ try {
   const cost=await p.evaluate(()=>{
     for(const id of [...SHOP_LIST,...TOWN_IDS])for(let i=0;i<LEVEL_N;i++)levelsOf(id)[i]=3;
     if(totalStars()!==780)throw Error('stars '+totalStars());
-    const gold=collections.find(c=>c.gold), plain=collections.filter(c=>!c.prestige); // the prestige sets (after Solid Gold) open by feats: chef-levels.mjs
+    const gold=collections.find(c=>c.gold), plain=collections.filter(c=>!c.prestige&&!c.story); // (and Grandma's Kitchen, from Story mode: story.mjs) // the prestige sets (after Solid Gold) open by feats: chef-levels.mjs
     if(setOpen(gold))throw Error('gold opened early');
     const price=plain.reduce((sum,c)=>sum+pieces.reduce((n,_,i)=>n+pieceCost(c,i),0),0);
     save.coins=price-coinCost(60);

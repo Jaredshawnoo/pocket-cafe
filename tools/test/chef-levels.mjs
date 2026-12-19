@@ -35,21 +35,21 @@ try {
   ok(await run(`lvProgress(780).next===0&&lvProgress(780).f===1`), 'top level');
 
   // ---- each set's gate: a level, never later than the old star total; locked one star short, open at it
-  const gates = await run(`(()=>{save.stock={};const out=[];for(const c of collections.filter(c=>!c.prestige)){const L=setLv(c),s=lvStars(L);
+  const gates = await run(`(()=>{save.stock={};const out=[];for(const c of collections.filter(c=>!c.prestige&&!c.story)){const L=setLv(c),s=lvStars(L);
       stars(s-1);const shut=!setOpen(c);stars(s);const open=setOpen(c)||c.gold;out.push({name:c.name,need:c.need,L,s,shut:shut||s===0,open,text:(stars(Math.max(0,s-1)),setNeedText(c))});}return out;})()`);
   for (const g of gates) { ok(g.s <= g.need && g.shut && g.open, 'gate ' + JSON.stringify(g)); if (g.s > 0 && g.name !== 'Solid Gold') ok(g.text === 'Opens at Lv ' + g.L, 'locked text ' + g.text); }
   ok(gates.filter(g => g.L === 1).length === 2 && gates.find(g => g.name === 'Solid Gold').L === 33, 'first two sets at Lv 1, Solid Gold at Lv 33');
   // Solid Gold: Lv 33 and every other set, but not the prestige sets
   ok(await run(`(()=>{const g=collections.find(c=>c.gold);stars(780);save.stock={};collections.forEach(c=>{if(!c.gold&&!c.prestige)save.stock[c.id]=2047;});const a=setOpen(g);
       delete save.stock[collections[3].id];const b=!setOpen(g)&&setNeedText(g)==='Finish every other set';save.stock[collections[3].id]=2047;stars(719);const c=!setOpen(g)&&setNeedText(g)==='Opens at Lv 33';save.stock={};return a&&b&&c;})()`), 'Solid Gold rule');
-  ok(await run(`collections.findIndex(c=>c.gold)===31&&collections.slice(32).every(c=>c.prestige)&&collections.length===35`), 'prestige sets come after Solid Gold');
+  ok(await run(`collections.findIndex(c=>c.gold)===31&&collections.slice(32,35).every(c=>c.prestige)&&collections[35].story&&collections.length===36`), 'prestige sets come after Solid Gold, then the Story\'s Grandma\'s Kitchen');
 
   // ---- nothing owned or started locks: an old save with high-set pieces, the chef at low stars, after a reload
   await run(`stars(4);save.stock={32:1|4,31:2047,24:8,35:1};save.fitted={bakery:[32,0,32,24,0,0,0,0,0,0,0],pizza:[0,0,0,0,0,0,0,0,0,31,0]};save.chefLv=2;persist();`);
   await p.reload(); await p.waitForFunction(() => typeof myDeco === 'object'); await run(HELP + `wnShow=false;`);
   ok(await run(`[32,31,24,35].every(id=>setOpen(collections[id-1]))&&!setOpen(collections[29])`), 'owned sets stay open at low stars');
   ok(await run(`fittedPieces('bakery').join()==='32,0,32,24,0,0,0,0,0,0,0'&&fittedPieces('pizza')[9]===31&&shopRoom('bakery')[5]===32`), 'fitted pieces stay up');
-  ok(await run(`collectionSize()===2+10+1+1&&boardNumber(35,collections.length)&&!boardNumber(36,collections.length)`), 'stock bits and ids');
+  ok(await run(`collectionSize()===2+10+1+1&&boardNumber(36,collections.length)&&!boardNumber(37,collections.length)`), 'stock bits and ids (36 sets with the Story\'s Grandma\'s Kitchen)');
   // a piece of a started set can still be bought
   ok(await run(`(()=>{save.coins=1e6;Object.assign(decorStore,{id:'bakery',set:31,slot:1});return decorCommit('buy')&&hasPiece(collections[31],1);})()`), 'buy more of a started set');
 
@@ -101,7 +101,7 @@ try {
   ok(pr.btn.join('|') === 'Earn every sticker|Win every level on Hard|25 in every Challenge', 'locked buttons');
   // finishing a prestige set earns its sticker; it costs Mythic prices (tier 60 or more)
   ok(await run(`(()=>{const D=collections.find(c=>c.icon==='diamond');save.coins=1e7;screenName='boutique';Object.assign(decorStore,{id:'bakery',set:D.id-1});
-    for(let s=0;s<10;s++){decorStore.slot=s;decorStore.lock=0;if(!decorCommit('buy'))return false;}navBought=null;return setCount(D)===10&&save.stickers.diamond_set===1&&collections.slice(31).every(c=>c.tier>=60)&&pieceCost(D,0)>pieceCost(collections[31],0);})()`), 'Diamond sticker');
+    for(let s=0;s<10;s++){decorStore.slot=s;decorStore.lock=0;if(!decorCommit('buy'))return false;}navBought=null;return setCount(D)===10&&save.stickers.diamond_set===1&&collections.slice(31,35).every(c=>c.tier>=60)&&pieceCost(D,0)>pieceCost(collections[31],0);})()`), 'Diamond sticker');
   // the sheen is on while a prestige piece draws and off after
   ok(await run(`(()=>{const D=collections.find(c=>c.icon==='platinum');pieceArt(D,4,0,0);emblem(D,0,0,10);return GOLD_SHEEN===null;})()`), 'sheen does not leak');
 

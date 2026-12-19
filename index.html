@@ -7435,7 +7435,7 @@ document.getElementById('doneBtn').addEventListener('click', () => {
 /* ---- main loop ---- */
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; T += dt; /* a frame stamped before the page loaded would step the clock back */
   SPR_COLS = xmas() ? SPR_XMAS : SPR_NORMAL;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (portrait()) { if (typeof liveMatch === 'function' && liveMatch() && !link.local) holdLocal(true); drawRotate(); requestAnimationFrame(frame); return; } // an online match pauses for both, as when the app is hidden
@@ -8917,7 +8917,7 @@ function guestFallback() {
   B.guess = true;
 }
 function showHostShop() {
-  onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:shopRoom(duoShop),ups:clashUpsOn()}});
+  onlineSend({t:'msg',d:{k:'visit',shop:duoShop,room:relayRoom(shopRoom(duoShop)),ups:clashUpsOn()}});
 }
 function onlineHost() { ONLINE.host = true; onlineConnect(() => onlineSend({ t: 'host', digits: true, recovery: true, profile: boardProfile(), look: myLook() })); }
 function onlineJoin() { ONLINE.host = false; const code = ONLINE.entry.slice(); onlineConnect(() => onlineSend({ t: 'join', code, party: true, recovery: true, profile: boardProfile(), look: myLook() })); }
@@ -8945,7 +8945,7 @@ function startOnlineBattle(shop,coop=false,room,ups=false) {
   ONLINE.half = { id: 0, label: coop?'Serve 12 together!':ONLINE.host?'Your shop!':'Visiting the host!', chef: myLook(), P, hp: BATTLE_HP, seenLost: 0, seenServed: 0, combo: 0, best: 0, rush: 0, sent: 0, attack: null, shield: false, freeze: 0, flip: false,
     power: null, powerT: rnd(14, 22), banner: null, hurt: 0, rk: new Spring(1) };
   ONLINE.remote = { hp: BATTLE_HP, served: 0, rush: 0, best: 0, sent: 0 }; ONLINE.sendT = 0;
-  if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'start', shop, coop, room:P.room, ups } });
+  if (ONLINE.host) onlineSend({ t: 'msg', d: { k: 'start', shop, coop, room:relayRoom(P.room), ups } });
   if (document.hidden) holdLocal(true);
   if (screenName !== 'play') { trans = null; go('play'); }
 }
@@ -10308,10 +10308,13 @@ const collections=[
   // its own feat instead of stars (PRESTIGE below), each with its own sheen. Mythic: tier 60 and up. Hidden in Kids mode.
   ['Crystal','#c86fd6','#3fb5bd','crystal',60],
   ['Platinum','#7d8da3','#3f5e86','platinum',66],
-  ['Diamond','#3fa9d8','#8f6fe0','diamond',72]
-].map(([name,a,b,icon,tier],i)=>{const prestige=['crystal','platinum','diamond'].includes(icon);
-  return {name,a,b,icon,tier,id:i+1,need:SET_NEED[i],gold:icon==='trophy',prestige,sheen:icon==='trophy'?'gold':prestige?icon:null,
-  edge:icon==='trophy'?'#7d4a06':shade(a,-0.45),pale:shade(a,0.74),rank:prestige?'Mythic':tier>=40?'Legendary':tier>=24?'Premium':''};});
+  ['Diamond','#3fa9d8','#8f6fe0','diamond',72],
+  // Story mode (Dec 19, zz_story.js): Grandma's Kitchen, one piece for each chapter finished, never sold.
+  // Not one the relay knows yet (relayRoom sends it as no piece). Its rank 'Story' keeps it out of the grades.
+  ['Grandma\'s Kitchen','#d9505e','#e8a94a','book',5]
+].map(([name,a,b,icon,tier],i)=>{const prestige=['crystal','platinum','diamond'].includes(icon),story=icon==='book';
+  return {name,a,b,icon,tier,id:i+1,need:SET_NEED[i]||0,story,gold:icon==='trophy',prestige,sheen:icon==='trophy'?'gold':prestige?icon:null,
+  edge:icon==='trophy'?'#7d4a06':shade(a,-0.45),pale:shade(a,0.74),rank:story?'Story':prestige?'Mythic':tier>=40?'Legendary':tier>=24?'Premium':''};});
 // Prices already paid stay paid: a price only applies to a piece when it's bought, so owners keep every piece.
 // The richer gold used inside the gold pieces (the wall paint stays the soft pale so food still stands out).
 const GOLD_RICH='#ffd65a';
@@ -10322,8 +10325,9 @@ STICKERS.push({id:'solid_gold',name:'Solid gold',how:'Collect every Solid Gold p
 const setLv=c=>lvFor(c.need);
 const setStars=c=>lvStars(setLv(c));
 // Solid Gold's "every other set": the prestige sets come after it and never count.
-const otherSetsDone=c=>collections.every(o=>o===c||o.prestige||setCount(o)===10);
+const otherSetsDone=c=>collections.every(o=>o===c||o.prestige||o.story||setCount(o)===10);
 function setOpen(c){
+  if(c.story)return false; // never sold: its pieces come from the Story (owned ones are still used freely)
   if(setCount(c)>0)return true;
   if(c.prestige)return !isKids()&&prestigeDone(c);
   return totalStars()>=setStars(c)&&(!c.gold||otherSetsDone(c));
@@ -10331,10 +10335,11 @@ function setOpen(c){
 // The button's words on a locked set.
 function setNeedText(c){
   if(c.prestige)return PRESTIGE[c.icon].short;
+  if(c.story)return 'Found in Story mode';
   return totalStars()<setStars(c)?'Opens at Lv '+setLv(c):c.gold&&!otherSetsDone(c)?'Finish every other set':'';
 }
 // The sets a chef sees in the book and with the arrows: Kids mode hides the prestige sets (unless one is started).
-const shownSets=()=>collections.filter(c=>!c.prestige||!isKids()||setCount(c)>0);
+const shownSets=()=>collections.filter(c=>!(c.prestige||c.story)||!isKids()||setCount(c)>0);
 /* ---------- prestige sets: earned by a feat, each one possible offline, alone, on any day ----------
    Diamond: every sticker that can be earned that way. Left out: the season and date ones (snow, season_* with New Year's, the advent
    calendar's two, a critter's birthday, 5 days of Dish of the day), Online Clash (online_play), Snack Time's three (a Kids
@@ -10355,6 +10360,7 @@ const prestigeDone=c=>{const p=PRESTIGE[c.icon];return p.have()>=p.need();};
 // "Stickers 97/115" and how far along, for the locked cards
 function lockInfo(c){
   if(c.prestige){const p=PRESTIGE[c.icon],h=Math.min(p.have(),p.need());return {text:p.unit+' '+h+'/'+p.need(),f:h/p.need()};}
+  if(c.story){const h=setCount(c);return {text:'Pages '+h+'/10',f:h/10};}
   const L=setLv(c),s=totalStars(),f=clamp(s/Math.max(1,setStars(c)),0,1);
   if(s>=setStars(c))return {text:c.gold?'Finish every other set':'Open',f:1};
   return {text:c.gold?'Lv '+L+' + all sets':'Opens at Lv '+L,f};
@@ -10468,6 +10474,9 @@ function emblem(c,x,y,r) {
         ctx.beginPath();ctx.moveTo(u-w,13);ctx.lineTo(u-w,13-h+w);ctx.lineTo(u,13-h);ctx.lineTo(u+w,13-h+w);ctx.lineTo(u+w,13);ctx.closePath();
         fs(vgrad(13-h,13,shade(col,0.55),col),1.6,e);line(u,13-h,u,12,1,'rgba(255,255,255,.7)');}
       ell(0,14,13,2.6,shade(a,-0.2),1,e);starPath(-11,-8,3,4,0.3);fs(ivory,0);break;
+    case 'book':
+      rr(-11,-13,22,27,3);fs(vgrad(-13,14,shade(a,0.2),a),1.8,e);rr(-9,-13,3,27,1);fs('rgba(0,0,0,.18)',0);
+      rr(8,-11,4,23,1);fs(ivory,1.2,e);heartPath(1,-1,5.5);fs(gold,1.2,shade(gold,-0.45));break;
     case 'trophy':{
       const metal=ctx.createLinearGradient(-11,-12,11,6);
       for(const [t,col] of [[0,'#fff6c4'],[0.3,'#ffd23d'],[0.55,'#e39a06'],[0.75,'#ffe680'],[1,'#b86e00']])metal.addColorStop(t,col);
@@ -10799,7 +10808,7 @@ function setBook(){
   const d=decorStore;
   decorHeading('Collections   '+collectionSize()+' / '+collections.length*10);
   shownSets().slice(d.page*12,d.page*12+12).forEach((c,i)=>{
-    const {x,y}=sbPos(i),n=setCount(c),open=setOpen(c),shiny=c.gold||c.prestige,h=sbW()/216,X=v=>x+v*h,done=n===10;
+    const {x,y}=sbPos(i),n=setCount(c),open=setOpen(c)||c.story&&n>0,shiny=c.gold||c.prestige,h=sbW()/216,X=v=>x+v*h,done=n===10;
     // (Dec 18, premium decor) an everyday set's card wears its own colours and wallpaper across the top, its badge in a
     // medallion; a finished set gets a gold frame and a shine; a locked one shows its colours dimmed behind the lock.
     // The card and its words are each painted once (paintOnce) and reused; only the shine and the twinkles move.
@@ -10844,13 +10853,13 @@ function setBook(){
 const sbRow=()=>rowFit(4,4*216+3*SP.m,SP.m,HDR.row2,Math.max(150,204*Math.min(1,11.5/(TY.min*SC)))),sbW=()=>sbRow().c;
 const sbPos=i=>({x:sbRow().x(i%4),y:HDR.row2+66+Math.floor(i/4)*(132+SP.m)});
 const SB_PAGEY=HDR.row2+3*132+3*SP.m+43;
-const bookPages=()=>{const n=shownSets().length;return Array.from({length:Math.ceil(n/12)},(_,i)=>'Sets '+(i*12+1)+' to '+Math.min(n,i*12+12));};
+const bookPages=(list=shownSets())=>{const n=list.length;return Array.from({length:Math.ceil(n/12)},(_,i)=>'Sets '+(i*12+1)+' to '+Math.min(n,i*12+12));};
 const bookPageX=i=>500+(i-(bookPages().length-1)/2)*(250+SP.m);
 // The locked set's line under its button: a small bar and how far along ("You're Lv 18  /  42 more \u2605", "Stickers 97/115").
 function lockLine(c,x,y){
   const k=lockInfo(c), s=totalStars();
   let t;
-  if(c.prestige)t=k.text;
+  if(c.prestige||c.story)t=k.text;
   else if(s<setStars(c))t='You\'re Lv '+chefLevel()+'  /  '+(setStars(c)-s)+' more \u2605'+(c.gold?'  /  then every set':'');
   else t='Then finish every other set';
   rr(x-188,y-5,96,10,5);fs('#efdecb',0);rr(x-188,y-5,Math.max(10,96*k.f),10,5);fs(c.prestige||c.gold?c.edge:'#e6a23a',0);
@@ -10920,7 +10929,7 @@ screens.boutique={
     circ(424,271,18,'#fffdf3',2,'#794830');
     circ(421,268,7,null,2.5,INK);line(426,273,433,280,3,INK);
     fittedLabel(d.full?c.name+' collection':c.name+' '+pieces[slot],248,449,401,25);
-    const price=pieceCost(c,slot), open=setOpen(c), label=owned?equipped?'Remove':'Use free':slot===10?'Collect all 10':!open?setNeedText(c):save.coins>=price?'Buy for '+price:'Pin goal  /  '+(price-save.coins)+' left';
+    const price=pieceCost(c,slot), open=setOpen(c), label=owned?equipped?'Remove':'Use free':slot===10?'Collect all 10':c.story?'Story chapter '+(slot+1):!open?setNeedText(c):save.coins>=price?'Buy for '+price:'Pin goal  /  '+(price-save.coins)+' left';
     const goal=pinnedPiece(), pinned=goal?.set===set && goal.slot===slot && goal.id===id;
     cafeButton(248,509,331,d.full?n===10?'Use full set':open?'Buy all for '+setLeftCost(c):setNeedText(c):pinned && price>save.coins?'Pinned  /  '+(price-save.coins)+' left':label,d.full?(n===10?'#258362':open?'#bf6727':'#98705d'):!open&&!owned?'#98705d':(!owned && slot!==10)?'#bf6727':'#258362',58);
     if(!open&&!owned)lockLine(c,248,562);
@@ -10947,9 +10956,10 @@ screens.boutique={
       // the piece's name is on the left panel when it's picked; the tile keeps its picture and a TY.min status line
       decorThumb(c,i,x,y-12);
       // five-digit prices (the Legendary and Mythic sets) get a smaller coin so the number keeps TY.min
-      const big=!got&&pieceCost(c,i)>=10000;
-      if(!got)coinIcon(big?x-32:x-26,y+32,big?7:9);
-      fittedLabel(got?used[i]===c.id?'In use':'Yours':''+pieceCost(c,i),x+(got?0:big?7:10),y+32,got?78:big?66:54,TY.min,got?'#16754d':'#84420d');
+      const big=!got&&!c.story&&pieceCost(c,i)>=10000;
+      if(!got&&!c.story)coinIcon(big?x-32:x-26,y+32,big?7:9);
+      if(!got&&c.story)fittedLabel('Ch '+(i+1),x,y+32,78,TY.min,'#84420d');
+      else fittedLabel(got?used[i]===c.id?'In use':'Yours':''+pieceCost(c,i),x+(got?0:big?7:10),y+32,got?78:big?66:54,TY.min,got?'#16754d':'#84420d');
     }
     // the bottom row lines up with the tiles (503 to 945), clear of the gold/diamond frame; the taps are the buttons' width, SP.m apart
     cafeButton(582,539,158,'All sets','#9161b7',60);
@@ -16533,35 +16543,44 @@ document.getElementById('gclose').addEventListener('click', () => { navAfterGate
 // The three cards are centred in the room between the header and the note at the bottom.
 const PLAY_Y = 320;
 function navCardFrame(id, x, k, title, sub, bg, art) {
-  const s = bS(id).v * k; ctx.save(); ctx.translate(x, PLAY_Y); ctx.scale(s, s);
+  const s = bS(id).v * k, four = k < 0.8; ctx.save(); ctx.translate(x, PLAY_Y); ctx.scale(s, s);
   softShadow(-180, -170, 360, 340, 32, 14, 6, 0.25, 5); rr(-180, -170, 360, 340, 32); fs('#fff8f0', 5, '#c98b6a');
-  stitch(-171, -161, 342, 322, 25); playWindow(300, 190, -144, bg); art();
-  // the line under the title wraps rather than shrinks, so it stays TY.min or more on screen (27 x 0.84 = 22.7)
-  txt(title, 0, 78, 36, INK, 'center', 700); wrapLabel(sub, 0, 127, 300, 27, '#77432d', 600, 2, 29);
+  stitch(-171, -161, 342, 322, 25);
+  // Four cards (Story, Dec 19): the cards are smaller, so the window is shorter and the words keep TY.min on screen
+  // (TY.min / scale); the line under the title wraps onto two lines.
+  if (four) { const f = TY.min / k; playWindow(300, 150, -150, bg); ctx.save(); ctx.translate(0, -24); ctx.scale(0.86, 0.86); art(); ctx.restore();
+    txt(title, 0, 38, Math.max(36, f + 4), INK, 'center', 700); wrapLabel(sub, 0, 112, 320, f, '#77432d', 600, 2, f * 1.08); }
+  else { playWindow(300, 190, -144, bg); art();
+    // the line under the title wraps rather than shrinks, so it stays TY.min or more on screen (27 x 0.84 = 22.7)
+    txt(title, 0, 78, 36, INK, 'center', 700); wrapLabel(sub, 0, 127, 300, 27, '#77432d', 600, 2, 29); }
   ctx.restore();
 }
 const PLAY_CARDS = [
   { id: 'pStreet', x: 180, title: 'Food Street', sub: 'Levels, stars and new shops', bg: '#ffe2cc', go: () => { townFree = false; go('town'); } },
   { id: 'pFree', x: 500, title: 'Free Kitchen', sub: 'Cook anything. No timer.', bg: '#ffe4ee', go: () => { townFree = true; go('town'); } },
   { id: 'pDuo', x: 820, title: '2 Players', sub: 'On this device. No internet.', bg: '#dcefff', go: () => { duoPick = null; go('duo'); } }];
+// Three cards at 0.84 (centred 320 apart), or four at 0.62 (centred 239 apart, the tap areas SP.m apart).
+const playK = () => (PLAY_CARDS.length > 3 ? 0.62 : 0.84);
+const playX = i => { const n = PLAY_CARDS.length, step = n > 3 ? 239 : 320; return 500 + (i - (n - 1) / 2) * step; };
 screens.playhub = {
   enter() { Snd.setMood('menu'); },
   update(dt) { PLAY_CARDS.forEach(c => bS(c.id).update(dt)); },
-  targets() { return PLAY_CARDS.map(c => ({ id: c.id, x: c.x, y: PLAY_Y, w: 302, h: 286, fn: () => { pressBtn(c.id); later(0.15, c.go); } })); },
+  targets() { const k = playK(); return PLAY_CARDS.map((c, i) => ({ id: c.id, x: playX(i), y: PLAY_Y, w: 360 * k - 4, h: 340 * k, fn: () => { pressBtn(c.id); later(0.15, c.go); } })); },
   draw() {
     drawMapBg(false);
     menuTitle('Play');
     const [c1, c2] = duoChefs();
-    PLAY_CARDS.forEach(c => navCardFrame(c.id, c.x, 0.84, c.title, c.sub, c.bg, () => {
+    PLAY_CARDS.forEach((c, i) => navCardFrame(c.id, playX(i), playK(), c.title, c.sub, c.bg, () => {
       if (c.id === 'pStreet') { blit(storeMini(cafeTier(), frontLook()), -62, -54, 300, 200, 0.4); blit(shopMini('pizza'), 66, -54, 300, 230, 0.36); }
-      else if (c.id === 'pFree') { ell(0, 16, 40, 5, 'rgba(100,54,27,.24)', 0); drawCupcake({ frost: 'straw', tf: ['vanilla', 'straw', 'choc'], spr: true, state: 'baked' }, -54, 0, 0.42); drawCupcake({ frost: 'choc', spr: true, cherry: true, state: 'baked' }, 54, 0, 0.42); }
+      else if (c.id === 'pFree') { ell(0, 16, 40, 5, 'rgba(100,54,27,.24)', 0); drawCupcake({ frost: 'straw', tf: ['vanilla', 'straw', 'choc'], spr: true, cherry: true, state: 'baked' }, -54, 0, 0.42); drawCupcake({ frost: 'choc', spr: true, cherry: true, state: 'baked' }, 54, 0, 0.42); }
+      else if (c.id === 'pStory') { ell(-40, 22, 50, 6, 'rgba(100,54,27,.2)', 0); drawCritter({ ...GRAN, mood: 'happy', blink: 0, arr: 4 }, -50, -30, 48); storyBook(62, -18, 0.95, true); }
       else { drawCritter({ ...c1, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 1 }, -60, -36, 44); drawCritter({ ...c2, acc: 'chefhat', mood: 'giggle', blink: 0, arr: 2 }, 60, -36, 44); heartIcon(0, -86, 18, true); }
     }));
     fittedLabel('Online play with a friend far away is on the title, under Online.', 500, 560, 800, TY.min, '#8a5a4a', 600);
     drawParts();
   },
   down(p) { return navTap(this.targets(), p.s); },
-  hint() { showHint({ type: 'tap', x: 180, y: PLAY_Y + 70 }); }
+  hint() { showHint({ type: 'tap', x: playX(0), y: PLAY_Y + 70 }); }
 };
 
 /* ---------- My Café: pick a café, then Decor, Equipment or Inventory ----------
@@ -19353,9 +19372,9 @@ const lvCardOpen = () => !!lvCard;
 { const sa = stickersAfterLevel; stickersAfterLevel = function (...a) { lvDue = true; return sa.apply(this, a); }; }
 // What reaching levels from+1 to L opens.
 function lvGains(from, L) {
-  const sets = collections.filter(c => !c.prestige && setLv(c) > from && setLv(c) <= L);
+  const sets = collections.filter(c => !c.prestige && !c.story && setLv(c) > from && setLv(c) <= L);
   const title = lvTitle(L) !== lvTitle(Math.max(1, from)) ? lvTitle(L) : null;
-  const next = collections.find(c => !c.prestige && setLv(c) > L);
+  const next = collections.find(c => !c.prestige && !c.story && setLv(c) > L);
   return { sets, title, next };
 }
 // force: check now even without a finished shift (tests and the review pictures use it)
@@ -20984,7 +21003,11 @@ const WARD = [
   // the chef card's background
   ['cardPlain', 'card', 'Plain card', 0], ['cardDots', 'card', 'Dots', 200], ['cardStripes', 'card', 'Stripes', 200], ['cardHearts', 'card', 'Hearts', 400],
   ['cardStars', 'card', 'Night sky', 400], ['cardSky', 'card', 'Clouds', 600], ['cardRainbow', 'card', 'Rainbow', 900, { st: 'smiles_250', how: 'Serve 250 customers', tip: 'Serve 250 guests' }],
-  ['cardGold', 'card', 'Gold frame', 2500, { lv: 33 }]
+  ['cardGold', 'card', 'Gold frame', 2500, { lv: 33 }],
+  // Story mode (Dec 19): earned by finishing a chapter (STORY in zz_story.js, chapter index c), never sold
+  ['pageclip', 'clip', 'Recipe page clip', 0, { story: 1 }], ['grannyspecs', 'face', 'Grandma\'s specs', 0, { story: 3 }],
+  ['cardRecipe', 'card', 'Recipe page', 0, { story: 5 }], ['recipebook', 'held', 'Recipe book', 0, { story: 7 }],
+  ['storymedal', 'neck', 'Story medal', 0, { story: 9 }]
 ].map(([id, slot, name, price, gate, col]) => ({ id, slot, name, price, gate: gate || null, col: col || null }));
 const WARD_BY = Object.fromEntries(WARD.map(it => [it.id, it]));
 // where each slot is kept on the chef's profile
@@ -21028,22 +21051,23 @@ const wardEarned = it => { const c = wardSet(it); try { return !!c && prestigeDo
 function wardOwns(it) {
   if (!it) return false;
   if (!it.price && !it.gate) return true; // a free starter
-  return wardList().includes(it.id) || (!!it.gate?.pre && wardEarned(it));
+  return wardList().includes(it.id) || (!!it.gate?.pre && wardEarned(it)) || (it.gate?.story !== undefined && typeof storyChDone === 'function' && storyChDone(it.gate.story));
 }
 // can it be bought now (its Chef Level reached or its sticker won)?
 function wardOpen(it) {
   const g = it.gate; if (!g) return true;
   if (g.lv) return chefLevel() >= g.lv;
   if (g.st) return !!save.stickers?.[g.st];
-  return false;
+  return false; // prestige and story pieces are earned
 }
 // Kids mode: the prestige pieces stay hidden unless already earned (a kids chef can't play Hard, and many stickers sit
 // outside Kids mode), as the prestige decor sets are. Level unlocks use Kids mode's own scale (lvStars).
-const wardShown = it => !(it.gate?.pre && isKids() && !wardOwns(it));
+const wardShown = it => !((it.gate?.pre || it.gate?.story !== undefined) && isKids() && !wardOwns(it));
 function wardLockText(it) {
   const g = it.gate; if (!g) return '';
   if (g.lv) return 'Unlocks at Lv ' + g.lv;
   if (g.st) return g.how;
+  if (g.story !== undefined) return 'Finish Story chapter ' + (g.story + 1);
   const c = wardSet(it); return c ? 'Open the ' + c.name + ' set' : 'Earned, never sold';
 }
 // the same rule, short enough for a tile's second line
@@ -21051,6 +21075,7 @@ function wardLockTip(it) {
   const g = it.gate; if (!g) return '';
   if (g.lv) return 'Unlocks at Lv ' + g.lv;
   if (g.st) return g.tip || g.how;
+  if (g.story !== undefined) return 'Story chapter ' + (g.story + 1);
   const c = wardSet(it); return c ? c.name + ' set' : 'Earned';
 }
 // A prestige piece is kept in the save the first time it's seen earned, so it stays owned.
@@ -21176,6 +21201,7 @@ function wardClip(id, F, R) {
   ctx.save(); ctx.translate(F.cl.x, F.cl.y); ctx.rotate(F.cl.a);
   if (id === 'starclip') { starPath(0, 0, R * 0.15, 5, 0.5); fs(glow(-R * 0.03, -R * 0.03, R * 0.15, '#ffd23d'), lw, '#a8760a'); }
   else if (id === 'cherryclip') { line(-R * 0.08, R * 0.02, 0, -R * 0.14, lw, '#3f8a3a'); line(R * 0.08, R * 0.02, 0, -R * 0.14, lw, '#3f8a3a'); for (const sg of [-1, 1]) circ(sg * R * 0.09, R * 0.06, R * 0.08, glow(sg * R * 0.09 - R * 0.02, R * 0.04, R * 0.08, '#ff4a5a'), lw, '#8a1428'); }
+  else if (id === 'pageclip') { ctx.rotate(-0.25); ctx.translate(0, -R * 0.05); ctx.scale(0.78, 0.78); rr(-R * 0.11, -R * 0.14, R * 0.22, R * 0.28, R * 0.03); fs('#fffaf0', lw, '#a8743a'); line(-R * 0.06, R * 0.02, R * 0.06, R * 0.02, Math.max(1, lw * 0.6), 'rgba(168,116,58,.6)'); line(-R * 0.06, R * 0.07, R * 0.06, R * 0.07, Math.max(1, lw * 0.6), 'rgba(168,116,58,.6)'); heartPath(0, -R * 0.06, R * 0.05); fs('#ff5a7a', 0); }
   else if (id === 'pearlclip') { rr(-R * 0.17, -R * 0.04, R * 0.34, R * 0.08, R * 0.04); fs('#e8d0b8', lw, '#a8866a'); for (const k of [-1, 0, 1]) circ(k * R * 0.11, 0, R * 0.06, glow(k * R * 0.11 - R * 0.015, -R * 0.015, R * 0.06, '#fff8f0'), lw * 0.8, '#b8a49a'); }
   ctx.restore();
 }
@@ -21194,6 +21220,7 @@ function wardFace(id, H, R, tilt) {
   ctx.save(); ctx.translate((E.l + E.r) / 2, H.eye); ctx.rotate(tilt);
   if (id === 'glasses' || id === 'pinkspecs') { const c = id === 'glasses' ? '#3a3a5a' : '#e0508a'; for (const sg of [-1, 1]) circ(sg * dx, 0, L, hexA(id === 'glasses' ? '#ffffff' : '#ffd0e4', 0.18), lw, c); line(-dx + L, -L * 0.1, dx - L, -L * 0.1, lw, c); }
   else if (id === 'shades') { for (const sg of [-1, 1]) { rr(sg * dx - L, -L * 0.6, 2 * L, L * 1.2, L * 0.5); fs('#2a2a3a', Math.max(1.5, R * 0.05), '#1a1a24'); ell(sg * dx - L * 0.4, -L * 0.25, L * 0.32, L * 0.14, 'rgba(255,255,255,.5)', 0); } line(-dx + L, -L * 0.2, dx - L, -L * 0.2, lw, '#1a1a24'); }
+  else if (id === 'grannyspecs') { for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * dx - L, 0); ctx.lineTo(sg * dx + L, 0); ctx.arc(sg * dx, 0, L, 0, Math.PI); ctx.closePath(); fs(hexA('#fff6d8', 0.3), lw, '#c8962a'); } line(-dx + L, -L * 0.05, dx - L, -L * 0.05, lw, '#c8962a'); for (const sg of [-1, 1]) line(sg * (dx + L), 0, sg * (dx + L * 1.25), -L * 0.15, lw, '#c8962a'); }
   else if (id === 'diamondspecs') { for (const sg of [-1, 1]) { ctx.save(); ctx.translate(sg * dx, 0); ctx.beginPath(); ctx.moveTo(0, -L * 1.05); ctx.lineTo(L * 1.1, 0); ctx.lineTo(0, L * 1.05); ctx.lineTo(-L * 1.1, 0); ctx.closePath(); fs(hexA('#8fdcff', 0.55), lw, '#2a7ab0'); ell(-L * 0.35, -L * 0.3, L * 0.3, L * 0.12, 'rgba(255,255,255,.75)', 0); ctx.restore(); } line(-dx + L * 1.1, 0, dx - L * 1.1, 0, lw, '#2a7ab0'); starPath(dx + L * 1.1, -L * 1.1, R * 0.07, 4, 0.35); fs('#ffffff', 1.5, '#2a7ab0'); }
   else if (id === 'monocle') { circ(dx, 0, L * 1.05, 'rgba(255,255,255,.18)', lw, '#c8a040'); ctx.beginPath(); ctx.moveTo(dx + L * 0.9, L * 0.5); ctx.quadraticCurveTo(dx + L * 1.6, L * 2.2, dx + L * 0.8, L * 3); ctx.lineWidth = Math.max(1.2, R * 0.025); ctx.strokeStyle = '#c8a040'; ctx.stroke(); }
   ctx.restore();
@@ -21204,6 +21231,11 @@ function wardNeck(id, F, R) {
   const lw = Math.max(1.5, R * 0.045);
   ctx.save(); ctx.translate(F.pn.x, F.pn.y);
   if (id === 'bowtie') { for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sg * R * 0.24, -R * 0.13); ctx.quadraticCurveTo(sg * R * 0.29, 0, sg * R * 0.24, R * 0.13); ctx.closePath(); fs(glow(sg * R * 0.1, -R * 0.04, R * 0.2, '#ff6f93'), lw, '#9a2a5a'); } circ(0, 0, R * 0.07, '#ff9ab5', lw, '#9a2a5a'); }
+  else if (id === 'storymedal') {
+    for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * R * 0.2, -R * 0.12); ctx.lineTo(sg * R * 0.03, R * 0.1); ctx.lineCap = 'round'; ctx.lineWidth = R * 0.11 + lw; ctx.strokeStyle = '#8a1a2a'; ctx.stroke(); ctx.lineWidth = R * 0.11; ctx.strokeStyle = '#e0505a'; ctx.stroke(); }
+    circ(0, R * 0.24, R * 0.15, glow(-R * 0.04, R * 0.2, R * 0.16, '#ffd23d'), lw, '#9a6a0a');
+    rr(-R * 0.08, R * 0.17, R * 0.16, R * 0.13, R * 0.02); fs('#e0505a', Math.max(1, lw * 0.6), '#6a1420'); heartPath(0, R * 0.235, R * 0.035); fs('#ffd65a', 0);
+  }
   else if (id === 'medal' || id === 'platmedal') {
     const gold = id === 'medal', disc = gold ? '#ffd23d' : '#dfe6f0', edge = gold ? '#9a6a0a' : '#5a6a84', rib = gold ? '#4a8ad8' : '#8f6fe0';
     for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * R * 0.2, -R * 0.12); ctx.lineTo(sg * R * 0.03, R * 0.1); ctx.lineCap = 'round'; ctx.lineWidth = R * 0.11 + lw; ctx.strokeStyle = shade(rib, -0.45); ctx.stroke(); ctx.lineWidth = R * 0.11; ctx.strokeStyle = rib; ctx.stroke(); }
@@ -21214,7 +21246,7 @@ function wardNeck(id, F, R) {
   ctx.restore();
 }
 // how far a held item reaches above the paw, in R (for drawChefIn's room)
-const WARD_HELD_UP = { balloon: 1.9, lollipop: 0.95, flowerheld: 0.8, spoon: 0.8, whisk: 0.95, goldwhisk: 0.95 };
+const WARD_HELD_UP = { recipebook: 0.7, balloon: 1.9, lollipop: 0.95, flowerheld: 0.8, spoon: 0.8, whisk: 0.95, goldwhisk: 0.95 };
 // something held: standing in the paw at the grip's angle, its handle centred on the grip, and the paw drawn again
 // over the handle (from the picture itself) so the fingers wrap it
 function wardHeld(id, H, R) {
@@ -21228,6 +21260,7 @@ function wardHeld(id, H, R) {
   } else if (id === 'spoon') { rr(-R * 0.05, -R * 0.5, R * 0.1, R * 0.74, R * 0.05); fs('#e8b884', lw, '#8a5a2a'); ell(0, -R * 0.62, R * 0.15, R * 0.2, glow(-R * 0.04, -R * 0.66, R * 0.16, '#f2c894'), lw, '#8a5a2a'); }
   else if (id === 'lollipop') { line(0, R * 0.24, 0, -R * 0.48, lw * 1.8, '#8a6a5a'); line(0, R * 0.24, 0, -R * 0.48, lw * 0.9, '#ffffff'); circ(0, -R * 0.68, R * 0.27, '#ff8fb3', lw, '#a8284a'); ctx.beginPath(); for (let a = 0; a < 9; a += 0.25) ctx.lineTo(Math.cos(a) * a * R * 0.029, -R * 0.68 + Math.sin(a) * a * R * 0.029); ctx.lineWidth = lw; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
   else if (id === 'flowerheld') { line(0, R * 0.24, 0, -R * 0.45, lw * 1.4, '#3f8a3a'); leafPath(R * 0.09, -R * 0.2, R * 0.16, 0.9); fs('#6fc25c', lw * 0.7, '#2f7a2a'); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; circ(Math.cos(a) * R * 0.14, -R * 0.62 + Math.sin(a) * R * 0.14, R * 0.12, '#ff8fb3', lw * 0.8, '#a8284a'); } circ(0, -R * 0.62, R * 0.085, '#ffd23d', lw * 0.8, '#a8760a'); }
+  else if (id === 'recipebook') { ctx.rotate(-0.15); rr(-R * 0.24, -R * 0.62, R * 0.48, R * 0.62, R * 0.06); fs(vgrad(-R * 0.62, 0, '#e0505a', '#a82a3a'), lw, '#6a1420'); rr(-R * 0.2, -R * 0.62, R * 0.05, R * 0.62, 1); fs('rgba(0,0,0,.18)', 0); heartPath(R * 0.03, -R * 0.33, R * 0.11); fs(glow(0, -R * 0.36, R * 0.12, '#ffd65a'), Math.max(1, lw * 0.6), '#9a6a0a'); rr(R * 0.18, -R * 0.58, R * 0.06, R * 0.54, 1); fs('#fffaf0', Math.max(1, lw * 0.5), '#a8743a'); }
   else if (id === 'balloon') { // (it floats out to the side, clear of the face)
     const bx = R * 0.7; ctx.beginPath(); ctx.moveTo(0, R * 0.02); ctx.bezierCurveTo(R * 0.1, -R * 0.3, bx - R * 0.2, -R * 0.55, bx, -R * 0.96); ctx.lineWidth = Math.max(1, lw * 0.6); ctx.strokeStyle = '#8a6a5a'; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bx, -R * 0.94); ctx.lineTo(bx - R * 0.06, -R * 0.86); ctx.lineTo(bx + R * 0.06, -R * 0.86); ctx.closePath(); fs('#5fc2ae', lw * 0.6, '#2a7a6a');
@@ -21270,7 +21303,7 @@ function chefFace(pr, x, y, r, mood = 'happy') {
 }
 // The chef card's background.
 function wardCard(id, x, y, w, h, rad = 24) {
-  const bg = { cardPlain: '#ffe2c9', cardDots: '#ffe3ee', cardStripes: '#e2f2ff', cardHearts: '#ffe4ec', cardStars: '#34407a', cardSky: '#cdebff', cardRainbow: '#fff6e8', cardGold: '#fff1c4' }[id] || '#ffe2c9';
+  const bg = { cardPlain: '#ffe2c9', cardDots: '#ffe3ee', cardStripes: '#e2f2ff', cardHearts: '#ffe4ec', cardStars: '#34407a', cardSky: '#cdebff', cardRainbow: '#fff6e8', cardGold: '#fff1c4', cardRecipe: '#fffaf0' }[id] || '#ffe2c9';
   ctx.save(); rr(x, y, w, h, rad); fs(id === 'cardSky' ? vgrad(y, y + h, '#a9dcff', '#eef8ff') : bg, 0); rr(x, y, w, h, rad); ctx.clip();
   const cx = x + w / 2;
   if (id === 'cardDots') for (let j = 0; j * 28 < h + 28; j++) for (let i = 0; i * 28 < w + 28; i++) circ(x + i * 28 + (j % 2) * 14, y + j * 28, 5, '#ffffff', 0);
@@ -21278,6 +21311,8 @@ function wardCard(id, x, y, w, h, rad = 24) {
   if (id === 'cardHearts') for (let j = 0; j * 44 < h + 44; j++) for (let i = 0; i * 44 < w + 44; i++) { ctx.save(); ctx.translate(x + 14 + i * 44 + (j % 2) * 22, y + 16 + j * 44); heartPath(0, 0, 12); fs('#ffc4d6', 0); ctx.restore(); }
   if (id === 'cardStars') for (let i = 0; i < 18; i++) { const sx = x + ((i * 53) % w), sy = y + ((i * 37 + (i * i) % 23) % h); starPath(sx, sy, 3 + (i % 3) * 2, 5, 0.45); fs('#ffe066', 0); }
   if (id === 'cardSky') for (const [a, b, k] of [[0.2, 0.18, 1], [0.78, 0.3, 0.8], [0.3, 0.78, 0.9], [0.86, 0.86, 0.7]]) { const px = x + a * w, py = y + b * h; for (const [ox, oy, q] of [[-16, 4, 14], [0, -4, 18], [16, 4, 13]]) circ(px + ox * k, py + oy * k, q * k, 'rgba(255,255,255,.95)', 0); }
+  if (id === 'cardRecipe') { for (let j = 1; j * 26 < h; j++) line(x, y + j * 26, x + w, y + j * 26, 1.5, 'rgba(120,160,210,.35)'); line(x + w * 0.16, y, x + w * 0.16, y + h, 2, 'rgba(230,90,110,.45)');
+    for (const [a, b2, q] of [[0.72, 0.16, 11], [0.86, 0.3, 8], [0.3, 0.84, 9]]) { heartPath(x + a * w, y + b2 * h, q); fs('#ffb0c0', 0); } }
   if (id === 'cardRainbow') ['#ff8a8a', '#ffc05a', '#ffe36a', '#8fdc8f', '#7fc4ff', '#b99af0'].forEach((c, i) => { ctx.beginPath(); ctx.arc(cx, y + h * 0.62, Math.max(1, w * (0.62 - i * 0.075)), Math.PI, TAU); ctx.lineWidth = w * 0.075; ctx.strokeStyle = hexA(c, 0.55); ctx.stroke(); });
   ctx.restore();
   if (id === 'cardGold') { rr(x + 6, y + 6, w - 12, h - 12, rad - 4); fs(null, 8, '#e3a91c'); rr(x + 6, y + 6, w - 12, h - 12, rad - 4); fs(null, 2.5, '#9a6a0a'); for (const [a, b] of [[x + 20, y + 20], [x + w - 20, y + 20], [x + 20, y + h - 20], [x + w - 20, y + h - 20]]) { starPath(a, b, 9, 5, 0.5); fs('#ffd23d', 2, '#9a6a0a'); } }
@@ -22100,7 +22135,7 @@ function picPieces(L, H, o = {}) {
   }
   if (hat && H.picture.startsWith('chefb-')) studioEarOpenings(H,hat);
   if (L.face && !paintDraw(H, L.face) && !wearDraw(H, L.face, 'front')) wardFace(L.face, H, R, tilt);
-  if (L.clip) { if (!paintDraw(H, L.clip, hat)) { const cl = hat ? wardClipSpot(hat, F) : F.cl; ctx.save(); ctx.translate(cl.x - F.cl.x, cl.y - F.cl.y); if (!wearDraw(H, L.clip, 'front')) wardClip(L.clip, F, R); ctx.restore(); } }
+  if (L.clip) { if (!paintDraw(H, L.clip, hat)) { const cl = hat && L.clip !== 'pageclip' ? wardClipSpot(hat, F) : F.cl; /* (the Story's page clip sits on the hat, as the painted clips do) */ ctx.save(); ctx.translate(cl.x - F.cl.x, cl.y - F.cl.y); if (!wearDraw(H, L.clip, 'front')) wardClip(L.clip, F, R); ctx.restore(); } }
 }
 // The outline each hat reaches, in its seat frame (stage units: x left/right of the seat's middle, y up is negative), from
 // the same sizes wardHat and wardHatBack draw with, so drawChefIn makes exactly the room a worn hat needs.
@@ -22932,14 +22967,16 @@ let trBig = null; // the open card: { kind: 'shop', shop } or { kind: 'gem', g }
 const trGroups = () => [SHOP_LIST, Object.keys(SHOPS).filter(id => SHOPS[id].district)];
 const trStars = shop => { let n = 0; for (let i = 0; i < LEVEL_N; i++) n += timedStarsAt(shop, i); return n; };
 // the decor gems: the three grades, then the top sets (they have their own names, so they're counted together)
-const trGemSets = g => g < 3 ? gradeSets(g) : collections.filter(c => c.rank);
+const trGemSets = g => g < 3 ? gradeSets(g) : collections.filter(c => c.rank && !c.story);
 const trGemDone = g => trGemSets(g).filter(c => setCount(c) === 10).length;
 const trGemName = g => g < 3 ? DECOR_RANKS[g] : 'Top';
 // Every spot on the shelves, in stage units: the trophy or gem stands on (x, y), the bottom of its picture.
 function trSpots() {
   const out = [];
   trGroups().forEach((list, r) => list.forEach((shop, i) => out.push({ kind: 'shop', shop, x: TR_L + (i + 0.5) * (TR_R - TR_L) / list.length, y: TR_ROWS[r], r })));
-  for (let g = 0; g < 4; g++) out.push({ kind: 'gem', g, x: TR_L + (g + 0.5) * (TR_R - TR_L) / 4, y: TR_ROWS[2], r: 2 });
+  // the decor gems and, since Story mode (Dec 19), the Story book: five spots on the bottom shelf
+  for (let g = 0; g < 4; g++) out.push({ kind: 'gem', g, x: TR_L + (g + 0.5) * (TR_R - TR_L) / 5, y: TR_ROWS[2], r: 2 });
+  out.push({ kind: 'story', g: 'story', x: TR_L + 4.5 * (TR_R - TR_L) / 5, y: TR_ROWS[2], r: 2 });
   return out;
 }
 // A trophy is drawn once (its soft shadow too) and copied: gold for a mastered shop, a pale cut-out until then.
@@ -22971,8 +23008,8 @@ function trProgress(shop, x, y) {
   if (won) drawCrown(x0 + 12, y - 1, 0.25); else starIcon(x0 + 12, y, 11, true);
   fittedLabel(t, x0 + 24 + SP.xs + tw / 2, y, tw, TY.min, won ? '#9a6a0a' : '#8a5a4a');
 }
-const trWon = () => starShops().filter(mastered).length + [0, 1, 2, 3].filter(g => trGemDone(g) === trGemSets(g).length).length;
-const trAll = () => starShops().length + 4;
+const trWon = () => starShops().filter(mastered).length + [0, 1, 2, 3].filter(g => trGemDone(g) === trGemSets(g).length).length + (storyPages() === STORY_N ? 1 : 0);
+const trAll = () => starShops().length + 5;
 
 screens.trophies = {
   enter() { Snd.setMood('menu'); trBig = null; },
@@ -22992,11 +23029,15 @@ screens.trophies = {
         if (won && !mo) { const a = Math.max(0, Math.sin(T * 2.2 + j * 1.7)); if (a > 0.2) { ctx.globalAlpha *= a; starPath(14, -58, 7, 4, 0.35); fs('#ffffff', 0); ctx.globalAlpha = 1; } }
         if (s.r === 0) { fittedLabel(SHOP_NAME(s.shop), 0, 38, 140, TY.min); trProgress(s.shop, 0, 64); }
         else trProgress(s.shop, 0, 38);
+      } else if (s.kind === 'story') {
+        const n = storyPages(); blit(trStoryBook(n === STORY_N), 0, -42, 86, 86);
+        fittedLabel('Story book', 0, 38, 140, TY.min);
+        fittedLabel(n + '/' + STORY_N + ' pages', 0, 64, 140, TY.min, n === STORY_N ? '#257449' : '#8a5a4a', 600);
       } else {
         const done = trGemDone(s.g), all = trGemSets(s.g).length;
         blit(trGem(s.g, 36, done === all), 0, -42, 86, 86);
-        fittedLabel(trGemName(s.g) + ' sets', 0, 38, 170, TY.min);
-        fittedLabel(done + ' of ' + all + ' complete', 0, 64, 170, TY.min, done === all ? '#257449' : '#8a5a4a', 600);
+        fittedLabel(trGemName(s.g) + ' sets', 0, 38, 140, TY.min);
+        fittedLabel(done + ' of ' + all + ' done', 0, 64, 140, TY.min, done === all ? '#257449' : '#8a5a4a', 600);
       }
       ctx.restore();
     });
@@ -23013,6 +23054,12 @@ screens.trophies = {
       starIcon(410, 324, 15, true); fittedLabel(st + ' of ' + LEVEL_N * 3 + ' stars', 520, 324, 180, TY.body, INK, 700);
       drawCrown(410, 364, 0.3); fittedLabel(cr + ' of ' + LEVEL_N + ' crowns', 520, 364, 180, TY.body, INK, 700);
       wrapLabel(trShopLine(b.shop), 500, 424, 540, TY.min, '#8a5a4a', 600);
+    } else if (b.kind === 'story') {
+      const n = storyPages();
+      blit(trStoryBook(n === STORY_N), 500, 186, 86 * 1.4, 86 * 1.4);
+      fittedLabel('Grandma\'s recipe book', 500, 278, 520, TY.head, '#b03a4a');
+      fittedLabel(n + ' of ' + STORY_N + ' pages found', 500, 330, 520, TY.body, INK, 700);
+      wrapLabel(trStoryLine(), 500, 400, 540, TY.min, '#8a5a4a', 600);
     } else {
       const done = trGemDone(b.g), all = trGemSets(b.g).length;
       blit(trGem(b.g, 36, done === all), 500, 186, 86 * 1.4, 86 * 1.4);
@@ -23032,14 +23079,27 @@ screens.trophies = {
       if (!inBox(s, (TR_L + TR_R) / 2, (y0 + y1) / 2, TR_R - TR_L + 20, y1 - y0)) continue;
       const p = spots.filter(q => q.r === r).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0];
       bS('tr' + (p.shop || p.g)).kick(5); sfx.pop(1.2);
-      trBig = p.kind === 'shop' ? { kind: 'shop', shop: p.shop } : { kind: 'gem', g: p.g };
-      Voice.say(p.kind === 'shop' ? SHOP_NAME(p.shop) + '. ' + trShopLine(p.shop) : trGemName(p.g) + ' decor sets. ' + trGemLine(p.g));
+      trBig = p.kind === 'shop' ? { kind: 'shop', shop: p.shop } : p.kind === 'story' ? { kind: 'story' } : { kind: 'gem', g: p.g };
+      Voice.say(p.kind === 'shop' ? SHOP_NAME(p.shop) + '. ' + trShopLine(p.shop) : p.kind === 'story' ? 'Grandma\'s recipe book. ' + trStoryLine() : trGemName(p.g) + ' decor sets. ' + trGemLine(p.g));
       return true;
     }
     return false;
   },
   hint() {}
 };
+// the Story book: gold with every page found (Story mode, zz_story.js)
+function trStoryBook(won) {
+  return sprite('trStory|' + (won ? 1 : 0), 86, 86, (cx, cy) => {
+    storyBook(cx, cy, 0.9, won);
+    if (!won) { ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(238,224,210,.6)'; ctx.fillRect(cx - 43, cy - 43, 86, 86); ctx.restore(); }
+  });
+}
+function trStoryLine() {
+  const n = storyPages();
+  if (n >= STORY_N) return 'Every page is home. Grandma says thank you!';
+  if (isKids()) return 'Grandma\'s pages are found in Story mode, when Kids mode is off.'; // Story has no Kids mode screen
+  return n ? `${STORY_N - n} more pages are still out on Food Street. Play > Story.` : 'Find Grandma\'s lost recipe pages in Play > Story.';
+}
 function trShopLine(shop) {
   if (!mastered(shop)) return '3 stars on every level wins the gold trophy.';
   if (crownCount(shop) < LEVEL_N) return 'Mastered! Now crown every level: 3 stars, every guest served, nothing burnt.';
@@ -23093,7 +23153,9 @@ function frontFitted() {
 const frontLook = (ids = frontFitted()) => ids.map(n => (n ? collections[n - 1] : null));
 const frontSig = (F = frontLook()) => (F.some(Boolean) ? F.map(c => (c ? c.id : 0)).join('.') : '');
 // Opens like the decor set: the same Chef Level, the prestige sets by their feat, Solid Gold once every other front is done.
-const frontOthersDone = c => collections.every(o => o === c || o.prestige || frontCount(o) === 10);
+// Grandma's Kitchen (Story mode) is a decor set only: it has no shop front.
+const frontSets = () => shownSets().filter(c => !c.story);
+const frontOthersDone = c => collections.every(o => o === c || o.prestige || o.story || frontCount(o) === 10);
 function frontOpen(c) {
   if (frontCount(c) > 0) return true;
   if (c.prestige) return !isKids() && prestigeDone(c);
@@ -23435,8 +23497,8 @@ function frontConfirm(c) {
 // across its top, its badge, its grade and how many pieces are yours (or what opens it).
 function frontBook() {
   const d = frontStore;
-  decorHeading('Shop fronts   ' + frontSize() + ' / ' + collections.length * 10);
-  shownSets().slice(d.page * 12, d.page * 12 + 12).forEach((c, i) => {
+  decorHeading('Shop fronts   ' + frontSize() + ' / ' + collections.filter(c => !c.story).length * 10);
+  frontSets().slice(d.page * 12, d.page * 12 + 12).forEach((c, i) => {
     const { x, y } = sbPos(i), n = frontCount(c), open = frontOpen(c), shiny = c.gold || c.prestige, h = sbW() / 216, X = v => x + v * h, done = n === 10, k = open ? null : frontLockInfo(c);
     const key = 'fbook|' + c.id + '|' + n + '|' + open + '|' + (k ? k.text + '|' + k.f.toFixed(3) : '') + '|' + h.toFixed(4), box = [X(-112), y - 69, X(112), y + 69];
     paintOnce(key, ...box, () => {
@@ -23458,7 +23520,7 @@ function frontBook() {
     });
     if (shiny || done) goldSweep(X(-106), y - 63, 212 * h, 126, 21);
   });
-  bookPages().forEach((label, i) => cafeButton(bookPageX(i), SB_PAGEY, 236, label, d.page === i ? '#24866c' : '#99715a', 57));
+  bookPages(frontSets()).forEach((label, i) => cafeButton(bookPageX(i), SB_PAGEY, 236, label, d.page === i ? '#24866c' : '#99715a', 57));
 }
 screens.fronts = {
   enter() { Snd.setMood('menu'); Object.assign(frontStore, { slot: 0, page: 0, book: false, zoom: false, full: false, current: false, confirm: false, lock: 0 }); if (!collections[frontStore.set]) frontStore.set = 0; },
@@ -23528,16 +23590,16 @@ screens.fronts = {
       return true;
     }
     if (d.book) {
-      const list = shownSets();
+      const list = frontSets();
       for (let i = 0; i < 12; i++) if (list[d.page * 12 + i] && inBox(s, sbPos(i).x, sbPos(i).y, sbW(), 132)) frontSelect({ set: list[d.page * 12 + i].id - 1, book: false, full: true, slot: 0 });
-      bookPages().forEach((_, i) => { if (inBox(s, bookPageX(i), SB_PAGEY, 250, 86)) d.page = i; });
+      bookPages(frontSets()).forEach((_, i) => { if (inBox(s, bookPageX(i), SB_PAGEY, 250, 86)) d.page = i; });
       return true;
     }
     const r = dcRowHit(s); if (r >= 0 && r < 5) { mkShop = SHOP_LIST[r]; navReturn = d.from || 'title'; dcSwap('boutique'); return true; } // a café's decor sets; Back still goes where this page was opened from
     s = { x: s.x, y: s.y - DC_DY };
     if (inBox(s, 248, 336, 402, 192)) { d.zoom = true; return true; }
     for (let i = 0; i < 10; i++) if (inBox(s, 544 + (i % 5) * 90, i < 5 ? 323 : 435, 87, 108)) frontSelect({ slot: i });
-    const list = shownSets(), N = list.length, at = Math.max(0, list.indexOf(c));
+    const list = frontSets(), N = list.length, at = Math.max(0, list.indexOf(c));
     if (inBox(s, 532, 238, 86, 86)) frontSelect({ set: list[(at + N - 1) % N].id - 1, full: d.full });
     if (inBox(s, 918, 238, 86, 86)) frontSelect({ set: list[(at + 1) % N].id - 1, full: d.full });
     if (inBox(s, 582, 539, 158, 86)) frontSelect({ book: true, page: Math.floor(at / 12) });
@@ -23659,6 +23721,510 @@ const chefTab = {
 // the Decor tab first, then Front and Chef, then Kitchen, Items and Rewards
 MYCAFE_TABS.splice(1, 0, frontTab, chefTab);
 { const mu = screens.mycafe.update; screens.mycafe.update = function (dt) { mu.call(this, dt); for (const id of ['fGet', 'fPlain', 'cDress', 'cGet', ...FRONT_PIECES.map((_, i) => 'fSlot' + i), ...WARD_TABS.map((_, i) => 'cKind' + i)]) bS(id).update(dt); }; }
+
+/* =====================================================================
+   STORY MODE: Grandma's lost recipe book (Jared, Dec 19 2026: "We need to add a story mode. My wife is almost
+   already done all of the shops". Picked: the lost recipe book, 10 chapters of about 35 levels, special goals, and
+   every reward kind: a story-only decor set, chef outfit pieces, trophies and stickers, coins.)
+   - A big wind blows Grandma Hazel's recipe book away and its pages land all over Food Street. Each chapter visits one
+     kitchen, meets its critter, and wins back a page; the last page is Grandma's secret recipe.
+   - Play > Story opens the chapter map (screens.story). A chapter opens when the one before it is done, so the story is
+     its own path: it doesn't need the shop opened on Food Street, and it never changes a level's stars or records.
+   - Each level is a kitchen shift with one special goal (STORY_GOALS): serve the chapter's critter (VIP), a picky
+     eater, rush hour, giant orders, nothing burnt, everyone happy, or beat the rival chef's coins. Relaxed has no
+     timers, so its goals are the gentle ones there (nobody walks off, nothing burns). A missed goal is "So close!" and
+     a free try again; the shift's coins are kept either way.
+   - Finishing a chapter: coins, one piece of the Grandma's Kitchen decor set (collections, story: true, never sold),
+     the chapter's sticker, and on chapters 2, 4, 6, 8 and 10 a chef wardrobe piece (WARD gate { story }). The Trophy
+     room has a Story book trophy that turns gold with all ten pages.
+   - Kept in the save as save.story = { lv: { 'c.l': 1 }, seen: { c: 1 }, got: { c: 1 } }, so Save & Sync carries it.
+   - Not in Kids mode (its title has no Play screen) and never online. Kids mode hides the Grandma's Kitchen set too,
+     unless the chef already has a piece of it.
+   ===================================================================== */
+const GRAN = { kind: 'bunny', col: '#fff3f6', acc: 'glasses', name: 'Grandma Hazel' };
+const RIVAL = { kind: 'cat', col: '#cfcfd8', acc: 'shades', name: 'Chef Crumble' };
+// the goals: icon, the short name on the level tile, and the line on the level card
+const STORY_GOALS = {
+  serve: { name: 'Serve the street', card: n => `Serve ${n} hungry guests.` },
+  vip: { name: h => 'Serve ' + h.name, card: (n, h) => `${h.name} is coming! Make sure ${h.name} gets served.` },
+  picky: { name: 'Picky eater', card: () => 'A picky eater wants a big order, exactly right.' },
+  rush: { name: 'Rush hour!', card: n => `${n} guests, coming fast. Keep up!` },
+  giant: { name: 'Giant orders', card: () => 'Everyone is extra hungry today: bigger orders!' },
+  noburn: { name: 'Nothing burnt', card: () => 'Cook everything without burning a thing.' },
+  happy: { name: 'Everyone happy', card: () => 'Serve every guest. Nobody walks away.' },
+  rival: { name: 'Beat Chef Crumble', card: () => 'Chef Crumble wants a contest! Earn more coins.' }
+};
+// [goal, the kitchen's level (what's on the menu), guests]
+const STORY = [
+  { shop: 'bakery', title: 'The Big Wind', host: { kind: 'chick', col: '#ffd84d', name: 'Pip' }, page: 'Cupcake page', coins: 150,
+    levels: [['serve', 0, 5], ['vip', 1, 6], ['happy', 2, 6], ['noburn', 3, 6]],
+    tell: [['gran', 'Whoosh! A big wind blew my recipe book right out of my paws!'], ['gran', 'Its pages flew all over Food Street.'],
+      ['host', 'I saw one land on the café roof! Bake with me and we can get it down.'], ['you', 'Let\'s find every page, Grandma!']],
+    done: 'The Cupcake page! Grandma\'s first recipe is home.' },
+  { shop: 'pizza', title: 'Pizza Puzzle', host: { kind: 'fox', col: '#ff9a4a', name: 'Rico' }, page: 'Pizza page', coins: 200, ward: 'pageclip',
+    levels: [['serve', 2, 6], ['picky', 3, 6], ['rush', 4, 8]],
+    tell: [['host', 'A page flew into my pizza oven door! It smells like tomato sauce.'], ['gran', 'That\'s my Pizza page! Is it all right?'],
+      ['host', 'Safe and sound. Help me with the lunch crowd and it\'s yours.'], ['you', 'Pizza time!']],
+    done: 'The Pizza page, only a little floury.' },
+  { shop: 'taco', title: 'Taco Fiesta', host: { kind: 'cat', col: '#ffb36b', name: 'Lola' }, page: 'Taco page', coins: 250,
+    levels: [['giant', 3, 6], ['vip', 4, 7], ['rival', 5, 7], ['happy', 6, 7]],
+    tell: [['host', 'Today is the Taco Fiesta! Everyone is SO hungry.'], ['host', 'And look what blew onto my piñata: a recipe page!'],
+      ['rival', 'That page is mine if I sell more tacos than you!'], ['you', 'Oh no you don\'t, Chef Crumble!']],
+    done: 'The Taco page, won fair and square.' },
+  { shop: 'pasta', title: 'Noodle Knot', host: { kind: 'bear', col: '#c8915f', name: 'Bruno' }, page: 'Pasta page', coins: 300, ward: 'grannyspecs',
+    levels: [['noburn', 4, 7], ['picky', 5, 7], ['rush', 6, 8]],
+    tell: [['host', 'My noodles got tangled around something papery...'], ['gran', 'My Pasta page! Careful, it\'s very old.'],
+      ['host', 'Cook with me while I untangle it. Gently, nothing burnt!'], ['you', 'Gently does it.']],
+    done: 'The Pasta page, untangled at last.' },
+  { shop: 'burger', title: 'Burger Bonanza', host: { kind: 'panda', col: '#ffffff', name: 'Benny' }, page: 'Burger page', coins: 350,
+    levels: [['serve', 5, 7], ['rival', 6, 7], ['giant', 7, 7], ['vip', 8, 7]],
+    tell: [['host', 'The Burger page is stuck on my sign, way up high!'], ['rival', 'Ha! I\'ll get it first. Rematch!'],
+      ['gran', 'Don\'t let Chef Crumble rattle you, dear.'], ['you', 'Burgers coming up!']],
+    done: 'Halfway there! The Burger page is home.' },
+  { shop: 'district0', title: 'Lost at Sea', host: { kind: 'penguin', col: '#4a5a7a', name: 'Pebble' }, page: 'Sushi page', coins: 400, ward: 'cardRecipe',
+    levels: [['happy', 3, 7], ['picky', 4, 7], ['rush', 5, 8]],
+    tell: [['host', 'A page floated into Sushi Cove on a little wave.'], ['host', 'It\'s drying in the sun. Busy day though!'],
+      ['gran', 'Keep every guest smiling and the sun will do the rest.'], ['you', 'Let\'s roll!']],
+    done: 'The Sushi page, dry and crinkly.' },
+  { shop: 'district1', title: 'Sundae Surprise', host: { kind: 'frog', col: '#8ad47a', name: 'Ferdie' }, page: 'Sundae page', coins: 450,
+    levels: [['giant', 3, 7], ['vip', 4, 7], ['happy', 5, 7], ['rival', 6, 8]],
+    tell: [['host', 'Ribbit! A page landed on my biggest sundae!'], ['rival', 'Not this time! The best sundae chef keeps it.'],
+      ['gran', 'Show them how it\'s done, sweetheart.'], ['you', 'Extra sprinkles!']],
+    done: 'The Sundae page, a tiny bit sticky.' },
+  { shop: 'district2', title: 'Breakfast Rush', host: { kind: 'hedgehog', col: '#c99a6b', name: 'Hugo' }, page: 'Pancake page', coins: 500, ward: 'recipebook',
+    levels: [['rush', 4, 8], ['noburn', 5, 7], ['picky', 6, 7]],
+    tell: [['host', 'Good morning! The page is in my pancake batter jar.'], ['host', 'But the breakfast rush is starting!'],
+      ['gran', 'Pancakes first, page second.'], ['you', 'Flip, flip, hooray!']],
+    done: 'The Pancake page, smelling of syrup.' },
+  { shop: 'district4', title: 'Wok and Roll', host: { kind: 'cloud', col: '#f6f3ff', name: 'Nimbus' }, page: 'Noodle page', coins: 550,
+    levels: [['vip', 5, 7], ['rival', 6, 8], ['giant', 7, 7]],
+    tell: [['host', 'I floated up and caught a page before it blew away!'], ['rival', 'Hmph. One last contest, then.'],
+      ['gran', 'Only one page left after this one!'], ['you', 'Woks ready!']],
+    done: 'The Noodle page. Just one more to find!' },
+  { shop: 'district5', title: 'The Last Page', host: GRAN, page: 'Secret recipe', coins: 800, ward: 'storymedal',
+    levels: [['happy', 6, 8], ['rush', 7, 9], ['picky', 8, 8], ['vip', 9, 8]],
+    tell: [['gran', 'The last page blew all the way to Donut Dock.'], ['rival', 'I found it... and I\'m sorry I was so grumpy.'],
+      ['rival', 'Here, Grandma. It\'s your secret recipe.'], ['gran', 'Thank you! Now let\'s cook it together, everyone.']],
+    done: 'The secret recipe! Grandma\'s book is complete.' }
+];
+const STORY_N = STORY.length;
+STORY.forEach((C, c) => C.levels = C.levels.map(([g, lvl, n]) => ({ g, lvl, n })));
+// storyS() is for writing (it makes save.story); reading never changes the save
+const storyS = () => { const s = save.story && typeof save.story === 'object' ? save.story : (save.story = {}); s.lv ||= {}; s.seen ||= {}; s.got ||= {}; return s; };
+const storyR = k => (save.story && typeof save.story === 'object' && save.story[k]) || {};
+const storyLvDone = (c, l) => !!storyR('lv')[c + '.' + l];
+const storyChDone = c => c >= 0 && c < STORY_N && STORY[c].levels.every((_, l) => storyLvDone(c, l));
+const storyChOpen = c => c === 0 || storyChDone(c - 1);
+const storyLvOpen = (c, l) => storyChOpen(c) && (l === 0 || storyLvDone(c, l - 1));
+const storyPages = () => STORY.filter((_, c) => storyChDone(c)).length;
+const storyLevelsDone = () => STORY.reduce((n, C, c) => n + C.levels.filter((_, l) => storyLvDone(c, l)).length, 0);
+const STORY_LEVELS = STORY.reduce((n, C) => n + C.levels.length, 0);
+const storyGoalName = (L, C) => { const f = STORY_GOALS[L.g].name; return typeof f === 'function' ? f(C.host) : f; };
+// the story's decor set: the last of the collections (zz: v_boutique.js has the row)
+const storySet = () => collections.find(c => c.story);
+
+/* ---------- a story level ---------- */
+let storyBoot = false;
+function storyPotential(q) {
+  const g = P.g; return q.reduce((a, c) => a + c.items.reduce((b, it) => b + (it.t === 'main' && g ? g.price + 2 * it.tops.length : itemPrice(it)), 0), 0) * 1.45 * starK();
+}
+function startStory(c, l) {
+  const C = STORY[c], L = C.levels[l];
+  storyBoot = true; try { startAny(C.shop, L.lvl); } finally { storyBoot = false; }
+  const sp = { ...P.sp, n: L.n, newItem: null };
+  if (L.g === 'giant') sp.maxItems = Math.min(4, sp.maxItems + 1);
+  if (L.g === 'rush') sp.gap *= 0.62;
+  P.sp = sp;
+  const q = P.g ? genCustomersG(sp) : genCustomers(sp);
+  q.forEach(g => { g.vip = false; if (L.g === 'picky') g.critic = false; });
+  const k = Math.min(q.length - 1, Math.max(1, (q.length / 2) | 0));
+  if (L.g === 'vip') { const H = C.host; q[k] = { ...q[k], kind: H.kind, col: H.col, acc: H.acc || 'none', vip: true, critic: false, twin: false, storyHost: true, name: H.name }; }
+  if (L.g === 'picky') storyPicky(q[k], sp);
+  P.queue = q;
+  const r5 = v => Math.max(5, Math.round(v / 5) * 5), pot = storyPotential(q);
+  P.goals = [r5(pot * 0.4), r5(pot * 0.6), r5(pot * 0.78)];
+  P.story = { c, l, g: L.g, n: L.n, need: L.n - (relaxed() ? 0 : 2), hostOk: false, hostGone: false, rival: goalCoins(P.goals[relaxed() ? 0 : 1]) };
+  P.intro = true; P.introT = 0;
+}
+// the picky eater: the shop's main dish with every topping on the menu so far (as the critic orders), and nothing else
+function storyPicky(c, sp) {
+  c.storyHost = true; c.picky = true; c.critic = false; c.twin = false; c.acc = 'glasses';
+  const it = c.items.find(x => x.t === 'main' || x.t === 'cup') || c.items[0];
+  if (it.t === 'main') { const g = SHOPS[sp.shop], have = g.tops.filter(t => sp.have.includes(t.id)).map(t => t.id); it.tops = have.slice(0, Math.min(have.length, relaxed() ? 3 : 4)).sort(); }
+  else if (it.t === 'cup') { if (sp.have.includes('spr')) it.spr = true; if (sp.have.includes('cherry')) it.cherry = true; }
+  c.items = fitOrder([it], SHOPS[sp.shop] || null);
+}
+function storyWon() {
+  const s = P.story;
+  if (s.g === 'vip' || s.g === 'picky') return s.hostOk;
+  if (s.g === 'noburn') return !P.burnt && P.served > 0;
+  if (s.g === 'happy') return P.lost === 0 && P.served > 0;
+  if (s.g === 'rival') return P.coins >= s.rival;
+  return P.served >= s.need;
+}
+// the goal right now: true (done), false (missed) or null (still going)
+function storyState() {
+  const s = P.story;
+  if (s.g === 'vip' || s.g === 'picky') return s.hostOk ? true : s.hostGone ? false : null;
+  if (s.g === 'noburn') return P.burnt ? false : P.ended ? true : null;
+  if (s.g === 'happy') return P.lost ? false : P.ended ? true : null;
+  if (s.g === 'rival') return P.coins >= s.rival ? true : P.ended ? false : null;
+  return P.served >= s.need ? true : P.served + (P.sp.n - P.spawned) + P.slots.filter(Boolean).length < s.need ? false : null;
+}
+function finishStory() {
+  const s = P.story, won = storyWon(), S0 = storyS(), key = s.c + '.' + s.l, first = won && !S0.lv[key];
+  if (won) S0.lv[key] = 1;
+  const chapter = first && storyChDone(s.c) && !S0.got[s.c];
+  save.coins += P.coins;
+  if (chapter) storyReward(s.c);
+  if (persist()) goalNotice();
+  P.result = { t: 0, story: true, won, first, chapter, stars: 0, snd: [false, false, false] };
+  if (won) { sfx.fanfare(); burst(500, 100, 40, { shape: 'confetti', colors: CONFETTI, speed: 460, g: 520, size: 15, life: 2 }); } else sfx.aww();
+}
+// A chapter's rewards, once: coins, its piece of Grandma's Kitchen, its sticker. Its wardrobe piece is owned from now on
+// (wardOwns reads storyChDone). The map shows the reward card next time it opens.
+function storyReward(c) {
+  const S0 = storyS(), set = storySet(); S0.got[c] = 1;
+  save.coins += STORY[c].coins;
+  if (set) { const mask = ((save.stock?.[set.id] || 0) & 1023) | (1 << c); save.stock = { ...save.stock, [set.id]: mask === 1023 ? 2047 : mask }; }
+  award('story_' + (c + 1));
+  if (c === STORY_N - 1) award('story_all');
+  storyUI.reward = c;
+}
+
+/* ---------- hooks into the kitchen ---------- */
+{ const wg = welcomeGuest; welcomeGuest = function (c) { if (P?.story && c.storyHost) return; return wg(c); }; }
+{ const sc = spawnCustomer; spawnCustomer = function () {
+    const n = P.arrN, ok = sc(); if (!ok || !P.story) return ok;
+    const c = P.slots.find(q => q && q.arr === n);
+    if (c?.storyHost) later(0.6, () => { if (P?.slots.includes(c)) { sfx.star(); popup(c.x, c.y + 24, c.picky ? 'Picky eater!' : c.name + '!', '#ffd23d', 30); } });
+    return ok; }; }
+{ const pc = payCustomer; payCustomer = function (c) { const r = pc(c); if (P?.story && c.storyHost) P.story.hostOk = true; return r; }; }
+{ const up = screens.play.update; screens.play.update = function (dt) {
+    up.call(this, dt);
+    if (P?.story && !P.story.hostOk) for (const c of P.slots) if (c?.storyHost && c.state === 'leave' && c.mood === 'sad') P.story.hostGone = true; }; }
+{ const fl = finishLevel; finishLevel = function () { if (P.story && !P.practice) return finishStory(); return fl(); }; }
+{ const rb = resultButtons; resultButtons = function () {
+    if (!P.result?.story) return rb();
+    const s = P.story, C = STORY[s.c], a = [{ id: 'map', c: '#c3a2f2' }, { id: 'retry', c: '#ffc23d' }];
+    if (P.result.won && !P.result.chapter && s.l < C.levels.length - 1) a.push({ id: 'next', c: '#4fcf7a' });
+    a.forEach((b, i) => { b.x = 500 + (i - (a.length - 1) / 2) * CARD_SQ_STEP; b.y = RESULT_BY; });
+    return a; }; }
+{ const dr = drawResult; drawResult = function () { if (P.result?.story) return drawStoryResult(); return dr(); }; }
+{ const rd = resultDown; resultDown = function (p) {
+    if (!P.result?.story) return rd(p);
+    const r = P.result; if (r.t < 0.5 || r.chosen) return true;
+    for (const b of resultButtons()) if (inBox(p.s, b.x, b.y, 128, RESULT_TAP_H)) {
+      stS('b' + ['map', 'retry', 'next'].indexOf(b.id)).kick(-5); sfx.pop(1.1); buzz(); r.chosen = true;
+      const { c, l } = P.story;
+      later(0.15, () => { if (P?.result !== r || trans) return;
+        if (b.id === 'map') { storyUI.ch = r.chapter ? -1 : c; go('story'); }
+        else if (b.id === 'retry') { startStory(c, l); Snd.setMood(relaxed() ? 'calm' : 'rush'); }
+        else startStory(c, l + 1); });
+      return true;
+    }
+    return true; }; }
+{ const pd = pauseDown; pauseDown = function (p) {
+    if (!P?.story) return pd(p);
+    const hit = x => inBox(p.s, x, 380, 128, 104);
+    if (hit(500 - CARD_SQ_STEP)) { sfx.pop(); P.paused = false; storyUI.ch = P.story.c; go('story'); }
+    else if (hit(500)) { sfx.pop(); startStory(P.story.c, P.story.l); }
+    else if (hit(500 + CARD_SQ_STEP)) { sfx.pop(); P.paused = false; lastInteract = T; }
+    return true; }; }
+{ const hud = drawPlayHud; drawPlayHud = function () { if (P.story && !P.practice) return drawStoryHud(); return hud(); }; }
+{ const di = drawIntro; drawIntro = function () { if (P.story) return drawStoryIntro(); return di(); }; }
+
+/* ---------- pictures ---------- */
+// a recipe page: cream paper, a folded corner, lines and a red heart
+function storyPage(x, y, k = 1, rot = -0.08, found = true) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(k, k);
+  softShadow(-30, -38, 60, 76, 6, 8, 4, 0.2);
+  ctx.beginPath(); ctx.moveTo(-30, -38); ctx.lineTo(18, -38); ctx.lineTo(30, -26); ctx.lineTo(30, 38); ctx.lineTo(-30, 38); ctx.closePath();
+  fs(found ? vgrad(-38, 38, '#fffaf0', '#f6e6c8') : '#efe4da', 2.5, found ? '#a8743a' : '#c4b2a4');
+  ctx.beginPath(); ctx.moveTo(18, -38); ctx.lineTo(18, -26); ctx.lineTo(30, -26); fs(found ? '#ead2a8' : '#ddd0c4', 2, found ? '#a8743a' : '#c4b2a4');
+  for (let i = 0; i < 4; i++) line(-20, 4 + i * 9, 20, 4 + i * 9, 2, found ? 'rgba(168,116,58,.35)' : 'rgba(150,130,120,.3)');
+  if (found) { heartPath(-4, -14, 10); fs(glow(-6, -16, 10, '#ff5a7a'), 2, '#9a1a3a'); } else lockIcon(0, -10, 0.6);
+  ctx.restore();
+}
+// Grandma's recipe book: a red cover with a gold heart
+function storyBook(x, y, k = 1, open = false) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  softShadow(-34, -42, 68, 84, 8, 10, 5, 0.25);
+  rr(-34, -42, 68, 84, 8); fs(vgrad(-42, 42, '#e0505a', '#a82a3a'), 3, '#6a1420');
+  rr(-28, -42, 6, 84, 2); fs('rgba(0,0,0,.18)', 0);
+  rr(-16, -30, 42, 60, 6); fs(null, 2, 'rgba(255,214,90,.7)');
+  heartPath(5, -4, 13); fs(glow(2, -8, 14, '#ffd65a'), 2, '#9a6a0a');
+  if (open) for (let i = 0; i < 3; i++) { ctx.save(); ctx.translate(38 + i * 6, -10 - i * 12); ctx.rotate(0.3 + i * 0.25); rr(-10, -13, 20, 26, 3); fs('#fffaf0', 1.5, '#a8743a'); ctx.restore(); }
+  ctx.restore();
+}
+function storyWho(who, C) { return who === 'gran' ? GRAN : who === 'rival' ? RIVAL : who === 'host' ? C.host : null; }
+function storySpeaker(who, C, x, y, r, mood = 'happy') {
+  if (who === 'you') { const pr = PROF.list[PROF.cur]; if (pr) drawChefLook(lookOf(pr), x, y, r, { mood }); return; }
+  const H = storyWho(who, C); drawCritter({ kind: H.kind, col: H.col, acc: H.acc || 'none', mood, blink: 0, arr: 3 }, x, y, r);
+}
+const storyName = (who, C) => who === 'you' ? (PROF.list[PROF.cur]?.name || 'You') : storyWho(who, C).name;
+// the goal's little picture (HUD, level tiles, the level card)
+function storyGoalIcon(g, x, y, k, C) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  if (g === 'vip') drawCritter({ kind: C.host.kind, col: C.host.col, acc: C.host.acc || 'none', mood: 'happy', blink: 0, vip: true }, 0, 4, 20);
+  else if (g === 'picky') drawCritter({ kind: 'cat', col: '#cfcfd8', acc: 'glasses', mood: 'happy', blink: 0 }, 0, 4, 20);
+  else if (g === 'rival') drawCritter({ ...RIVAL, mood: 'happy', blink: 0 }, 0, 4, 20);
+  else if (g === 'rush') { circ(0, 0, 22, '#ffffff', 3.5, '#8a5a4a'); line(0, 0, 0, -14, 4, INK); line(0, 0, 11, 4, 4, INK); circ(0, 0, 3, INK, 0); for (const sg of [-1, 1]) line(sg * 26, -14, sg * 34, -20, 4, '#ff8a3a'); }
+  else if (g === 'giant') { ell(0, 14, 26, 6, '#ffffff', 3, '#8a5a4a'); drawCupcake({ frost: 'straw', spr: true, cherry: true, state: 'baked' }, 0, 14, 0.42); txt('+', 22, -14, 26, '#ff5a7a', 'center', 700, true, '#8a1a3a'); }
+  else if (g === 'noburn') { ctx.beginPath(); ctx.moveTo(0, -24); ctx.quadraticCurveTo(20, -4, 14, 12); ctx.quadraticCurveTo(0, 26, -14, 12); ctx.quadraticCurveTo(-20, -4, 0, -24); fs(glow(0, 0, 22, '#ffb03a'), 3, '#a8480a'); line(-22, 22, 22, -22, 6, '#ff5a5a'); }
+  else if (g === 'happy') { heartIcon(0, 2, 22, true); }
+  else { miniFace(0, 0, 22, 2); }
+  ctx.restore();
+}
+
+/* ---------- the level card, HUD and results ---------- */
+function drawStoryIntro() {
+  dim(); const k = easeOutBack(Math.min(1, P.introT * 3)), s = P.story, C = STORY[s.c], L = C.levels[s.l];
+  ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
+  drawCard(560, 420);
+  fittedLabel(`Chapter ${s.c + 1}  /  Level ${s.l + 1}`, 500, 150, 460, TY.body, '#8a5a4a', 700);
+  fittedLabel(storyGoalName(L, C), 500, 194, 460, 40, '#ff5a7a', 700, '#8a3a2e');
+  const rv = s.g === 'rival', dy = rv ? -14 : 0;
+  storyGoalIcon(L.g, 500, 266 + dy, rv ? 1.7 : 2.0, C);
+  wrapLabel(STORY_GOALS[L.g].card(s.n, C.host), 500, 350 + dy, 460, TY.body, INK, 600, 2, 29);
+  if (rv) { ctx.font = `700 ${TY.body}px ${FONT}`; const t = `${RIVAL.name}: ${s.rival}`, tw = ctx.measureText(t).width, x0 = 500 - (30 + tw) / 2; coinIcon(x0 + 12, 380, 12); txt(t, x0 + 30, 381, TY.body, '#9a6a0a', 'left', 700); }
+  ctx.save(); ctx.translate(500, 466); const gk = stS('go').v * (1 + Math.sin(T * 4) * 0.03); ctx.scale(gk, gk); button(0, 0, 230, 96, '#4fcf7a'); txt('Go!', 0, -4, 46, '#ffffff', 'center', 700, true, '#1f7a3e'); ctx.restore();
+  ctx.restore();
+}
+function drawStoryHud() {
+  const s = P.story, C = STORY[s.c], st = storyState();
+  pill(318, 10, 364, 54, '#ffffff', '#c9a896');
+  const ck = stS('coins').v; ctx.save(); ctx.translate(350, 37); ctx.scale(ck, ck); coinIcon(0, 0, 16); ctx.restore();
+  fittedLabel(String(P.coins), 392, 38, 46, 26);
+  storyGoalIcon(s.g, 446, 37, 0.62, C);
+  let label;
+  if (s.g === 'serve' || s.g === 'rush' || s.g === 'giant') label = `${Math.min(P.served, s.need)} / ${s.need} served`;
+  else if (s.g === 'rival') label = `${Math.min(P.coins, s.rival)} / ${s.rival}`;
+  else label = storyGoalName(C.levels[s.l], C);
+  fittedLabel(label, 548, 38, 156, 22, st === false ? '#c0443a' : INK, 700);
+  if (st === true) selectionMark(650, 37); else if (st === false) { line(641, 28, 659, 46, 5, '#d0453a'); line(659, 28, 641, 46, 5, '#d0453a'); }
+  if (s.g === 'rival') { rr(470, 52, 160, 6, 3); fs('#f3e3d8', 0); rr(470, 52, 160 * clamp(P.coins / s.rival, 0, 1), 6, 3); fs('#ffb020', 0); }
+}
+function drawStoryResult() {
+  const r = P.result, s = P.story, C = STORY[s.c], L = C.levels[s.l]; dim(); const k = easeOutBack(Math.min(1, r.t * 3));
+  ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
+  drawCard(600, 466);
+  txt(r.won ? (r.chapter ? 'Page found!' : 'Well done!') : 'So close!', 500, 135, 42, r.won ? '#ff5a7a' : '#ff9a3a', 'center', 700, true, '#8a3a2e');
+  fittedLabel(`Chapter ${s.c + 1}  /  ${storyGoalName(L, C)}`, 500, 186, 500, TY.body, '#8a5a4a', 700);
+  if (r.won) { const pk = easeOutBack(Math.min(1, Math.max(0, r.t - 0.3) * 3)); if (pk > 0) { if (!r.snd[0]) { r.snd[0] = true; sfx.star(); burst(500, 262, 16, { shape: 'star', colors: ['#ffd23d', '#ffffff'], speed: 300, g: 300, size: 10 }); }
+      if (r.chapter) storyPage(500, 262, 1.15 * pk, -0.1); else storyGoalIcon(L.g, 500, 262, 1.9 * pk, C); } }
+  else storySpeaker(s.g === 'rival' ? 'rival' : 'host', C, 500, 262, 46, 'happy');
+  { ctx.font = `700 36px ${FONT}`; const tw = ctx.measureText(`+${P.coins}`).width, x0 = 500 - (48 + tw) / 2; coinIcon(x0 + 20, 340, 20); txt(`+${P.coins}`, x0 + 48, 342, 36, INK, 'left', 700); }
+  const line2 = r.won ? (r.chapter ? C.done : s.l < C.levels.length - 1 ? 'On to the next level!' : 'Chapter done!') : storyMissLine();
+  wrapLabel(line2, 500, 392, 520, TY.min, r.won ? '#237049' : '#8a5a4a', 700, 2, 26);
+  ctx.restore();
+  resultButtons().forEach(b => { ctx.save(); ctx.translate(b.x, b.y); const bk = stS('b' + ['map', 'retry', 'next'].indexOf(b.id)).v; ctx.scale(k * bk, k * bk); button(0, 0, CARD_SQ, 92, b.c); cardIcon(b.id, 0, 0, b.c, { map: 'Story', retry: 'Again', next: 'Next' }[b.id]); ctx.restore(); });
+}
+function storyMissLine() {
+  const s = P.story, C = STORY[s.c];
+  if (s.g === 'vip') return C.host.name + ' had to go. Try again, you can do it!';
+  if (s.g === 'picky') return 'The picky eater had to go. Try again!';
+  if (s.g === 'noburn') return 'Something got burnt. Tap food out of the oven sooner!';
+  if (s.g === 'happy') return 'A guest walked away. Try again!';
+  if (s.g === 'rival') return RIVAL.name + ' won this time. Try again!';
+  return 'Nearly! Try again, you can do it!';
+}
+
+/* ---------- the chapter map ---------- */
+const storyUI = { ch: -1, tell: null, reward: -1, secret: false };
+const SN_X = [160, 330, 500, 670, 840], SN_Y = [236, 438], SN_W = 150, SN_H = 176;
+// chapters 1-5 left to right on the top row, 6-10 right to left under them (a snake, like the level map)
+const storyNode = c => ({ x: SN_X[c < 5 ? c : 9 - c], y: SN_Y[c < 5 ? 0 : 1] });
+const SC_W = 800, SC_H = 470, SC_TILE = 170, SC_TY = 318;
+const storyTiles = c => { const n = STORY[c].levels.length; return STORY[c].levels.map((L, l) => ({ l, x: 500 + (l - (n - 1) / 2) * (SC_TILE + SP.m), y: SC_TY })); };
+const storyNext = c => { const L = STORY[c].levels; for (let l = 0; l < L.length; l++) if (!storyLvDone(c, l)) return l; return 0; };
+function storyPlay(c, l) { storyUI.ch = c; later(0.15, () => { startStory(c, l); go('play'); }); }
+function storyTell(c, end = false) { storyUI.tell = { c, i: 0, t: 0, end }; sfx.paper(); }
+screens.story = {
+  enter() { Snd.setMood('menu'); storyUI.tell = null; if (storyUI.reward < 0 && storyUI.ch >= 0 && !storyChOpen(storyUI.ch)) storyUI.ch = -1; },
+  update(dt) {
+    for (let c = 0; c < STORY_N; c++) bS('sn' + c).update(dt);
+    ['stRead', 'stPlay', 'stOk', ...[0, 1, 2, 3].map(l => 'st' + l)].forEach(id => bS(id).update(dt));
+    if (storyUI.tell) storyUI.tell.t += dt;
+  },
+  targets() {
+    const u = storyUI;
+    if (u.tell || u.reward >= 0 || u.secret) return [];
+    if (u.ch >= 0) {
+      const c = u.ch, by = cardBtnY(SC_H);
+      return [...storyTiles(c).map(t => ({ id: 'st' + t.l, press: 'st' + t.l, x: t.x, y: t.y, w: SC_TILE, h: 180, fn: () => { if (storyLvOpen(c, t.l)) { sfx.pop(1.2); storyPlay(c, t.l); } else { sfx.no(); buzz(8); } } })),
+        { id: 'stRead', press: 'stRead', x: 500 - 140 - SP.s, y: by, w: 280, h: 88, label: 'Read the story', col: '#9969b9', fn: () => storyTell(c) },
+        { id: 'stPlay', press: 'stPlay', x: 500 + 140 + SP.s, y: by, w: 280, h: 88, label: storyChDone(c) ? 'Play again' : 'Play level ' + (storyNext(c) + 1), col: '#36ae79', fn: () => { sfx.pop(1.2); storyPlay(c, storyNext(c)); } }];
+    }
+    return STORY.map((C, c) => ({ id: 'sn' + c, press: 'sn' + c, ...storyNode(c), w: SN_W, h: SN_H, fn: () => storyOpenCh(c) }));
+  },
+  draw() {
+    drawMapBg(false);
+    menuTitle('Story', '#b64a48', null, [storyPages() + '/' + STORY_N, 64]); menuCoins();
+    // the path between the chapters
+    ctx.save(); ctx.setLineDash([4, 14]); ctx.lineCap = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(138,90,74,.4)'; ctx.beginPath();
+    for (let c = 0; c < STORY_N; c++) { const p = storyNode(c); if (c === 5) ctx.quadraticCurveTo(960, (SN_Y[0] + SN_Y[1]) / 2, p.x, p.y - 20); else if (c) ctx.lineTo(p.x, p.y - 20); else ctx.moveTo(p.x, p.y - 20); }
+    ctx.stroke(); ctx.restore();
+    STORY.forEach((C, c) => this.node(c));
+    fittedLabel(storyPages() === STORY_N ? 'Every page is home. Thank you, chef!' : 'Find Grandma\'s lost recipe pages all over Food Street!', 500, 586, 820, TY.min, '#8a5a4a', 600);
+    const u = storyUI;
+    if (u.ch >= 0 && !u.tell && u.reward < 0 && !u.secret) this.chapter(u.ch);
+    if (u.tell) this.tell();
+    else if (u.reward >= 0) this.reward(u.reward);
+    else if (u.secret) this.secret();
+    drawParts();
+  },
+  node(c) {
+    const C = STORY[c], p = storyNode(c), open = storyChOpen(c), done = storyChDone(c), k = bS('sn' + c).v, y = p.y - 20;
+    ctx.save(); ctx.translate(p.x, y); ctx.scale(k, k); ctx.translate(-p.x, -y);
+    circ(p.x, y, 60, open ? glow(p.x, y - 20, 70, done ? '#fff1a8' : '#ffffff') : '#efe4da', 5, done ? '#c98a1a' : open ? '#c98b6a' : '#c4b2a4');
+    if (open) storySpeaker('host', C, p.x, y + 6, 34); else { ctx.save(); ctx.globalAlpha = 0.35; storySpeaker('host', C, p.x, y + 6, 34); ctx.restore(); lockIcon(p.x, y + 8, 0.9); }
+    // the chapter number on a tab at the top left; a found page at the top right
+    circ(p.x - 46, y - 42, 20, open ? '#ff8fb3' : '#c9b8ac', 3, open ? '#a8406a' : '#9a8a80'); txt(String(c + 1), p.x - 46, y - 41, TY.min, '#ffffff', 'center', 700, true, open ? '#7a2048' : '#6a5a50');
+    if (done) storyPage(p.x + 48, y - 40, 0.42, 0.18);
+    ctx.restore();
+    fittedLabel(C.title, p.x, p.y + 62, SN_W, TY.min, open ? INK : '#9a8a80', 700);
+    const n = C.levels.filter((_, l) => storyLvDone(c, l)).length;
+    fittedLabel(done ? 'Page found!' : open ? n + ' of ' + C.levels.length + ' levels' : SHOP_NAME(C.shop), p.x, p.y + 88, SN_W, TY.min, done ? '#257449' : '#8a5a4a', 600);
+  },
+  chapter(c) {
+    const C = STORY[c]; dim(); drawCard(SC_W, SC_H);
+    const top = 320 - SC_H / 2;
+    fittedLabel('Chapter ' + (c + 1) + '  /  ' + SHOP_NAME(C.shop), 500, top + 52, 600, TY.body, '#8a5a4a', 700);
+    fittedLabel(C.title, 500, top + 94, 660, TY.title, '#ff5a7a', 700, '#8a3a2e');
+    const T0 = this.targets();
+    storyTiles(c).forEach(t => {
+      const L = C.levels[t.l], open = storyLvOpen(c, t.l), done = storyLvDone(c, t.l), k = bS('st' + t.l).v;
+      ctx.save(); ctx.translate(t.x, t.y); ctx.scale(k, k);
+      rr(-SC_TILE / 2, -82, SC_TILE, 164, 22); fs(done ? '#f1fbe8' : open ? '#ffffff' : '#efe4da', 3, done ? '#5aa86a' : open ? '#e0c0b0' : '#cdbcb0');
+      ctx.save(); if (!open) ctx.globalAlpha = 0.4; storyGoalIcon(L.g, 0, -26, 1.35, C); ctx.restore();
+      if (!open) lockIcon(0, -20, 0.8);
+      wrapLabel(storyGoalName(L, C), 0, 40, SC_TILE - 2 * SP.m, TY.min, open ? INK : '#9a8a80', 700, 2, 24);
+      circ(-SC_TILE / 2 + 20, -62, 16, open ? '#ffc23d' : '#c9b8ac', 2.5, open ? '#9a6a0a' : '#9a8a80'); txt(String(t.l + 1), -SC_TILE / 2 + 20, -61, 18, '#ffffff', 'center', 700, true, open ? '#7a4a0a' : '#6a5a50');
+      if (done) selectionMark(SC_TILE / 2 - 20, -62);
+      ctx.restore();
+    });
+    T0.filter(t => t.label).forEach(navBtn);
+  },
+  tell() {
+    const u = storyUI.tell, C = STORY[u.c], lines = u.end ? STORY_END : C.tell, ln = lines[Math.min(u.i, lines.length - 1)], who = ln[0];
+    fillView('rgba(64,29,33,.62)');
+    const k = S().reduceMotion ? 1 : easeOutBack(Math.min(1, u.t * 4));
+    ctx.save(); ctx.translate(500, 320); ctx.scale(k, k); ctx.translate(-500, -320);
+    boardPanel(80, 104, 840, 440);
+    // the scene: the shop through a window behind the speaker
+    ctx.save(); rr(116, 140, 300, 230, 24); ctx.clip(); ctx.fillStyle = vgrad(140, 370, '#dff2ff', '#fff4e4'); ctx.fillRect(116, 140, 300, 230);
+    blit(C.shop === 'bakery' ? storeMini(cafeTier(), frontLook()) : shopMini(C.shop), 266, 246, 300, C.shop === 'bakery' ? 200 : 230, 0.82); ctx.restore();
+    rr(116, 140, 300, 230, 24); fs(null, 4, '#c98b6a');
+    ell(266, 470, 96, 14, 'rgba(100,54,27,.2)', 0);
+    storySpeaker(who, C, 266, 380, 82, 'happy');
+    // the speech bubble, its tail towards the speaker
+    rr(448, 168, 440, 230, 30); fs('#ffffff', 4, '#c98b6a');
+    ctx.beginPath(); ctx.moveTo(452, 300); ctx.lineTo(404, 330); ctx.lineTo(452, 330); ctx.closePath(); fs('#ffffff', 0);
+    ctx.beginPath(); ctx.moveTo(450, 298); ctx.lineTo(404, 330); ctx.lineTo(450, 332); ctx.lineWidth = 4; ctx.strokeStyle = '#c98b6a'; ctx.stroke();
+    fittedLabel(storyName(who, C), 668, 210, 380, TY.body, who === 'rival' ? '#6a5a8a' : '#c0507a', 700);
+    wrapLabel(ln[1], 668, 290, 380, TY.label, INK, 600, 3, 36);
+    // which picture of how many, and how to go on
+    for (let i = 0; i < lines.length; i++) circ(668 + (i - (lines.length - 1) / 2) * 24, 430, 7, i <= u.i ? '#ff8fb3' : '#ead8cc', 0);
+    fittedLabel(u.i < lines.length - 1 ? 'Tap to go on' : u.end ? 'Tap to see the recipe' : 'Tap to start', 668, 478, 380, TY.min, '#8a5a4a', 600);
+    ctx.restore();
+  },
+  reward(c) {
+    const C = STORY[c], set = storySet(); dim(); drawCard(SC_W, SC_H);
+    const top = 320 - SC_H / 2;
+    txt('You found a page!', 500, top + 66, TY.title, '#ff5a7a', 'center', 700, true, '#8a3a2e');
+    fittedLabel(C.page + '  /  Chapter ' + (c + 1) + ' done', 500, top + 112, 640, TY.body, '#8a5a4a', 700);
+    const items = storyRewards(c), w = 160, x0 = 500 - ((items.length - 1) * (w + SP.m)) / 2;
+    items.forEach((it, i) => {
+      const x = x0 + i * (w + SP.m), y = 300, pk = S().reduceMotion ? 1 : easeOutBack(clamp((T - (storyUI.rewardT || 0) - 0.2 - i * 0.15) * 3, 0, 1));
+      ctx.save(); ctx.translate(x, y); ctx.scale(pk, pk);
+      rr(-w / 2, -76, w, 152, 20); fs('#ffffff', 3, '#e0c0b0');
+      it.pic(0, -20);
+      wrapLabel(it.label, 0, 46, w - 2 * SP.m, TY.min, INK, 700, 2, 24);
+      ctx.restore();
+    });
+    cafeButton(500, cardBtnY(SC_H), 280, c === STORY_N - 1 ? 'Read the ending' : 'Hooray!', '#36ae79', 88);
+  },
+  secret() {
+    dim(); drawCard(SC_W, SC_H); const top = 320 - SC_H / 2;
+    txt('Grandma\'s secret recipe', 500, top + 66, TY.title, '#ff5a7a', 'center', 700, true, '#8a3a2e');
+    fittedLabel('Friendship Cake', 500, top + 112, 600, TY.label, '#9a6a0a', 700);
+    starPath(500, 288, 62, 10, 0.75, T * 0.3); fs('#fff1a8', 0);
+    drawCupcake({ frost: 'straw', tf: ['vanilla', 'straw', 'choc'], spr: true, cherry: true, state: 'baked' }, 500, 322, 0.8);
+    [['gran', STORY[0], 330], ['rival', STORY[0], 670]].forEach(([w, C, x]) => storySpeaker(w, C, x, 304, 36));
+    wrapLabel('The secret ingredient? Cooking with friends. Thank you for finding every page!', 500, 388, 640, TY.body, INK, 600, 2, 28);
+    cafeButton(500, cardBtnY(SC_H), 280, 'The end', '#36ae79', 88);
+  },
+  down(p) {
+    const u = storyUI, s = p.s;
+    if (u.tell) {
+      const t = u.tell, lines = t.end ? STORY_END : STORY[t.c].tell;
+      if (t.t < 0.25) return true;
+      if (t.i < lines.length - 1) { t.i++; t.t = 0.25; sfx.paper(); return true; }
+      storyS().seen[t.c] = 1; persist();
+      u.tell = null; if (t.end) { u.secret = true; sfx.fanfare(); } else sfx.pop();
+      return true;
+    }
+    if (u.reward >= 0) {
+      if (T - (u.rewardT || 0) < 0.6) return true;
+      if (inBox(s, 500, cardBtnY(SC_H), 288, 88)) { const c = u.reward; u.reward = -1; sfx.pop(1.2); if (c === STORY_N - 1) storyTell(c, true); else { u.ch = -1; } }
+      return true;
+    }
+    if (u.secret) { if (inBox(s, 500, cardBtnY(SC_H), 288, 88)) { u.secret = false; u.ch = -1; sfx.pop(); } return true; }
+    if (u.ch >= 0) {
+      if (navTap(this.targets(), s)) return true;
+      if (!inBox(s, 500, 320, SC_W, SC_H)) { u.ch = -1; sfx.pop(0.9); }
+      return true;
+    }
+    return navTap(this.targets(), s);
+  },
+  hint() {
+    const u = storyUI; if (u.tell || u.reward >= 0 || u.secret) return;
+    if (u.ch >= 0) { const t = storyTiles(u.ch)[storyNext(u.ch)]; showHint({ type: 'tap', x: t.x, y: t.y }); return; }
+    let c = 0; while (c < STORY_N - 1 && storyChDone(c)) c++; const p = storyNode(c); showHint({ type: 'tap', x: p.x, y: p.y - 20 });
+  }
+};
+function storyOpenCh(c) {
+  if (!storyChOpen(c)) { sfx.no(); buzz(8); popup(storyNode(c).x, storyNode(c).y - 100, 'Finish chapter ' + c + ' first', '#ffffff', 26); return; }
+  pressBtn('sn' + c); storyUI.ch = c;
+  if (!storyR('seen')[c]) storyTell(c);
+}
+// the reward card's tiles: coins, the decor piece, the sticker, the wardrobe piece
+function storyRewards(c) {
+  const C = STORY[c], set = storySet(), out = [];
+  out.push({ label: '+' + C.coins + ' coins', pic: (x, y) => { coinIcon(x, y, 30); } });
+  if (set) out.push({ label: 'Decor: ' + pieces[c], pic: (x, y) => decorThumb(set, c, x, y) });
+  const st = STICKERS.find(q => q.id === 'story_' + (c + 1));
+  if (st) out.push({ label: 'Sticker: ' + st.name, pic: (x, y) => { circ(x, y, 40, st.bg, 3, '#e0c0b0'); ctx.save(); ctx.translate(x, y); st.draw(40); ctx.restore(); } });
+  const it = C.ward && WARD_BY[C.ward];
+  if (it) out.push({ label: it.name, pic: (x, y) => { const L = { ...lookOf(PROF.list[PROF.cur]) }; putOn(L, it); const cv = wardThumb(it, L, 84, 84); if (cv) { ctx.save(); rr(x - 42, y - 44, 84, 84, 16); ctx.clip(); blit(cv, x, y - 2, 84, 84); ctx.restore(); } } });
+  return out;
+}
+const STORY_END = [['gran', 'My recipe book is whole again, every single page!'], ['host', 'And look who came to help: all of Food Street!'],
+  ['rival', 'Can I cook with you all next time?'], ['gran', 'Of course! There\'s always room in our kitchen.']];
+{ const en = screens.story.enter; screens.story.enter = function () { en.call(this); if (storyUI.reward >= 0) storyUI.rewardT = T + 0.7; }; }
+
+/* ---------- the Back button ---------- */
+{ const hud = hudButtons;
+  hudButtons = function () {
+    if (screenName !== 'story') return hud();
+    const B = hudB(), m = 14, u = storyUI;
+    if (u.tell || u.reward >= 0 || u.secret) return [];
+    return fitHud([{ id: 'back', x: safe.l + m, y: safe.t + 10, w: B, h: B, tap: () => { if (u.ch >= 0) { u.ch = -1; sfx.pop(0.9); } else go('playhub'); } }]);
+  };
+}
+
+/* ---------- stickers: one for each chapter, and one for the whole book ---------- */
+STORY.forEach((C, c) => STICKERS.push({ id: 'story_' + (c + 1), name: C.page, how: 'Finish chapter ' + (c + 1) + ' of the Story', bg: '#fff1dc',
+  draw: r => { storyPage(r * 0.28, r * 0.22, r / 70, 0.15); drawCritter({ kind: C.host.kind, col: C.host.col, acc: C.host.acc || 'none', mood: 'happy', blink: 0 }, -r * 0.14, r * 0.06, r * 0.4); } }));
+STICKERS.push({ id: 'story_all', name: 'Recipe book', how: 'Find every page in the Story', bg: '#ffe4e4', draw: r => storyBook(0, 0, r / 56, true) });
+['story_all', ...STORY.map((_, c) => 'story_' + (c + 1))].forEach(id => DIAMOND_SKIP.add(id));
+
+/* ---------- Play: the Story card ---------- */
+PLAY_CARDS.unshift({ id: 'pStory', title: 'Story', sub: 'Find Grandma\'s lost recipes', bg: '#fff0d6', go: () => { storyUI.ch = -1; go('story'); } });
+// online rooms: a set the relay doesn't know yet (Grandma's Kitchen) is sent as no piece
+const RELAY_SETS = 35;
+const relayRoom = room => Array.isArray(room) ? room.map((n, i) => i >= 5 && n > RELAY_SETS ? 0 : n) : room;
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
