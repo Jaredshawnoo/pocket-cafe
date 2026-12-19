@@ -111,11 +111,11 @@ function titleTap(p) {
     later(0.15, () => { if (b.id === 'snack') go('snack'); else if (b.id === 'play') { townFree = false; go('town'); } else if (b.id === 'free') { townFree = true; go('town'); } else if (b.id === 'team') { duoPick = 'team'; go('duo'); } else { duoPick = null; go('duo'); } });
     return true;
   }
+  // tap a critter strolling by: it hops and giggles
+  const w = screens.title.walkers.find(w => Math.abs(p.s.x - w.x) < 50 && p.s.y > TITLE_WALK_Y - 2.45 * TITLE_WALK_R && p.s.y < TITLE_WALK_Y + 4); /* (the whole figure; they walk in front of your chef, so they come first) */
+  if (w) { w.hopT = 0.5; sfx.giggle(1 + Math.random() * 0.3); burst(w.x, TITLE_WALK_Y - 2.3 * TITLE_WALK_R, 6, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 160, g: -60, size: 10, life: 0.7 }); return true; }
   // tap your chef by the door: a happy hop
   if (Math.abs(p.s.x - TITLE_CHEF.x) < 50 && p.s.y > TITLE_CHEF.feet - 2.45 * TITLE_CHEF.r && p.s.y < TITLE_CHEF.feet) { if (!(TITLE_CHEF.hopT > 0)) { TITLE_CHEF.hopT = 0.5; sfx.giggle(1); burst(TITLE_CHEF.x, TITLE_CHEF.feet - 2.3 * TITLE_CHEF.r, 6, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 160, g: -60, size: 10, life: 0.7 }); } return true; }
-  // tap a critter strolling by: it hops and giggles
-  const w = screens.title.walkers.find(w => Math.abs(p.s.x - w.x) < 38 && p.s.y > TITLE_WALK_Y - 84 && p.s.y < TITLE_WALK_Y + 4); /* (the whole little figure) */
-  if (w) { w.hopT = 0.5; sfx.giggle(1 + Math.random() * 0.3); burst(w.x, TITLE_WALK_Y - 54, 6, { shape: 'heart', colors: ['#ff7aa0', '#ff9ab5'], speed: 160, g: -60, size: 10, life: 0.7 }); return true; }
   return false;
 }
 

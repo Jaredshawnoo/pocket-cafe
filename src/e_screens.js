@@ -44,14 +44,15 @@ const inBox = (s, x, y, w, h) => Math.abs(s.x - x) < w / 2 && Math.abs(s.y - y) 
 const TITLE_CHEF = { x: 682, feet: 492, r: 58, hopT: 0 }; // the player's chef, standing in front of the café door
 const titleChefHop = () => TITLE_CHEF.hopT > 0 ? Math.sin(TITLE_CHEF.hopT / 0.5 * Math.PI) * 30 : 0; // a hop when tapped (k_kids.js titleTap; the rest of the café still opens its shop fronts)
 const TITLE_WALK_Y = 495; // where the title's strolling critters stand: on the pavement, clear of the buttons (their tops at 500)
+const TITLE_WALK_R = TITLE_CHEF.r; // and their size: the same as your chef by the door (Jared, Dec 19 2026)
 const chef = { kind: 'bunny', col: '#fff3f6', acc: 'none', mood: 'happy', blink: 0 };
 screens.title = {
   walkers: [],
   enter() { Snd.setMood('menu'); },
   update(dt) {
     // critters stroll along the sidewalk now and then
-    if (!S().reduceMotion) { this.walkT = (this.walkT ?? 1.5) - dt; if (this.walkT <= 0 && this.walkers.length < 3) { const kd = pick(KINDS), d = Math.random() < 0.5 ? 1 : -1; this.walkers.push({ kind: kd.kind, col: pick(kd.cols), acc: pick(ACCS), mood: 'happy', blink: 0, arr: (Math.random() * 99) | 0, x: d > 0 ? VX0 - 40 : VX1 + 40, d, sp: rnd(55, 85), hopT: 0 }); /* (hopT: drawn as a whole standing figure, not a head-and-shoulders badge) */ this.walkT = rnd(3, 6); }
-      this.walkers.forEach(w => (w.x += w.d * w.sp * dt)); this.walkers = this.walkers.filter(w => w.x > VX0 - 60 && w.x < VX1 + 60); }
+    if (!S().reduceMotion) { this.walkT = (this.walkT ?? 1.5) - dt; if (this.walkT <= 0 && this.walkers.length < 3) { const kd = pick(KINDS), d = Math.random() < 0.5 ? 1 : -1; this.walkers.push({ kind: kd.kind, col: pick(kd.cols), acc: pick(ACCS), mood: 'happy', blink: 0, arr: (Math.random() * 99) | 0, x: d > 0 ? VX0 - 70 : VX1 + 70, d, sp: rnd(55, 85), hopT: 0 }); /* (hopT: drawn as a whole standing figure, not a head-and-shoulders badge) */ this.walkT = rnd(3, 6); }
+      this.walkers.forEach(w => (w.x += w.d * w.sp * dt)); this.walkers = this.walkers.filter(w => w.x > VX0 - 90 && w.x < VX1 + 90); }
     ['play', 'free', 'duo', 'team'].forEach(id => bS(id).update(dt)); this.walkers.forEach(w => { if (w.hopT > 0) w.hopT -= dt; }); if (TITLE_CHEF.hopT > 0) TITLE_CHEF.hopT -= dt; chef.blink = Math.sin(T * 0.9) > 0.97 ? 1 : 0; if (Math.random() < dt * 1.5) burst(rnd(200, 800), VY1 + 15, 1, { shape: 'confetti', colors: CONFETTI, speed: 40, g: -60, size: 10, life: 4, drag: 0.995 }); },
   draw() {
     bgLayer('title' + cafeTier() + (season() || '') + nyKey() + '|' + frontSig(), () => {
@@ -79,7 +80,7 @@ screens.title = {
     couture(TITLE_CHEF.x, TITLE_CHEF.feet - 1.45 * TITLE_CHEF.r - titleChefHop(), TITLE_CHEF.r);
     // the critters stroll along the pavement in front of the café, just above the four big buttons (they used to walk at 524,
     // which the buttons now cover, so they passed behind them half hidden)
-    this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 6 + (w.hopT > 0 ? Math.sin(w.hopT / 0.5 * Math.PI) * 40 : 0); ell(w.x, TITLE_WALK_Y - 2, 19, 4.5, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, TITLE_WALK_Y - 1.45 * 28 - hop, 28); }); /* (a standing picture's feet are 1.45r under y: on the shadow) */
+    this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 9 + (w.hopT > 0 ? Math.sin(w.hopT / 0.5 * Math.PI) * 30 : 0); ell(w.x, TITLE_WALK_Y - 2, 42, 8, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, TITLE_WALK_Y - 1.45 * TITLE_WALK_R - hop, TITLE_WALK_R); }); /* (a standing picture's feet are 1.45r under y: on the shadow) */
     drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 60, 3.2);
     drawTitleButtons();
     drawParts();
