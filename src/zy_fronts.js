@@ -397,8 +397,8 @@ screens.fronts = {
     drawMapBg(false);
     const d = frontStore, { slot, set } = d, c = collections[set], n = frontCount(c), t = cafeTier();
     if (d.book) return frontBook();
-    decorHeading('Shop fronts');
-    fittedLabel('Your café on the title screen', 500, DC_ROW, 650, TY.label, '#8a4a36');
+    decorHeading('Decor collections'); // the same page as the cafés' decor sets, on its Shop front button (v_boutique.js dcRow)
+    dcRow('front');
     ctx.save(); ctx.translate(0, DC_DY);
     const fit = frontFitted(), F = frontLook(fit), equipped = fit[slot] === c.id, owned = hasFront(c, slot);
     if (d.full) F.fill(c); else if (!d.current) F[slot] = c;
@@ -464,6 +464,7 @@ screens.fronts = {
       bookPages().forEach((_, i) => { if (inBox(s, bookPageX(i), SB_PAGEY, 250, 86)) d.page = i; });
       return true;
     }
+    const r = dcRowHit(s); if (r >= 0 && r < 5) { mkShop = SHOP_LIST[r]; navReturn = d.from || 'title'; dcSwap('boutique'); return true; } // a café's decor sets; Back still goes where this page was opened from
     s = { x: s.x, y: s.y - DC_DY };
     if (inBox(s, 248, 336, 402, 192)) { d.zoom = true; return true; }
     for (let i = 0; i < 10; i++) if (inBox(s, 544 + (i % 5) * 90, i < 5 ? 323 : 435, 87, 108)) frontSelect({ slot: i });

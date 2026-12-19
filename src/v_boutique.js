@@ -463,7 +463,22 @@ const DC_ROW = HDR.row2 + 44, DC_TOP = DC_ROW + 44 + SP.s, DC_DY = DC_TOP - 186;
 const dcShopX = i => rowLeft(5 * 164 + 4 * SP.m, HDR.row2) + 82 + i * (164 + SP.m); // (the studio's row)
 // Decor collections' shop row spans its two panels' outer edges (33 to 967), narrowing where it would reach the Back
 // button (rowFit), so it stays centred over them
-const dcChips = () => rowFit(5, 934, SP.m, HDR.row2);
+const dcChips = () => rowFit(isKids() ? 5 : 6, 934, SP.m, HDR.row2); // (Kids mode has no shop fronts: five buttons)
+// One place for every collection (Jared, Dec 19: "All of our collection sets should be in the same location"): the row
+// is the five cafés and then Shop front, the title café's shop front sets (screens.fronts in zy_fronts.js). The decor
+// page and the shop front page draw the same row and swap at once, like one page with six tabs.
+const DC_FRONT = 'Shop front';
+// the cafés' whole names where every one fits at 11 px or more (iPhone, iPad), otherwise every button its short name (the
+// 568 x 320 phone, where the row narrows for the Back button), so the row never mixes the two
+const DC_SHORT = { bakery: 'Café', pizza: 'Pizza', taco: 'Tacos', pasta: 'Pasta', burger: 'Burgers' };
+function dcName(shop) { ctx.font = `700 ${11.2 / SC}px ${FONT}`; const room = dcChips().c - 5 - SP.s; return SHOP_LIST.every(id => ctx.measureText(SHOP_NAME(id)).width <= room) ? SHOP_NAME(shop) : DC_SHORT[shop] || SHOP_NAME(shop); }
+function dcRow(on) { SHOP_LIST.forEach((shop, i) => cafeButton(dcChips().x(i), DC_ROW, dcChips().c - 5, dcName(shop), shop === on ? '#238773' : '#98705d', 54, SP.s)); if (!isKids()) cafeButton(dcChips().x(5), DC_ROW, dcChips().c - 5, DC_FRONT, on === 'front' ? '#238773' : '#98705d', 54, SP.s); }
+const dcRowHit = s => { for (let i = 0; i < (isKids() ? 5 : 6); i++) if (inBox(s, dcChips().x(i), DC_ROW, dcChips().c, 88)) return i; return -1; };
+// switch between the decor page and the shop front page with no wipe, the way the row's other buttons switch
+function dcSwap(name) {
+  for (const k of [...spriteCache.keys()]) if (k.startsWith('once|rp|')) spriteCache.delete(k);
+  cancelGestures(); screenName = name; parts.length = 0; popups.length = 0; hint = null; lastInteract = T; screen().enter(); sfx.pop();
+}
 // A small tag for the top sets: gold "Legendary" or purple "Premium". Short words a young reader knows from games.
 function rankTag(c,x,y,k=1){
   if(!c.rank)return;
@@ -615,7 +630,7 @@ screens.boutique={
     if(d.book)return setBook();
     decorHeading('Decor collections');
     if(SHOPS[id]?.district) fittedLabel(SHOP_NAME(id),500,DC_ROW,650,29);
-    else SHOP_LIST.forEach((shop,i)=>cafeButton(dcChips().x(i),DC_ROW,dcChips().c-5,SHOP_NAME(shop),shop===id?'#238773':'#98705d',54,SP.s));
+    else dcRow(id);
     ctx.save(); ctx.translate(0, DC_DY); // the panels sit SP.s under the shop buttons
     const room=shopRoom(id),used=fittedPieces(id),equipped=room[5+slot]===c.id,owned=hasPiece(c,slot);
     if(d.full) room.splice(5,11,...pieces.map(()=>c.id));
@@ -690,7 +705,7 @@ screens.boutique={
       bookPages().forEach((_,i)=>{if(inBox(s,bookPageX(i),SB_PAGEY,250,86))d.page=i;});
       return true;
     }
-    if(!SHOPS[id]?.district)for(let i=0;i<5;i++)if(inBox(s,dcChips().x(i),DC_ROW,dcChips().c,88))selectDecor({id:SHOP_LIST[i],full:d.full});
+    if(!SHOPS[id]?.district){const i=dcRowHit(s);if(i===5){frontStore.from=navReturn||'shop';navReturn=null;dcSwap('fronts');return true;}if(i>=0)selectDecor({id:SHOP_LIST[i],full:d.full});}
     s={x:s.x,y:s.y-DC_DY}; // the panels' taps, in the panels' own places
     if(inBox(s,248,331,402,170)){d.zoom=true;return true;}
     for(let i=0;i<10;i++)if(inBox(s,544+(i%5)*90,i<5?323:435,87,108))selectDecor({slot:i});

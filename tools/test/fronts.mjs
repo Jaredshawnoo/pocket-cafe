@@ -107,6 +107,20 @@ try {
   check('Front: Get more opens Shop fronts, and Back comes back to the Front tab', my.got && my.backMy);
   check('Chef: a kind opens Dress up at it, and Back comes back to the Chef tab', my.dress && my.back2);
   check('Chef: Get more opens the Shop\'s Chef tab, and Back comes back to My Café', my.shop && my.back3);
+  // one place for every collection (Jared, Dec 19): the decor page's row ends with Shop front, which shows the front sets
+  // in the same page at once; a café's button goes back to its decor sets, and Back still goes where the page was opened from
+  const row = await run(() => { go('shop'); step(30); mkShop = 'bakery'; navReturn = 'shop'; go('boutique'); step(30);
+    const r = { n: 0 }; r.boutique = screenName === 'boutique';
+    tapAt(dcChips().x(5), DC_ROW); r.front = screenName === 'fronts' && !trans && frontStore.from === 'shop';
+    tapAt(dcChips().x(1), DC_ROW); r.pizza = screenName === 'boutique' && !trans && decorStore.id === 'pizza';
+    hudButtons().find(b => b.id === 'back').tap(); step(30); r.back = screenName === 'shop';
+    openFronts('title'); step(30); tapAt(dcChips().x(0), DC_ROW); r.toCafe = screenName === 'boutique' && decorStore.id === 'bakery';
+    hudButtons().find(b => b.id === 'back').tap(); step(30); r.back2 = screenName === 'title';
+    const pr = PROF.list[PROF.cur], k = pr.kids; pr.kids = true; mkShop = 'bakery'; go('boutique'); step(30); const x5 = dcChips().x(4) + dcChips().c + SP.m;
+    tapAt(x5, DC_ROW); r.kids = screenName === 'boutique' && Math.abs(dcChips().x(2) - 500) < 1; pr.kids = k; go('title'); step(30); return r; });
+  check('Decor collections: Shop front shows the front sets in the same page, a café button goes back to its decor', row.boutique && row.front && row.pizza, JSON.stringify(row));
+  check('Decor collections: Back from either goes where the page was opened from (the Shop, the title)', row.back && row.toCafe && row.back2, JSON.stringify(row));
+  check('Kids mode: the decor page keeps its five café buttons (no shop fronts)', row.kids, JSON.stringify(row));
   await run(() => { const f = frontFitted(); f.fill(1); save.front = f; writeVerified(SAVE_KEY, save); });
 
   // 8. saved
