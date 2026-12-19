@@ -72,12 +72,14 @@ screens.title = {
     nyRibbon(); // "Party at midnight!" on Dec 31, "Happy New Year 2027!" in the New Year look
     // the chef waves from the door window
     ctx.save(); ctx.beginPath(); rr(622, 306, 120, 90, 14); ctx.clip();
-    const cy = 401 + (S().reduceMotion ? 0 : Math.abs(Math.sin(T * 2.2)) * -8);
-    couture(682,cy-41,26);
+    // the whole chef, hat to shoes (r 21: about 3.25r tall with the toque, the feet just above the window's bottom at 396),
+    // with a small hop (it used to be drawn bigger and cut at the chest, as if behind a counter that isn't there)
+    const cy = 360 - (S().reduceMotion ? 0 : Math.abs(Math.sin(T * 2.2)) * 3);
+    couture(682,cy,21);
     ctx.restore();
     // the critters stroll along the pavement in front of the café, just above the four big buttons (they used to walk at 524,
     // which the buttons now cover, so they passed behind them half hidden)
-    this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 6 + (w.hopT > 0 ? Math.sin(w.hopT / 0.5 * Math.PI) * 40 : 0); ell(w.x, TITLE_WALK_Y, 20, 5, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, TITLE_WALK_Y - 1.45 * 28 - hop, 28); }); /* (a standing picture's feet are 1.45r under y: on the shadow) */
+    this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 6 + (w.hopT > 0 ? Math.sin(w.hopT / 0.5 * Math.PI) * 40 : 0); ell(w.x, TITLE_WALK_Y - 2, 19, 4.5, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, TITLE_WALK_Y - 1.45 * 28 - hop, 28); }); /* (a standing picture's feet are 1.45r under y: on the shadow) */
     drawSeasonFx(VX0, VY0, VX1 - VX0, VY1 - VY0, 60, 3.2);
     drawTitleButtons();
     drawParts();

@@ -12,8 +12,8 @@
        y - r to the feet at y + 1.45r;
      head and shoulders (small badges and avatars, r <= 30).
    Each picture is drawn once per size into the fixed canvas pool (chPic), and a frame only copies it, with the
-   critter's breathing, a small sway, its squash (sq) and a little bounce when its mood changes. The pictures already
-   have a soft shadow under the feet. The critic's beret and monocle and the star guest's crown go on top (critterAcc).
+   critter's breathing, a small sway, its squash (sq) and a little bounce when its mood changes. The pictures have no
+   floor under the feet (tools/charpics.py takes off the cream oval they were cut out with); a screen draws its own shadow. The critic's beret and monocle and the star guest's crown go on top (critterAcc).
    ===================================================================== */
 const CH_PIC_ART = {};
 for (const n in CHAR_SRC) { const [w, h, b] = CHAR_SRC[n], im = new Image(); im.src = 'data:image/webp;base64,' + b; ART['ch_' + n] = CH_PIC_ART[n] = { im, w, h }; }
@@ -71,7 +71,7 @@ function picPlace(c, x, y, r, n) {
     return { s, ox, oy, w: wc, h: hc, A: Ac, layout: pb.layout, base: oy + Ac.foot * hc * s };
   }
   const [w, h] = CHAR_SRC[n], A = CHAR_ANCH[n], walker = c.hopT !== undefined;
-  const counter = !walker && (c.state !== undefined || c.window), small = !counter && !walker && !c.full && r <= 30;
+  const counter = !walker && c.state !== undefined, small = !counter && !walker && !c.full && r <= 30;
   let s, ox, oy;
   if (counter || small) { s = 2 * r * (small ? 1.04 : 0.96) / (A.hw * w); ox = x - A.hx * w * s; oy = y - r * (small ? 0.1 : 0.12) - A.hy * h * s; }
   else { s = 2.45 * r / ((A.foot - A.top) * h); ox = x - A.hx * w * s; oy = y - r - A.top * h * s; }

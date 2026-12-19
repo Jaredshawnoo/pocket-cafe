@@ -174,7 +174,7 @@ Open each output folder's `review.html` and select the changed shop. Compare the
   - **Speed:** each picture is drawn once per size into the character canvas pool and copied each frame, never resized every frame. Kitchens draw them with no `shadowBlur`.
   - **Overlays:** the critic's marks and the star guest's crown go at the head. Wardrobe pieces hang off `chPicHead()`.
 - **A new character or mood:**
-  - Generate it in Figma in the same style: thick warm-brown outlines, soft shading, big brown eyes with one highlight, rosy cheeks, brown shoes, a soft shadow under the feet.
+  - Generate it in Figma in the same style: thick warm-brown outlines, soft shading, big brown eyes with one highlight, rosy cheeks, brown shoes. Any floor oval under the feet comes off when it's built (`tools/charpics.py` unfloor); a screen that wants a shadow draws its own.
   - Cut it out, add it to `src/art/characters` and add its `HEAD` and `HAND` rows.
   - Check it with `tools/test/btn-shots.mjs` and `kitchen-style.mjs`.
 

@@ -1278,7 +1278,7 @@ function picChefCritter(L, o) {
   const hatless = !!CHAR_SRC['chefb-' + L.kind] && (!!PAINT_ART.toque || L.hat !== 'toque' || o.noHat), toque = L.hat === 'toque' && !o.noHat && !hatless, full = o.full !== false;
   const hat = !o.noHat && L.hat, earsOff = hatless && paintEar(L.kind, hat) === 'hidden';
   const tuck = hatless && studioTuck(L.kind,hat);
-  return { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: true, hatless, full, earsOff, tuck, window: full && !o.stand && screenName === 'title' };
+  return { kind: L.kind, col: L.col, mood: o.mood || 'happy', arr: 0, blink: 0, chef: true, hatless, full, earsOff, tuck }; // (the title's door window used to show the chef as at a counter, cut at the chest with no counter there: Jared, Dec 19 2026, "cut in half". It now shows the whole chef.)
 }
 function picChefLook(L, x, y, r, o = {}) {
   const c = picChefCritter(L, o), worn = c.hatless ? L : { ...L, hat: L.hat === 'toque' ? 'nohat' : L.hat };

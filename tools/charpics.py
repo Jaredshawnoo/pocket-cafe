@@ -161,6 +161,40 @@ def tidy(im):
     small = [i for i, n in enumerate(sizes) if n < max(sizes) * 0.05]
     if small: A[np.isin(lab, small), 3] = 0
     return Image.fromarray(A)
+def unfloor(im):
+    """Takes away the cream floor oval each picture was cut out with (Jared, Dec 19 2026: "little things at their feet
+    that shouldn't be there"). It shows as a pale plate under the feet wherever a character stands on something that
+    isn't cream, like the title's café wall. A flood fill from the oval's bottom edge, in the lowest 22% of the picture,
+    through pixels near the oval's colour or pale and soft (the glow behind the legs), stops at the dark outlines, so fur,
+    socks and a penguin's belly stay. The measured points (foot included) still come from the picture before this, so
+    every fitted hat and held item stays where it was."""
+    import numpy as np
+    from collections import deque
+    A = np.array(im).astype(int); h, w = A.shape[:2]; a = A[..., 3]
+    rows = [y for y in range(h) if (a[y] > 100).any()]; yb = rows[-1]
+    y0 = int(h * 0.86)
+    # the oval's colour: the solid pixels in its lowest rows
+    band = A[max(y0, yb - 8):yb + 1]; sel = band[..., 3] > 200
+    if sel.sum() < 10: return im, 0
+    col = np.median(band[sel][:, :3], axis=0)
+    d = np.sqrt(((A[..., :3] - col) ** 2).sum(-1)); lum = A[..., :3].mean(-1)
+    sat = A[..., :3].max(-1) - A[..., :3].min(-1)
+    ok = (a > 0) & ((d < 48) | ((a < 210) & (lum > 140)) | ((lum > 185) & (sat < 90)))
+    ok[:int(h * 0.78)] = False
+    seen = np.zeros((h, w), bool); q = deque()
+    for y in range(max(y0, yb - 3), h):
+        for x in range(w):
+            if ok[y, x]: seen[y, x] = True; q.append((y, x))
+    while q:
+        y, x = q.popleft()
+        for yy, xx in ((y+1,x),(y-1,x),(y,x+1),(y,x-1)):
+            if int(h * 0.78) <= yy < h and 0 <= xx < w and ok[yy, xx] and not seen[yy, xx]: seen[yy, xx] = True; q.append((yy, xx))
+    # light fringe pixels touching the removed oval (where it blended into the shoe outline)
+    for _ in range(2):
+        nb = np.zeros_like(seen); nb[1:] |= seen[:-1]; nb[:-1] |= seen[1:]; nb[:, 1:] |= seen[:, :-1]; nb[:, :-1] |= seen[:, 1:]
+        fr = nb & ~seen & (a > 0) & (lum > 150) & (d < 60); fr[:y0] = False; seen |= fr
+    B = np.array(im); B[seen, 3] = 0
+    return Image.fromarray(B), int(seen.sum())
 def measure(n, im):
     L, R, T, E, B = HEAD[n]
     a = im.getchannel('A'); w, h = im.size; px = a.load()
@@ -194,7 +228,8 @@ def main():
         n = os.path.basename(f)[:-5]; im = Image.open(f).convert('RGBA'); im = tidy(im) if n in TIDY else im
         H = 420 if n.startswith('chef') else 300 if n == 'biscuit' else 360
         if im.height > H: im = im.resize((round(im.width * H / im.height), H), Image.LANCZOS)
-        b = io.BytesIO(); im.save(b, 'WEBP', quality=80, method=6)
+        clean = unfloor(im)[0]
+        b = io.BytesIO(); clean.save(b, 'WEBP', quality=80, method=6)
         out.append(f'{json.dumps(n)}:[{im.width},{im.height},"{base64.b64encode(b.getvalue()).decode()}"],')
         m = measure(n, im); anch[n] = {k: v if isinstance(v, list) else round(v, 4) for k, v in m.items()}
     out.append('};'); out.append('// head anchors, in fractions of each picture (see tools/charpics.py)')

@@ -195,6 +195,7 @@ function pupBark() { tone(520, 0.08, { type: 'square', lp: 1400, slide: -180, vo
   };
   screens.title.draw = function () {
     tDraw.call(this);
+    const jmp = PUP.trick === 'jump' ? Math.sin(Math.min(1, PUP.t / 0.7) * Math.PI) : 0; ell(PUP.x, PUP.y + 33, 22 * (1 - jmp * 0.35), 5 * (1 - jmp * 0.35), 'rgba(0,0,0,.15)', 0); // his shadow on the pavement (his picture's own cream floor oval is gone, tools/charpics.py unfloor)
     const sq = PUP.sq.v; ctx.save(); ctx.translate(PUP.x, PUP.y); ctx.scale(1 / sq, sq); drawPuppy(0, 0, 38, { trick: PUP.trick, t: PUP.t, look: PUP.look, blink: Math.sin(T * 0.8 + 2) > 0.97 ? 1 : 0 }); ctx.restore();
   };
   screens.title.down = function (p) {
