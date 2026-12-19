@@ -227,8 +227,8 @@ function startAny(shop, i) {
 // Eight bins after the base: five along the top row, three below. Choices take the first ones and
 // toppings the rest, so a menu of 3 choices + 5 toppings or 5 + 3 keeps the same counter.
 function binSlots(lx, r1, r2) {
-  const slots = [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [4, 1], [5, 1], [6, 1]].map(([c, row]) => ({ x: lx(COL(c)), y: row ? r2 - 6 : r1, row }));
-  const n = P.g?.choices?.length || 3;
+  const n = P.g?.choices?.length || 3, nb = P.g?.noBase && n === 3; // (no base board: the three choices take columns 0-2, on the bakery grid)
+  const slots = [...(nb ? [[0, 0], [1, 0], [2, 0]] : [[1, 0], [2, 0], [3, 0]]), [4, 0], [5, 0], [4, 1], [5, 1], [6, 1]].map(([c, row]) => ({ x: lx(COL(c)), y: row ? r2 - 6 : r1, row }));
   return { choice: slots.slice(0, n), tops: slots.slice(n) };
 }
 function CLG() {
@@ -252,6 +252,7 @@ function gNeeds() { const out = []; waiting().forEach(c => c.items.forEach(it =>
 const fits = (p, n) => (!p.choice || p.choice === n.choice) && p.tops.every(t => n.tops.includes(t));
 function tapBaseG() {
   const g = P.g, L = CLG();
+  if (g.noBase) return; // (Donut Dock: the dough board starts the dish)
   if (g.mode === 'base') { // pasta: into a pot
     const e = P.oven.findIndex(o => !o); if (e < 0) { wiggle('gbase'); stS('oven').kick(-3); return; }
     loadCooker(e, { what: 'base' }, { x: L.base.x, y: L.base.y - 22 }, L.KS);
@@ -269,8 +270,9 @@ function tapChoiceG(ci) {
     loadCooker(e, { what: 'fill', id: ch.id }, { x: L.choice[ci].x, y: L.choice[ci].y + 4 }, 0.68 * L.KS);
     stS('gch' + ci).kick(-5); return;
   }
-  const i = trayTarget(p => p && p.k === 'g' && !p.arriving && !p.choice && !(g.mode === 'whole' && p.cooked));
-  if (i < 0) { wiggle('gch' + ci); return; }
+  let i = trayTarget(p => p && p.k === 'g' && !p.arriving && !p.choice && !(g.mode === 'whole' && p.cooked));
+  if (i < 0 && g.noBase) { i = trayTarget(p => !p); if (i >= 0) P.trays[i] = { k: 'g', choice: null, tops: [], cooked: false }; } // straight onto a free plate
+  if (i < 0) { wiggle('gch' + ci); if (g.noBase) P.trays.forEach((_, k) => stS('tray' + k).kick(-3)); return; }
   const p = P.trays[i], pl = L.trays[i]; p.choice = ch.id; P.sel = i;
   stS('gch' + ci).kick(-5); stS('tray' + i).kick(3); sfx.squish(); buzz(8);
   P.flyers.push({ ...(g.district ? { kind:'item', draw:(x,y)=>districtPiece(ch.art,x,y,.6) } : {kind:'pourline'}), x0: L.choice[ci].x, y0: L.choice[ci].y + 20, x1: pl.x, y1: pl.y - 16, col: ch.c, t: 0, dur: 0.22 });
@@ -342,7 +344,7 @@ function freeSuggestG() {
       return ring(L.tops[next], 52);
     }
     if (g.mode === 'whole' && !p.cooked && P.oven.some(o => !o)) return ring({ x: L.trays[i].x, y: L.trays[i].y - 30 }, 64); }
-  if (freeTray() >= 0 && (g.mode !== 'base' || P.oven.some(o => !o))) return ring(L.base, 52);
+  if (freeTray() >= 0 && (g.mode !== 'base' || P.oven.some(o => !o))) return ring(g.noBase ? L.choice[0] : L.base, 52);
   return null;
 }
 function suggestG() {
@@ -382,6 +384,7 @@ function suggestG() {
   const making = P.trays.filter(Boolean).length + P.oven.filter(o => o && o.st !== 'burnt').length;
   if (needs.length > making) {
     if (g.mode === 'base') { if (P.oven.some(o => !o)) return ring(L.base, 52); }
+    else if (freeTray() >= 0 && g.noBase) { const n = needs.find((_, k) => !used.has(k)) || needs[0], ci = Math.max(0, g.choices.findIndex(c => c.id === n.choice)); return ring(L.choice[ci], 52); }
     else if (freeTray() >= 0) return ring(L.base, 52);
   }
   return null;
@@ -517,7 +520,7 @@ function drawStationsG(L, dim) {
   blit(trashSprite(), L.trash.x, L.trash.y, 100, 120, 0.8 * L.KS * stS('trash').v);
   if(g.district) drawDistrictCooker(L);
   else drawStreetCooker(L,g,n);
-  counterItem(L.base, L.KS, stS('gbase').v, 0.94, 32, 45, () => drawGIcon('base', 0, 0, 1));
+  if (!g.noBase) counterItem(L.base, L.KS, stS('gbase').v, 0.94, 32, 45, () => drawGIcon('base', 0, 0, 1));
   g.choices.forEach((ch, i) => {
     const q = L.choice[i], on = has(ch.id);
     dim(on, () => counterItem(q, L.KS, stS('gch' + i).v, 0.81, 48, 44,
@@ -550,7 +553,7 @@ function drawStationsG(L, dim) {
 function targetsG() {
   const L = CLG(), t = [], X = L.KX, g = P.g, add = (id, q, w, h, tap, dy = 0) => t.push({ id, x: q.x, y: q.y + dy, w: w * X, h, tap });
   addPlateTargets(L, add, tapTrayG);
-  add('gbase', L.base, 96, 104, tapBaseG, -2);
+  if (!g.noBase) add('gbase', L.base, 96, 104, tapBaseG, -2);
   g.choices.forEach((_, ci) => add('gch' + ci, L.choice[ci], 90, L.choice[ci].row ? 110 : 104, () => tapChoiceG(ci), L.choice[ci].row ? 0 : -2));
   g.tops.forEach((_, ti) => add('gtop' + ti, L.tops[ti], 90, L.tops[ti].row ? 110 : 104, () => tapTopG(ti), L.tops[ti].row ? 0 : -2));
   add('juicer', L.juicer, 100, 112, tapJuicer, -16);
@@ -563,7 +566,7 @@ function targetsG() {
 }
 // level-1 picture strip for each new shop
 function drawRecipeStripG(g, cx, y) {
-  const steps = g.mode === 'whole' ? ['base', 'choice', 'top', 'cook', 'serve'] : g.mode === 'fill' ? ['base', 'cook', 'top', 'serve'] : ['cook', 'choice', 'top', 'serve'];
+  const steps = g.mode === 'whole' ? (g.noBase ? ['choice', 'top', 'cook', 'serve'] : ['base', 'choice', 'top', 'cook', 'serve']) : g.mode === 'fill' ? ['base', 'cook', 'top', 'serve'] : ['cook', 'choice', 'top', 'serve'];
   const gap = 96, x0 = cx - ((steps.length - 1) * gap) / 2;
   steps.forEach((st, i) => {
     const x = x0 + i * gap; if (i > 0) txt('›', x - gap / 2, y, 30, '#c9a896', 'center', 700);

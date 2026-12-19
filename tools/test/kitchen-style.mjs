@@ -71,7 +71,7 @@ try {
   const options=[];
   let bakery;
   for(const shop of shops){
-    const {name,anchors}=await page.evaluate(({shop,hand})=>{
+    const {name,anchors,noBase}=await page.evaluate(({shop,hand})=>{
       trans=null;screenName='play';save.mode='normal';S().leftHand=hand==='left';
       // Repeat the same busy counter, without a different animation phase per shop.
       timers.length=0;T=0;Math.random=mulberry32(342);
@@ -98,15 +98,18 @@ try {
       frame(performance.now());
       const L=CL();
       const bins=g?[...L.choice,...L.tops]:[];
-      const upper=g?[L.base,...bins.filter(q=>!q.row)]:[...Object.values(L.ing),L.bowl];
+      const upper=g?[...(g.noBase?[]:[L.base]),...bins.filter(q=>!q.row)]:[...Object.values(L.ing),L.bowl];
       const lower=(g?bins.filter(q=>q.row):Object.values(L.disp)).map(({x,y})=>({x,y}));
-      return {name:SHOP_NAME(shop),anchors:{
+      return {name:SHOP_NAME(shop),noBase:!!g?.noBase,anchors:{
         upperX:upper.map(p=>p.x),upperY:upper.slice(0,5).map(p=>p.y),lower,
         cooker:L.oven,plates:L.trays,customers:L.spots,press:L.juicer,trash:L.trash
       }};
     },{shop,hand});
     if(shop==='bakery')bakery=anchors;
-    assert.deepEqual(anchors,bakery,name+' has drifted from the bakery grid');
+    // A kitchen with no base board (Donut Dock) keeps every counter item on a bakery column, with one column empty.
+    if(noBase){assert.ok(anchors.upperX.every(x=>bakery.upperX.includes(x)),name+' has a counter item off the bakery grid');
+      assert.deepEqual({...anchors,upperX:null},{...bakery,upperX:null},name+' has drifted from the bakery grid');}
+    else assert.deepEqual(anchors,bakery,name+' has drifted from the bakery grid');
     await page.screenshot({path:join(out,shop+'.png')});
     if(shop!=='bakery')options.push('<option value="'+shop+'">'+name+'</option>');
   }

@@ -298,7 +298,7 @@ function goalSuggestG(n) {
     if (miss) { if (P.sel !== i) return ring(L.trays[i], 55); return ring(L.tops[g.tops.findIndex(t => t.id === miss)], 52); }
     if (g.mode === 'whole' && !p.cooked && P.oven.some(o => !o)) return ring({ x: L.trays[i].x, y: L.trays[i].y - 30 }, 64);
   }
-  if (freeTray() >= 0 && (g.mode !== 'base' || P.oven.some(o => !o))) return ring(L.base, 52);
+  if (freeTray() >= 0 && (g.mode !== 'base' || P.oven.some(o => !o))) return ring(g.noBase ? L.choice[0] : L.base, 52);
   return null;
 }
 // The bakery: batter, bake, three swirls of the right frosting, then sprinkles and a cherry.

@@ -20,6 +20,7 @@ Each version is tested with the bots (all shops, all difficulties) before it's p
   - the Chef tab's Buy (the chef wearing it).
   The decor sets and shop fronts already asked first. Cancel or a tap outside closes the card, and a quick second tap from the one that opened it doesn't buy. Finishing a whole decor set still gets its celebration card, now with just "Hooray!" (and "Put it all up" if it isn't up), so it stays on the page.
 - Tests: `navigation.mjs` checks asking, Cancel, a tap outside, a quick double tap, Buy and the makeover. `wardrobe.mjs`, `play-upgrades.mjs`, `progression.mjs`, `town-ups.mjs`, `district.mjs`, `ups.mjs` and `boutique.mjs` buy through the card. Layout-lint checks it on every screen size.
+- Jared: "In the donut shop why are there two donuts that you have to click." Donut Dock's base was a board of plain donuts, and its first dough (Classic) looked exactly the same, so every order started with a donut and then another donut. Now a dough board (Classic, Chocolate or Strawberry) puts the donut straight on a plate. The plain board is gone. The three doughs moved one column left on the bakery grid, which leaves a gap before the toppings. The hints, the level-1 recipe strip and the test bot follow. `kitchen-style.mjs` lets a kitchen with no base board pass as long as every counter item sits on a bakery column.
 
 ## v0.97 release
 

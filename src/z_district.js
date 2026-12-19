@@ -14,6 +14,11 @@ const districtMenus=[
   ['Skewer',   'burger', [42,43,46,47,44,45,41,29,28],['fries','sundae']]
 ];
 const districtId=i=>'district'+i;
+// Donut Dock's base was a board of plain donuts, and its first dough (Classic) the same donuts: a donut tapped, then
+// another (Jared, Dec 19: "why are there two donuts that you have to click"). Here a dough board puts the donut
+// straight on a plate, with no base board on the counter; the three doughs move one column left (f_shops.js binSlots),
+// leaving a gap between the doughs and the toppings.
+const NO_BASE=[5];
 // Sundae Bay has five ice cream flavours and three toppings.
 const districtChoices={1:5};
 const districtNames={
@@ -34,7 +39,7 @@ stalls.forEach(({name,col},index)=>{
   const nC=districtChoices[index]||3;
   SHOPS[id]={id,index,district:true,name,main,pattern,fruit,price:12,
     station:['rolling mat','freezer','griddle','blender','wok','glazing rack','steamer','grill'][index],
-    cold:[0,1,3,5].includes(index),mode:'whole',cooker:'grill',base:arts[0],baseName:menu[0].name,
+    cold:[0,1,3,5].includes(index),mode:'whole',cooker:'grill',base:arts[0],baseName:menu[0].name,noBase:NO_BASE.includes(index),
     choices:menu.slice(1,1+nC),tops:menu.slice(1+nC),menu,
     pal:{...pal,wall:[shade(col,.88),shade(col,.66)],wains:[col,shade(col,-.22)],
       awn:[col,'#fff9e9'],awnEdge:shade(col,-.4),trim:shade(col,-.24)},

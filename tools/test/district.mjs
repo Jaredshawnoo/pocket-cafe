@@ -55,8 +55,7 @@ try {
         const it=c.items.find(a=>!a.done);
         if(!it)continue;
         if(it.t==='main'){
-          tapBaseG();const tray=P.sel;
-          tapChoiceG(P.g.choices.findIndex(a=>a.id===it.choice));
+          tapBaseG();tapChoiceG(P.g.choices.findIndex(a=>a.id===it.choice));const tray=P.sel; // (Donut Dock: the dough board starts it)
           for(const top of it.tops)tapTopG(P.g.tops.findIndex(a=>a.id===top));
           tapTrayG(tray);advance(95);
           check(P.oven[0]?.st==='done','cook');
@@ -92,7 +91,7 @@ try {
       startAny(districtId(i),0);advance(8);
       tap({x:500,y:466});advance(36);
       const it=waiting()[0].items[0],L=CLG();
-      tap(L.base);tap(L.choice[0]);
+      if(!P.g.noBase)tap(L.base);tap(L.choice[0]);
       if(it.tops.length)tap(L.tops[0]);
       tap(L.trays[0]);
       advance(88);
