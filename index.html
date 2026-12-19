@@ -10710,6 +10710,16 @@ const dcName = shop => DC_SHORT[shop] || SHOP_NAME(shop);
 const dcFrontName = () => { ctx.font = `700 ${11.2 / SC}px ${FONT}`; return ctx.measureText(DC_FRONT).width <= dcChips().c - 5 - 28 ? DC_FRONT : 'Front'; };
 function dcRow(on) { SHOP_LIST.forEach((shop, i) => cafeButton(dcChips().x(i), DC_ROW, dcChips().c - 5, dcName(shop), shop === on ? '#238773' : '#98705d', 54)); if (!isKids()) cafeButton(dcChips().x(5), DC_ROW, dcChips().c - 5, dcFrontName(), on === 'front' ? '#238773' : '#98705d', 54); }
 const dcRowHit = s => { for (let i = 0; i < (isKids() ? 5 : 6); i++) if (inBox(s, dcChips().x(i), DC_ROW, dcChips().c, 88)) return i; return -1; };
+// The set's name with its page number beside it ("1 / 35", the sets this chef sees, the order the arrows step through),
+// centred as one between the arrows (Jared, Dec 19: "add the page numbers for the decors"). Shared by the shop front page.
+function setTitle(c, col) {
+  const list = shownSets(), at = Math.max(0, list.indexOf(c)), pg = (at + 1) + ' / ' + list.length, ph = 30;
+  ctx.font = `700 ${TY.min}px ${FONT}`; const pw = ctx.measureText(pg).width + 20;
+  ctx.font = `700 28px ${FONT}`; const tw = Math.min(290 - pw - SP.s, ctx.measureText(c.name).width), x0 = 725 - (tw + SP.s + pw) / 2, px = x0 + tw + SP.s;
+  fittedLabel(c.name, x0 + tw / 2, 216, tw, 28, col);
+  rr(px, 216 - ph / 2, pw, ph, ph / 2); fs(c.gold ? '#fff3cf' : '#fff6ec', 1.5, c.gold ? '#d9a414' : '#dcbca4');
+  fittedLabel(pg, px + pw / 2, 216, pw - 12, TY.min, '#7a5440');
+}
 // switch between the decor page and the shop front page with no wipe, the way the row's other buttons switch
 function dcSwap(name) {
   for (const k of [...spriteCache.keys()]) if (k.startsWith('once|rp|')) spriteCache.delete(k);
@@ -10890,7 +10900,7 @@ screens.boutique={
     if(gr>0){rr(488,192,473,393,24);fs(null,4,dpBrass(192,585,488,585));if(gr===2){rr(490,194,469,389,22);fs(null,2,GRADE_COL[2][1]); /* (just inside the brass: the arrows keep 8 from it) */goldTwinkle([[505,215,6],[945,215,5],[505,570,5]]);}}
     cafeButton(532,238,66,'<','#9760ad',54);
     cafeButton(918,238,66,'>','#9760ad',54);
-    fittedLabel(c.name,725,216,290,28,c.edge);
+    setTitle(c,c.edge);
     if(gr>=0){ // the grade's tag and how many sets of that grade are finished, centred as one
       const done=gradeDone(gr),all=gradeSets(gr).length,t=done>=all?'All '+all+' done!':done+' of '+all+' done',tg=gradeTagW(c,0.8);
       ctx.font=`700 ${TY.min}px ${FONT}`;const tw=Math.min(283-tg-SP.s,ctx.measureText(t).width),x0=725-(tg+SP.s+tw)/2;
@@ -23436,7 +23446,7 @@ screens.fronts = {
     if (gr > 0) { rr(488, 192, 473, 393, 24); fs(null, 4, dpBrass(192, 585, 488, 585)); if (gr === 2) { rr(490, 194, 469, 389, 22); fs(null, 2, GRADE_COL[2][1]); goldTwinkle([[505, 215, 6], [945, 215, 5], [505, 570, 5]]); } }
     cafeButton(532, 238, 66, '<', '#9760ad', 54);
     cafeButton(918, 238, 66, '>', '#9760ad', 54);
-    fittedLabel(c.name, 725, 216, 290, 28, c.edge);
+    setTitle(c, c.edge); // with its page number (v_boutique.js)
     if (gr >= 0) {
       const done = frontGradeDone(gr), all = frontGradeSets(gr).length, tx = done >= all ? 'All ' + all + ' done!' : done + ' of ' + all + ' done', tg = gradeTagW(c, 0.8);
       ctx.font = `700 ${TY.min}px ${FONT}`; const tw = Math.min(283 - tg - SP.s, ctx.measureText(tx).width), x0 = 725 - (tg + SP.s + tw) / 2;

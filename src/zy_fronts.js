@@ -419,7 +419,7 @@ screens.fronts = {
     if (gr > 0) { rr(488, 192, 473, 393, 24); fs(null, 4, dpBrass(192, 585, 488, 585)); if (gr === 2) { rr(490, 194, 469, 389, 22); fs(null, 2, GRADE_COL[2][1]); goldTwinkle([[505, 215, 6], [945, 215, 5], [505, 570, 5]]); } }
     cafeButton(532, 238, 66, '<', '#9760ad', 54);
     cafeButton(918, 238, 66, '>', '#9760ad', 54);
-    fittedLabel(c.name, 725, 216, 290, 28, c.edge);
+    setTitle(c, c.edge); // with its page number (v_boutique.js)
     if (gr >= 0) {
       const done = frontGradeDone(gr), all = frontGradeSets(gr).length, tx = done >= all ? 'All ' + all + ' done!' : done + ' of ' + all + ' done', tg = gradeTagW(c, 0.8);
       ctx.font = `700 ${TY.min}px ${FONT}`; const tw = Math.min(283 - tg - SP.s, ctx.measureText(tx).width), x0 = 725 - (tg + SP.s + tw) / 2;
