@@ -296,6 +296,7 @@ function frontThumb(c, slot, x, y, k = 1) {
 STICKERS.push(
   { id: 'front_first', name: 'New shop front', how: 'Buy a piece for your café\'s shop front', bg: '#ffe6ef', draw: r => frontThumb(collections[0], 0, 0, 0, r / 42) },
   { id: 'front_set', name: 'Fancy front', how: 'Finish a whole shop front set', bg: '#fff0c8', draw: r => frontThumb(collections[10], 10, 0, 0, r / 36) });
+for (const id of ['front_first', 'front_set']) DIAMOND_SKIP.add(id); // added after the Diamond set's goal (115 stickers) was set: keep it from moving for chefs close to it, or locking it again for chefs who had it
 
 /* ---------- buying and using ---------- */
 const frontStore = { set: 0, slot: 0, page: 0, book: false, zoom: false, full: false, current: false, confirm: false, lock: 0, from: 'title' };

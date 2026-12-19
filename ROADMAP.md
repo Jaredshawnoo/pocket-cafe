@@ -3,6 +3,13 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## Tests tidied, Diamond goal fixed, Biscuit bigger (after v0.96)
+
+- Jared (Dec 19): "1 and 2" (fix the old test failures; a bigger Biscuit).
+- The tests that looked broken: coin-balance and taco pass now; dishes and street only failed because they were run without their own arguments (`dishes.mjs <absolute html> <out.png>`, `street.mjs <absolute html> <outdir>`), and both pass.
+- chef-levels caught a real bug: the shop front stickers from v0.94 (`front_first`, `front_set`) raised the Diamond decor set's goal from 115 stickers to 117, so a chef who had every sticker found the set locked again. They're now left out of that count (`DIAMOND_SKIP`, in `zy_fronts.js`), as earlier late stickers are.
+- Biscuit is bigger (`PUP_R` 50, was 38: about three quarters of your chef's height) and sits by the café door, between the window and your chef, instead of the far left, where the café tables from the level 2 makeover covered him on iPads. His tap area stays clear of the Play button and your chef.
+
 ## v0.96 release
 
 - Released Dec 19 2026: the redesigned Home screen café (bistro tables, market umbrellas, café chairs and a nicer building) and the strolling critters at the size of your chef. `CACHE` is `pocket-cafe-v0.96`.
