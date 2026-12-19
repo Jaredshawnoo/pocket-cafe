@@ -19,6 +19,9 @@
    ===================================================================== */
 const GRAN = { kind: 'bunny', col: '#fff3f6', acc: 'glasses', name: 'Grandma Hazel' };
 const RIVAL = { kind: 'cat', col: '#cfcfd8', acc: 'shades', name: 'Chef Crumble' };
+// Chef Crumble is a chef, so he's drawn like one: a grey cat in a beret, sunglasses and a bow tie (Lola is a cat too)
+let RIVAL_L = null;
+const RIVAL_LOOK = () => RIVAL_L || (RIVAL_L = lookOf({ kind: 'cat', col: '#cfcfd8', wh: 'beret', wf: 'shades', wn: 'bowtie' }));
 // the goals: icon, the short name on the level tile, and the line on the level card
 const STORY_GOALS = {
   serve: { name: 'Serve the street', card: n => `Serve ${n} hungry guests.` },
@@ -236,6 +239,7 @@ function storyBook(x, y, k = 1, open = false) {
 function storyWho(who, C) { return who === 'gran' ? GRAN : who === 'rival' ? RIVAL : who === 'host' ? C.host : null; }
 function storySpeaker(who, C, x, y, r, mood = 'happy') {
   if (who === 'you') { const pr = PROF.list[PROF.cur]; if (pr) drawChefLook(lookOf(pr), x, y, r, { mood }); return; }
+  if (who === 'rival') { drawChefLook(RIVAL_LOOK(), x, y, r, { mood }); return; }
   const H = storyWho(who, C); drawCritter({ kind: H.kind, col: H.col, acc: H.acc || 'none', mood, blink: 0, arr: 3 }, x, y, r);
 }
 const storyName = (who, C) => who === 'you' ? (PROF.list[PROF.cur]?.name || 'You') : storyWho(who, C).name;
@@ -244,7 +248,7 @@ function storyGoalIcon(g, x, y, k, C) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   if (g === 'vip') drawCritter({ kind: C.host.kind, col: C.host.col, acc: C.host.acc || 'none', mood: 'happy', blink: 0, vip: true }, 0, 4, 20);
   else if (g === 'picky') drawCritter({ kind: 'cat', col: '#cfcfd8', acc: 'glasses', mood: 'happy', blink: 0 }, 0, 4, 20);
-  else if (g === 'rival') drawCritter({ ...RIVAL, mood: 'happy', blink: 0 }, 0, 4, 20);
+  else if (g === 'rival') drawChefLook(RIVAL_LOOK(), 0, 4, 20, { mood: 'happy' });
   else if (g === 'rush') { circ(0, 0, 22, '#ffffff', 3.5, '#8a5a4a'); line(0, 0, 0, -14, 4, INK); line(0, 0, 11, 4, 4, INK); circ(0, 0, 3, INK, 0); for (const sg of [-1, 1]) line(sg * 26, -14, sg * 34, -20, 4, '#ff8a3a'); }
   else if (g === 'giant') { ell(0, 14, 26, 6, '#ffffff', 3, '#8a5a4a'); drawCupcake({ frost: 'straw', spr: true, cherry: true, state: 'baked' }, 0, 14, 0.42); txt('+', 22, -14, 26, '#ff5a7a', 'center', 700, true, '#8a1a3a'); }
   else if (g === 'noburn') { ctx.beginPath(); ctx.moveTo(0, -24); ctx.quadraticCurveTo(20, -4, 14, 12); ctx.quadraticCurveTo(0, 26, -14, 12); ctx.quadraticCurveTo(-20, -4, 0, -24); fs(glow(0, 0, 22, '#ffb03a'), 3, '#a8480a'); line(-22, 22, 22, -22, 6, '#ff5a5a'); }

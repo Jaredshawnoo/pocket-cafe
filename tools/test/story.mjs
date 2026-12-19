@@ -22,19 +22,20 @@ try {
     const at = id => { trans = null; screenName = id; screen().enter?.(); step(2); };
     const tap = (x, y) => { screen().down({ s: { x, y }, s0: { x, y } }); step(8); };
     const draw = () => { screen().draw(); };
+    // a story scene (zz_scenes.js), tapped through to the end: each tap finishes the line, then goes on
+    const readScene = () => { for (let i = 0; i < 120 && screenName === 'scene'; i++) { if (SCN) { SCN.lt = 9; if (SCN.titleT >= 0) SCN.titleT = 1; if (SCN.line?.choice) { scPick(0); continue; } } draw(); tap(500, 600); } step(20); };
     save.mode = 'normal'; save.coins = 0; delete save.story; save.tut = 2; // (Grandma's lesson is tutorial.mjs)
     // --- Play: the Story card first, four cards that keep SP.m between their tap areas
     at('playhub'); const pt = screens.playhub.targets().filter(t => t.id !== 'pHow'); // (How to play: tutorial.mjs)
     out.cards = pt.map(t => t.id).join(',');
     out.cardGap = Math.min(...pt.slice(1).map((t, i) => (t.x - t.w / 2) - (pt[i].x + pt[i].w / 2)));
-    draw(); tap(pt[0].x, pt[0].y); step(30); out.toStory = screenName;
+    draw(); tap(pt[0].x, pt[0].y); step(30); out.prologue = screenName + ':' + SCN?.ids.join(); readScene(); out.toStory = screenName + ':' + scSeen('pro');
     // --- the map: chapter 1 open, chapter 2 locked
     draw(); const nodes = screens.story.targets();
     out.nodes = nodes.length; out.open = [storyChOpen(0), storyChOpen(1)].join(',');
     tap(nodes[1].x, nodes[1].y); out.lockedCh = storyUI.ch;
-    tap(nodes[0].x, nodes[0].y); out.tellOn = !!storyUI.tell; draw();
-    for (let i = 0; i < 6 && storyUI.tell; i++) { storyUI.tell.t = 1; draw(); tap(500, 320); }
-    out.tellDone = !storyUI.tell && storyUI.ch === 0 && !!storyS().seen[0];
+    tap(nodes[0].x, nodes[0].y); step(10); out.tellOn = screenName === 'scene' && SCN.ids.join() === 'a0'; readScene();
+    out.tellDone = screenName === 'story' && storyUI.ch === 0 && !!storyS().seen[0] && scSeen('a0');
     draw(); const ct = screens.story.targets(); out.chTargets = ct.map(t => t.id).join(',');
     out.minTapH = Math.min(...ct.map(t => t.h));
     // locked level 2 does nothing; level 1 starts
@@ -47,7 +48,7 @@ try {
     const lose = () => { P.intro = false; P.served = 1; P.spawned = P.sp.n; P.lost = P.sp.n - 1; P.story.hostOk = false; P.burnt = 1; P.coins = 0; finishLevel(); step(20); screen().draw(); };
     win(); out.win1 = P.result.won + ':' + storyLvDone(0, 0) + ':' + resultButtons().map(b => b.id).join('/');
     // Next goes to level 2
-    { const b = resultButtons().find(q => q.id === 'next'); P.result.t = 2; screen().down({ s: { x: b.x, y: b.y } }); step(10); out.next = P.story.c + '.' + P.story.l; }
+    { const b = resultButtons().find(q => q.id === 'next'); P.result.t = 2; screen().down({ s: { x: b.x, y: b.y } }); step(10); out.beat = screenName + ':' + SCN?.ids.join(); readScene(); out.next = screenName + ':' + P.story.c + '.' + P.story.l + ':' + !P.result; }
     // level 2: the chapter's critter comes as a VIP; missing them is "So close!", nothing saved
     out.vipHost = P.queue.filter(q => q.storyHost && q.vip).map(q => q.kind + ':' + q.name).join(',');
     lose(); out.lose = P.result.won + ':' + storyLvDone(0, 1) + ':' + resultButtons().map(b => b.id).join('/');
@@ -59,7 +60,7 @@ try {
     out.chapter = P.result.chapter + ':' + storyChDone(0) + ':' + resultButtons().map(b => b.id).join('/');
     out.reward = (save.coins - coins0 >= STORY[0].coins) + ':' + hasPiece(set, 0) + ':' + !!save.stickers.story_1 + ':' + storyUI.reward;
     // Story button: back to the map with the reward card
-    { const b = resultButtons().find(q => q.id === 'map'); P.result.t = 2; screen().down({ s: { x: b.x, y: b.y } }); step(40); out.back = screenName + ':' + storyUI.reward; draw(); }
+    { const b = resultButtons().find(q => q.id === 'map'); P.result.t = 2; screen().down({ s: { x: b.x, y: b.y } }); step(10); out.finale = screenName + ':' + SCN?.ids.join(); readScene(); out.back = screenName + ':' + storyUI.reward; draw(); }
     T += 2; draw(); tap(500, cardBtnY(SC_H)); out.rewardClosed = storyUI.reward + ':' + storyUI.ch + ':' + storyChOpen(1);
     // --- every level starts, in Normal and Relaxed, with its goal ready
     const bad = [];
@@ -78,8 +79,7 @@ try {
     // --- finish the whole story: every page, the secret recipe
     STORY.forEach((C, c) => C.levels.forEach((L, l) => { if (!storyLvDone(c, l)) { startStory(c, l); win(); } }));
     out.pages = storyPages() + ':' + setCount(set) + ':' + !!save.stickers.story_all + ':' + storyUI.reward;
-    at('story'); T += 2; draw(); tap(500, cardBtnY(SC_H)); out.ending = !!storyUI.tell?.end;
-    for (let i = 0; i < 6 && storyUI.tell; i++) { storyUI.tell.t = 1; draw(); tap(500, 320); }
+    at('story'); T += 2; draw(); tap(500, cardBtnY(SC_H)); step(10); out.ending = screenName === 'scene' && SCN.ids.join() === 'end'; readScene();
     draw(); out.secret = storyUI.secret; tap(500, cardBtnY(SC_H)); out.secretClosed = !storyUI.secret; draw();
     // --- the decor set is never sold; its owned pieces are
     out.setRank = set.rank + ':' + set.id + ':' + setOpen(set) + ':' + setNeedText(set);
@@ -107,7 +107,8 @@ try {
   console.log(r);
   assert.equal(r.cards, 'pStory,pStreet,pFree,pDuo');
   assert.ok(r.cardGap >= 16, 'Play cards keep SP.m apart: ' + r.cardGap);
-  assert.equal(r.toStory, 'story');
+  assert.equal(r.prologue, 'scene:pro', 'the prologue plays the first time');
+  assert.equal(r.toStory, 'story:true');
   assert.equal(r.nodes, 10); assert.equal(r.open, 'true,false');
   assert.equal(r.lockedCh, -1, 'a locked chapter does not open');
   assert.ok(r.tellOn && r.tellDone, 'the picture story plays once, then the chapter card');
@@ -116,12 +117,14 @@ try {
   assert.equal(r.locked2, 'story', 'a locked level does not start');
   assert.equal(r.started, 'play:0.0:5:5');
   assert.equal(r.win1, 'true:true:map/retry/next');
-  assert.equal(r.next, '0.1');
+  assert.equal(r.beat, 'scene:b0.0', 'a first win plays its little scene');
+  assert.equal(r.next, 'play:0.1:true');
   assert.equal(r.vipHost, 'chick:Pip');
   assert.equal(r.lose, 'false:false:map/retry');
   assert.equal(r.hostOk, true);
   assert.equal(r.chapter, 'true:true:map/retry');
   assert.equal(r.reward, 'true:true:true:0');
+  assert.equal(r.finale, 'scene:f0', 'the chapter finale');
   assert.equal(r.back, 'story:0');
   assert.equal(r.rewardClosed, '-1:-1:true');
   assert.equal(r.bad, '', r.bad);
