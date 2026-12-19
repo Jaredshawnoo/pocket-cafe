@@ -3,6 +3,11 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
+## v0.99 release
+
+- Released Dec 19: smoother screen changes (below). The wipe holds at its covered middle while a new screen builds its drawings, and leaving My Café or the decor pages no longer repaints their previews.
+- `CACHE` in `sw.js` is `pocket-cafe-v0.99`; `WN_VER` is `v0.99` (no What's new items, per Jared).
+
 ## Smoother screen changes (after v0.98)
 
 - Jared picked the speed idea from the "not shipped yet" list: the first frame of a new screen builds its cached drawings. On an iPhone-sized screen that's a full-screen background at 30-65 ms, My Café's kitchen preview at about 70 ms and the Play page's pictures at about 30 ms.
