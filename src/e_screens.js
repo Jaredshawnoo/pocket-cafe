@@ -41,6 +41,8 @@ function pressBtn(id) { bS(id).kick(-5); sfx.pop(1.1); buzz(); }
 const inBox = (s, x, y, w, h) => Math.abs(s.x - x) < w / 2 && Math.abs(s.y - y) < h / 2;
 
 /* ---------- title ---------- */
+const TITLE_CHEF = { x: 682, feet: 492, r: 58, hopT: 0 }; // the player's chef, standing in front of the café door
+const titleChefHop = () => TITLE_CHEF.hopT > 0 ? Math.sin(TITLE_CHEF.hopT / 0.5 * Math.PI) * 30 : 0; // a hop when tapped (k_kids.js titleTap; the rest of the café still opens its shop fronts)
 const TITLE_WALK_Y = 495; // where the title's strolling critters stand: on the pavement, clear of the buttons (their tops at 500)
 const chef = { kind: 'bunny', col: '#fff3f6', acc: 'none', mood: 'happy', blink: 0 };
 screens.title = {
@@ -50,7 +52,7 @@ screens.title = {
     // critters stroll along the sidewalk now and then
     if (!S().reduceMotion) { this.walkT = (this.walkT ?? 1.5) - dt; if (this.walkT <= 0 && this.walkers.length < 3) { const kd = pick(KINDS), d = Math.random() < 0.5 ? 1 : -1; this.walkers.push({ kind: kd.kind, col: pick(kd.cols), acc: pick(ACCS), mood: 'happy', blink: 0, arr: (Math.random() * 99) | 0, x: d > 0 ? VX0 - 40 : VX1 + 40, d, sp: rnd(55, 85), hopT: 0 }); /* (hopT: drawn as a whole standing figure, not a head-and-shoulders badge) */ this.walkT = rnd(3, 6); }
       this.walkers.forEach(w => (w.x += w.d * w.sp * dt)); this.walkers = this.walkers.filter(w => w.x > VX0 - 60 && w.x < VX1 + 60); }
-    ['play', 'free', 'duo', 'team'].forEach(id => bS(id).update(dt)); this.walkers.forEach(w => { if (w.hopT > 0) w.hopT -= dt; }); chef.blink = Math.sin(T * 0.9) > 0.97 ? 1 : 0; if (Math.random() < dt * 1.5) burst(rnd(200, 800), VY1 + 15, 1, { shape: 'confetti', colors: CONFETTI, speed: 40, g: -60, size: 10, life: 4, drag: 0.995 }); },
+    ['play', 'free', 'duo', 'team'].forEach(id => bS(id).update(dt)); this.walkers.forEach(w => { if (w.hopT > 0) w.hopT -= dt; }); if (TITLE_CHEF.hopT > 0) TITLE_CHEF.hopT -= dt; chef.blink = Math.sin(T * 0.9) > 0.97 ? 1 : 0; if (Math.random() < dt * 1.5) burst(rnd(200, 800), VY1 + 15, 1, { shape: 'confetti', colors: CONFETTI, speed: 40, g: -60, size: 10, life: 4, drag: 0.995 }); },
   draw() {
     bgLayer('title' + cafeTier() + (season() || '') + nyKey() + '|' + frontSig(), () => {
       ctx.fillStyle = vgrad(VY0, 560, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 570 - VY0);
@@ -70,14 +72,11 @@ screens.title = {
     blit(signSprite(cafeTier(), frontLook()), 0, 0, 600, 170);
     ctx.restore();
     nyRibbon(); // "Party at midnight!" on Dec 31, "Happy New Year 2027!" in the New Year look
-    // the chef waves from the door window
-    ctx.save(); ctx.beginPath(); rr(622, 306, 120, 90, 14); ctx.clip();
-    // The chef stands in the window, seen from the middle up (Jared, Dec 19 2026). The whole standing chef is drawn and the
-    // window's bottom edge (396) hides the rest, so no cut edge can show: at the top of the hop the feet (y + 1.45r) are
-    // still 6 below the window. The hat's top (about y - 1.95r) stays inside the window's top (306) at the hop's peak.
-    const WIN_HOP = 5, cy = 370 - (S().reduceMotion ? 0 : Math.abs(Math.sin(T * 2.2)) * WIN_HOP);
-    couture(682,cy,26);
-    ctx.restore();
+    // the chef stands outside the café, in front of the door (Jared, Dec 19 2026), feet on the pavement and sized to the
+    // door: about 70% of its height (the door is 202 tall, 592..772 by 286..488; the chef measures about 2.45r from the
+    // shoes to the top of the toque, so r 58 makes it about 142 tall). Only breathing and a little sway (drawCritter), no hop: standing still on the ground.
+    ell(TITLE_CHEF.x, TITLE_CHEF.feet - 1, 46, 9, 'rgba(0,0,0,.16)', 0);
+    couture(TITLE_CHEF.x, TITLE_CHEF.feet - 1.45 * TITLE_CHEF.r - titleChefHop(), TITLE_CHEF.r);
     // the critters stroll along the pavement in front of the café, just above the four big buttons (they used to walk at 524,
     // which the buttons now cover, so they passed behind them half hidden)
     this.walkers.forEach(w => { const hop = Math.abs(Math.sin(T * 9 + w.arr)) * 6 + (w.hopT > 0 ? Math.sin(w.hopT / 0.5 * Math.PI) * 40 : 0); ell(w.x, TITLE_WALK_Y - 2, 19, 4.5, 'rgba(0,0,0,.15)', 0); drawCritter(w, w.x, TITLE_WALK_Y - 1.45 * 28 - hop, 28); }); /* (a standing picture's feet are 1.45r under y: on the shadow) */
