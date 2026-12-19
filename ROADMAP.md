@@ -3,7 +3,13 @@
 Overnight build, Dec 14–15 2026. Jared asked for a self-directed night of content and polish, with every version pushed as it's ready.
 Each version is tested with the bots (all shops, all difficulties) before it's pushed.
 
-## Home screen characters (after v0.94)
+## v0.95 release
+
+- Home screen: the animals walking past are in front of the café instead of hidden behind the buttons, and Biscuit is off the plant pot
+- No more cream plates under the animals' feet (the floor ovals are gone from every picture)
+- Your chef stands outside the café door, sized to the door, and hops when tapped
+
+### Home screen characters
 
 - The critters strolling past the café walked at y 524, behind the four big buttons (500 to 612), so only their ears showed. They now walk at `TITLE_WALK_Y` (495, in `e_screens.js`), on the pavement just above the buttons, in front of the café. The Kids-mode tap that makes one hop and giggle uses the same line.
 - Biscuit the puppy stood on the left plant pot on a 4:3 iPad (x 100). He now sits at x 56 (or 130 in from the left edge of a wide screen) with his feet on the pavement (y 452). His tap stops above the Play button.
