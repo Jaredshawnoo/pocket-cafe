@@ -51,7 +51,7 @@ screens.title = {
       this.walkers.forEach(w => (w.x += w.d * w.sp * dt)); this.walkers = this.walkers.filter(w => w.x > VX0 - 60 && w.x < VX1 + 60); }
     ['play', 'free', 'duo', 'team'].forEach(id => bS(id).update(dt)); this.walkers.forEach(w => { if (w.hopT > 0) w.hopT -= dt; }); chef.blink = Math.sin(T * 0.9) > 0.97 ? 1 : 0; if (Math.random() < dt * 1.5) burst(rnd(200, 800), VY1 + 15, 1, { shape: 'confetti', colors: CONFETTI, speed: 40, g: -60, size: 10, life: 4, drag: 0.995 }); },
   draw() {
-    bgLayer('title' + cafeTier() + (season() || '') + nyKey(), () => {
+    bgLayer('title' + cafeTier() + (season() || '') + nyKey() + '|' + frontSig(), () => {
       ctx.fillStyle = vgrad(VY0, 560, '#8fd6ff', '#e8f8ff'); ctx.fillRect(VX0 - 2, VY0 - 2, VX1 - VX0 + 4, 570 - VY0);
       [[140, 90, 1], [860, 70, 1.2], [700, 150, 0.8]].forEach(c => { ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]); [[0, 0, 30], [32, -10, 36], [66, 2, 28]].forEach(p => circ(p[0], p[1], p[2], '#ffffff', 0)); ctx.restore(); });
       nySky(); // New Year's night sky (zh_newyear.js)
@@ -59,14 +59,14 @@ screens.title = {
       ctx.fillStyle = vgrad(486, VY1, '#c9c2cf', '#a9a0b0'); ctx.fillRect(VX0 - 2, 486, VX1 - VX0 + 4, VY1 - 486 + 2);
       for (let x = Math.floor(VX0 / 90) * 90; x < VX1; x += 90) line(x, 494, x - 40, VY1, 2, 'rgba(255,255,255,.35)');
       line(VX0, 488, VX1, 488, 4, '#9a90a4');
-      drawStorefront(cafeTier());
+      drawStorefront(cafeTier(), frontLook()); // (with the café's shop front, zy_fronts.js)
       if (xmas()) { drawStorefrontSnow(); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(VX0 - 2, 486, VX1 - VX0 + 4, 12); } else drawSeasonFront();
     });
     nyFireworks(); // after dark at New Year, behind the sign (zh_newyear.js)
     // sign
     const bob = S().reduceMotion ? 0 : Math.sin(T * 1.5) * 4;
     ctx.save(); ctx.translate(500, 104 + bob);
-    blit(signSprite(cafeTier()), 0, 0, 600, 170);
+    blit(signSprite(cafeTier(), frontLook()), 0, 0, 600, 170);
     ctx.restore();
     nyRibbon(); // "Party at midnight!" on Dec 31, "Happy New Year 2027!" in the New Year look
     // the chef waves from the door window
@@ -208,27 +208,58 @@ let shopTab = 0;
 // the Kitchen and Decor tabs show the picked shop's own upgrades
 const tabUps = () => UPS.filter(u => u.tab === shopTab && (!u.shop || u.shop === mkShop));
 // The Shop's rows (STYLE-GUIDE 4.1): the tabs share the header row, the shop pills come next (SHOP_PILLY),
-// then the cards: a 3 x 2 grid, SP.m apart, as big as the room allows (so their text stays TY.min or more on a
-// 568x320 phone). Six or fewer fit on one page; a longer list shows five a page and a More card turns the page.
+// then the cards: three across, SP.m apart, as big as the room allows (so their text stays TY.min or more on a
+// 568x320 phone). Two rows show at once; a longer list scrolls (Jared, Dec 19: "keep tabs, add scrolling"; it was five
+// a page and a More card): drag it up and down or use a mouse wheel, with a scroll bar and a "more below" arrow.
 // A short last row is centred. The Decor tab keeps its bottom row for its two buttons; a shop that isn't open
 // keeps it for its lock note.
+// the Decor tab's bottom row: x (centre), width, label, colour; SP.l apart (so their tap areas stay SP.m apart) and centred
+const DECOR_ROW = [[204, 228, 'Colours', '#268778'], [488, 292, 'Decor sets', '#9855ad'], [784, 252, 'Shop fronts', '#d9643f']];
 const SHOP_PILLY = HDR.row2 + 20 + 44, SHOP_GRID_TOP = SHOP_PILLY + 44 + SP.m;
-let shopPage = 0;
+const SHOP_SC = { y: 0, v: 0, drag: null, key: '' }; // the card list's scroll (only a list of more than six scrolls)
 const shopGridBot = () => (shopTab === 1 || (!townUps && !isOpen(mkShop)) ? 520 - SP.m : 606);
-const shopPer = () => (tabUps().length > 6 ? 5 : 6), shopPages = () => Math.max(1, Math.ceil(tabUps().length / shopPer()));
-const shopPageOf = i => Math.floor(i / shopPer());
-function shopShow(i) { shopPage = shopPageOf(i); } // turn to the page that holds card i
+const shopLong = () => tabUps().length > 6;
 function shopLayout() {
-  const n = tabUps().length; shopPage = clamp(shopPage, 0, shopPages() - 1);
+  const n = tabUps().length;
   const room = shopGridBot() - SHOP_GRID_TOP, wide = streetR() - streetL() - 2 * HUD_M / SC;
   const K = Math.min(1.12, (wide - 2 * SP.m) / (3 * 284), (room - SP.m) / (2 * 112));
-  return { n, K, slots: Math.min(6, n > 6 ? 6 : n) };
+  return { n, K, slots: Math.min(6, n) };
 }
 const shopCardK = () => shopLayout().K;
-// a card's place on its page (cards on other pages are off the stage, so nothing finds them)
+// a card's place in the list (row by row, three across; a short last row centred), before the scroll
 function shopSlot(j, n, K) { const row = (j / 3) | 0, m = Math.min(3, n - row * 3), h = shopCardH() * K; return { x: 500 + ((j % 3) - (m - 1) / 2) * (284 * K + SP.m), y: SHOP_GRID_TOP + h / 2 + row * (h + SP.m), k: K }; }
-const shopPageN = () => { const n = tabUps().length, per = shopPer(); return n <= 6 ? n : Math.min(6, n - shopPage * per + 1); };
-const shopPos = i => { const L = shopLayout(); if (shopPageOf(i) !== shopPage) return { x: -9999, y: -9999, k: L.K }; return shopSlot(i - shopPage * shopPer(), shopPageN(), L.K); };
+// the list's window: the cards' rows, with SP.s spare above and below for a pressed card's bounce
+const shopView = () => ({ t: SHOP_GRID_TOP - SP.s, b: shopGridBot() + SP.s });
+const shopMax = () => { const n = tabUps().length, h = shopCardH() * shopCardK(), rows = Math.ceil(n / 3); return Math.max(0, rows * (h + SP.m) - SP.m - (shopGridBot() - SHOP_GRID_TOP)); };
+const shopPos = i => { const L = shopLayout(), c = shopSlot(i, L.n, L.K); c.y -= SHOP_SC.y; return c; };
+// is card i wholly (or, with part, at least partly) in the window?
+const shopSeen = (i, part) => { const c = shopPos(i), h = shopCardH() * c.k / 2, v = shopView(); return part ? c.y + h > v.t && c.y - h < v.b : c.y - h >= v.t - 1 && c.y + h <= v.b + 1; };
+// scroll so card i is in view (the hint, a card the Shop was opened at, and the tests)
+function shopShow(i) {
+  if (i < 0 || !shopLong()) { SHOP_SC.y = 0; return; }
+  const h = shopCardH() * shopCardK(), row = (i / 3) | 0, top = row * (h + SP.m), room = shopGridBot() - SHOP_GRID_TOP;
+  if (top < SHOP_SC.y) SHOP_SC.y = top; else if (top + h > SHOP_SC.y + room) SHOP_SC.y = top + h - room;
+  SHOP_SC.y = clamp(SHOP_SC.y, 0, shopMax()); SHOP_SC.v = 0;
+}
+function shopScrollStep(dt) {
+  const k = shopTab + '|' + mkShop + '|' + townUps; if (k !== SHOP_SC.key) { SHOP_SC.key = k; SHOP_SC.y = 0; SHOP_SC.v = 0; SHOP_SC.drag = null; if (shopFocus && T < shopFocus.until) shopShow(tabUps().findIndex(u => u.id === shopFocus.id)); }
+  if (SHOP_SC.drag) return;
+  const max = shopMax();
+  if (Math.abs(SHOP_SC.v) > 5) { SHOP_SC.y += SHOP_SC.v * dt; SHOP_SC.v *= Math.exp(-4.5 * dt); } else SHOP_SC.v = 0;
+  const out = SHOP_SC.y < 0 ? SHOP_SC.y : SHOP_SC.y > max ? SHOP_SC.y - max : 0; // past an end: spring back
+  if (out) { SHOP_SC.y -= out * Math.min(1, dt * 14); SHOP_SC.v *= 0.5; if (Math.abs(out) < 0.5) SHOP_SC.y -= out; }
+}
+// the scroll bar at the right of the list, and a little bobbing arrow beside it while more is below
+function drawShopScroll() {
+  const max = shopMax(); if (!max) return;
+  const v = shopView(), x = streetR() - HUD_M / SC / 2, H = v.b - v.t, bh = Math.max(44, H * H / (H + max)), y = v.t + (H - bh) * clamp(SHOP_SC.y / max, 0, 1);
+  rr(x - 4, v.t, 8, H, 4); fs('rgba(133,83,68,.16)', 0); rr(x - 4, y, 8, bh, 4); fs('rgba(133,83,68,.55)', 0);
+  // the arrow sits between the cards and the bar, where there's room for it (not on a 4:3 iPad, where the bar is enough)
+  const cx = (500 + 1.5 * 284 * shopCardK() + SP.m + x - 4) / 2;
+  if (SHOP_SC.y < max - 4 && x - 4 - (500 + 1.5 * 284 * shopCardK() + SP.m) >= 38) { const b = v.b, bob = S().reduceMotion ? 0 : Math.sin(T * 4) * 3;
+    circ(cx, b - 22 + bob, 17, '#ffffff', 3, '#c98b6a'); ctx.beginPath(); ctx.moveTo(cx - 8, b - 25 + bob); ctx.lineTo(cx, b - 17 + bob); ctx.lineTo(cx + 8, b - 25 + bob);
+    ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#a0603e'; ctx.stroke(); }
+}
 // the card's height in card units: as tall as its row allows, so names and notes can take two lines
 const shopCardH = () => { const K = shopCardK(); return clamp(Math.floor(((shopGridBot() - SHOP_GRID_TOP - SP.m) / 2) / K), 112, 176); };
 function shopCardFrame(h, more = false) {
@@ -240,7 +271,6 @@ function shopCardFrame(h, more = false) {
     ell(cx-91,cy+h/2-25,31,5,'rgba(118,59,23,.12)',0);
   }),0,0,310,h + 38);
 }
-const shopMorePos = () => { const L = shopLayout(); return tabUps().length > 6 ? shopSlot(shopPageN() - 1, shopPageN(), L.K) : null; };
 // The Makeovers tab's rows (see drawCafeTab)
 const MK_NAMEY = SHOP_GRID_TOP + 13, MK_PICY = MK_NAMEY + 13 + SP.s + 75, MAKEOVER_BUY_Y = MK_PICY + 75 + SP.m + 24 + SP.s + 24 + SP.m + 33;
 // The tabs share the header row with the coins: 146 wide, or narrower so the five (with the Chef tab) end inside hdrRight().
@@ -376,7 +406,7 @@ function drawLockNote(id, y) {
 }
 screens.shop = {
   enter() { Snd.setMood('menu'); mkShop = townUps || (save.open[curShop] ? curShop : 'bakery'); },
-  update(dt) { UPS.forEach(u => bS('u' + u.id).update(dt)); SHOP_TABS.forEach(t => bS('tab' + t[0]).update(dt)); bS('makeover').update(dt); bS('shopMore').update(dt); bS('mk-1').update(dt); bS('mk1').update(dt); [...shopChoices(), 'more'].forEach(id => bS('pill' + id).update(dt)); },
+  update(dt) { UPS.forEach(u => bS('u' + u.id).update(dt)); SHOP_TABS.forEach(t => bS('tab' + t[0]).update(dt)); bS('makeover').update(dt); shopScrollStep(dt); bS('mk-1').update(dt); bS('mk1').update(dt); [...shopChoices(), 'more'].forEach(id => bS('pill' + id).update(dt)); },
   draw() {
     drawMapBg(false);
     // the header row (STYLE-GUIDE 4.1): the coins beside Back, and the four tabs centred, as the map's settings are
@@ -394,13 +424,14 @@ screens.shop = {
     drawMkPills();
     const shut = !townUps && !isOpen(mkShop);
     if (shopTab === 1 && !shut) {
-      cafeButton(500 - SP.s - 177,563,344,'Colours','#268778',57); // opens My Café's Decor, Colours: one place for the look
-      cafeButton(500 + SP.s + 163,563,316,'Decor collections','#9855ad',57);
+      // Colours opens My Café's Decor, Colours (one place for the look); the two collections open their books
+      DECOR_ROW.forEach(([x, w, label, col]) => cafeButton(x, 563, w, label, col, 57));
     }
     if (shopTab === 2) { this.drawCafeTab(); if (shut) drawLockNote(mkShop, MAKEOVER_BUY_Y); drawParts(); return; }
-    const K = shopCardK(), CH = shopCardH(), f = TY.min / K;
+    const K = shopCardK(), CH = shopCardH(), f = TY.min / K, SV = shopView(), clip = shopLong();
+    if (clip) { ctx.save(); ctx.beginPath(); ctx.rect(VX0, SV.t, VX1 - VX0, SV.b - SV.t); ctx.clip(); }
     tabUps().forEach((u, i) => {
-      if (shopPageOf(i) !== shopPage) return;
+      if (!shopSeen(i, true)) return;
       const p = shopPos(i), lv = upNow(u), maxed = lv >= u.max, cost = maxed ? 0 : u.cost[lv], locked = upLocked(u), can = !maxed && !locked && save.coins >= cost, k = bS('u' + u.id).v * K;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k,k);
       if (shopFocus && shopFocus.id === u.id && T < shopFocus.until) { const a = 0.55 + 0.45 * Math.sin(T * 6); rr(-150, -CH / 2 - 10, 300, CH + 20, 30); fs(null, 7, `rgba(255,190,40,${a})`); }
@@ -425,12 +456,7 @@ screens.shop = {
       if (locked) { rr(-140,-CH / 2,280,CH,24); fs('rgba(255,248,240,.45)',0); }
       ctx.restore();
     });
-    // More: the last card on a page turns to the next page (Back on the last page)
-    { const m = shopMorePos(); if (m) { const k = bS('shopMore').v * K, last = shopPage >= shopPages() - 1, d = last ? -1 : 1;
-      ctx.save(); ctx.translate(m.x, m.y); ctx.scale(k, k); shopCardFrame(CH, true);
-      circ(0, -16, 34, glow(0, -16, 34, '#c3a2f2'), 4, '#6a4aa8'); ctx.beginPath(); ctx.moveTo(-8 * d, -29); ctx.lineTo(10 * d, -16); ctx.lineTo(-8 * d, -3); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-      fittedLabel(last ? 'Back' : 'More', 0, 40, 200, Math.max(26, f), '#6a4aa8'); fittedLabel(`${shopPage + 1} / ${shopPages()}`, 0, CH / 2 - 18, 120, f, '#8a5a4a', 600);
-      ctx.restore(); } }
+    if (clip) { ctx.restore(); drawShopScroll(); }
     if (shut) drawLockNote(mkShop, 563);
     drawParts();
   },
@@ -475,12 +501,13 @@ screens.shop = {
   },
   down(p) {
     const shut = !townUps && !isOpen(mkShop);
-    if (shopTab===1 && !shut && inBox(p.s,500 + SP.s + 163,563,326,86)) {navReturn='shop';go('boutique');return true;}
-    if (shopTab===1 && !shut && inBox(p.s,500 - SP.s - 177,563,354,86)) {if (!myCafeShops().includes(mkShop)) {navReturn='shop';go('studio');return true;} myCafe.shop = mkShop; myCafe.tab = 'decor'; myDeco.sec = 'colours'; myDeco.page = 0; myCafe.from = 'shop'; shopPop = true; go('mycafe');return true;} // a café not open yet (not in My Café) still gets the studio
-    for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), HDR.y, shopTabW(), 88)) { pressBtn('tab' + t[0]); if (shopTab !== t[0]) shopPage = 0; shopTab = t[0]; return true; }
+    if (shopTab===1 && !shut && inBox(p.s,DECOR_ROW[1][0],563,DECOR_ROW[1][1] + SP.s,86)) {navReturn='shop';go('boutique');return true;}
+    if (shopTab===1 && !shut && inBox(p.s,DECOR_ROW[2][0],563,DECOR_ROW[2][1] + SP.s,86)) {openFronts('shop');return true;}
+    if (shopTab===1 && !shut && inBox(p.s,DECOR_ROW[0][0],563,DECOR_ROW[0][1] + SP.s,86)) {if (!myCafeShops().includes(mkShop)) {navReturn='shop';go('studio');return true;} myCafe.shop = mkShop; myCafe.tab = 'decor'; myDeco.sec = 'colours'; myDeco.page = 0; myCafe.from = 'shop'; shopPop = true; go('mycafe');return true;} // a café not open yet (not in My Café) still gets the studio
+    for (const t of SHOP_TABS) if (inBox(p.s, shopTabX(t), HDR.y, shopTabW(), 88)) { pressBtn('tab' + t[0]); shopTab = t[0]; return true; }
     if (shopTab === 4) return wardDown(p.s, 'shop', p);
     // A locked shop can be picked too: its cards show Locked and the note says how to open it.
-    { const pi = mkPillAt(p.s); if (pi) { shopPage = 0; if (pi === 'more') { pillPage++; mkShop = pillRow()[0]; bS('pillmore').kick(-5); sfx.pop(); } else { mkShop = pi; bS('pill' + pi).kick(isOpen(pi) ? -5 : -4); if (isOpen(pi)) sfx.pop(); else sfx.no(); } return true; } }
+    { const pi = mkPillAt(p.s); if (pi) { if (pi === 'more') { pillPage++; mkShop = pillRow()[0]; bS('pillmore').kick(-5); sfx.pop(); } else { mkShop = pi; bS('pill' + pi).kick(isOpen(pi) ? -5 : -4); if (isOpen(pi)) sfx.pop(); else sfx.no(); } return true; } }
     if (shopTab === 2) {
       if (!townUps && mkOpen().length > 1) for (const [d, x] of [[-1, 70], [1, 930]]) if (dist(p.s.x, p.s.y, x, MK_PICY) < 48) { const L = mkOpen(), i = Math.max(0, L.indexOf(mkShop)); mkShop = L[(i + d + L.length) % L.length]; bS('mk' + d).kick(-5); sfx.pop(); return true; }
       const u = UPS.find(q => q.id === mkId(mkShop)), lv = save.up[u.id] || 0;
@@ -491,19 +518,22 @@ screens.shop = {
       }
       return false;
     }
-    const list = tabUps(), K = shopCardK(), more = shopMorePos();
-    if (more && inBox(p.s, more.x, more.y, 284 * K, shopCardH() * K)) { shopPage = (shopPage + 1) % shopPages(); bS('shopMore').kick(-5); sfx.pop(); return true; }
-    for (let i = 0; i < list.length; i++) {
-      const u = list[i], c = shopPos(i);
-      if (inBox(p.s, c.x, c.y, 284 * K, shopCardH() * K)) {
-        if (upLocked(u)) { bS('u' + u.id).kick(-4); sfx.no(); popup(c.x, c.y - 60, 'Locked', '#ffffff', 26); return true; }
-        const lv = upNow(u);
-        if (canBuy(u)) { if (!buyTier(u, lv)) return true; if (u.tab !== 1) award('upgrade'); if (u.tab === 1 && ['bunting', 'plants', 'lights', 'wallpaper'].every(k => upLv(k, u.shop))) award('decorator'); if (u.tab === 1) bgCache.clear(); bS('u' + u.id).kick(6); sfx.buy(); buzz(20); burst(c.x, c.y, 24, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#4fcf7a'], speed: 360, g: 300, size: 12 }); }
-        else { bS('u' + u.id).kick(-4); sfx.no(); }
-        return true;
-      }
-    }
-    return false;
+    // a list that scrolls: a press in it starts a drag, and a card is tapped when the finger lifts without moving
+    if (shopLong()) { const v = shopView(); if (p.s.y < v.t || p.s.y > v.b) return false; SHOP_SC.drag = { id: p.id, y0: SHOP_SC.y, moved: false, base: 0 }; SHOP_SC.v = 0; return true; }
+    return shopCardTap(p.s);
+  },
+  move(p) {
+    const d = SHOP_SC.drag; if (!d || d.id !== p.id) return;
+    const dy = p.s.y - p.s0.y;
+    if (!d.moved && Math.abs(dy) > 12) { d.moved = true; d.base = dy; }
+    if (!d.moved) return;
+    const max = shopMax(); let y = d.y0 - (dy - d.base);
+    if (y < 0) y *= 0.35; else if (y > max) y = max + (y - max) * 0.35; // a soft stretch past either end
+    SHOP_SC.y = y;
+  },
+  up(p) {
+    const d = SHOP_SC.drag; if (!d || d.id !== p.id) return; SHOP_SC.drag = null;
+    if (d.moved) SHOP_SC.v = clamp(-(p.vy || 0) / SC, -3000, 3000); else shopCardTap(p.s0 || p.s);
   },
   hint() {
     if (shopTab === 4) return wardHint('shop');
@@ -514,6 +544,23 @@ screens.shop = {
     if (shopTab === 2) return; shopShow(Math.max(0, i)); const c = shopPos(Math.max(0, i)); showHint({ type: 'tap', x: c.x + 46 * c.k, y: c.y + 38 * c.k });
   }
 };
+// a tap on a card (on the Kitchen, Guests and Decor tabs): buy its next level, or say why not
+function shopCardTap(s) {
+    const list = tabUps(), K = shopCardK();
+    for (let i = 0; i < list.length; i++) {
+      const u = list[i], c = shopPos(i);
+      if (shopSeen(i, true) && inBox(s, c.x, c.y, 284 * K, shopCardH() * K)) {
+        if (upLocked(u)) { bS('u' + u.id).kick(-4); sfx.no(); popup(c.x, c.y - 60, 'Locked', '#ffffff', 26); return true; }
+        const lv = upNow(u);
+        if (canBuy(u)) { if (!buyTier(u, lv)) return true; if (u.tab !== 1) award('upgrade'); if (u.tab === 1 && ['bunting', 'plants', 'lights', 'wallpaper'].every(k => upLv(k, u.shop))) award('decorator'); if (u.tab === 1) bgCache.clear(); bS('u' + u.id).kick(6); sfx.buy(); buzz(20); burst(c.x, c.y, 24, { shape: 'star', colors: ['#ffd23d', '#ffffff', '#4fcf7a'], speed: 360, g: 300, size: 12 }); }
+        else { bS('u' + u.id).kick(-4); sfx.no(); }
+        return true;
+      }
+    }
+    return false;
+}
+addEventListener('wheel', e => { if (screenName !== 'shop' || ![0, 1, 3].includes(shopTab) || !shopLong()) return;
+  SHOP_SC.y = clamp(SHOP_SC.y + (e.deltaMode ? e.deltaY * 40 : e.deltaY) / SC, 0, shopMax()); SHOP_SC.v = 0; }, { passive: true });
 
 /* ---------- Food Street: every shop on one strip you swipe through ---------- */
 // The five campaign shops come first, then the eight town kitchens. Kids mode and
@@ -1390,8 +1437,9 @@ function hudButtons() {
   // Every menu screen leaves by the same round Back button, top left.
   if (screenName === 'recipes') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(recipeBook.from) }];
   if (screenName === 'boutique') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: decorBack }];
+  if (screenName === 'fronts') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: frontBack }];
   if (screenName === 'studio') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: studioBack }];
-  if (screenName === 'wardrobe') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go('chefs') }];
+  if (screenName === 'wardrobe') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => go(WD.from || 'chefs') }];
   if (screenName === 'shop') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => (townUps ? backDistrict(SHOPS[townUps].index) : go(backTo)) }];
   if (screenName === 'online') return [{ id: 'back', x: Lx, y: Ty, w: B, h: B, tap: () => { if (ONLINE.st === 'join') { ONLINE.st = 'menu'; ONLINE.err = ''; } else { onlineClose(); ONLINE.st = 'menu'; go('duo'); } } }];
   if(screenName==='plaza' && !plaza.confirm) {

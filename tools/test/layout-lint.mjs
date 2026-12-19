@@ -52,6 +52,8 @@ const LIST = [
   ['mycafe-pieces', `myCafe.shop = 'pizza'; myCafe.tab = 'decor'; myDeco.sec = 'pieces'; at('mycafe')`, 'menu'],
   ['mycafe-equipment', `myCafe.shop = 'bakery'; myCafe.tab = 'equipment'; myCafe.page = 0; at('mycafe')`, 'menu'],
   ['mycafe-inventory', `myCafe.shop = 'pizza'; myCafe.tab = 'inventory'; at('mycafe')`, 'menu'],
+  ['mycafe-front', `save.fstock = { 1: 2047, 4: 7 }; save.front = [1, 1, 4, 0, 1, 1, 0, 0, 1, 1, 1]; myCafe.shop = 'bakery'; myCafe.tab = 'front'; at('mycafe')`, 'menu'],
+  ['mycafe-chef', `myCafe.shop = 'bakery'; myCafe.tab = 'chef'; at('mycafe')`, 'menu'],
   ['mycafe-rewards', `myCafe.shop = 'pizza'; myCafe.tab = 'rewards'; at('mycafe')`, 'menu'],
   ['shop-kitchen', `curShop = 'bakery'; mkShop = 'bakery'; shopTab = 0; backTo = 'title'; at('shop')`, 'menu'],
   ['shop-guests', `mkShop = 'bakery'; shopTab = 3; at('shop')`, 'menu'],
@@ -63,6 +65,11 @@ const LIST = [
   ['decor-buyall-card', `mkShop = 'bakery'; at('boutique'); save.coins = 9000; Object.assign(decorStore, { set: 10, slot: 0, full: true, confirm: 'all' })`, 'overlay'],
   ['decor-prestige', `mkShop = 'bakery'; at('boutique'); Object.assign(decorStore, { set: collections.findIndex(c => c.icon === 'diamond'), slot: 0, full: true })`, 'menu'],
   ['decor-setbook-3', `mkShop = 'bakery'; at('boutique'); decorStore.book = true; decorStore.page = 2`, 'menu'],
+  ['fronts', `save.coins = 9000; at('fronts'); Object.assign(frontStore, { set: 0, slot: 0, book: false, zoom: false, full: false, confirm: false })`, 'menu'],
+  ['fronts-full', `save.coins = 9000; at('fronts'); Object.assign(frontStore, { set: 12, slot: 0, book: false, zoom: false, full: true, confirm: false })`, 'menu'],
+  ['fronts-book', `at('fronts'); Object.assign(frontStore, { book: true, page: 1, zoom: false, confirm: false })`, 'menu'],
+  ['fronts-buyall-card', `save.coins = 90000; at('fronts'); Object.assign(frontStore, { set: 0, slot: 0, book: false, zoom: false, full: true, confirm: 'all' })`, 'overlay'],
+  ['fronts-buy-card', `save.coins = 9000; at('fronts'); Object.assign(frontStore, { set: 0, slot: 2, book: false, zoom: false, full: false, confirm: true })`, 'overlay'],
   ['studio', `mkShop = 'bakery'; at('studio')`, 'menu'],
   ['leaderboard', `ranks.from = 'title'; at('board')`, 'menu'],
   ['leaderboard-ready', `ranks.from = 'title'; at('board'); ranks.state = 'ready'; ranks.data = { page: 0, total: 9, mine: { id: 1234, alias: 5, score: 42, place: 2, breaks: 0, name: null }, rows: [{ id: 77, alias: 1, score: 60, place: 1, breaks: 2, name: 'Pancake42' }, { id: 1234, alias: 5, score: 42, place: 2, breaks: 0, name: null }, { id: 905, alias: 9, score: 40, place: 3, breaks: 0, name: 'Muffin7' }, { id: 31, alias: 2, score: 12, place: 4, breaks: 1, name: null }] }`, 'menu'],
@@ -203,10 +210,10 @@ const MEASURE = `(kind) => {
   const ib = window.__IB; window.__IB = null;
   const seen = new Set(out.targets.map(t => t.r.map(Math.round).join()));
   // Known exceptions (STYLE-GUIDE 4.1) are measured and listed, not failed (their ids end in *): the level map's
-  // shop ribbon, and Decor collections' ten piece tiles (87 x 108, 3 apart).
+  // shop ribbon, and the ten piece tiles (87 x 108, 3 apart) of Decor collections and Shop fronts.
   const known = (x, y, w, h) => screenName === 'map' && Math.abs(x - 500) < 1 && Math.abs(y - sectionY) < 1 ? 'map-ribbon*'
-    : screenName === 'boutique' && !decorStore.book && w === 87 && h === 108 ? 'piece-tile*' : null;
-  ib.forEach(([x, y, w, h], i) => { if (!(w > 0 && h > 0) || x < -200 || x > 1200 || y < -200 || y > 900) return; const r = toCss({ x, y: y + (screenName === 'boutique' && !decorStore.book && y > 200 && typeof DC_DY === 'number' ? DC_DY : 0), w, h }), k = r.map(Math.round).join(); if (!seen.has(k)) { seen.add(k); out.targets.push({ id: known(x, y, w, h) || 'box' + i, r }); } });
+    : (screenName === 'boutique' ? !decorStore.book : screenName === 'fronts' && !frontStore.book) && w === 87 && h === 108 ? 'piece-tile*' : null;
+  ib.forEach(([x, y, w, h], i) => { if (!(w > 0 && h > 0) || x < -200 || x > 1200 || y < -200 || y > 900) return; const r = toCss({ x, y: y + ((screenName === 'boutique' ? !decorStore.book : screenName === 'fronts' && !frontStore.book) && y > 200 && typeof DC_DY === 'number' ? DC_DY : 0), w, h }), k = r.map(Math.round).join(); if (!seen.has(k)) { seen.add(k); out.targets.push({ id: known(x, y, w, h) || 'box' + i, r }); } });
   out.btns = R.btns; out.veil = R.veil; out.panels = R.rects; out.geo = R.geo.filter(g => g.r[2] > 0 && g.r[0] < W && g.r[3] > 0 && g.r[1] < H);
   return out;
 }`;

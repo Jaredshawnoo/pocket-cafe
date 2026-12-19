@@ -31,7 +31,7 @@ try {
     // pills for the five shops are hidden; their upgrades aren't on this screen
     out.pill = mkPillAt({ x: 500, y: sectionY });
     // Decor tab -> Colours (My Café, Decor, Colours for this kitchen) -> back returns here
-    shopTab = 1; step(2); screens.shop.down({ s: { x: 335, y: 563 } }); step();
+    shopTab = 1; step(2); screens.shop.down({ s: { x: DECOR_ROW[0][0], y: 563 } }); step();
     out.studio = [screenName, myCafe.shop, mySection()];
     hudButtons().find(b => b.id === 'back').tap(); step(); // the round Back button
     out.back = [screenName, mkShop];

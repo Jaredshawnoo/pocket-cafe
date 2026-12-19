@@ -381,7 +381,7 @@ function wardCard(id, x, y, w, h, rad = 24) {
 }
 
 /* ---- the grid: shared by the wardrobe and the Shop's Chef tab ---- */
-const WD = { tab: 0, scroll: 0, v: 0, drag: null, draft: null, sel: null, mode: '', chef: -1, boughtAt: 0 };
+const WD = { tab: 0, scroll: 0, v: 0, drag: null, draft: null, sel: null, mode: '', chef: -1, boughtAt: 0, from: null }; // from: 'mycafe' when My Café's Chef tab opened it (Back and Wear go back there)
 function wardReset(mode) { Object.assign(WD, { scroll: 0, v: 0, drag: null, draft: lookOf(PROF.list[PROF.cur]), sel: null, mode, chef: PROF.cur, boughtAt: 0 }); wardKeepEarned(); }
 const wardEnsure = mode => { if (WD.mode !== mode || WD.chef !== PROF.cur || !WD.draft) wardReset(mode); };
 // The tabs: 4 across, 222 wide (the row is as wide as the preview and grid), SP.m apart, under the header (and under the Back button where it reaches lower).
@@ -664,7 +664,7 @@ function wardDown(s, mode, p) {
       for (const it of WARD) if (wearsIt(next, it) && !wardOwns(it)) next[it.slot] = worn[it.slot];
       if (!wardWear(next)) { bS('wact').kick(-4); sfx.no(); return true; }
       WD.draft = lookOf(PROF.list[PROF.cur]); WD.sel = null; sfx.fanfare(); saveNotice(true, 'Looking good!');
-      if (mode === 'wardrobe') go('chefs');
+      if (mode === 'wardrobe') go(WD.from || 'chefs');
     } else if (act.kind === 'short') { bS('wact').kick(-4); sfx.no(); popup(act.x, act.y - 70, 'Keep cooking to earn ' + (WARD_BY[WD.sel].price - save.coins) + ' more!', '#ffffff', 24); }
     else { bS('wact').kick(-4); if (act.kind !== 'bought') sfx.no(); }
     return true;
@@ -686,7 +686,7 @@ screens.wardrobe = {
   hint() { wardHint('wardrobe'); }
 };
 // Older code opens the wardrobe through dressStart().
-function dressStart() { go('wardrobe'); }
+function dressStart() { WD.from = null; go('wardrobe'); }
 
 /* ---- the Shop's Chef tab (drawn and tapped from screens.shop in e_screens.js when shopTab is 4) ---- */
 SHOP_TABS.push([4, 0, 'Chef', '#b07ae0']);
@@ -777,7 +777,7 @@ function chefPanel() {
     if (chefPick || chefPending) return dn0.call(this, p);
     const s = p.s;
     if (!isKids() && inBox(s, hdrRight() - 120, HDR.y, 240, 88)) { openBoard('chefs'); return true; }
-    const d = cpDress(); if (inBox(s, d.x, d.y, d.w, 88)) { sfx.pop(1.1); go('wardrobe'); return true; }
+    const d = cpDress(); if (inBox(s, d.x, d.y, d.w, 88)) { sfx.pop(1.1); WD.from = null; go('wardrobe'); return true; }
     const n = cpName(); if (!isKids() && inBox(s, n.x, n.y, n.w, 88)) { sfx.pop(); unameCard(); return true; }
     for (let i = 0; i < MAX_CHEFS; i++) {
       const q = chefPos2(i); if (!inBox(s, q.x, q.y, CF_W, CF_H)) continue;

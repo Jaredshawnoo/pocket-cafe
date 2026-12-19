@@ -100,7 +100,7 @@ try {
     tapT('dApply'); out.colourApplied = stored().rooms.pizza[0] === draftOf('pizza').paint[0] && shopRoom('pizza')[0] === stored().rooms.pizza[0];
     tapT('dReset'); tapT('dApply'); out.colourReset = (stored().rooms.pizza || []).every(v => !v);
     // the Shop's Colours button opens My Café, Decor, Colours for that café, and Back goes back to the Shop
-    at('shop'); mkShop = 'pizza'; shopTab = 1; screen().down({ s: { x: 500 - SP.s - 177, y: 563 } }); step(30); out.shopColours = screenName === 'mycafe' && myCafe.shop === 'pizza' && mySection() === 'colours';
+    at('shop'); mkShop = 'pizza'; shopTab = 1; screen().down({ s: { x: DECOR_ROW[0][0], y: 563 } }); step(30); out.shopColours = screenName === 'mycafe' && myCafe.shop === 'pizza' && mySection() === 'colours';
     hud('back'); out.shopColoursBack = screenName === 'shop';
     // an old save keeps its colours: rooms from the studio show in the draft and the picture
     save.rooms = { ...save.rooms, taco: [2, 4, 5] }; save.open.taco = true; myDeco.drafts = {}; out.oldColours = draftOf('taco').paint.join() === '2,4,5' && savedLook('taco').paint.join() === '2,4,5';

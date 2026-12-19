@@ -31,6 +31,8 @@ const BUDGET = {
   // so these stay near the title's cost. About 1.3x what they need; the album's are its photo captions' small text shadows.
   friends: [30, 5, 0], goals: [55, 5, 0], albums: [85, 20, 0], album: [190, 12, 8], playhub: [220, 50, 0], knockout: [50, 5, 0], online: [100, 8, 0],
   'My Café decor': [120, 10, 0], 'decor set': [530, 65, 0], 'decor luxe': [590, 50, 0], 'decor book': [40, 18, 0], 'trophy room': [60, 10, 0],
+  // Shop fronts and the looks in My Café (Dec 19): the set page and book paint their pictures once; the title with a front costs what the plain title does
+  'shop fronts': [65, 6, 0], 'fronts book': [20, 18, 0], 'title front': [340, 60, 0], 'My Café front': [65, 6, 0], 'My Café chef': [100, 24, 0], 'shop kitchen': [175, 15, 0],
 };
 const PRE = `
   window.kitchen = (shop, lvl) => { trans = null; screenName = 'play'; timers.length = 0; save.mode = 'normal'; startAny(shop, lvl); P.intro = false;
@@ -74,7 +76,13 @@ const LOCAL = [
   ...[['friends'], ['goals'], ['albums'], ['album'], ['playhub'], ['knockout'], ['online', `S().online = true; ONLINE.st = 'menu';`],
     ['My Café decor', `myCafe.shop = 'bakery'; myCafe.tab = 'decor';`, 'mycafe'],
     ['decor set', `Object.assign(decorStore, { set: 20, slot: 3 });`, 'boutique'], ['decor luxe', `Object.assign(decorStore, { set: collections.findIndex(c => luxeOf(c)), full: true });`, 'boutique'],
-    ['decor book', `Object.assign(decorStore, { book: true, page: 1 });`, 'boutique'], ['trophy room', '', 'trophies']].map(([name, after = '', scr = name]) => [name,
+    ['decor book', `Object.assign(decorStore, { book: true, page: 1 });`, 'boutique'], ['trophy room', '', 'trophies'],
+    ['shop fronts', `save.fstock = {}; collections.forEach(c => save.fstock[c.id] = 2047); save.front = FRONT_PIECES.map((_, i) => 1 + (i * 3) % 20); Object.assign(frontStore, { set: 4, slot: 2, book: false, full: false });`, 'fronts'],
+    ['fronts book', `save.fstock = {}; collections.forEach(c => save.fstock[c.id] = 2047); Object.assign(frontStore, { book: true, page: 1 });`, 'fronts'],
+    ['My Café front', `save.fstock = {}; collections.forEach(c => save.fstock[c.id] = 2047); save.front = FRONT_PIECES.map((_, i) => 1 + (i * 3) % 20); myCafe.shop = 'bakery'; myCafe.tab = 'front';`, 'mycafe'],
+    ['My Café chef', `myCafe.shop = 'bakery'; myCafe.tab = 'chef';`, 'mycafe'],
+    ['shop kitchen', `shopTab = 0;`, 'shop'],
+    ['title front', `save.fstock = {}; collections.forEach(c => save.fstock[c.id] = 2047); save.front = FRONT_PIECES.map((_, i) => 1 + (i * 3) % 20);`, 'title']].map(([name, after = '', scr = name]) => [name,
     `save.stock = {}; collections.forEach(c => save.stock[c.id] = 2047); save.coins = 250000; Object.keys(SHOPS).forEach(k => save.open[k] = true);
      trans = null; mkShop = 'bakery'; screenName = '${scr}'; screens['${scr}'].enter && screens['${scr}'].enter(); ${after}`]),
   ['Kitchen Clash', `plain(); trans = null; duoShop = 'bakery'; startBattle(); screenName = 'battle'; for (let i = 0; i < 300; i++) { T += 1 / 60; updateFx(1 / 60); screen().update(1 / 60); }`],

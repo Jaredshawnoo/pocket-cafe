@@ -24,6 +24,8 @@ const open = async (w = 1000, h = 625, pad = null) => {
 const HELPERS = `
   var step = (n = 30) => { for (let i = 0; i < n; i++) { T += .05; updateTrans(.05); updateFx(.05); screen().update?.(.05); } };
   var at = id => { trans = null; screenName = id; screen().enter?.(); step(2); };
+  // a Shop card is tapped when the finger lifts (a long list scrolls), so press and lift
+  var tapCard = c => { const s = { x: c.x, y: c.y }; screen().down({ s, s0: s }); screen().up?.({ s, s0: s, vy: 0 }); };
   var tapT = (list, id) => { const t = list.find(q => q.id === id); if (!t) throw Error('no target ' + id); screen().down({ s: { x: t.x, y: t.y } }); step(20); };
   var hud = id => { const b = hudButtons().find(q => q.id === id); if (!b) throw Error('no hud ' + id); b.tap(); step(20); };
 `;
@@ -62,7 +64,7 @@ try {
     at('mycafe'); out.cafes = myCafeShops().join(',');
     while (myCafe.shop !== 'district0') tapT(screen().targets(), 'myNext');
     out.custom = !screen().targets().some(t => t.id === 'myCustom') && Math.abs(screen().targets().find(t => t.id === 'myShop').x - 500) < 1;
-    mkShop = 'district0'; shopTab = 1; townUps = 'district0'; at('shop'); mkShop = 'district0'; townUps = 'district0'; screen().down({ s: { x: 500 - SP.s - 177, y: 563 } }); step(30);
+    mkShop = 'district0'; shopTab = 1; townUps = 'district0'; at('shop'); mkShop = 'district0'; townUps = 'district0'; screen().down({ s: { x: DECOR_ROW[0][0], y: 563 } }); step(30);
     out.colours = screenName + ':' + myCafe.shop + ':' + mySection(); hud('back'); out.customBack = screenName; townUps = null; at('mycafe');
     tapT(screen().targets(), 'tab_equipment'); out.tabs = myCafe.tab;
     // Equipment lists what this café owns, including any new upgrade added to UPS later
@@ -76,23 +78,26 @@ try {
     save.open.taco = false; save.open.pasta = false; save.open.burger = false;
     at('title'); tapT(navTitleTargets(), 'mShop'); shopTab = 0; mkShop = 'bakery'; step(2);
     out.listed = ['testtray', 'testrail', 'testhold'].every(id => tabUps().some(u => u.id === id)) && tabUps().length >= 10;
-    // (STYLE-GUIDE 4.1) cards come a page at a time: check every page's cards, and the More card
-    { const L = tabUps(), K = shopCardK(), h = shopCardH() * K; let bad = 0;
-      for (shopPage = 0; shopPage < shopPages(); shopPage++) { const pos = L.map((_, i) => shopPos(i)).filter(p => p.x > -9000).concat(shopMorePos() || []);
-        pos.forEach((a, i) => pos.forEach((b, j) => { if (i < j && Math.abs(a.x - b.x) < 284 * K && Math.abs(a.y - b.y) < h) bad++; if (a.y + h / 2 > 625 || a.y - h / 2 < SHOP_GRID_TOP - 1) bad++; })); }
-      shopPage = 0; out.gridOk = bad === 0; }
+    // (STYLE-GUIDE 4.1) a long list scrolls: no two cards overlap, the first two rows fit the window, and the list
+    // scrolls far enough to show the last card whole
+    { const L = tabUps(), K = shopCardK(), h = shopCardH() * K, V = shopView(); let bad = 0; SHOP_SC.y = 0;
+      const pos = L.map((_, i) => shopPos(i));
+      pos.forEach((a, i) => pos.forEach((b, j) => { if (i < j && Math.abs(a.x - b.x) < 284 * K && Math.abs(a.y - b.y) < h) bad++; }));
+      pos.slice(0, 6).forEach(a => { if (a.y + h / 2 > V.b || a.y - h / 2 < V.t) bad++; });
+      SHOP_SC.y = shopMax(); if (!shopSeen(L.length - 1)) bad++; SHOP_SC.y = 0;
+      out.gridOk = bad === 0 && shopLong() && shopMax() > 0; }
     screen().draw();
     UPS.splice(UPS.length - 3, 3); delete save.up.testtray;
     const pillAt = id => { const i = pillRow().indexOf(id); return { x: mkPillX(i), y: sectionY }; };
     screen().down({ s: pillAt('taco') }); step(4); out.lockedShop = mkShop;
     out.locked = tabUps().every(upLocked); out.why = lockWhy('taco');
-    const c0 = save.coins; shopShow(0); screen().down({ s: shopPos(0) }); step(4); out.noBuy = save.coins === c0 && !navBought;
+    const c0 = save.coins; shopShow(0); tapCard(shopPos(0)); step(4); out.noBuy = save.coins === c0 && !navBought;
     screen().draw();
     screen().down({ s: pillAt('bakery') }); step(4); const i1 = tabUps().findIndex(u => upNow(u) < u.max);
-    const before = save.coins; shopShow(i1); screen().down({ s: shopPos(i1) }); out.bought = save.coins < before && !!navBought && navBought.equipped();
-    screen().down({ s: shopPos(i1) }); out.noDouble = !!navBought; step(10);
+    const before = save.coins; shopShow(i1); tapCard(shopPos(i1)); out.bought = save.coins < before && !!navBought && navBought.equipped();
+    tapCard(shopPos(i1)); out.noDouble = !!navBought; step(10);
     screen().draw(); tapT(navBoughtTargets(), 'bView'); out.view = screenName + ':' + myCafe.tab + ':' + myCafe.shop;
-    at('shop'); const i2 = tabUps().findIndex(u => upNow(u) < u.max); shopShow(i2); screen().down({ s: shopPos(i2) }); step(10);
+    at('shop'); const i2 = tabUps().findIndex(u => upNow(u) < u.max); shopShow(i2); tapCard(shopPos(i2)); step(10);
     tapT(navBoughtTargets(), 'bKeep'); out.keep = screenName + ':' + !navBought;
     // decor collections: buying puts the piece up; the card offers Equip now when it isn't
     mkShop = 'bakery'; at('boutique'); Object.assign(decorStore, { id: 'bakery', set: 0, slot: 1 });

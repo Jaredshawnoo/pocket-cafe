@@ -22,7 +22,7 @@ try {
   };
   await run("screenName='shop';shopTab=1;mkShop='bakery';save.coins=40;save.settings.holiday='off';wnShow=false");
   await shot('decor');
-  await tap(764,563);
+  await tap(488,563);
   await p.waitForFunction("screenName==='boutique' && !trans");
   await shot('start');
   await tap(248,509);
